@@ -49,6 +49,7 @@ foreach (['ssh', 'exim4', 'dovecot', 'nginx', 'pure-ftpd', 'kloxo-web', 'fail2ba
 file_put_contents("$fs/usr/lib/python3/dist-packages/systemd/journal.py", "");
 file_put_contents("$fs/var/log/exim4/mainlog", "");
 file_put_contents("$fs/var/log/nginx/error.log", "");
+file_put_contents("$fs/var/log/auth.log", "");
 file_put_contents("$fs/var/log/fail2ban.log", implode("\n", [
 	'2026-11-07 05:00:01,100 fail2ban.server         [812]: INFO    Starting Fail2ban v1.0.2',
 	'2026-11-07 05:10:00,101 fail2ban.filter         [812]: INFO    [sshd] Found 203.0.113.9 - 2026-11-07 05:10:00',
@@ -248,11 +249,13 @@ check(str_contains($text, "[sshd]\nenabled = true\nfilter = sshd\nport = 22\nbac
 	&& str_contains($text, "[recidive]\nenabled = true\nfilter = recidive\nbanaction = %(banaction_allports)s\nlogpath = /var/log/fail2ban.log\nbackend = auto\nmaxretry = 3\nfindtime = 1d\nbantime = 1w")
 	&& str_contains($text, 'logpath = /var/log/exim4/mainlog')
 	&& str_contains($text, "logpath = /var/log/nginx/error.log\n          /home/httpd/*/stats/*-error_log")
-	&& str_contains($text, 'logpath = ' . $root . '/log/auth-failures.log'),
+	&& str_contains($text, 'logpath = ' . $root . '/log/auth-failures.log')
+	&& str_contains($text, "[pure-ftpd]\nenabled = true\nfilter = pure-ftpd\nport = ftp,ftp-data,ftps,ftps-data\nlogpath = /var/log/auth.log\n          /var/log/secure\nbackend = auto\n"),
 	'render: SSH via journal, recidive on all ports, file jails with their logs, panel log under the program root');
 check(str_contains($text, "[postfix]\nenabled = false\n") && !str_contains($text, '[apache-auth]' . "\nenabled = true")
 	&& str_contains($text, "[mysqld-auth]\nenabled = false"), 'render: stock jails that are off or unavailable are written disabled');
-check(isset($skipped['pure-ftpd']) === false && !in_array('postfix', $running, true) && in_array('sshd', $running, true)
+check(isset($skipped['pure-ftpd']) === false && in_array('pure-ftpd', $running, true)
+	&& !in_array('postfix', $running, true) && in_array('sshd', $running, true)
 	&& in_array('kloxo-panel', $running, true), 'render: running list matches', json_encode($running));
 file_put_contents("$fs/etc/ssh/sshd_config", "Port 2222\n#Port 9\nPort 22\n");
 mkdir("$fs/etc/ssh/sshd_config.d", 0755, true);

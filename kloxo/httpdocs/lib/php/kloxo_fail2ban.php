@@ -184,8 +184,10 @@ final class KloxoFail2ban
                 'group' => 'FTP', 'title' => 'FTP logins',
                 'desc' => 'Failed logins on Pure-FTPd.',
                 'stock' => true, 'filter' => 'pure-ftpd', 'ports' => 'ftp,ftp-data,ftps,ftps-data',
-                // needs: OR — Ubuntu package may be pure-ftpd or pure-ftpd-mysql.
-                'journal' => '_SYSTEMD_UNIT=pure-ftpd.service',
+                // Ubuntu Pure-FTPd uses PAM (-l pam); failures go to auth.log (Debian
+                // stock). Transfer CLF (-O clf:…) is not an auth log. Journal match
+                // on the SysV-generated unit misses those PAM lines.
+                'files' => ['/var/log/auth.log', '/var/log/secure'],
                 'needs' => ['pure-ftpd', 'pure-ftpd-mysql'], 'default' => true,
             ],
             'mysqld-auth' => [

@@ -366,7 +366,8 @@ class fail2ban extends lxclass
 			} elseif ($running) {
 				$state = '<span class="kloxo-f2b-badge kloxo-f2b-badge-on">Running</span>';
 			} elseif ($enabled) {
-				$state = '<span class="kloxo-f2b-badge kloxo-f2b-badge-warn">On, not running</span>';
+				$state = '<span class="kloxo-f2b-badge kloxo-f2b-badge-warn">On, not running</span>'
+					. '<div class="kloxo-f2b-sub">Click Reload to apply the jail file</div>';
 			} else {
 				$state = '<span class="kloxo-f2b-badge kloxo-f2b-badge-muted">Off</span>';
 			}
