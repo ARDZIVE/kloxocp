@@ -210,6 +210,19 @@ check(KloxoFail2ban::availability($cat['sshd'])['ok'] && KloxoFail2ban::availabi
 	'availability: installed programs with logs are available');
 $a = KloxoFail2ban::availability($cat['postfix']);
 check(!$a['ok'] && str_contains($a['reason'], 'postfix is not installed'), 'availability: program not installed', json_encode($a));
+// Ubuntu Pure-FTPd often has only /etc/init.d/pure-ftpd (no native unit file).
+@unlink("$fs/lib/systemd/system/pure-ftpd.service");
+mkdir("$fs/etc/init.d", 0755, true);
+file_put_contents("$fs/etc/init.d/pure-ftpd", "#!/bin/sh\n");
+$a = KloxoFail2ban::availability($cat['pure-ftpd']);
+check($a['ok'], 'availability: Pure-FTPd SysV script counts as installed', json_encode($a));
+@unlink("$fs/etc/init.d/pure-ftpd");
+mkdir("$fs/usr/sbin", 0755, true);
+file_put_contents("$fs/usr/sbin/pure-ftpd", "");
+$a = KloxoFail2ban::availability($cat['pure-ftpd']);
+check($a['ok'], 'availability: Pure-FTPd binary counts as installed', json_encode($a));
+@unlink("$fs/usr/sbin/pure-ftpd");
+file_put_contents("$fs/lib/systemd/system/pure-ftpd.service", "[Unit]\n");
 unlink("$fs/etc/fail2ban/filter.d/mysqld-auth.conf");
 $a = KloxoFail2ban::availability($cat['mysqld-auth']);
 check(!$a['ok'] && str_contains($a['reason'], 'filter mysqld-auth'), 'availability: missing filter file', json_encode($a));

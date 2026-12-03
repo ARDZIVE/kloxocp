@@ -184,7 +184,9 @@ final class KloxoFail2ban
                 'group' => 'FTP', 'title' => 'FTP logins',
                 'desc' => 'Failed logins on Pure-FTPd.',
                 'stock' => true, 'filter' => 'pure-ftpd', 'ports' => 'ftp,ftp-data,ftps,ftps-data',
-                'journal' => '_SYSTEMD_UNIT=pure-ftpd.service', 'needs' => ['pure-ftpd'], 'default' => true,
+                // needs: OR — Ubuntu package may be pure-ftpd or pure-ftpd-mysql.
+                'journal' => '_SYSTEMD_UNIT=pure-ftpd.service',
+                'needs' => ['pure-ftpd', 'pure-ftpd-mysql'], 'default' => true,
             ],
             'mysqld-auth' => [
                 'group' => 'Database', 'title' => 'MariaDB logins',
@@ -438,11 +440,54 @@ final class KloxoFail2ban
 
     // ----------------------------------------------------------- availability
 
+    /**
+     * True when the host has this program (native unit, SysV script, or a
+     * systemd-generated unit). Ubuntu Pure-FTPd often ships only
+     * /etc/init.d/pure-ftpd — Services sees the generated unit; a unit-file
+     * check alone wrongly said "not installed".
+     */
     private static function unitInstalled(string $unit): bool
     {
+        if ($unit === '' || preg_match('/^[A-Za-z0-9@_.+-]+$/', $unit) !== 1) {
+            return false;
+        }
         foreach (['/lib/systemd/system', '/usr/lib/systemd/system', '/etc/systemd/system'] as $d) {
-            if (is_file(self::p($d . '/' . $unit . '.service'))) {
+            if (is_file(self::p($d . '/' . $unit . '.service'))
+                || is_file(self::p($d . '/' . $unit . '@.service'))) {
                 return true;
+            }
+        }
+        if (is_file(self::p('/etc/init.d/' . $unit))) {
+            return true;
+        }
+        // Known package binaries (covers installs where the unit name matches).
+        $bins = [
+            'pure-ftpd' => ['/usr/sbin/pure-ftpd'],
+            'pure-ftpd-mysql' => ['/usr/sbin/pure-ftpd'],
+            'nginx' => ['/usr/sbin/nginx'],
+            'apache2' => ['/usr/sbin/apache2'],
+            'exim4' => ['/usr/sbin/exim4', '/usr/sbin/exim'],
+            'postfix' => ['/usr/sbin/postfix'],
+            'dovecot' => ['/usr/sbin/dovecot'],
+            'mariadb' => ['/usr/sbin/mariadbd', '/usr/sbin/mysqld'],
+            'rspamd' => ['/usr/bin/rspamd'],
+        ];
+        if (isset($bins[$unit])) {
+            foreach ($bins[$unit] as $bin) {
+                if (is_file(self::p($bin)) || is_executable(self::p($bin))) {
+                    return true;
+                }
+            }
+        }
+        // Live host only (never probe real systemd under a test fsPrefix).
+        if (self::$fsPrefix === '') {
+            $sc = self::systemctlBin();
+            if ($sc !== '') {
+                $r = self::run([$sc, 'show', '-p', 'LoadState', '--value', $unit . '.service'], 5);
+                $load = trim($r['out']);
+                if (in_array($load, ['loaded', 'masked', 'alias', 'stub', 'merged'], true)) {
+                    return true;
+                }
             }
         }
 

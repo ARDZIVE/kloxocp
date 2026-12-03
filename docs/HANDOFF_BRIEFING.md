@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026112206**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120301**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -835,7 +835,11 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `file/fail2ban/filter.d/kloxo-panel.conf` and `kloxo-recovery.conf`; logrotate `kloxo-auth`). Ban refuses
   loopback, whitelisted addresses and the admin's own address; loopback is always kept in the whitelist;
   `/0` whitelist entries are refused. LxGuard and Block IP are unchanged (overlap only). The watchdog keeps
-  the `fail2ban` unit running.   Tests: `tests/p2/test_fail2ban.php` (78 checks: fake `fail2ban-client` and
+  the `fail2ban` unit running.   Jail availability treats SysV `/etc/init.d/<unit>`, known binaries (e.g. `/usr/sbin/pure-ftpd`),
+  and (on the live host) `systemctl show LoadState` as installed — Ubuntu Pure-FTPd often has no
+  native `.service` file, so Fail2Ban used to show "Not available / pure-ftpd is not installed"
+  while Services showed it active (`tests/p2/test_fail2ban.php` SysV + binary cases).
+  Tests: `tests/p2/test_fail2ban.php` (80 checks: fake `fail2ban-client` and
   systemctl in a temp tree via `KloxoFail2ban::$fsPrefix`, validation, render, apply/rollback, ban rules,
   log parsing, auth-log format, filter regexes translated to PHP, installer `--dry-run`, tabbed UI chrome),
   `test_server_pages.php` (page, tabs, forms, wiring, a fake-machine render per section). Beige tabs split
@@ -1308,7 +1312,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026112206**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120301**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
