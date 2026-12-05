@@ -200,9 +200,13 @@ check($n['defaults']['bantime'] === '2h' && $n['jails']['sshd']['maxretry'] === 
 $thrown = false;
 try { KloxoFail2ban::normalizeConfig(['defaults' => ['maxretry' => 'lots']]); } catch (InvalidArgumentException $e) { $thrown = true; }
 check($thrown, 'normalise: a bad value throws');
-check(KloxoFail2ban::effective($d, 'recidive') === ['maxretry' => 3, 'findtime' => '1d', 'bantime' => '1w']
-	&& KloxoFail2ban::effective($d, 'sshd') === ['maxretry' => 5, 'findtime' => '10m', 'bantime' => '1h'],
+check(KloxoFail2ban::effective($d, 'recidive') === ['maxretry' => 5, 'findtime' => '1d', 'bantime' => '1w']
+	&& KloxoFail2ban::effective($d, 'sshd') === ['maxretry' => 5, 'findtime' => '10m', 'bantime' => '1h']
+	&& KloxoFail2ban::effective($d, 'kloxo-panel') === ['maxretry' => 10, 'findtime' => '10m', 'bantime' => '1h'],
 	'effective settings: jail default, then global default');
+check(($catPorts = KloxoFail2ban::catalog()['recidive']['ports'] ?? '') !== 'all'
+	&& !str_contains((string) $catPorts, '7777') && !str_contains((string) $catPorts, '7778'),
+	'recidive must not ban panel ports (allports bricks the host)');
 
 // ---- availability
 $cat = KloxoFail2ban::catalog();
@@ -246,12 +250,13 @@ $text = KloxoFail2ban::render($cfg, $skipped, $running);
 check(str_contains($text, "[DEFAULT]\nignoreip = 127.0.0.1/8 ::1 198.51.100.7\nbantime = 1h\nfindtime = 10m\nmaxretry = 5\nbanaction = nftables\nbanaction_allports = nftables[type=allports]"),
 	'render: defaults, whitelist and nftables ban action');
 check(str_contains($text, "[sshd]\nenabled = true\nfilter = sshd\nport = 22\nbackend = systemd\njournalmatch = _COMM=sshd _COMM=sshd-session\n")
-	&& str_contains($text, "[recidive]\nenabled = true\nfilter = recidive\nbanaction = %(banaction_allports)s\nlogpath = /var/log/fail2ban.log\nbackend = auto\nmaxretry = 3\nfindtime = 1d\nbantime = 1w")
+	&& str_contains($text, "[recidive]\nenabled = true\nfilter = recidive\nport = ssh,21,25,80,110,143,443,465,587,993,995\nlogpath = /var/log/fail2ban.log\nbackend = auto\nmaxretry = 5\nfindtime = 1d\nbantime = 1w")
+	&& !str_contains($text, 'banaction = %(banaction_allports)s')
 	&& str_contains($text, 'logpath = /var/log/exim4/mainlog')
 	&& str_contains($text, "logpath = /var/log/nginx/error.log\n          /home/httpd/*/stats/*-error_log")
 	&& str_contains($text, 'logpath = ' . $root . '/log/auth-failures.log')
 	&& str_contains($text, "[pure-ftpd]\nenabled = true\nfilter = pure-ftpd\nport = ftp,ftp-data,ftps,ftps-data\nlogpath = /var/log/auth.log\n          /var/log/secure\nbackend = auto\n"),
-	'render: SSH via journal, recidive on all ports, file jails with their logs, panel log under the program root');
+	'render: SSH via journal, recidive without allports/panel, file jails with their logs, panel log under the program root');
 check(str_contains($text, "[postfix]\nenabled = false\n") && !str_contains($text, '[apache-auth]' . "\nenabled = true")
 	&& str_contains($text, "[mysqld-auth]\nenabled = false"), 'render: stock jails that are off or unavailable are written disabled');
 check(isset($skipped['pure-ftpd']) === false && in_array('pure-ftpd', $running, true)
@@ -323,7 +328,7 @@ $rows = KloxoFail2ban::jailRows();
 $by = [];
 foreach ($rows as $row) { $by[$row['name']] = $row; }
 check(count($rows) === count(KloxoFail2ban::catalog()) && $by['sshd']['running'] === true && $by['sshd']['enabled'] === true
-	&& $by['postfix']['available'] === false && $by['postfix']['running'] === false && $by['recidive']['maxretry'] === 3,
+	&& $by['postfix']['available'] === false && $by['postfix']['running'] === false && $by['recidive']['maxretry'] === 5,
 	'jail list: one row per situation with state and effective limits');
 
 // ---- ban / unban

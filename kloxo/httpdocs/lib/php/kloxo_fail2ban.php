@@ -109,22 +109,30 @@ final class KloxoFail2ban
             ],
             'recidive' => [
                 'group' => 'Server access', 'title' => 'Repeat offenders',
-                'desc' => 'Addresses that get banned again and again are banned for a week on every port.',
-                'stock' => true, 'filter' => 'recidive', 'ports' => 'all',
+                // Never use ports=all / banaction_allports: that nftables drop hits
+                // panel 7777/7778 and SSH recovery, so a shared NAT or three
+                // jail bans in a day can make the whole host look dead for a week.
+                'desc' => 'Addresses banned again and again are blocked for a week on SSH, FTP, mail and web (panel 7777/7778 stay reachable so you can unban).',
+                'stock' => true, 'filter' => 'recidive',
+                'ports' => 'ssh,21,25,80,110,143,443,465,587,993,995',
                 'files' => ['/var/log/fail2ban.log'], 'needs' => ['fail2ban'], 'default' => true,
-                'maxretry' => 3, 'findtime' => '1d', 'bantime' => '1w',
+                'maxretry' => 5, 'findtime' => '1d', 'bantime' => '1w',
             ],
             'kloxo-panel' => [
                 'group' => 'Panel', 'title' => 'Panel login failures',
                 'desc' => 'Wrong username or password on the panel login page (ports 7777/7778).',
                 'stock' => false, 'filter' => 'kloxo-panel', 'ports' => '7777,7778',
                 'files' => ['{ROOT}/log/auth-failures.log'], 'needs' => ['kloxo-web'], 'default' => true,
+                // Higher than global 5: fat-fingered admin login must not lock
+                // the only management path for an hour on a fresh install.
+                'maxretry' => 10, 'findtime' => '10m', 'bantime' => '1h',
             ],
             'kloxo-recovery' => [
                 'group' => 'Panel', 'title' => 'Recovery console failures',
                 'desc' => 'Wrong password on the recovery console (/recovery/).',
                 'stock' => false, 'filter' => 'kloxo-recovery', 'ports' => '7777,7778',
                 'files' => ['{ROOT}/log/auth-failures.log'], 'needs' => ['kloxo-web'], 'default' => true,
+                'maxretry' => 10, 'findtime' => '10m', 'bantime' => '1h',
             ],
             'exim' => [
                 'group' => 'Mail', 'title' => 'SMTP authentication and abuse',

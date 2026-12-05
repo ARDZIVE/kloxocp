@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120302**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120501**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -841,7 +841,11 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   while Services showed it active (`tests/p2/test_fail2ban.php` SysV + binary cases). The
   `pure-ftpd` jail watches `/var/log/auth.log` (PAM failures; Debian stock), not the journal or
   the CLF transfer log — after fixing availability, Reload applies the jail (UI shows
-  "On, not running" until then).
+  "On, not running" until then). **Self-lockout:** recidive no longer uses
+  `banaction_allports` (panel 7777/7778 stay reachable); panel/recovery jails use
+  maxretry 10; `ignoreip` is still only loopback + optional install SSH client —
+  whitelist the admin egress after install. A prior allports ban needs console
+  `fail2ban-client unban --all` (or nft flush) then Fail2Ban Reload after upcp.
   Tests: `tests/p2/test_fail2ban.php` (80 checks: fake `fail2ban-client` and
   systemctl in a temp tree via `KloxoFail2ban::$fsPrefix`, validation, render, apply/rollback, ban rules,
   log parsing, auth-log format, filter regexes translated to PHP, installer `--dry-run`, tabbed UI chrome),
@@ -1315,7 +1319,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120302**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120501**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
