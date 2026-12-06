@@ -143,6 +143,8 @@ check(str_contains($css, '.at-dk[data-active="true"] { background: var(--btn-pri
 
 check(str_contains($js, 'function activeSectionIndex()') && str_contains($js, 'function markActiveSection()') && str_contains($js, "setAttribute('aria-current', 'page')") && !str_contains($js, "homeDk.setAttribute('data-active'"), 'dock highlights the section the current page belongs to (menu link match, class hints), not only Home');
 
+check(str_contains($js, 'function pageSigFromDom()') && str_contains($js, 'function dashboardShown()') && str_contains($js, 'markActiveSection();   // after AtlasHome'), 'dock section also works on form-post pages (bare /display.php): path read from hidden inputs/tab links; Home only when the dashboard is shown');
+
 $gen = (string) file_get_contents($doc . '/lib/php/generallib.php');
 check(!str_contains($gen, "portconfig_b-kloxowrapper") && !str_contains($gen, "portconfig_b-randomimage_flag") && !str_contains($gen, "portconfig_b-chooseimage") && !str_contains($gen, 'select-kloxo-wrapper') && str_contains($gen, "portconfig_b-redirecttodomain"), 'Control Panel Configure has no Select Wrapper / login background fields (ports and redirects only)');
 

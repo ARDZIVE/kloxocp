@@ -914,10 +914,44 @@
 		return 0;
 	}
 	var TASK_CLASS = { client: 1, domain: 1, web: 1, mmail: 1, mailaccount: 1, mailforward: 1, mailinglist: 1, mysqldb: 1, ftpuser: 1, cron: 1, addondomain: 1, subdomain: 1, dns: 1 };
+	// A form post (tab, Search, Show All, pager) lands on a bare /display.php with no query string; the page still
+	// carries its object path in hidden inputs and in the beige tab links, so read it from there.
+	function pageSigFromDom() {
+		var cur = { cls: [], cname: '', sub: '', act: '' };
+		var scope = doc.querySelector('.td_top_align');
+		if (!scope) { return cur; }
+		var forms = scope.querySelectorAll('form');
+		for (var f = 0; f < forms.length && !cur.cls.length; f++) {
+			var cls = [], cname = '';
+			Array.prototype.forEach.call(forms[f].querySelectorAll('input[type="hidden"]'), function (inp) {
+				var m = /^frm_o_o\[(\d+)\]\[class\]$/.exec(inp.name || '');
+				if (m) { cls[parseInt(m[1], 10)] = inp.value; }
+				if (inp.name === 'frm_o_cname') { cname = inp.value; }
+			});
+			cls = cls.filter(function (v) { return v !== undefined; });
+			if (cls.length || cname) { cur.cls = cls; cur.cname = cname; }
+		}
+		if (!cur.cls.length && !cur.cname) {
+			var links = doc.querySelectorAll('.div_tab_block a[href*="frm_o_o"], .div_tab_block a[href*="frm_o_cname"]');
+			if (links.length) {
+				var h = links[0].getAttribute('href') || '';
+				var t = pageSig(h.indexOf('?') < 0 ? '' : h.slice(h.indexOf('?')));
+				cur.cls = t.cls; cur.cname = t.cname;
+			}
+		}
+		return cur;
+	}
+	function dashboardShown() {
+		if (doc.querySelector('.at-home')) { return true; }
+		var t = doc.querySelector('table.div_home_page');
+		return !!(t && win.getComputedStyle(t).display !== 'none');
+	}
 	function activeSectionIndex() {
 		var cur = pageSig(win.location.search);
-		if (!cur.cls.length && !cur.cname && !cur.sub && (cur.act === '' || cur.act === 'show')) {
-			return 0;   // the dashboard itself
+		if (!cur.cls.length && !cur.cname && !cur.sub) {
+			if (dashboardShown() && (cur.act === '' || cur.act === 'show')) { return 0; }   // the dashboard itself
+			cur = pageSigFromDom();
+			if (!cur.cls.length && !cur.cname) { return -1; }
 		}
 		var best = 0, bestIdx = -1;
 		model.sections.forEach(function (sec, i) {
@@ -1080,12 +1114,12 @@
 		try { moveSwitch(); } catch (e) { var sw0 = doc.querySelector('.div_select_switch'); if (sw0) { sw0.classList.add('at-switch-keep'); } }
 		try { setTitle(); } catch (e) { /* cosmetic */ }
 		try { setCrumb(); } catch (e) { /* cosmetic */ }
-		markActiveSection();
 		if (layer && win.AtlasHome && win.AtlasHome.init) {
 			try { win.AtlasHome.init(api()); } catch (err) {
 				if (win.console && win.console.error) { win.console.error('Atlas home failed, legacy home kept', err); }
 			}
 		}
+		markActiveSection();   // after AtlasHome: the rebuilt dashboard is what marks the real Home page
 		var sel = doc.querySelector('.div_tab_block .verb3');
 		if (sel && sel.scrollIntoView) {
 			try { sel.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) { /* old browsers */ }
@@ -1168,5 +1202,5 @@
 		enhance();
 	}
 
-	win.AtlasChrome = { boot: boot, enhance: enhance, toggleTheme: toggleTheme, openPalette: openPalette, openHelp: openHelp, api: api };
+	win.AtlasChrome = { boot: boot, enhance: enhance, toggleTheme: toggleTheme, openPalette: openPalette, openHelp: openHelp, markActive: markActiveSection, api: api };
 })(window, document);
