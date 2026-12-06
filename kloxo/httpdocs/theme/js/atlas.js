@@ -2,10 +2,15 @@
  * Kloxo CP "Atlas" chrome.
  *
  * The server still prints the legacy menu, status chips and pages. This script reads that
- * menu DOM and builds the Atlas navigation from it (floating dock + popover menu, phone
- * bottom bar, command palette, help and logout dialogs, theme switch) and adds small
- * responsive helpers. Nothing here talks to the server; every action just clicks the
- * original anchor, so permissions, CSRF forms and post-links behave exactly as before.
+ * menu DOM and builds the Atlas navigation from it: top bar (brand, server / page crumb,
+ * search, health, clock, icon tools, logout), floating dock + popover menu with pinnable
+ * items (bottom sheet on phones), phone bottom bar, command palette, help and logout
+ * dialogs, theme switch, keyboard shortcuts. The Home dashboard and the right-hand
+ * Resource usage panel live in atlas-home.js (AtlasHome), which gets this file's helpers
+ * through AtlasChrome.api.
+ *
+ * Nothing here talks to the server; every action just clicks the original anchor, so
+ * permissions, CSRF forms and post-links behave exactly as before.
  *
  * Loaded in <head> (theme + at-js flag apply before first paint). AtlasChrome.boot() is
  * called right after the header markup; AtlasChrome.enhance() runs at DOMContentLoaded.
@@ -20,7 +25,7 @@
 
 	var root = doc.documentElement;
 	var THEME_KEY = 'kloxo-theme';
-	var PINS_KEY = 'kloxo-atlas-recent';
+	var PINS_KEY = 'kloxo-atlas-pins';
 
 	root.classList.add('at-js');
 
@@ -44,6 +49,7 @@
 		var next = isDark() ? 'light' : 'dark';
 		try { win.localStorage.setItem(THEME_KEY, next); } catch (e) { /* private mode */ }
 		applyTheme(next);
+		syncThemeIcons();
 	}
 	applyTheme(storedTheme());
 
@@ -66,8 +72,23 @@
 		mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',
 		ticket: '<path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3v3Z"/><path d="M13 6v12"/>',
 		arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-		brand: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M4.5 7.7 12 12l7.5-4.3M12 12v8.5"/>',
-		link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
+		brand: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+		link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+		star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+		x: '<path d="M6 6l12 12M18 6 6 18"/>',
+		gauge: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1"/>',
+		bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+		check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+		copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+		globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+		gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+		clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+		cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+		archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>',
+		key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/>',
+		history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 8v4l3 2"/>',
+		restart: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+		chev: '<path d="m6 9 6 6 6-6"/>'
 	};
 	function ic(name, cls) {
 		return '<svg viewBox="0 0 24 24" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '>' + (P[name] || P.link) + '</svg>';
@@ -97,9 +118,16 @@
 		if (h === '' || h === '#' || /^javascript/i.test(h)) { return ''; }
 		return a.href;
 	}
+	function toast(msg, kind) {
+		if (win.KloxoToast && win.KloxoToast.show) { win.KloxoToast.show(msg, kind || 'success'); }
+	}
+	var IS_MAC = /Mac|iPhone|iPad/.test(win.navigator.platform || '');
+	var CTRL = IS_MAC ? '\u2318' : 'Ctrl';
 
 	/* ------------------------------------------------------------ menu model */
 	var model = { sections: [], help: null, logout: null, logoutMsg: '' };
+	var items = [];       // flat list of every menu item (pins, palette)
+	var byKey = {};
 
 	function collectEntries(container, group) {
 		var cur = { loose: '', links: [] };
@@ -143,13 +171,7 @@
 		var group = null;
 		var nodes = Array.prototype.slice.call(left.childNodes);
 		nodes.forEach(function (n) {
-			if (n.nodeType !== 1) {
-				if (n.nodeType === 3 && clean(n.nodeValue)) {
-					if (!group) { group = { title: '', items: [] }; sec.groups.push(group); }
-					// loose text outside .dropmenu: gather with following links in one pass below
-				}
-				return;
-			}
+			if (n.nodeType !== 1) { return; }
 			if (n.tagName === 'B') {
 				group = { title: clean(n.textContent), items: [] };
 				sec.groups.push(group);
@@ -203,10 +225,70 @@
 		return m;
 	}
 
+	function indexItems() {
+		items = [];
+		byKey = {};
+		model.sections.forEach(function (sec) {
+			sec.groups.forEach(function (g) {
+				g.items.forEach(function (it) {
+					it.key = sec.key + '|' + g.title + '|' + it.label;
+					it.sec = sec;
+					it.group = g;
+					if (!byKey[it.key]) { byKey[it.key] = it; items.push(it); }
+				});
+			});
+		});
+	}
+
+	/* ------------------------------------------------------------ pins (kept in this browser) */
+	var DEFAULT_PINS = ['Webserver Configure', 'Services', 'UFW Firewall', 'Fail2Ban', 'Mail Server Settings'];
+	var pins = [];
+	var pinListeners = [];
+	function loadPins() {
+		var raw = null;
+		try { raw = JSON.parse(win.localStorage.getItem(PINS_KEY)); } catch (e) { raw = null; }
+		if (!Array.isArray(raw)) {
+			raw = [];
+			DEFAULT_PINS.forEach(function (label) {
+				for (var i = 0; i < items.length; i++) {
+					if (items[i].label === label) { raw.push(items[i].key); break; }
+				}
+			});
+		}
+		pins = raw.filter(function (k) { return typeof k === 'string' && byKey[k]; });
+	}
+	function savePins() {
+		try { win.localStorage.setItem(PINS_KEY, JSON.stringify(pins)); } catch (e) { /* storage unavailable */ }
+	}
+	function pinned(key) { return pins.indexOf(key) >= 0; }
+	function pinItems() { return pins.map(function (k) { return byKey[k]; }).filter(Boolean); }
+	function togglePin(key) {
+		var it = byKey[key];
+		if (!it) { return; }
+		var on = !pinned(key);
+		pins = on ? pins.concat([key]) : pins.filter(function (k) { return k !== key; });
+		savePins();
+		refreshStars();
+		if (openSec === 'pins') { renderFly('pins'); }
+		pinListeners.forEach(function (fn) { try { fn(); } catch (e) { /* listener failed */ } });
+		toast(on ? 'Pinned \u201c' + it.label + '\u201d' : 'Unpinned \u201c' + it.label + '\u201d', 'info');
+	}
+	function refreshStars() {
+		Array.prototype.forEach.call(doc.querySelectorAll('.at-pin'), function (b) {
+			var key = b.getAttribute('data-pin');
+			var it = byKey[key];
+			var on = pinned(key);
+			b.setAttribute('aria-pressed', String(on));
+			b.setAttribute('aria-label', (on ? 'Unpin ' : 'Pin ') + (it ? it.label : ''));
+			b.classList.toggle('on', on);
+		});
+	}
+
 	/* ------------------------------------------------------------ layers */
 	var layer = null, scrim = null, fly = null, pal = null, dlg = null, dock = null, bnav = null;
-	var openSec = -1;
+	var openSec = -1;           // section index, 'pins' or -1
 	var lastFocus = null;
+	var health = null;          // header chip, filled by AtlasHome
 
 	function activate(a) {
 		if (!a) { return; }
@@ -216,6 +298,8 @@
 	}
 
 	function itemNode(item) {
+		var row = el('div', 'at-frow');
+		row.setAttribute('data-key', item.key);
 		var href = item.a ? realHref(item.a) : '';
 		var node = el(href ? 'a' : 'button', 'at-fitem');
 		if (href) { node.href = href; } else { node.type = 'button'; }
@@ -239,39 +323,68 @@
 			});
 			node.appendChild(sw);
 		}
-		return node;
+		row.appendChild(node);
+		var pin = el('button', 'at-pin', ic('star'));
+		pin.type = 'button';
+		pin.setAttribute('data-pin', item.key);
+		pin.setAttribute('aria-pressed', 'false');
+		pin.tabIndex = -1;
+		pin.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); togglePin(item.key); });
+		row.appendChild(pin);
+		return row;
 	}
 
 	function renderFly(idx) {
-		var sec = model.sections[idx];
 		var tabs = fly.querySelector('.at-ftabs');
 		var body = fly.querySelector('.at-fbody');
 		Array.prototype.forEach.call(tabs.children, function (t) {
-			t.setAttribute('aria-pressed', String(Number(t.getAttribute('data-i')) === idx));
+			t.setAttribute('aria-pressed', String(t.getAttribute('data-i') === String(idx)));
 		});
 		body.innerHTML = '';
-		var cols = el('div', 'at-fcols');
-		sec.groups.forEach(function (g) {
-			var gr = el('div', 'at-fgroup');
-			if (g.title) { gr.appendChild(el('div', 'at-fgroup-h', esc(g.title))); }
-			g.items.forEach(function (it) { gr.appendChild(itemNode(it)); });
-			cols.appendChild(gr);
-		});
-		body.appendChild(cols);
+		if (idx === 'pins') {
+			var list = pinItems();
+			if (!list.length) {
+				body.appendChild(el('p', 'at-empty', 'Nothing is pinned yet. Open a section and press the star next to an item to keep it here.'));
+			} else {
+				var col = el('div', 'at-fcol');
+				list.forEach(function (it) { col.appendChild(itemNode(it)); });
+				body.appendChild(col);
+			}
+		} else {
+			var sec = model.sections[idx];
+			var cols = el('div', 'at-fcols');
+			sec.groups.forEach(function (g) {
+				var gr = el('div', 'at-fgroup');
+				if (g.title) { gr.appendChild(el('div', 'at-fgroup-h', esc(g.title))); }
+				g.items.forEach(function (it) { gr.appendChild(itemNode(it)); });
+				cols.appendChild(gr);
+			});
+			body.appendChild(cols);
+		}
 		body.scrollTop = 0;
+		refreshStars();
+		var cur = tabs.querySelector('[aria-pressed="true"]');
+		if (cur && cur.scrollIntoView && win.matchMedia && !win.matchMedia('(min-width: 1024px)').matches) {
+			try { cur.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) { /* old browsers */ }
+		}
 	}
 
-	function openFly(idx) {
-		if (idx < 0 || !model.sections[idx] || !model.sections[idx].groups.length) { return; }
+	function openFly(idx, focusFirst) {
+		if (idx !== 'pins' && (idx < 0 || !model.sections[idx] || !model.sections[idx].groups.length)) { return; }
 		openSec = idx;
 		renderFly(idx);
 		fly.classList.add('on');
 		scrim.classList.add('on');
-		Array.prototype.forEach.call(dock.querySelectorAll('.at-dk'), function (b) {
-			b.setAttribute('aria-expanded', String(Number(b.getAttribute('data-i')) === idx));
+		Array.prototype.forEach.call(dock.querySelectorAll('.at-dk[data-i]'), function (b) {
+			b.setAttribute('aria-expanded', String(b.getAttribute('data-i') === String(idx)));
 		});
 		var bm = bnav && bnav.querySelector('[data-act="menu"]');
 		if (bm) { bm.setAttribute('aria-expanded', 'true'); }
+		if (AtlasHome() && AtlasHome().closeRes) { AtlasHome().closeRes(true); }
+		if (focusFirst) {
+			var f = fly.querySelector('.at-fitem') || fly.querySelector('.at-fclose');
+			if (f) { f.focus(); }
+		}
 	}
 	function closeFly() {
 		openSec = -1;
@@ -295,6 +408,7 @@
 	}
 	function openModal(m, focusSel) {
 		closeFly();
+		if (AtlasHome() && AtlasHome().closeRes) { AtlasHome().closeRes(true); }
 		lastFocus = doc.activeElement;
 		m.classList.add('on');
 		var f = focusSel ? m.querySelector(focusSel) : m.querySelector('button, [href], input');
@@ -308,16 +422,29 @@
 	function closeAll() {
 		closeFly();
 		[pal, dlg].forEach(function (m) { if (m) { m.classList.remove('on'); } });
+		if (AtlasHome() && AtlasHome().closeRes) { AtlasHome().closeRes(true); }
 	}
+	function AtlasHome() { return win.AtlasHome || null; }
 
 	/* --- command palette ---------------------------------------------- */
 	var palIndex = [];
 	var palSel = 0;
 	var palRows = [];
 
+	function actions() {
+		var a = [];
+		if (AtlasHome() && AtlasHome().openRes) {
+			a.push({ title: 'Show resource usage', sub: 'Account details, clients, domains, mail, databases and disk', icon: 'gauge', fn: function () { AtlasHome().openRes(); }, hay: 'resource usage quota limits clients domains disk traffic account information' });
+		}
+		a.push({ title: isDark() ? 'Switch to light theme' : 'Switch to dark theme', sub: 'Appearance', icon: isDark() ? 'sun' : 'moon', fn: toggleTheme, hay: 'theme dark light appearance mode switch' });
+		if (model.help) { a.push({ title: model.help.label, sub: 'Page help and keyboard shortcuts', icon: 'help', fn: openHelp, hay: 'help shortcuts keyboard open' }); }
+		if (model.logout) { a.push({ title: model.logout.label, sub: 'End this session', icon: 'logout', fn: askLogout, hay: 'logout log out sign out exit' }); }
+		return a;
+	}
+
 	function buildIndex() {
 		palIndex = [];
-		model.sections.forEach(function (sec, si) {
+		model.sections.forEach(function (sec) {
 			if (!sec.groups.length && sec.a) {
 				palIndex.push({ title: sec.label, sub: '', icon: SECTION_ICON[sec.key] || 'home', a: sec.a, hay: sec.label.toLowerCase() });
 			}
@@ -326,41 +453,32 @@
 					var sub = sec.label + (g.title ? ' \u203a ' + g.title : '');
 					if (it.scopes && it.scopes.length) {
 						it.scopes.forEach(function (s) {
-							palIndex.push({ title: it.label, sub: sub + ' \u203a ' + s.label, icon: SECTION_ICON[sec.key] || 'link', a: s.a, hay: (it.label + ' ' + s.label + ' ' + sub).toLowerCase() });
+							palIndex.push({ title: it.label, sub: sub + ' \u203a ' + s.label, icon: SECTION_ICON[sec.key] || 'link', a: s.a, hay: (it.label + ' ' + s.label + ' ' + sub).toLowerCase(), key: it.key });
 						});
 					} else {
-						palIndex.push({ title: it.label, sub: sub, icon: SECTION_ICON[sec.key] || 'link', a: it.a, hay: (it.label + ' ' + sub).toLowerCase() });
+						palIndex.push({ title: it.label, sub: sub, icon: SECTION_ICON[sec.key] || 'link', a: it.a, hay: (it.label + ' ' + sub).toLowerCase(), key: it.key });
 					}
 				});
 			});
 		});
-		palIndex.push({ title: isDark() ? 'Switch to light theme' : 'Switch to dark theme', sub: 'Appearance', icon: isDark() ? 'sun' : 'moon', fn: toggleTheme, hay: 'theme dark light appearance mode' });
-		if (model.help) { palIndex.push({ title: model.help.label, sub: 'Page help and keyboard shortcuts', icon: 'help', fn: openHelp, hay: 'help shortcuts keyboard' }); }
-		if (model.logout) { palIndex.push({ title: model.logout.label, sub: 'End this session', icon: 'logout', fn: askLogout, hay: 'logout log out sign out exit' }); }
-	}
-
-	function recentGet() {
-		try { return JSON.parse(win.localStorage.getItem(PINS_KEY) || '[]'); } catch (e) { return []; }
-	}
-	function recentAdd(title) {
-		try {
-			var r = recentGet().filter(function (t) { return t !== title; });
-			r.unshift(title);
-			win.localStorage.setItem(PINS_KEY, JSON.stringify(r.slice(0, 6)));
-		} catch (e) { /* ignore */ }
+		actions().forEach(function (x) { palIndex.push(x); });
 	}
 
 	function renderPal(q) {
 		var list = pal.querySelector('.at-pal-list');
 		var terms = q.toLowerCase().split(/\s+/).filter(Boolean);
 		var rows;
+		var head = '';
 		if (!terms.length) {
-			var rec = recentGet();
 			rows = [];
-			rec.forEach(function (t) {
-				palIndex.forEach(function (it) { if (it.title === t && rows.indexOf(it) < 0 && !it.fn) { rows.push(it); } });
+			pinItems().forEach(function (p) {
+				for (var i = 0; i < palIndex.length; i++) {
+					if (palIndex[i].key === p.key) { rows.push(palIndex[i]); break; }
+				}
 			});
-			if (!rows.length) { rows = palIndex.slice(0, 8); }
+			head = rows.length ? 'Pinned' : 'Suggestions';
+			if (!rows.length) { rows = palIndex.filter(function (x) { return !x.fn; }).slice(0, 6); }
+			rows = rows.concat(palIndex.filter(function (x) { return x.fn; }).slice(0, 3));
 		} else {
 			rows = palIndex.filter(function (it) {
 				return terms.every(function (t) { return it.hay.indexOf(t) >= 0; });
@@ -375,23 +493,23 @@
 		palSel = 0;
 		list.innerHTML = '';
 		if (!rows.length) {
-			list.appendChild(el('div', 'at-pal-empty', 'Nothing matches \u201c' + esc(q) + '\u201d'));
+			list.appendChild(el('div', 'at-pal-empty', 'Nothing matches \u201c' + esc(q) + '\u201d. Try a page name.'));
+			pal.querySelector('.at-pal-count').textContent = '0 results';
 			return;
 		}
-		if (!terms.length) {
-			var h = el('div', 'at-fgroup-h', recentGet().length ? 'Recent' : 'Suggestions');
-			list.appendChild(h);
-		}
+		if (head) { list.appendChild(el('div', 'at-fgroup-h', head)); }
 		rows.forEach(function (it, i) {
 			var r = el('button', 'at-pal-row');
 			r.type = 'button';
 			r.setAttribute('role', 'option');
 			r.setAttribute('aria-selected', String(i === 0));
-			r.innerHTML = '<span class="at-pal-ico">' + ic(it.icon) + '</span><span class="at-pal-t"><b>' + esc(it.title) + '</b>' + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</span>';
+			r.innerHTML = '<span class="at-pal-ico">' + ic(it.icon) + '</span><span class="at-pal-t"><b>' + esc(it.title) + '</b>' + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</span>' +
+				'<span class="at-tag ' + (it.fn ? 'at-tag-run' : 'at-tag-open') + '">' + (it.fn ? 'Run' : 'Open') + '</span>';
 			r.addEventListener('mousemove', function () { selectPal(i); });
 			r.addEventListener('click', function () { runPal(it); });
 			list.appendChild(r);
 		});
+		pal.querySelector('.at-pal-count').textContent = rows.length + ' result' + (rows.length === 1 ? '' : 's');
 	}
 	function selectPal(i) {
 		var rows = pal.querySelectorAll('.at-pal-row');
@@ -402,7 +520,6 @@
 	}
 	function runPal(it) {
 		if (!it) { return; }
-		recentAdd(it.title);
 		closeModal(pal);
 		if (it.fn) { it.fn(); } else { activate(it.a); }
 	}
@@ -416,11 +533,11 @@
 	}
 	function buildPalette() {
 		pal = modal('at-pal');
-		pal.setAttribute('aria-label', 'Search');
+		pal.setAttribute('aria-label', 'Search or run a command');
 		var card = el('div', 'at-card');
-		card.innerHTML = '<div class="at-pal-in">' + ic('search') + '<input type="text" autocomplete="off" spellcheck="false" placeholder="Search pages and actions" aria-label="Search pages and actions"><span class="at-kbd">Esc</span></div>' +
+		card.innerHTML = '<div class="at-pal-in">' + ic('search') + '<input type="text" autocomplete="off" spellcheck="false" placeholder="Go to a page, or type \u201cresource usage\u201d" aria-label="Search or run a command"><span class="at-kbd">Esc</span></div>' +
 			'<div class="at-pal-list" role="listbox"></div>' +
-			'<div class="at-pal-foot"><span><span class="at-kbd">\u2191</span><span class="at-kbd">\u2193</span> move</span><span><span class="at-kbd">\u21b5</span> open</span></div>';
+			'<div class="at-pal-foot"><span><span class="at-kbd">\u2191</span><span class="at-kbd">\u2193</span> to move, <span class="at-kbd">\u21b5</span> to run.</span><span class="at-pal-count"></span></div>';
 		pal.appendChild(card);
 		var inp = card.querySelector('input');
 		inp.addEventListener('input', function () { renderPal(inp.value); });
@@ -428,6 +545,7 @@
 			if (e.key === 'ArrowDown') { e.preventDefault(); selectPal(palSel + 1); }
 			else if (e.key === 'ArrowUp') { e.preventDefault(); selectPal(palSel - 1); }
 			else if (e.key === 'Enter') { e.preventDefault(); runPal(palRows[palSel]); }
+			else if (e.key === 'Tab') { e.preventDefault(); }
 		});
 	}
 
@@ -436,11 +554,10 @@
 		dlg = modal('at-center');
 		dlg.appendChild(el('div', 'at-card'));
 	}
-	function showDialog(title, bodyHtml, buttons) {
+	function showDialog(title, bodyHtml, buttons, wide) {
 		var card = dlg.firstChild;
-		card.style.width = 'min(34rem, 100%)';
-		card.innerHTML = '<div class="at-dlg-h"><h2>' + esc(title) + '</h2><button type="button" class="at-ib" data-close aria-label="Close">' +
-			'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
+		card.style.width = wide ? 'min(42rem, 100%)' : 'min(30rem, 100%)';
+		card.innerHTML = '<div class="at-dlg-h"><h2>' + esc(title) + '</h2><button type="button" class="at-ib" data-close aria-label="Close">' + ic('x') + '</button></div>' +
 			'<div class="at-dlg-b">' + bodyHtml + '</div><div class="at-dlg-f"></div>';
 		var foot = card.querySelector('.at-dlg-f');
 		(buttons || []).forEach(function (b) {
@@ -453,6 +570,17 @@
 		card.querySelector('[data-close]').addEventListener('click', function () { closeModal(dlg); });
 		openModal(dlg, '.at-x.at-primary, .at-x, [data-close]');
 	}
+	var HOME_HELP = {
+		title: 'Home',
+		text: 'Your starting point for the whole panel.',
+		tips: [
+			'The top strip shows uptime, server load, last backup and your login IP. Press the copy button to copy an address.',
+			'Pick a category above the tools to narrow them, or type in the filter box.',
+			'Open Resource usage (the gauge in the top bar) for your account details and every quota.',
+			'Star an item in any menu to pin it. Pinned items appear on Home and under the star in the dock.'
+		]
+	};
+	function kbd(k) { return '<span class="at-kbd">' + esc(k) + '</span>'; }
 	function openHelp() {
 		var legacy = doc.getElementById('infomsg');
 		var html = '';
@@ -464,11 +592,22 @@
 				html += '<div class="at-helpbox">' + (title ? '<p><b>' + esc(title) + '</b></p>' : '') + inner + '</div>';
 			}
 		}
-		html += '<p><b>Keyboard</b></p><dl class="at-keys">' +
-			'<dt>Search pages and actions</dt><dd><span class="at-kbd">\u2318 K</span><span class="at-kbd">Ctrl K</span><span class="at-kbd">/</span></dd>' +
-			'<dt>Close menus and dialogs</dt><dd><span class="at-kbd">Esc</span></dd>' +
-			'<dt>Switch light / dark</dt><dd><span class="at-kbd">T</span></dd></dl>';
-		showDialog(model.help ? model.help.label : 'Help', html, [{ label: 'Close', cls: 'at-primary' }]);
+		if (!html && isHomePage()) {
+			html += '<div class="at-helpbox"><p><b>' + esc(HOME_HELP.title) + '</b></p><p>' + esc(HOME_HELP.text) + '</p><ul class="at-tips">' +
+				HOME_HELP.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
+		}
+		html += '<p><b>Getting around</b></p><ul class="at-tips">' +
+			'<li>Star any menu item to pin it. Pinned items appear on Home and under Pinned in the dock.</li>' +
+			'<li>On phones the bottom bar opens Home, the menu, search and help.</li></ul>';
+		var keys = [
+			['Search or run a command', [CTRL, 'K']], ['Quick search', ['/']], ['Open a section', ['1', '8']], ['Open pinned items', ['9']],
+			['Move inside a menu', ['\u2191', '\u2193']], ['Switch section', ['\u2190', '\u2192']], ['Pin the focused menu item', ['P']],
+			['Switch light / dark', ['T']], ['Open this help', ['?']], ['Close menus and dialogs', ['Esc']]
+		];
+		html += '<p><b>Keyboard shortcuts</b></p><dl class="at-keys">' + keys.map(function (k) {
+			return '<dt>' + esc(k[0]) + '</dt><dd>' + k[1].map(kbd).join('') + '</dd>';
+		}).join('') + '</dl>';
+		showDialog(model.help ? model.help.label : 'Help', html, [{ label: 'Search the menu', fn: openPalette }, { label: 'Close', cls: 'at-primary' }], true);
 	}
 	function askLogout() {
 		var msg = model.logoutMsg || 'Do you really want to log out?';
@@ -479,50 +618,120 @@
 	}
 
 	/* --- build chrome ------------------------------------------------- */
+	function bodyAttr(n) { return doc.body ? (doc.body.getAttribute(n) || '') : ''; }
+	function isAdmin() { return bodyAttr('data-at-admin') === '1'; }
+
+	function mkIconBtn(icon, label, cls) {
+		var b = el('button', 'at-ib ' + (cls || ''), ic(icon));
+		b.type = 'button'; b.title = label; b.setAttribute('aria-label', label);
+		return b;
+	}
+
+	function chipCount(node) {
+		var m = /(\d+)\s*\/\s*(\d+)/.exec(node ? node.textContent : '');
+		return m ? { a: parseInt(m[1], 10), b: parseInt(m[2], 10) } : { a: 0, b: 0 };
+	}
+
 	function buildHeader() {
 		var top = doc.querySelector('.div_fixed_top');
 		if (!top || top.querySelector('.at-brand')) { return; }
-		var brand = el('a', 'at-brand', '<span class="at-brand-mark">' + ic('brand') + '</span><span class="at-brand-name">Kloxo CP</span>');
 		var home = model.sections.length ? model.sections[0] : null;
-		brand.href = (home && home.href) || '/display.php?frm_action=show';
+		var homeHref = (home && home.href) || '/display.php?frm_action=show';
+
+		var brand = el('a', 'at-brand', '<span class="at-brand-mark">' + ic('brand') + '</span><span class="at-brand-name">Kloxo CP</span>');
+		brand.href = homeHref;
 		brand.setAttribute('aria-label', 'Kloxo CP home');
 		top.insertBefore(brand, top.firstChild);
 
-		var cmd = el('button', 'at-cmd', ic('search') + '<span>Search pages and actions</span><span class="at-kbd">' + (/Mac|iPhone|iPad/.test(win.navigator.platform || '') ? '\u2318 K' : 'Ctrl K') + '</span>');
+		// server / current page
+		var serversItem = null;
+		items.forEach(function (it) { if (!serversItem && it.label === 'Servers') { serversItem = it; } });
+		var srvName = serversItem ? 'localhost' : (bodyAttr('data-at-user') || 'account');
+		var crumb = el('nav', 'at-crumb');
+		crumb.setAttribute('aria-label', 'Breadcrumb');
+		var srv = serversItem && serversItem.a ? el('a', 'at-srv', esc(srvName)) : el('span', 'at-srv', esc(srvName));
+		if (srv.tagName === 'A') {
+			srv.href = realHref(serversItem.a) || '#';
+			srv.title = 'Servers';
+			srv.addEventListener('click', function (e) { e.preventDefault(); activate(serversItem.a); });
+		}
+		crumb.appendChild(srv);
+		crumb.appendChild(el('span', 'at-crumb-sep', '/'));
+		crumb.appendChild(el('span', 'at-crumb-cur', 'Home'));
+		top.insertBefore(crumb, brand.nextSibling);
+
+		var cmd = el('button', 'at-cmd', ic('search') + '<span>Search or run a command</span><span class="at-kbd">' + CTRL + (IS_MAC ? 'K' : ' K') + '</span>');
 		cmd.type = 'button';
-		cmd.setAttribute('aria-label', 'Search pages and actions');
+		cmd.setAttribute('aria-label', 'Search or run a command');
 		cmd.addEventListener('click', openPalette);
-		top.insertBefore(cmd, brand.nextSibling);
+		top.insertBefore(cmd, crumb.nextSibling);
 
 		var tools = el('div', 'at-tools');
-		var th = el('button', 'at-ib', '<span class="at-moon">' + ic('moon') + '</span><span class="at-sun">' + ic('sun') + '</span>');
-		th.type = 'button'; th.title = 'Light / dark'; th.setAttribute('aria-label', 'Switch light or dark theme');
-		th.addEventListener('click', toggleTheme);
-		tools.appendChild(th);
-		if (model.help) {
-			var hb = el('button', 'at-ib at-hide-sm', ic('help'));
-			hb.type = 'button'; hb.title = model.help.label; hb.setAttribute('aria-label', model.help.label);
-			hb.addEventListener('click', openHelp);
-			tools.appendChild(hb);
-		}
-		if (model.logout) {
-			var lb = el('button', 'at-ib at-logout', ic('logout'));
-			lb.type = 'button'; lb.title = model.logout.label; lb.setAttribute('aria-label', model.logout.label);
-			lb.addEventListener('click', askLogout);
-			tools.appendChild(lb);
-		}
-		top.appendChild(tools);
 
-		// Status chip: hover works through the legacy handlers; make it work on touch too
+		health = el('span', 'at-hchip', '<span class="at-dot"></span><span class="at-hchip-t"></span>');
+		health.hidden = true;
+		tools.appendChild(health);
+
+		var clock = doc.getElementById('clock_div');
+		if (clock) { tools.appendChild(clock); }
+
+		// Message / Ticket: icon buttons with a count; the legacy chips stay in the DOM (hidden)
+		[['div_smessage', 'mail', 'Message'], ['div_ticket', 'ticket', 'Ticket']].forEach(function (spec) {
+			var src = doc.getElementById(spec[0]);
+			var a = src && src.closest('a');
+			if (!src || !a) { return; }
+			var c = chipCount(src);
+			var b = el('a', 'at-ib at-hide-sm', ic(spec[1]));
+			b.href = a.href;
+			var label = (src.getAttribute('title') || spec[2]) + ' ' + c.a + '/' + c.b;
+			b.title = clean(src.textContent) || label;
+			b.setAttribute('aria-label', b.title);
+			if (c.a > 0 || src.classList.contains('kloxo-has-unread')) {
+				b.appendChild(el('span', 'at-badge' + (src.classList.contains('kloxo-has-unread') ? ' at-badge-dot' : ''), src.classList.contains('kloxo-has-unread') ? '' : String(c.a)));
+			}
+			tools.appendChild(b);
+		});
+
+		// Status toast: same behaviour as the legacy chip, as a bell
 		var st = doc.getElementById('div_status');
 		var cf = doc.getElementById('div_cfstatus');
 		if (st && cf) {
-			st.addEventListener('click', function () {
+			var bell = mkIconBtn('bell', clean(st.textContent) || 'Status', 'at-hide-sm');
+			bell.addEventListener('click', function () {
 				var shown = cf.style.display === 'flex';
 				cf.style.display = shown ? 'none' : 'flex';
 				win.kloxoStatusToastPinned = !shown;
 			});
+			tools.appendChild(bell);
 		}
+
+		var res = mkIconBtn('gauge', 'Resource usage', 'at-res-btn');
+		res.setAttribute('data-res', '');
+		res.addEventListener('click', function () { if (AtlasHome() && AtlasHome().openRes) { AtlasHome().openRes(); } });
+		tools.appendChild(res);
+
+		if (model.help) {
+			var hb = mkIconBtn('help', model.help.label, 'at-hide-sm');
+			hb.addEventListener('click', openHelp);
+			tools.appendChild(hb);
+		}
+		var th = el('button', 'at-ib at-theme', '<span class="at-moon">' + ic('moon') + '</span><span class="at-sun">' + ic('sun') + '</span>');
+		th.type = 'button'; th.title = 'Light / dark'; th.setAttribute('aria-label', 'Switch light or dark theme');
+		th.addEventListener('click', toggleTheme);
+		tools.appendChild(th);
+		if (model.logout) {
+			var lb = el('button', 'at-btn at-logout at-hide-sm', esc(model.logout.label));
+			lb.type = 'button'; lb.setAttribute('aria-label', model.logout.label);
+			lb.addEventListener('click', askLogout);
+			tools.appendChild(lb);
+		}
+		top.appendChild(tools);
+	}
+
+	function syncThemeIcons() {
+		if (!bnav) { return; }
+		var t = bnav.querySelector('[data-act="theme"] svg');
+		if (t) { t.outerHTML = ic(isDark() ? 'sun' : 'moon'); }
 	}
 
 	function buildDock() {
@@ -531,7 +740,7 @@
 		dock.setAttribute('aria-label', 'Sections');
 		model.sections.forEach(function (sec, i) {
 			var hasMenu = sec.groups.length > 0;
-			var b = el(hasMenu ? 'button' : 'a', 'at-dk', ic(SECTION_ICON[sec.key] || 'grid'));
+			var b = el(hasMenu ? 'button' : 'a', 'at-dk', '<i aria-hidden="true">' + (i + 1) + '</i>' + ic(SECTION_ICON[sec.key] || 'grid'));
 			b.setAttribute('data-label', sec.label);
 			b.setAttribute('data-i', String(i));
 			b.setAttribute('aria-label', sec.label);
@@ -549,12 +758,20 @@
 			dock.appendChild(b);
 			if (i === 0 && model.sections.length > 1) { dock.appendChild(el('span', 'at-dk-sep')); }
 		});
-		var sep = el('span', 'at-dk-sep');
-		dock.appendChild(sep);
-		var s = el('button', 'at-dk', ic('search'));
-		s.type = 'button'; s.setAttribute('data-label', 'Search'); s.setAttribute('aria-label', 'Search');
-		s.addEventListener('click', openPalette);
+		dock.appendChild(el('span', 'at-dk-sep'));
+		var s = el('button', 'at-dk', '<i aria-hidden="true">9</i>' + ic('star'));
+		s.type = 'button'; s.setAttribute('data-label', 'Pinned'); s.setAttribute('data-i', 'pins'); s.setAttribute('aria-label', 'Pinned');
+		s.setAttribute('aria-haspopup', 'true'); s.setAttribute('aria-expanded', 'false');
+		s.addEventListener('click', function () { if (openSec === 'pins') { closeFly(); } else { openFly('pins'); } });
 		dock.appendChild(s);
+		// moving over another section while a menu is open switches to it (mouse only)
+		dock.addEventListener('mouseover', function (e) {
+			if (openSec === -1 || !win.matchMedia || !win.matchMedia('(hover: hover)').matches) { return; }
+			var b = e.target.closest ? e.target.closest('.at-dk[data-i]') : null;
+			if (!b || b.tagName !== 'BUTTON') { return; }
+			var v = b.getAttribute('data-i');
+			if (v !== String(openSec)) { openFly(v === 'pins' ? 'pins' : parseInt(v, 10)); }
+		});
 		wrap.appendChild(dock);
 		layer.appendChild(wrap);
 	}
@@ -566,7 +783,12 @@
 		fly = el('div', 'at-fly');
 		fly.setAttribute('role', 'dialog');
 		fly.setAttribute('aria-label', 'Menu');
-		fly.innerHTML = '<div class="at-fly-grip"></div><div class="at-ftabs" role="tablist"></div><div class="at-fbody"></div><div class="at-ffoot"></div>';
+		fly.innerHTML = '<div class="at-fly-grip"></div><div class="at-fhead"><div class="at-ftabs" role="tablist"></div></div>' +
+			'<p class="at-fhint">Arrow keys move. P pins the highlighted item. Esc closes.</p><div class="at-fbody"></div><div class="at-ffoot"></div>';
+		var close = el('button', 'at-ib at-fclose', ic('x'));
+		close.type = 'button'; close.setAttribute('aria-label', 'Close menu');
+		close.addEventListener('click', closeFly);
+		fly.querySelector('.at-fhead').appendChild(close);
 		var tabs = fly.querySelector('.at-ftabs');
 		model.sections.forEach(function (sec, i) {
 			if (!sec.groups.length) { return; }
@@ -574,9 +796,14 @@
 			t.type = 'button';
 			t.setAttribute('data-i', String(i));
 			t.setAttribute('aria-pressed', 'false');
-			t.addEventListener('click', function () { openSec = i; renderFly(i); Array.prototype.forEach.call(dock.querySelectorAll('.at-dk'), function (b) { b.setAttribute('aria-expanded', String(Number(b.getAttribute('data-i')) === i)); }); });
+			t.addEventListener('click', function () { openFly(i); });
 			tabs.appendChild(t);
 		});
+		var pt = el('button', 'at-ftab', ic('star') + 'Pinned');
+		pt.type = 'button'; pt.setAttribute('data-i', 'pins'); pt.setAttribute('aria-pressed', 'false');
+		pt.addEventListener('click', function () { openFly('pins'); });
+		tabs.appendChild(pt);
+
 		var foot = fly.querySelector('.at-ffoot');
 		['div_smessage:mail', 'div_ticket:ticket'].forEach(function (spec) {
 			var id = spec.split(':')[0], icn = spec.split(':')[1];
@@ -587,14 +814,18 @@
 			c.href = a.href;
 			foot.appendChild(c);
 		});
-		var tt = el('button', 'at-chip', ic(isDark() ? 'sun' : 'moon') + 'Theme');
-		tt.type = 'button';
-		tt.addEventListener('click', function () { toggleTheme(); closeFly(); });
-		foot.appendChild(tt);
+		var rb = el('button', 'at-chip', ic('gauge') + 'Resources');
+		rb.type = 'button';
+		rb.addEventListener('click', function () { closeFly(); if (AtlasHome() && AtlasHome().openRes) { AtlasHome().openRes(); } });
+		foot.appendChild(rb);
 		if (model.help) {
 			var h = el('button', 'at-chip', ic('help') + esc(model.help.label));
 			h.type = 'button'; h.addEventListener('click', openHelp); foot.appendChild(h);
 		}
+		var tt = el('button', 'at-chip', ic(isDark() ? 'sun' : 'moon') + 'Theme');
+		tt.type = 'button';
+		tt.addEventListener('click', function () { toggleTheme(); closeFly(); });
+		foot.appendChild(tt);
 		if (model.logout) {
 			var l = el('button', 'at-chip', ic('logout') + esc(model.logout.label));
 			l.type = 'button'; l.addEventListener('click', askLogout); foot.appendChild(l);
@@ -613,23 +844,23 @@
 		bnav = el('nav', 'at-bnav');
 		bnav.setAttribute('aria-label', 'Quick navigation');
 		var home = model.sections[0];
-		var items = [
+		var list = [
 			{ act: 'home', icon: 'home', label: (home && home.label) || 'Home', href: (home && home.href) || '/display.php?frm_action=show' },
 			{ act: 'menu', icon: 'grid', label: 'Menu' },
 			{ act: 'search', icon: 'search', label: 'Search' }
 		];
-		if (model.help) { items.push({ act: 'help', icon: 'help', label: model.help.label }); }
-		items.push({ act: 'theme', icon: isDark() ? 'sun' : 'moon', label: 'Theme' });
-		items.forEach(function (it) {
+		if (model.help) { list.push({ act: 'help', icon: 'help', label: model.help.label }); }
+		list.push({ act: 'theme', icon: isDark() ? 'sun' : 'moon', label: 'Theme' });
+		list.forEach(function (it) {
 			var n = el(it.href ? 'a' : 'button', 'at-bn', ic(it.icon) + '<span>' + esc(it.label) + '</span>');
 			n.setAttribute('data-act', it.act);
 			if (it.href) { n.href = it.href; } else { n.type = 'button'; }
 			n.addEventListener('click', function () {
 				if (it.act === 'menu') {
-					if (openSec >= 0) { closeFly(); } else { openFly(firstMenuIndex()); }
+					if (openSec !== -1) { closeFly(); } else { openFly(firstMenuIndex()); }
 				} else if (it.act === 'search') { openPalette(); }
 				else if (it.act === 'help') { openHelp(); }
-				else if (it.act === 'theme') { toggleTheme(); var s = n.querySelector('svg'); if (s) { s.outerHTML = ic(isDark() ? 'sun' : 'moon'); } }
+				else if (it.act === 'theme') { toggleTheme(); }
 			});
 			bnav.appendChild(n);
 		});
@@ -651,6 +882,8 @@
 				root.classList.remove('at-js');
 				return;
 			}
+			indexItems();
+			loadPins();
 			layer = el('div', 'at-layer');
 			(doc.body || root).appendChild(layer);
 			buildHeader();
@@ -659,6 +892,7 @@
 			buildBnav();
 			buildPalette();
 			buildDialog();
+			refreshStars();
 			root.classList.add('at-ready');
 		} catch (err) {
 			root.classList.remove('at-js');
@@ -683,11 +917,24 @@
 		});
 	}
 
-	function setTitle() {
+	function pageTitle() {
 		var c = doc.querySelector('.verb4 .tbl_navigation td');
-		if (!c) { return; }
-		var t = clean(c.textContent).replace(/[{}]/g, '').trim();
+		return c ? clean(c.textContent).replace(/[{}]/g, '').trim() : '';
+	}
+	function setTitle() {
+		var t = pageTitle();
 		if (t) { doc.title = t + ' \u2014 Kloxo CP'; }
+	}
+	function setCrumb() {
+		var cur = doc.querySelector('.at-crumb-cur');
+		if (!cur) { return; }
+		var t = pageTitle();
+		var text = 'Home';
+		if (t && !isHomePage()) {
+			var parts = t.split(/\s*[\u2014\u203a]\s*/);
+			text = clean(parts[parts.length - 1]) || 'Home';
+		}
+		cur.textContent = text;
 	}
 
 	function tidyCrumb() {
@@ -715,12 +962,34 @@
 		});
 	}
 
+	function api() {
+		return {
+			doc: doc, win: win, layer: function () { return layer; }, model: function () { return model; },
+			items: function () { return items; }, byKey: function (k) { return byKey[k]; },
+			el: el, esc: esc, ic: ic, clean: clean, toast: toast, isAdmin: isAdmin, bodyAttr: bodyAttr,
+			pins: { items: pinItems, has: pinned, toggle: togglePin, onChange: function (fn) { pinListeners.push(fn); } },
+			activate: activate, realHref: realHref, health: function () { return health; },
+			openPalette: openPalette, openHelp: openHelp, closeAll: closeAll, refreshStars: refreshStars,
+			isHome: isHomePage, pageTitle: pageTitle, addIcon: function (name, svg) { P[name] = svg; }
+		};
+	}
+
 	function enhance() {
 		boot();
 		try { tidyBanners(); } catch (e) { /* cosmetic */ }
 		try { tidyCrumb(); } catch (e) { /* cosmetic */ }
 		try { wrapTables(); } catch (e) { /* cosmetic */ }
 		try { setTitle(); } catch (e) { /* cosmetic */ }
+		try { setCrumb(); } catch (e) { /* cosmetic */ }
+		if (dock) {
+			var homeDk = dock.querySelector('a.at-dk');
+			if (homeDk) { homeDk.setAttribute('data-active', String(isHomePage())); }
+		}
+		if (layer && win.AtlasHome && win.AtlasHome.init) {
+			try { win.AtlasHome.init(api()); } catch (err) {
+				if (win.console && win.console.error) { win.console.error('Atlas home failed, legacy home kept', err); }
+			}
+		}
 		var sel = doc.querySelector('.div_tab_block .verb3');
 		if (sel && sel.scrollIntoView) {
 			try { sel.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) { /* old browsers */ }
@@ -735,6 +1004,26 @@
 		var tg = (t.tagName || '').toLowerCase();
 		return tg === 'input' || tg === 'textarea' || tg === 'select' || t.isContentEditable;
 	}
+	function focusRow(delta) {
+		var rows = Array.prototype.slice.call(fly.querySelectorAll('.at-fitem'));
+		if (!rows.length) { return; }
+		var i = rows.indexOf(doc.activeElement);
+		var n = i < 0 ? (delta > 0 ? 0 : rows.length - 1) : Math.max(0, Math.min(rows.length - 1, i + delta));
+		rows[n].focus();
+		rows[n].scrollIntoView({ block: 'nearest' });
+	}
+	function tabOrder() {
+		var ids = [];
+		model.sections.forEach(function (s, i) { if (s.groups.length) { ids.push(i); } });
+		ids.push('pins');
+		return ids;
+	}
+	function stepTab(d) {
+		var ids = tabOrder();
+		var i = ids.indexOf(openSec);
+		var n = ids[(i + d + ids.length) % ids.length];
+		openFly(n, true);
+	}
 	doc.addEventListener('keydown', function (e) {
 		if (!layer) { return; }
 		if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) {
@@ -745,13 +1034,36 @@
 		if (e.key === 'Escape') {
 			if (pal && pal.classList.contains('on')) { closeModal(pal); return; }
 			if (dlg && dlg.classList.contains('on')) { closeModal(dlg); return; }
+			if (AtlasHome() && AtlasHome().resOpen && AtlasHome().resOpen()) { AtlasHome().closeRes(); return; }
 			if (fly && fly.classList.contains('on')) { closeFly(); }
 			return;
 		}
-		if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) { return; }
+		if (e.metaKey || e.ctrlKey || e.altKey) { return; }
+		if (fly && fly.classList.contains('on') && !typing(e.target)) {
+			if (e.key === 'ArrowDown') { e.preventDefault(); focusRow(1); return; }
+			if (e.key === 'ArrowUp') { e.preventDefault(); focusRow(-1); return; }
+			if (e.key === 'ArrowRight') { e.preventDefault(); stepTab(1); return; }
+			if (e.key === 'ArrowLeft') { e.preventDefault(); stepTab(-1); return; }
+			if (e.key === 'p' || e.key === 'P') {
+				var row = doc.activeElement && doc.activeElement.closest ? doc.activeElement.closest('.at-frow') : null;
+				if (row) { e.preventDefault(); togglePin(row.getAttribute('data-key')); return; }
+			}
+		}
+		if (typing(e.target)) { return; }
 		if (doc.querySelector('.kloxo-modal-required')) { return; }
+		if (pal && pal.classList.contains('on')) { return; }
+		if (dlg && dlg.classList.contains('on')) { return; }
 		if (e.key === '/') { e.preventDefault(); openPalette(); }
+		else if (e.key === '?') { e.preventDefault(); openHelp(); }
 		else if (e.key === 't' || e.key === 'T') { toggleTheme(); }
+		else if (/^[1-9]$/.test(e.key)) {
+			var n = parseInt(e.key, 10);
+			if (n === 9) { e.preventDefault(); openFly('pins', true); return; }
+			var sec = model.sections[n - 1];
+			if (!sec) { return; }
+			e.preventDefault();
+			if (sec.groups.length) { openFly(n - 1, true); } else if (sec.a) { activate(sec.a); }
+		}
 	});
 
 	if (doc.readyState === 'loading') {
@@ -760,5 +1072,5 @@
 		enhance();
 	}
 
-	win.AtlasChrome = { boot: boot, enhance: enhance, toggleTheme: toggleTheme, openPalette: openPalette, openHelp: openHelp };
+	win.AtlasChrome = { boot: boot, enhance: enhance, toggleTheme: toggleTheme, openPalette: openPalette, openHelp: openHelp, api: api };
 })(window, document);

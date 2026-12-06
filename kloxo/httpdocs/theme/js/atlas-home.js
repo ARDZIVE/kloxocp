@@ -1,0 +1,631 @@
+/*
+ * Kloxo CP "Atlas" Home dashboard + Resource usage panel.
+ *
+ * Built on top of the legacy Home page (never replaces its data):
+ *  - the left column (Find / Information / Resource) is removed from the page; its Information
+ *    and Resource tables are re-presented in a right-hand "Resource usage" panel that opens from the
+ *    gauge button in the top bar (from any page; off Home the Home page is fetched on demand);
+ *  - the right column tiles are regrouped into category cards with a filter box and category chips;
+ *  - a status ribbon (uptime, load, last backup, login IP, last login), the Pinned strip and
+ *    live CPU / memory / disk / network cards (admin only, from theme/lbin/atlas-metrics.php).
+ * If anything throws, html.at-home-on is never set and the legacy Home stays visible.
+ *
+ * Copyright (C) 2026 Kloxo CP contributors
+ * GNU Affero General Public License v3 or later. See LICENSE.txt.
+ */
+(function (win, doc) {
+	'use strict';
+
+	if (win.AtlasHome) {
+		return;
+	}
+
+	var root = doc.documentElement;
+	var METRICS_URL = '/theme/lbin/atlas-metrics.php';
+	var HIST_KEY = 'kloxo-atlas-hist';
+	var HIST_MAX = 48;
+	var A = null;
+	var inited = false;
+
+	var TONES = ['indigo', 'sky', 'emerald', 'violet', 'rose', 'amber', 'slate'];
+	var TONE_BY_TITLE = { administration: 'indigo', resource: 'sky', domain: 'emerald', server: 'violet', security: 'rose', basic: 'amber', advanced: 'slate' };
+	var CAT_ICON = { administration: 'users', resource: 'layers', domain: 'globe', server: 'server', security: 'shield', basic: 'mail', advanced: 'gear' };
+
+	/* ------------------------------------------------------------ small helpers */
+	function $(s, r) { return (r || doc).querySelector(s); }
+	function $$(s, r) { return Array.prototype.slice.call((r || doc).querySelectorAll(s)); }
+	function pad(n) { return n < 10 ? '0' + n : String(n); }
+	var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+	function fmtUptime(sec) {
+		var d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+		if (d > 0) { return d + ' d ' + h + ' h'; }
+		if (h > 0) { return h + ' h ' + m + ' m'; }
+		return m + ' m';
+	}
+	function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+	function fmtWhen(d) {
+		var now = new Date();
+		var y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+		var hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+		if (sameDay(d, now)) { return 'Today ' + hm; }
+		if (sameDay(d, y)) { return 'Yesterday ' + hm; }
+		return d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + (d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : '') + ' ' + hm;
+	}
+	function parseLegacyTime(s) {
+		var m = /(\d{4})-(\d{2})-(\d{2})[ T](\d{2})[.:](\d{2})[.:](\d{2})/.exec(s || '');
+		return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null;
+	}
+	function fmtBytes(n, digits) {
+		var gb = n / 1073741824;
+		if (gb >= 1) { return gb.toFixed(digits == null ? 1 : digits); }
+		return (n / 1048576).toFixed(0);
+	}
+	function unitFor(n) { return n / 1073741824 >= 1 ? 'GB' : 'MB'; }
+	function fmtRate(bps) {
+		if (bps >= 1048576) { return (bps / 1048576).toFixed(1) + ' MB/s'; }
+		return Math.max(0, Math.round(bps / 1024)) + ' KB/s';
+	}
+	function toneFor(title, i) {
+		return TONE_BY_TITLE[String(title).toLowerCase()] || TONES[i % TONES.length];
+	}
+	function hl(label, q) {
+		if (!q) { return A.esc(label); }
+		var i = label.toLowerCase().indexOf(q);
+		if (i < 0) { return A.esc(label); }
+		return A.esc(label.slice(0, i)) + '<u>' + A.esc(label.slice(i, i + q.length)) + '</u>' + A.esc(label.slice(i + q.length));
+	}
+	function icon(name, cls) { return A.ic(name, cls); }
+
+	/* ------------------------------------------------------------ legacy data parsing */
+	function textOf(n) { return A.clean(n ? n.textContent : ''); }
+
+	function parseInfo(d) {
+		var rows = [];
+		var seen = {};
+		$$('.div_resource tr[id*="information"]', d).forEach(function (tr) {
+			var tds = tr.children;
+			if (tds.length < 2) { return; }
+			var k = textOf(tds[0]);
+			if (!k || seen[k]) { return; }
+			var a = tds[1].querySelector('a');
+			var v = textOf(tds[1]);
+			seen[k] = true;
+			rows.push({ k: k, v: v, href: a ? a.href : '' });
+		});
+		return rows;
+	}
+
+	function parseResource(d) {
+		var out = [];
+		$$('.div_resource tr[id*="resource_usage"]', d).forEach(function (tr) {
+			var tds = tr.children;
+			if (tds.length < 4) { return; }
+			var name = textOf(tds[1]);
+			if (!name) { return; }
+			out.push({ key: name, used: textOf(tds[2]), max: textOf(tds[3]) });
+		});
+		return out;
+	}
+
+	var RES_GROUPS = [
+		{ id: 'acc', title: 'Accounts', icon: 'users', tone: 'indigo', keys: { Clients: 'Clients', Domains: 'Domains', Subdomains: 'Subdomains', Pointer: 'Domain pointers' } },
+		{ id: 'web', title: 'Web', icon: 'globe', tone: 'sky', keys: { Traffic: 'Traffic this month', TotDisk: 'Disk used by sites', PHPfcgi: 'PHP FastCGI', Rubyfcgi: 'Ruby FastCGI', Rails: 'Rails apps' } },
+		{ id: 'mail', title: 'Mail', icon: 'mail', tone: 'amber', keys: { MailAccount: 'Mail accounts', Mailinglist: 'Mailing lists', MailDisk: 'Mail disk' } },
+		{ id: 'db', title: 'Databases and FTP', icon: 'db', tone: 'emerald', keys: { MySQLdb: 'MySQL databases', MySQLdisk: 'MySQL disk', FTPuser: 'FTP users' } },
+		{ id: 'cl', title: 'Client totals', icon: 'layers', tone: 'violet', keys: { Cdisk: 'Client disk', Ltraffic: 'Last month traffic' } }
+	];
+
+	function num(s) {
+		var m = /-?\d[\d,]*(?:\.\d+)?/.exec(s || '');
+		return m ? parseFloat(m[0].replace(/,/g, '')) : 0;
+	}
+	function unitOf(s) {
+		var m = /([A-Za-z]{1,3})\s*$/.exec(s || '');
+		return m ? m[1] : '';
+	}
+
+	/* ------------------------------------------------------------ Resource usage panel */
+	var res = null, resScrim = null, resAll = false, resData = null, resOpener = null, resCache = null, resBusy = false;
+
+	function buildRes() {
+		var layer = A.layer();
+		resScrim = A.el('div', 'at-res-scrim');
+		resScrim.hidden = true;
+		resScrim.addEventListener('mousedown', function () { closeRes(); });
+		layer.appendChild(resScrim);
+		res = A.el('aside', 'at-res at-dash');
+		res.hidden = true;
+		res.setAttribute('role', 'dialog');
+		res.setAttribute('aria-modal', 'true');
+		res.setAttribute('aria-labelledby', 'at-res-h');
+		res.innerHTML = '<div class="at-res-head"><div class="at-res-ttl"><h2 id="at-res-h">Resource usage</h2><p class="at-res-sub"></p></div>' +
+			'<button type="button" class="at-ib at-res-x" aria-label="Close resource usage">' + icon('x') + '</button></div>' +
+			'<div class="at-res-seg" role="group" aria-label="Show"></div><div class="at-res-body"></div>';
+		layer.appendChild(res);
+		$('.at-res-x', res).addEventListener('click', function () { closeRes(); });
+		res.addEventListener('click', function (e) {
+			var b = e.target.closest ? e.target.closest('[data-resall]') : null;
+			if (b) { resAll = b.getAttribute('data-resall') === 'true'; renderRes(); }
+			var l = e.target.closest ? e.target.closest('a[href]') : null;
+			if (l) { closeRes(true); }
+		});
+	}
+
+	function resRow(label, usedTxt, maxTxt) {
+		var used = num(usedTxt), unit = unitOf(usedTxt);
+		var unlimited = /^[\u221e]|unlimited/i.test(maxTxt) || maxTxt === '';
+		var none = maxTxt === '-';
+		var hasNum = !unlimited && !none && /\d/.test(maxTxt);
+		var max = hasNum ? num(maxTxt) : 0;
+		var pct = hasNum && max > 0 ? Math.min(100, used / max * 100) : 0;
+		var over = hasNum && max > 0 && used > max;
+		var warn = hasNum && max > 0 && pct >= 80;
+		var lim = unlimited ? '<span class="rs-lim" title="No limit set">Unlimited</span>'
+			: none ? '<span class="rs-lim rs-na" title="Not limited">No limit</span>'
+			: '<span class="rs-lim">of ' + A.esc(maxTxt) + '</span>';
+		var val = unit ? used.toFixed(2) + '<small> ' + A.esc(unit) + '</small>' : String(used);
+		return '<li class="rs-row' + (used ? '' : ' rs-zero') + '"><span class="rs-ok' + (over ? ' rs-bad' : warn ? ' rs-warn' : '') + '" role="img" aria-label="' + (over ? 'Over limit' : warn ? 'Near the limit' : 'Within limit') + '">' + icon(over ? 'x' : 'check') + '</span>' +
+			'<span class="rs-n">' + A.esc(label) + '</span><b class="rs-v">' + val + '</b>' + lim + (hasNum && max > 0 ? '<span class="rs-bar"><i style="width:' + pct.toFixed(0) + '%"></i></span>' : '') + '</li>';
+	}
+
+	function renderRes() {
+		if (!res) { return; }
+		var body = $('.at-res-body', res), seg = $('.at-res-seg', res), sub = $('.at-res-sub', res);
+		if (!resData) {
+			sub.textContent = resBusy ? 'Loading\u2026' : '';
+			seg.innerHTML = '';
+			body.innerHTML = resBusy ? '<p class="at-res-msg">Loading your account and quotas\u2026</p>' : '<p class="at-res-msg">Resource usage could not be loaded. Open Home and try again.</p>';
+			return;
+		}
+		var rows = resData.res;
+		var overCount = rows.filter(function (r) { var mx = num(r.max); return /\d/.test(r.max) && mx > 0 && num(r.used) > mx; }).length;
+		var inUse = rows.filter(function (r) { return num(r.used) > 0; }).length;
+		var zero = rows.length - inUse;
+		var who = A.model().sections.some(function (s) { return s.groups.some(function (g) { return g.items.some(function (i) { return i.label === 'Servers'; }); }); }) ? 'localhost' : (A.bodyAttr('data-at-user') || 'account');
+		sub.textContent = who + ', ' + rows.length + ' resources, ' + (overCount ? overCount + ' over a limit' : 'none over a limit');
+		seg.innerHTML = [[false, 'In use', inUse], [true, 'All', rows.length]].map(function (x) {
+			return '<button type="button" class="at-cpill" data-resall="' + x[0] + '" aria-pressed="' + (x[0] === resAll) + '">' + x[1] + '<b>' + x[2] + '</b></button>';
+		}).join('');
+
+		var html = '';
+		if (resData.info.length) {
+			html += '<section class="cat tone-indigo rs-cat"><div class="cat-h"><span class="cat-ic">' + icon('users') + '</span><h3>Account</h3><span class="cat-n">' + resData.info.length + '</span></div><dl class="rs-info">' +
+				resData.info.map(function (r) {
+					var v = r.v === '' ? '<span class="rs-none">Not set</span>' : (r.href ? '<a href="' + A.esc(r.href) + '">' + A.esc(r.v) + '</a>' : A.esc(r.v));
+					return '<div><dt>' + A.esc(r.k) + '</dt><dd>' + v + '</dd></div>';
+				}).join('') + '</dl></section>';
+		}
+		var used = {};
+		RES_GROUPS.forEach(function (g) {
+			var list = [];
+			rows.forEach(function (r) {
+				if (g.keys[r.key] !== undefined) { used[r.key] = true; list.push({ label: g.keys[r.key], r: r }); }
+			});
+			list = list.filter(function (x) { return resAll || num(x.r.used) > 0; });
+			if (!list.length) { return; }
+			html += '<section class="cat tone-' + g.tone + ' rs-cat" aria-label="' + A.esc(g.title) + '"><div class="cat-h"><span class="cat-ic">' + icon(g.icon) + '</span><h3>' + A.esc(g.title) + '</h3><span class="cat-n">' + list.length + '</span></div><ul class="rs-list">' +
+				list.map(function (x) { return resRow(x.label, x.r.used, x.r.max); }).join('') + '</ul></section>';
+		});
+		var other = rows.filter(function (r) { return !used[r.key] && (resAll || num(r.used) > 0); });
+		if (other.length) {
+			html += '<section class="cat tone-slate rs-cat"><div class="cat-h"><span class="cat-ic">' + icon('grid') + '</span><h3>Other</h3><span class="cat-n">' + other.length + '</span></div><ul class="rs-list">' +
+				other.map(function (r) { return resRow(r.key, r.used, r.max); }).join('') + '</ul></section>';
+		}
+		if (!resAll && zero > 0) {
+			html += '<button type="button" class="rs-more" data-resall="true">' + zero + ' more resources are at zero. Show all</button>';
+		}
+		body.innerHTML = html;
+	}
+
+	function loadRes(cb) {
+		if (A.isHome()) {
+			resData = { info: parseInfo(doc), res: parseResource(doc) };
+			if (!resData.res.length && !resData.info.length && homeCopy) { resData = homeCopy; }
+			cb();
+			return;
+		}
+		if (resCache && (Date.now() - resCache.t) < 60000) { resData = resCache.d; cb(); return; }
+		var m = A.model();
+		var href = (m.sections[0] && m.sections[0].href) || '/display.php?frm_action=show';
+		resBusy = true; resData = null; cb();
+		fetch(href, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+			if (!r.ok) { throw new Error('http ' + r.status); }
+			return r.text();
+		}).then(function (t) {
+			var d = new DOMParser().parseFromString(t, 'text/html');
+			resData = { info: parseInfo(d), res: parseResource(d) };
+			resCache = { t: Date.now(), d: resData };
+			resBusy = false; cb();
+		}).catch(function () { resBusy = false; resData = null; cb(); });
+	}
+
+	function openRes() {
+		if (!res) { return; }
+		A.closeAll();
+		resOpener = doc.activeElement;
+		res.hidden = false; resScrim.hidden = false;
+		res.classList.add('on'); resScrim.classList.add('on');
+		root.style.overflow = 'hidden';
+		loadRes(renderRes);
+		var x = $('.at-res-x', res);
+		if (x) { win.setTimeout(function () { x.focus(); }, 20); }
+	}
+	function closeRes(quiet) {
+		if (!res || res.hidden) { return; }
+		res.hidden = true; resScrim.hidden = true;
+		res.classList.remove('on'); resScrim.classList.remove('on');
+		root.style.overflow = '';
+		if (!quiet && resOpener && resOpener.focus && doc.contains(resOpener)) { try { resOpener.focus(); } catch (e) { /* gone */ } }
+	}
+	function resOpen() { return !!(res && !res.hidden); }
+
+	/* ------------------------------------------------------------ Home */
+	var homeCopy = null;         // {info, res} captured from the legacy Home before it is hidden
+	var tools = [];              // [{id, title, tone, items: [{label, a}]}]
+	var homeQ = '', homeCat = 'all';
+	var info = [];
+
+	function parseSections() {
+		var out = [];
+		var rootEl = $('.div_home_right');
+		if (!rootEl) { return out; }
+		$$('div.section', rootEl).forEach(function (s, i) {
+			var t = $('.handle span', s);
+			var title = A.clean(t ? t.textContent : '').replace(/[\u00b1]/g, '').trim();
+			if (!title) { return; }
+			var list = [];
+			$$('.div_container', s).forEach(function (c) {
+				var a = $('a', c);
+				var lab = A.clean(($('.div_icons_text', c) || c).textContent);
+				if (!a || !lab) { return; }
+				var g = $('.div_icons_image', c);
+				list.push({ label: lab, a: a, glyph: g ? g.innerHTML : '' });
+			});
+			if (list.length) { out.push({ id: s.id || ('sec' + i), title: title, tone: toneFor(title, out.length), items: list }); }
+		});
+		return out;
+	}
+
+	function toolIcon(label, glyph) {
+		if (win.AtlasIcons) {
+			var s = win.AtlasIcons.svg(label, 'tool-svg');
+			if (s) { return s; }
+		}
+		return glyph ? '<span class="tool-glyph">' + glyph + '</span>' : icon('grid', 'tool-svg');
+	}
+
+	function toolEl(it, q) {
+		var a = it.a.cloneNode(false);
+		a.removeAttribute('style'); a.removeAttribute('id'); a.removeAttribute('onmouseover'); a.removeAttribute('onmouseout');
+		a.className = 'tool';
+		a.innerHTML = '<span class="tool-ic">' + toolIcon(it.label, it.glyph) + '</span><span class="tool-l">' + hl(it.label, q) + '</span>';
+		return a.outerHTML;
+	}
+
+	function pinTile(p) {
+		var href = p.a ? A.realHref(p.a) : '';
+		var ico = toolIcon(p.label, '');
+		var inner = '<span class="tool-ic">' + ico + '</span><span class="tool-l">' + A.esc(p.label) + '</span>';
+		return href ? '<a class="tool" href="' + A.esc(href) + '" data-pinkey="' + A.esc(p.key) + '">' + inner + '</a>'
+			: '<button type="button" class="tool" data-pinkey="' + A.esc(p.key) + '">' + inner + '</button>';
+	}
+
+	function renderPinned() {
+		var box = $('#at-pinned');
+		if (!box) { return; }
+		var list = A.pins.items();
+		box.innerHTML = '<div class="cat tone-amber"><div class="cat-h"><span class="cat-ic">' + icon('star') + '</span><h3 id="at-pin-h">Pinned</h3><span class="muted at-hide-xs">Star an item in a menu to pin it, star it again to unpin</span><span class="cat-n">' + list.length + '</span></div>' +
+			(list.length ? '<div class="tgrid">' + list.map(pinTile).join('') + '</div>'
+				: '<p class="muted at-pin-empty">Nothing is pinned yet. Open a menu in the dock and press the star next to an item.</p>') + '</div>';
+		$$('button[data-pinkey]', box).forEach(function (b) {
+			b.addEventListener('click', function () { var it = A.byKey(b.getAttribute('data-pinkey')); if (it) { A.activate(it.a); } });
+		});
+	}
+
+	function renderTools() {
+		var box = $('#at-sections');
+		if (!box) { return; }
+		var q = homeQ.trim().toLowerCase();
+		var all = tools.reduce(function (n, s) { return n + s.items.length; }, 0);
+		var cats = $('#at-cats');
+		cats.hidden = !!q;
+		cats.innerHTML = [['all', 'All tools', all, '']].concat(tools.map(function (s) { return [s.id, s.title, s.items.length, s.tone]; })).map(function (c) {
+			return '<button type="button" class="at-cpill' + (c[3] ? ' tone-' + c[3] : '') + '" data-cat="' + A.esc(c[0]) + '" aria-pressed="' + (c[0] === homeCat) + '">' + (c[3] ? '<i></i>' : '') + A.esc(c[1]) + '<b>' + c[2] + '</b></button>';
+		}).join('');
+		var total = 0;
+		var html = tools.filter(function (s) { return q || homeCat === 'all' || s.id === homeCat; }).map(function (s) {
+			var list = s.items.filter(function (it) { return !q || it.label.toLowerCase().indexOf(q) >= 0 || s.title.toLowerCase().indexOf(q) >= 0; });
+			if (!list.length) { return ''; }
+			total += list.length;
+			var ci = CAT_ICON[s.title.toLowerCase()] || 'grid';
+			return '<section class="cat tone-' + s.tone + '" aria-label="' + A.esc(s.title) + '"><div class="cat-h"><span class="cat-ic">' + icon(ci) + '</span><h3>' + A.esc(s.title) + '</h3><span class="cat-n">' + list.length + '</span></div><div class="tgrid">' +
+				list.map(function (it) { return toolEl(it, q); }).join('') + '</div></section>';
+		}).join('');
+		box.innerHTML = html || '<div class="at-nomatch">No tools match \u201c' + A.esc(homeQ) + '\u201d.</div>';
+		$('#at-count').textContent = q ? total + ' match' + (total === 1 ? '' : 'es') : all + ' tools in ' + tools.length + ' categories';
+	}
+
+	function infoVal(keys) {
+		for (var i = 0; i < keys.length; i++) {
+			for (var j = 0; j < info.length; j++) {
+				if (info[j].k.toLowerCase() === keys[i]) { return info[j]; }
+			}
+		}
+		return null;
+	}
+
+	function stCell(ic, label, val, sub, extra) {
+		return '<div class="st"><span class="st-ic">' + icon(ic) + '</span><div class="st-b"><dt>' + A.esc(label) + '</dt><dd>' + val + '</dd>' + (sub || '') + '</div>' + (extra || '') + '</div>';
+	}
+	function copyBtn(v, label) {
+		return '<button type="button" class="at-ib st-copy" data-copy="' + A.esc(v) + '" aria-label="' + A.esc(label) + '" title="' + A.esc(label) + '">' + icon('copy') + '</button>';
+	}
+
+	var last = null;       // latest metrics sample
+	function renderStatus() {
+		var box = $('#at-status');
+		if (!box) { return; }
+		var html = '';
+		if (A.isAdmin()) {
+			var m = last;
+			var upv = m && m.uptime != null ? fmtUptime(m.uptime) : '\u2026';
+			var since = m && m.boot ? 'Since ' + new Date(m.boot * 1000).getDate() + ' ' + MONTHS[new Date(m.boot * 1000).getMonth()] : '';
+			html += stCell('clock', 'Uptime', upv, since ? '<p class="sub">' + A.esc(since) + '</p>' : '');
+			var load = m && m.load ? m.load[0] : null;
+			var cores = m && m.cores ? m.cores : null;
+			var w = load != null && cores ? Math.min(100, load / cores * 100) : 0;
+			html += stCell('cpu', 'Server load', load != null ? load.toFixed(2) : '\u2026',
+				'<div class="st-bar" role="img" aria-label="Load ' + (load != null ? load.toFixed(2) : 'unknown') + (cores ? ' on ' + cores + ' cores' : '') + '"><i style="width:' + w.toFixed(0) + '%"></i></div>');
+			var bk = m && m.backup;
+			var bkLink = null;
+			A.items().forEach(function (it) { if (!bkLink && it.label === 'Backup / Restore') { bkLink = it; } });
+			html += stCell('archive', 'Last backup', m ? (bk ? fmtWhen(new Date(bk.ts * 1000)) : 'None yet') : '\u2026',
+				m ? '<p class="sub">' + (bk ? A.esc(bk.name) : (bkLink ? '<a href="' + A.esc(A.realHref(bkLink.a) || '#') + '">Back up now</a>' : 'No backup found')) + '</p>' : '');
+		}
+		var cur = infoVal(['current login ip', 'login ip']);
+		var lt = infoVal(['last login time']);
+		var li = infoVal(['last login ip']);
+		if (cur && cur.v) {
+			html += stCell('key', 'Login IP', '<span class="mono">' + A.esc(cur.v) + '</span>', '<p class="sub">Your current session</p>', copyBtn(cur.v, 'Copy login IP'));
+		}
+		if (lt && lt.v) {
+			var d = parseLegacyTime(lt.v);
+			html += stCell('history', 'Last login', d ? fmtWhen(d) : A.esc(lt.v), li && li.v ? '<p class="sub">from <span class="mono">' + A.esc(li.v) + '</span></p>' : '',
+				li && li.v ? copyBtn(li.v, 'Copy last login IP') : '');
+		}
+		box.innerHTML = html;
+		box.style.setProperty('--n', String(Math.max(1, box.children.length)));
+		box.hidden = !html;
+	}
+
+	/* ------------------------------------------------------------ live metrics */
+	var hist = { cpu: [], mem: [], rx: [], tx: [] };
+	var prev = null, pollTimer = null, failures = 0, polling = false;
+
+	function loadHist() {
+		try {
+			var h = JSON.parse(win.sessionStorage.getItem(HIST_KEY));
+			if (h && Array.isArray(h.cpu)) { hist = h; }
+		} catch (e) { /* none yet */ }
+	}
+	function saveHist() {
+		try { win.sessionStorage.setItem(HIST_KEY, JSON.stringify(hist)); } catch (e) { /* storage unavailable */ }
+	}
+	function push(a, v) { a.push(v); while (a.length > HIST_MAX) { a.shift(); } }
+
+	function sparkPath(arr, lo, hi) {
+		if (!arr.length) { return ''; }
+		var n = arr.length;
+		return arr.map(function (v, i) {
+			var x = n === 1 ? 0 : i * 200 / (n - 1);
+			var y = 46 - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * 38;
+			return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+		}).join('');
+	}
+	function range(arr, floor, ceil, minSpan, padPct) {
+		var mn = Math.min.apply(null, arr), mx = Math.max.apply(null, arr);
+		var lo = Math.max(floor, mn - (mx - mn) * padPct);
+		var hi = Math.min(ceil, mx + (mx - mn) * padPct);
+		if (hi - lo < minSpan) { hi = lo + minSpan; }
+		return [lo, hi];
+	}
+	function sparkSvg(id, two) {
+		return '<svg class="sp" viewBox="0 0 200 52" preserveAspectRatio="none" aria-hidden="true"><path id="' + id + '-a" fill="var(--accent)" fill-opacity=".1"/><path id="' + id + '-l" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>' +
+			(two ? '<path id="' + id + '-l2" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-opacity=".7" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>' : '') + '</svg>';
+	}
+
+	function buildMetrics() {
+		var box = $('#at-metrics');
+		if (!box) { return; }
+		box.innerHTML =
+			'<div class="mt"><p class="lbl"><span>CPU</span><span class="tnum" id="cpu-x"></span></p><p class="val" id="cpu-v">\u2026</p>' + sparkSvg('cpu') + '</div>' +
+			'<div class="mt"><p class="lbl"><span>Memory</span><span class="tnum" id="mem-x"></span></p><p class="val" id="mem-v">\u2026</p>' + sparkSvg('mem') + '</div>' +
+			'<div class="mt mt-disk"><p class="lbl"><span>Disk</span><span class="tnum" id="dsk-x"></span></p><p class="val" id="dsk-v">\u2026</p>' +
+			'<div class="dbar" role="img" aria-label="Disk use"><i id="dsk-u"></i><i id="dsk-f"></i></div><dl class="dleg" id="dsk-l"></dl></div>' +
+			'<div class="mt"><p class="lbl"><span>Network</span><span class="tnum" id="net-x"></span></p><p class="val" id="net-v">\u2026</p>' + sparkSvg('net', true) + '</div>';
+		paintMetrics();
+	}
+
+	function setSpark(id, arr, lo, hi) {
+		var a = $('#' + id + '-a'), l = $('#' + id + '-l');
+		if (!a || !l) { return; }
+		if (!arr.length) { l.setAttribute('d', ''); a.setAttribute('d', ''); return; }
+		var d = sparkPath(arr, lo, hi);
+		l.setAttribute('d', d);
+		var lastX = arr.length === 1 ? 0 : 200;
+		a.setAttribute('d', d + ' L' + lastX + ' 52 L0 52 Z');
+	}
+
+	function paintMetrics() {
+		var m = last;
+		if (!$('#cpu-v')) { return; }
+		var lastOf = function (a) { return a.length ? a[a.length - 1] : null; };
+		var cpu = lastOf(hist.cpu);
+		$('#cpu-v').innerHTML = cpu != null ? cpu.toFixed(0) + '<small>%</small>' : '\u2026';
+		$('#cpu-x').textContent = m && m.load ? 'load ' + m.load[0].toFixed(2) : '';
+		var r = range(hist.cpu.length ? hist.cpu : [0, 1], 0, 100, 10, .3);
+		setSpark('cpu', hist.cpu, r[0], r[1]);
+
+		var memp = lastOf(hist.mem);
+		if (m && m.mem) {
+			var used = m.mem.total - m.mem.avail;
+			$('#mem-v').innerHTML = fmtBytes(used) + ' <small>of ' + fmtBytes(m.mem.total, 1) + ' ' + unitFor(m.mem.total) + '</small>';
+			$('#mem-x').textContent = (memp != null ? memp.toFixed(0) : (used / m.mem.total * 100).toFixed(0)) + '%';
+		} else { $('#mem-v').textContent = 'n/a'; $('#mem-x').textContent = ''; }
+		r = range(hist.mem.length ? hist.mem : [0, 1], 0, 100, 6, .6);
+		setSpark('mem', hist.mem, r[0], r[1]);
+
+		if (m && m.disk) {
+			var du = m.disk.total - m.disk.free;
+			var pct = du / m.disk.total * 100;
+			$('#dsk-v').innerHTML = fmtBytes(du) + ' <small>of ' + fmtBytes(m.disk.total, 0) + ' ' + unitFor(m.disk.total) + '</small>';
+			$('#dsk-x').textContent = pct.toFixed(0) + '% used';
+			$('#dsk-u').style.flex = String(Math.max(0.001, du));
+			$('#dsk-f').style.flex = String(Math.max(0.001, m.disk.free));
+			$('#dsk-l').innerHTML = '<div><span class="sw sw-u"></span><dt>Used</dt><dd>' + fmtBytes(du) + '</dd></div><div><span class="sw sw-f"></span><dt>Free</dt><dd>' + fmtBytes(m.disk.free) + '</dd></div>';
+		} else { $('#dsk-v').textContent = 'n/a'; $('#dsk-x').textContent = ''; }
+
+		var rx = lastOf(hist.rx), tx = lastOf(hist.tx);
+		$('#net-v').innerHTML = rx != null ? fmtRate(rx).replace(/ (.*)$/, ' <small>$1 in</small>') : '\u2026';
+		$('#net-x').textContent = tx != null ? fmtRate(tx) + ' out' : '';
+		var mxr = Math.max.apply(null, hist.rx.concat(hist.tx).concat([1024]));
+		setSpark('net', hist.rx, 0, mxr * 1.25);
+		var l2 = $('#net-l2');
+		if (l2) { l2.setAttribute('d', sparkPath(hist.tx, 0, mxr * 1.25)); }
+	}
+
+	function paintHealth() {
+		var chip = A.health();
+		if (!chip || !last) { return; }
+		var msgs = [];
+		var level = 'ok';
+		if (last.disk) {
+			var p = (last.disk.total - last.disk.free) / last.disk.total * 100;
+			if (p >= 95) { msgs.push('Disk ' + p.toFixed(0) + '% full'); level = 'bad'; } else if (p >= 90) { msgs.push('Disk ' + p.toFixed(0) + '% full'); level = 'warn'; }
+		}
+		if (last.mem && last.mem.total > 0) {
+			var mp = (last.mem.total - last.mem.avail) / last.mem.total * 100;
+			if (mp >= 95) { msgs.push('Memory ' + mp.toFixed(0) + '% used'); level = 'bad'; } else if (mp >= 90 && level === 'ok') { msgs.push('Memory ' + mp.toFixed(0) + '% used'); level = 'warn'; }
+		}
+		if (last.load && last.cores && last.load[0] / last.cores > 1.5) {
+			msgs.push('High load'); if (level === 'ok') { level = 'warn'; }
+		}
+		chip.hidden = false;
+		chip.setAttribute('data-level', level);
+		$('.at-hchip-t', chip).textContent = msgs.length ? msgs.join(', ') : 'All systems normal';
+		chip.title = msgs.length ? 'Check the server resources' : 'Disk, memory and load are within normal range';
+	}
+
+	function ingest(m) {
+		if (prev && prev.cpu && m.cpu && m.ts > prev.ts) {
+			var dt = m.cpu.total - prev.cpu.total, db = m.cpu.busy - prev.cpu.busy;
+			if (dt > 0) { push(hist.cpu, Math.max(0, Math.min(100, db / dt * 100))); }
+		}
+		if (prev && prev.net && m.net && m.ts > prev.ts) {
+			var s = m.ts - prev.ts;
+			push(hist.rx, Math.max(0, (m.net.rx - prev.net.rx) / s));
+			push(hist.tx, Math.max(0, (m.net.tx - prev.net.tx) / s));
+		}
+		if (m.mem && m.mem.total > 0) { push(hist.mem, (m.mem.total - m.mem.avail) / m.mem.total * 100); }
+		prev = m;
+		last = m;
+		saveHist();
+	}
+
+	function fetchMetrics() {
+		return fetch(METRICS_URL, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+			if (!r.ok) { throw new Error('http ' + r.status); }
+			return r.json();
+		});
+	}
+
+	function tick() {
+		if (doc.hidden) { return; }
+		fetchMetrics().then(function (m) {
+			failures = 0;
+			ingest(m);
+			paintHealth();
+			if (A.isHome()) { renderStatus(); paintMetrics(); }
+		}).catch(function () {
+			failures++;
+			if (failures >= 3) { stopPolling(); }
+		});
+	}
+	function startPolling() {
+		if (polling) { return; }
+		polling = true;
+		tick();
+		win.setTimeout(tick, 900);
+		pollTimer = win.setInterval(tick, 3000);
+		doc.addEventListener('visibilitychange', function () { if (!doc.hidden && polling) { tick(); } });
+	}
+	function stopPolling() {
+		polling = false;
+		if (pollTimer) { win.clearInterval(pollTimer); pollTimer = null; }
+	}
+
+	/* ------------------------------------------------------------ Home build */
+	function copyToClipboard(v) {
+		var ok = function () { A.toast(v + ' copied', 'success'); };
+		var fail = function () { A.toast('Select the address and copy it', 'info'); };
+		try { win.navigator.clipboard.writeText(v).then(ok, fail); } catch (e) { fail(); }
+	}
+
+	function buildHome() {
+		var table = $('table.div_home_page');
+		if (!table) { return; }
+		tools = parseSections();
+		info = parseInfo(doc);
+		homeCopy = { info: info, res: parseResource(doc) };
+		if (!tools.length) { return; }
+
+		var admin = A.isAdmin();
+		var wrap = A.el('div', 'at-home at-dash');
+		wrap.innerHTML =
+			'<dl id="at-status" class="at-bento at-st-grid" aria-label="Status"></dl>' +
+			'<section id="at-pinned" class="at-mt4" aria-labelledby="at-pin-h"></section>' +
+			(admin ? '<div id="at-metrics" class="at-metrics"></div>' : '') +
+			'<section class="at-tools-sec" aria-labelledby="at-tools-h"><div class="at-tools-head"><div><h2 id="at-tools-h">All tools</h2><p id="at-count" class="muted"></p></div>' +
+			'<div class="at-filter"><span class="at-filter-ic">' + icon('search') + '</span><input id="at-q" type="search" autocomplete="off" aria-label="Filter tools" placeholder="Filter tools, for example \u201cfirewall\u201d"></div></div>' +
+			'<div class="at-cats-wrap"><div id="at-cats" class="at-cats" role="group" aria-label="Filter tools by category"></div></div>' +
+			'<div id="at-sections" class="at-sections"></div></section>';
+		table.parentNode.insertBefore(wrap, table);
+
+		renderStatus();
+		renderPinned();
+		buildMetrics();
+		renderTools();
+
+		$('#at-q').addEventListener('input', function (e) { homeQ = e.target.value; renderTools(); });
+		$('#at-cats').addEventListener('click', function (e) {
+			var b = e.target.closest ? e.target.closest('[data-cat]') : null;
+			if (!b) { return; }
+			homeCat = b.getAttribute('data-cat');
+			renderTools();
+		});
+		wrap.addEventListener('click', function (e) {
+			var c = e.target.closest ? e.target.closest('[data-copy]') : null;
+			if (c) { copyToClipboard(c.getAttribute('data-copy')); }
+		});
+		A.pins.onChange(renderPinned);
+		root.classList.add('at-home-on');
+	}
+
+	function init(api) {
+		if (inited) { return; }
+		inited = true;
+		A = api;
+		loadHist();
+		buildRes();
+		try { buildHome(); } catch (err) {
+			root.classList.remove('at-home-on');
+			var w = $('.at-home');
+			if (w && w.parentNode) { w.parentNode.removeChild(w); }
+			if (win.console && win.console.error) { win.console.error('Atlas home failed, legacy home kept', err); }
+		}
+		if (A.isAdmin()) { startPolling(); }
+	}
+
+	win.AtlasHome = { init: init, openRes: openRes, closeRes: closeRes, resOpen: resOpen, renderPinned: renderPinned };
+})(window, document);

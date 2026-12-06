@@ -10,7 +10,7 @@ mail via Exim + Dovecot + Rspamd + MariaDB (templates done; re-run mail tests on
 rollback (`kloxocp upcp` / `update`: snapshot then auto-rollback on failure).
 
 ## Status
-10.1-2026120604. NOT safe to run. The legacy PHP does not run on PHP 8.3. Audit C1–C5 for phase 1a
+10.1-2026120605. NOT safe to run. The legacy PHP does not run on PHP 8.3. Audit C1–C5 for phase 1a
 (`process_server_input` auth, daemon bind/TLS/size, committed keys, setuid helpers, easyinstaller
 HTTP) are closed. CentOS/RHEL installer (`kloxo/install/`), yum/rpm drivers and CentOS-only pscripts are removed (Ubuntu apt/systemd only). P1 web/DNS shrink is done (Nginx + panel Hiawatha; BIND/Knot DNS; qmail, courier-imap and
 ezmlm code deleted, mail dirs under `/var/vmail`). Rails Apps UI/drivers removed (dead
@@ -58,7 +58,7 @@ print a second toast on simplicity. Unread HelpDesk tickets do not set `you_have
 text from `getTitleWithSync` (`Server » linux`); the old HTML spans were
 htmlspecialchars'd into visible markup (`tests/p2/test_title_with_sync.php`).
 The Update
-screen shows **10.1-2026120604** and note **Kloxo fork by Hampik TALATINIAN** (`kloxocp upcp` updates with auto-rollback).
+screen shows **10.1-2026120605** and note **Kloxo fork by Hampik TALATINIAN** (`kloxocp upcp` updates with auto-rollback).
 Switch Program DNS default is BIND (`pg_dns=bind`); **Knot DNS replaces PowerDNS** (all pdns code,
 templates, `install-pdns` and the MariaDB `powerdns` user are gone): `knot knot-dnsutils knot-dnssecutils` are packaged and
 prepared (`install-knot`) but the `knot` unit stays disabled until selected (apt postinst is blocked from
@@ -481,9 +481,16 @@ Knot DNS (Switch Program DNS `knot`; `lib/php/kloxo_knot.php` `KloxoKnot`, `driv
 Atlas look and feel (simplicity skin only; feather untouched): `theme/css/atlas.css` + `theme/js/atlas.js`
 (dock, flyout, bottom nav, command palette, help/logout dialogs, light/dark/auto, toasts, modals, busy overlay),
 `theme/css/atlas-login.css` for the sign-in card and a re-skinned recovery console. All rules scoped to
-`body.atlas`; the legacy menu is the fallback if `atlas.js` fails. Tested by `tests/p2/test_atlas.php` and
-headless-Chrome screenshots at 1440/390 px; live Ubuntu, Safari/Firefox, tablet 768 and dark mode on every page
-are UNVERIFIED (details in the briefing). Next: remaining P2 runtime, Debian packaging, or P4 exim UI. See briefing
+`body.atlas`; the legacy menu is the fallback if `atlas.js` fails. Home follows the template dashboard
+(`theme/js/atlas-home.js` + `theme/css/atlas-dash.css` + `atlas-icons.js`): the legacy left column (Find /
+Information / Resource) is removed from the page and shown in a right-hand **Resource usage** panel (gauge button
+in the top bar, any page); status ribbon, Pinned card (stars in the flyout, dock star, `P` key; `localStorage`),
+admin-only live CPU/memory/disk/network cards from `theme/lbin/atlas-metrics.php` (`KloxoMetrics`, raw `/proc`
+counters, browser computes rates; `KLOXO_PROC_ROOT` overrides for tests), health chip from thresholds (not service
+status), All tools with filter and category chips. If the rebuild throws, the legacy Home stays. Tested by
+`tests/p2/test_atlas.php`, `tests/p2/test_metrics.php` and headless-Chrome screenshots at 1440/768/390 px (light and
+dark) against a sandbox panel with a simulated `/proc`; live Ubuntu, real `/proc`, Safari/Firefox and a non-admin
+(client) Home are UNVERIFIED (details in the briefing). Next: remaining P2 runtime, Debian packaging, or P4 exim UI. See briefing
 section 7.
 
 ## Commands
@@ -508,6 +515,7 @@ php tests/p2/test_domain_home.php # Domain Home tiles with missing client priv /
 php tests/p2/test_domain_home_timeline.php # before/during/after blank-tile security-wave timeline
 php tests/p2/test_busy_spinner.php # busy modal + Add Client/Domain stub redirects
 php tests/p2/test_atlas.php # Atlas skin assets, scoping, wiring, JS syntax (no browser)
+php tests/p2/test_metrics.php # Atlas Home counters from a fixture /proc (no live server)
 php tests/p2/test_crash_guards.php # Domain Home OOM / FPM / frame-reload crash guards
 php tests/p2/test_backup.php          # admin/client Backup Now / Restore argv + dump (no live server)
 php tests/p2/test_sitepreview.php     # DNSless Preview parse/ACL/rewrite/Host fetch (no live panel)

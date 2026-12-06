@@ -6349,8 +6349,14 @@ class HtmlLib
 		// atlas.js sits in <head> so the saved light/dark choice applies before first paint.
 		if ($this->atlasEnabled()) {
 			$atlasCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas.css"));
+			$atlasDashCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-dash.css"));
 			$atlasJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas.js"));
+			$atlasIconsJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-icons.js"));
+			$atlasHomeJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-home.js"));
 			$this->print_css_source($atlasCss);
+			$this->print_css_source($atlasDashCss);
+			$this->print_jscript_source($atlasIconsJs);
+			$this->print_jscript_source($atlasHomeJs);
 			$this->print_jscript_source($atlasJs);
 		}
 
@@ -11779,7 +11785,12 @@ function uploadAbort(e) { // upload abort
 <?php
 		if ($skin_name === 'simplicity') {
 ?>
-		<body class="atlas" <?= $func ?>>
+<?php
+			// Atlas needs to know whether the metrics endpoint (admin only) may be polled.
+			$atlasIsAdmin = (is_object($login) && method_exists($login, 'isAdmin') && $login->isAdmin()) ? '1' : '0';
+			$atlasUser = (is_object($login) && isset($login->nname)) ? (string) $login->nname : '';
+?>
+		<body class="atlas" data-at-admin="<?= $atlasIsAdmin ?>" data-at-user="<?= htmlspecialchars($atlasUser, ENT_QUOTES, 'UTF-8') ?>" <?= $func ?>>
 <?php
 		} else {
 ?>

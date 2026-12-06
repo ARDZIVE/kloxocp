@@ -156,7 +156,7 @@ body.atlas .at-ib .at-sun { display: none; }
 
 /* ------------------------------------------------------------------ page shell */
 body.atlas .div_mmm_simplicity {
-	width: min(1280px, calc(100% - 32px)); margin: calc(var(--at-top) + 18px) auto 0; padding: 0 0 120px;
+	width: min(1440px, calc(100% - 32px)); margin: calc(var(--at-top) + 18px) auto 0; padding: 0 0 120px;
 	min-height: 0; background: transparent; display: block; position: relative; z-index: 1;
 }
 body.atlas .div_mmm_simplicity::after { display: none; }
@@ -355,13 +355,13 @@ body.atlas input[type="file"]::file-selector-button { margin-right: 10px; paddin
 body.atlas option { background: var(--surface); color: var(--ink); }
 
 /* buttons */
-body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button, .submitbutton, .submitupdatebutton, .submitbuttonlogout):not(.at-layer *, .at-ib, .at-cmd, .at-x) {
+body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button, .submitbutton, .submitupdatebutton, .submitbuttonlogout):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more) {
 	display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 16px !important; border-radius: 10px !important;
 	border: 1px solid var(--line-2) !important; background: var(--surface-2) !important; background-image: none !important; color: var(--ink) !important;
 	font: 600 13px/1 var(--font) !important; cursor: pointer; text-decoration: none; transition: background .12s, border-color .12s, transform .12s;
 }
-body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button, .submitbutton):not(.at-layer *, .at-ib, .at-cmd, .at-x):hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line-2)) !important; background: var(--accent-soft) !important; }
-body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button):not(.at-layer *, .at-ib, .at-cmd, .at-x):active { transform: translateY(1px); }
+body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button, .submitbutton):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more):hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line-2)) !important; background: var(--accent-soft) !important; }
+body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more):active { transform: translateY(1px); }
 body.atlas :is(input[type="submit"], .submitbutton, .submitupdatebutton, button[type="submit"]):not([name="Search"], .at-layer *, .at-x) {
 	background: var(--accent) !important; border-color: var(--accent) !important; color: var(--accent-ink) !important; box-shadow: 0 6px 14px -8px var(--accent);
 }

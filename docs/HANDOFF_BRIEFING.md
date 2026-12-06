@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120604**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120605**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -899,7 +899,32 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   Chrome at 1440 px and 390 px (overflow checked), dark mode on 4 pages, dock/flyout/palette/help/
   forced-modal/toast on desktop and phone, toast timings (success gone at 7 s, error still shown,
   click dismisses), login and recovery page at both widths.
-  **UNVERIFIED:** a live Ubuntu panel behind Hiawatha, browsers other than Chrome (Safari/Firefox:
+  **Home dashboard (second pass, follows the template's main page):** `theme/js/atlas-home.js`
+  (`window.AtlasHome`), `theme/js/atlas-icons.js` (duotone tool icons keyed by menu label) and
+  `theme/css/atlas-dash.css`. The legacy Home table is kept in the DOM but hidden (`html.at-home-on`);
+  the legacy left column is gone from view and its **Information** and **Resource** tables are parsed
+  (`tr[id*=information]`, `tr[id*=resource_usage]`) into the right-hand **Resource usage** panel (gauge
+  button in the header; off Home it fetches the Home page, cached 60 s; In use / All switch, grouped
+  cards, over-limit/near-limit marks). Home shows: status ribbon (uptime, load, last backup, login IP,
+  last login; the first three admin only), **Pinned** card, four live cards (CPU, memory, disk, network)
+  and **All tools** (filter, category chips, toned category cards). Pins: star beside each flyout item,
+  dock star ("Pinned", key `9`), `P` on a highlighted item; stored in `localStorage['kloxo-atlas-pins']`
+  as `section|group|label`; defaults Webserver Configure, Services, UFW Firewall, Fail2Ban, Mail Server
+  Settings. Header: brand, server crumb, command bar, health chip, clock, Message/Ticket icons with counts,
+  Status bell, Resource gauge, help, theme, Logout (legacy chips stay in the DOM, hidden under `html.at-js`).
+  Metrics: `theme/lbin/atlas-metrics.php` (admin only, 403 otherwise, `no-store`) returns raw `/proc`
+  counters via `lib/php/kloxo_metrics.php` (no process calls); the browser polls every 3 s while the tab is
+  visible, computes CPU % and network rates from deltas, keeps ~48 samples in `sessionStorage`, stops after
+  3 failures. Known limits, on purpose: the health chip uses disk/memory/load thresholds, not systemd service
+  state; the disk card shows used/free only (no Sites/Mail/DB split: nothing measures it); graphs start empty
+  each session; "Last backup" is the newest file in the admin `__backup/` folder (a scheduled backup that
+  writes elsewhere will not show); a client (non-admin) Home gets no live cards or backup/uptime cells.
+  Tested: `tests/p2/test_metrics.php` (14), `tests/p2/test_atlas.php` (33), screenshots of Home at
+  1440/768/390 px in light and dark, flyout + pin toggle (persisted), palette, Resource usage panel (desktop
+  right drawer, phone bottom sheet), Domains page crumb/dock, against the sandbox panel with a simulated
+  `/proc` (`KLOXO_PROC_ROOT`); the P2 suite fails exactly where `HEAD` fails.
+  **UNVERIFIED:** a live Ubuntu panel behind Hiawatha, the real `/proc` on Linux, a client (non-admin)
+  Home, browsers other than Chrome (Safari/Firefox:
   `:has()`, `color-mix()`, `backdrop-filter` are used), tablet width 768 px, dark mode on all pages,
   the busy overlay in the real flow, a screen reader pass. Known rough edges: Messages multi-select
   "Selected" list overflows slightly on phones; the command palette (z 1100) sits under legacy
@@ -1352,7 +1377,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120604**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120605**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

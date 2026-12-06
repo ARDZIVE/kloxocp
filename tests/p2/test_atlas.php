@@ -48,31 +48,53 @@ check(str_contains($css, '--accent') && str_contains($css, 'prefers-color-scheme
 check(str_contains($css, '@media (max-width: 767px)') || str_contains($css, '@media (max-width:767px)'), 'phone breakpoint present');
 check(str_contains($css, 'prefers-reduced-motion'), 'reduced motion honoured');
 // Every selector block must be scoped; a bare element rule would leak into the feather skin.
-$unscoped = [];
-$src = preg_replace('~/\*.*?\*/~s', '', $css) ?? '';
-$buf = '';
-$stack = [];
-for ($i = 0, $n = strlen($src); $i < $n; $i++) {
-	$ch = $src[$i];
-	if ($ch === '{') {
-		$sel = trim($buf);
-		$buf = '';
-		$inAt = $stack !== [] && str_starts_with((string) end($stack), '@');
-		$stack[] = $sel;
-		if ($sel === '' || $sel[0] === '@' || (!$inAt && $stack !== [] && count($stack) > 1)) { continue; }
-		if (str_starts_with($sel, ':root') || preg_match('/^(from|to|\d+%)/', $sel)) { continue; }
-		foreach (atlas_split_top($sel) as $one) {
-			$one = trim($one);
-			if ($one !== '' && !preg_match('/body\.atlas|html\.at-js|^\.at-|:root|^from|^to|^\d+%/', $one)) { $unscoped[] = $one; }
+function atlas_unscoped(string $css): array
+{
+	$unscoped = [];
+	$src = preg_replace('~/\*.*?\*/~s', '', $css) ?? '';
+	$buf = '';
+	$stack = [];
+	for ($i = 0, $n = strlen($src); $i < $n; $i++) {
+		$ch = $src[$i];
+		if ($ch === '{') {
+			$sel = trim($buf);
+			$buf = '';
+			$inAt = $stack !== [] && str_starts_with((string) end($stack), '@');
+			$stack[] = $sel;
+			if ($sel === '' || $sel[0] === '@' || (!$inAt && $stack !== [] && count($stack) > 1)) { continue; }
+			if (str_starts_with($sel, ':root') || preg_match('/^(from|to|\d+%)/', $sel)) { continue; }
+			foreach (atlas_split_top($sel) as $one) {
+				$one = trim($one);
+				if ($one !== '' && !preg_match('/body\.atlas|html\.at-js|html\.at-home-on|^\.at-|:root|^from|^to|^\d+%/', $one)) { $unscoped[] = $one; }
+			}
+		} elseif ($ch === '}') {
+			array_pop($stack);
+			$buf = '';
+		} else {
+			$buf .= $ch;
 		}
-	} elseif ($ch === '}') {
-		array_pop($stack);
-		$buf = '';
-	} else {
-		$buf .= $ch;
 	}
+	return $unscoped;
 }
+$unscoped = atlas_unscoped($css);
 check($unscoped === [], 'atlas.css rules are all scoped to body.atlas / html.at-js / .at-* (JS-built classes)' . ($unscoped ? ' (unscoped: ' . implode(' | ', array_slice($unscoped, 0, 5)) . ')' : ''));
+$dashCss = $read('theme/css/atlas-dash.css');
+$homeJs = $read('theme/js/atlas-home.js');
+$iconsJs = $read('theme/js/atlas-icons.js');
+check($dashCss !== '' && $homeJs !== '' && $iconsJs !== '', 'atlas-dash.css, atlas-home.js and atlas-icons.js exist');
+$unscoped = atlas_unscoped($dashCss);
+check($unscoped === [], 'atlas-dash.css rules are all scoped' . ($unscoped ? ' (unscoped: ' . implode(' | ', array_slice($unscoped, 0, 5)) . ')' : ''));
+check(str_contains($html, 'atlas-dash.css') && str_contains($html, 'atlas-home.js') && str_contains($html, 'atlas-icons.js'), 'htmllib includes the dashboard assets');
+check(str_contains($html, 'data-at-admin=') && str_contains($html, 'data-at-user='), 'body carries data-at-admin / data-at-user for the metrics poll');
+check(strpos($html, 'atlasIconsJs);') < strpos($html, 'atlasHomeJs);') && strpos($html, 'atlasHomeJs);') < strpos($html, '$this->print_jscript_source($atlasJs)'), 'icons and home scripts load before atlas.js');
+check(str_contains($homeJs, 'window.AtlasHome') || str_contains($homeJs, 'win.AtlasHome'), 'atlas-home.js exports AtlasHome');
+check(str_contains($homeJs, "classList.add('at-home-on')") && str_contains($homeJs, "classList.remove('at-home-on')"), 'legacy Home stays visible unless the rebuild succeeds (at-home-on set last, removed on error)');
+check(str_contains($homeJs, '/theme/lbin/atlas-metrics.php') && str_contains($homeJs, 'isAdmin()'), 'live metrics are polled only for admin');
+check(str_contains($homeJs, 'stopPolling') && str_contains($homeJs, 'failures >= 3'), 'metrics polling stops after repeated failures');
+check(str_contains($homeJs, 'doc.hidden'), 'metrics polling pauses in background tabs');
+check(!preg_match('/\b(eval|document\.write)\s*\(|new Function\s*\(/', $homeJs . $js), 'no eval / document.write in Atlas scripts');
+check(str_contains($dashCss, '.at-res') && str_contains($dashCss, 'inset: 12px 12px 12px auto'), 'Resource usage panel docks right on desktop');
+check(str_contains($dashCss, 'html.at-home-on body.atlas .div_home_page { display: none !important; }'), 'rebuilt Home hides the legacy left column + tiles');
 check(str_contains($html, 'function atlasEnabled') && str_contains($html, 'atlas.css') && str_contains($html, 'atlas.js'), 'htmllib includes Atlas assets');
 check(str_contains($html, "'simplicity'") && str_contains($html, '<body class="atlas"'), 'only the simplicity skin gets body.atlas');
 check(str_contains($html, 'AtlasChrome.boot()'), 'header boots AtlasChrome right after the menu markup');
@@ -93,6 +115,10 @@ if ($node !== '') {
 	check($rc === 0, 'atlas.js parses (node --check)');
 	exec(escapeshellarg($node) . ' --check ' . escapeshellarg($doc . '/theme/js/kloxo-toast.js') . ' 2>&1', $out, $rc);
 	check($rc === 0, 'kloxo-toast.js parses (node --check)');
+	foreach (['atlas-home.js', 'atlas-icons.js'] as $f) {
+		exec(escapeshellarg($node) . ' --check ' . escapeshellarg($doc . '/theme/js/' . $f) . ' 2>&1', $out, $rc);
+		check($rc === 0, $f . ' parses (node --check)');
+	}
 } else {
 	printf("  skip node not installed: JS syntax not checked\n");
 }
