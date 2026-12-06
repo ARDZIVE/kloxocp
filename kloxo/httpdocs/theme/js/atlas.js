@@ -29,6 +29,14 @@
 
 	root.classList.add('at-js');
 
+	// The folder/file chooser (lxa.js selectFolder) shows the selectshow list in an iframe
+	// inside a modal; there the page is content only (no top bar, dock or bottom bar).
+	var EMBED = false;
+	try {
+		EMBED = win.self !== win.top && /[?&]frm_action=selectshow(&|$)/.test(win.location.search);
+	} catch (e) { EMBED = false; }
+	if (EMBED) { root.classList.add('at-embed'); }
+
 	/* ------------------------------------------------------------ theme */
 	function storedTheme() {
 		try { return win.localStorage.getItem(THEME_KEY); } catch (e) { return null; }
@@ -875,6 +883,7 @@
 	function boot() {
 		if (booted) { return; }
 		booted = true;
+		if (EMBED) { return; }   // chooser list inside the modal iframe: content only, no chrome
 		try {
 			model = parseMenu();
 			if (!model.sections.length) {

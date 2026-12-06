@@ -359,8 +359,93 @@ function navigShowHelpMessage()
 }
 
 var selFolderObj
+var kloxoPickerEl = null;
+var kloxoPickerKey = null;
+
+/*
+ * The folder/file chooser (the folder icon next to a "fileselect" field) opens in an in-page
+ * modal: a dialog holding an iframe of the selectshow list. The list page runs inside the
+ * iframe and talks back through window.parent (callSetSelectFolder / closeFolderPicker).
+ * If the modal cannot be built, the old pop-up window is used.
+ */
+function openFolderPicker(url) {
+	closeFolderPicker();
+	var d = document;
+	if (!d.body || !d.createElement) { return false; }
+	if (!d.getElementById('kloxo-picker-style')) {
+		var st = d.createElement('style');
+		st.id = 'kloxo-picker-style';
+		st.appendChild(d.createTextNode(
+			'#kloxo-picker{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}' +
+			'#kloxo-picker .kp-box{display:flex;flex-direction:column;width:min(760px,100%);height:min(560px,calc(100vh - 32px));overflow:hidden;border:1px solid var(--line,#e2e5ee);border-radius:14px;background:var(--surface,#fff);box-shadow:0 24px 60px -16px rgba(15,23,42,.5)}' +
+			'#kloxo-picker .kp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line,#e2e5ee);font:600 15px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink,#0f172a)}' +
+			'#kloxo-picker .kp-x{width:32px;height:32px;border:0;border-radius:6px;background:transparent;color:var(--muted,#64748b);font:400 22px/1 system-ui,sans-serif;cursor:pointer}' +
+			'#kloxo-picker .kp-x:hover{background:var(--btn-ghost-hover,rgba(100,116,139,.12));color:var(--ink,#0f172a)}' +
+			'#kloxo-picker iframe{flex:1 1 auto;width:100%;border:0;background:var(--surface,#fff)}'
+		));
+		(d.head || d.documentElement).appendChild(st);
+	}
+	var ov = d.createElement('div');
+	ov.id = 'kloxo-picker';
+	ov.setAttribute('role', 'dialog');
+	ov.setAttribute('aria-modal', 'true');
+	ov.setAttribute('aria-label', 'Select Folder');
+	var box = d.createElement('div');
+	box.className = 'kp-box';
+	var head = d.createElement('div');
+	head.className = 'kp-head';
+	var title = d.createElement('span');
+	title.appendChild(d.createTextNode('Select Folder'));
+	var x = d.createElement('button');
+	x.type = 'button';
+	x.className = 'kp-x';
+	x.setAttribute('aria-label', 'Close');
+	x.appendChild(d.createTextNode('\u00d7'));
+	x.onclick = closeFolderPicker;
+	head.appendChild(title);
+	head.appendChild(x);
+	var fr = d.createElement('iframe');
+	fr.setAttribute('title', 'Select Folder');
+	fr.src = url;
+	box.appendChild(head);
+	box.appendChild(fr);
+	ov.appendChild(box);
+	ov.addEventListener('mousedown', function (e) { if (e.target === ov) { closeFolderPicker(); } });
+	kloxoPickerKey = function (e) { if (e.key === 'Escape') { closeFolderPicker(); } };
+	d.addEventListener('keydown', kloxoPickerKey);
+	d.body.appendChild(ov);
+	kloxoPickerEl = ov;
+	return true;
+}
+
+function closeFolderPicker() {
+	if (kloxoPickerKey) { document.removeEventListener('keydown', kloxoPickerKey); kloxoPickerKey = null; }
+	if (kloxoPickerEl && kloxoPickerEl.parentNode) { kloxoPickerEl.parentNode.removeChild(kloxoPickerEl); }
+	kloxoPickerEl = null;
+}
+
+/* True when this page is the chooser list running inside the modal's iframe. */
+function kloxoPickerHost() {
+	try {
+		if (window.frameElement && window.parent && window.parent !== window &&
+			typeof window.parent.setSelectFolderValue === 'function' &&
+			typeof window.parent.closeFolderPicker === 'function') {
+			return window.parent;
+		}
+	} catch (e) { /* cross-origin parent: not ours */ }
+	return null;
+}
+
+function cancelSelectFolder() {
+	var host = kloxoPickerHost();
+	if (host) { host.closeFolderPicker(); } else { window.close(); }
+}
+
 function selectFolder(obj, rootFolder, url){
 	selFolderObj=obj;
+	var opened = false;
+	try { opened = openFolderPicker(url); } catch (e) { opened = false; }
+	if (opened) { return; }
 	windowFolderSel=window.open(url,'FolderSel','toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=yes,resizable=no,titlebar=no,width=500,height=400,top='+ parseInt((window.screen.height-185) / 2) +',left='+ parseInt((window.screen.width-210) / 2));
     windowFolderSel.focus();
     
@@ -368,6 +453,12 @@ function selectFolder(obj, rootFolder, url){
 
 function callSetSelectFolder(value)
 {
+	var host = kloxoPickerHost();
+	if (host) {
+		host.setSelectFolderValue(value);
+		host.closeFolderPicker();
+		return;
+	}
 	if (opener.parent.top.mainframe) {
 		opener.parent.top.mainframe.setSelectFolderValue(value);
 	} else {
@@ -816,6 +907,12 @@ function getfirstChecked(basefile, ckbname, ckcount)
 	}
      if (ii > 0) {
 		//opener.parent.setSelectFolderValue(basefile + "/" + dataarr);
+		var pickHost = kloxoPickerHost();
+		if (pickHost) {
+			pickHost.setSelectFolderValue(basefile + "/" + dataarr);
+			pickHost.closeFolderPicker();
+			return;
+		}
 		opener.parent.top.mainframe.setSelectFolderValue(basefile + "/" + dataarr);
 		window.close();
 	 } else {

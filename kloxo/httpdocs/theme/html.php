@@ -552,7 +552,7 @@ class Html extends Htmllib
 							<table>
 								<tr>
 									<td>
-										<a class='button' href="javascript:window.close()">&nbsp;Cancel&nbsp;</a>
+										<a class='button' href="javascript:cancelSelectFolder()">&nbsp;Cancel&nbsp;</a>
 									</td>
 									<td width='30'>&nbsp;</td>
 									<td></td>
