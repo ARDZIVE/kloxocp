@@ -519,7 +519,11 @@ $__information['clientmail_list__pre'] = "<p>This will list the number of mails 
 	"<p>If it is a full mailaccount like <b>user@domain.com</b>, then it represents mail sent via relay.</p>".
 	"<p>If it is a simple username, then it represents mail sent via a form in the web server.</p>";
 
-$__information['servermail_updateform_update_pre'] = "<p>Set 'My Name' with domain name. Better use domain which taken from server's hostname.</p>".
+$__information['servermail_updateform_update_pre'] = "<p><b>My Name</b> must be the mail hostname FQDN (same as reverse DNS / PTR at your VPS). ".
+	"<b>Max Mail Attachment Size</b> and Domainkey feed <code>kloxo-mail</code> (hostname, message size, DKIM). ".
+	"New mailboxes get SPF, DKIM and DMARC into Manage DNS automatically; rebuild/publish the zone. ".
+	"mail-tester.com also needs PTR matching My Name and a real TLS cert — the panel cannot set PTR.</p>".
+	"<p>Set 'My Name' with a dotted domain name from the server hostname when possible.</p>".
 	"<p>The max smtp instances specifies the maximum number of smtp processes that are allowed. You should set it to some number, " .
 	"say 10, if you are getting spammed heavily.</p>".
 	"<p>If you leave it blank, it will be set to UNLIMITED, which is the default.</p>" .

@@ -67,3 +67,9 @@ $gl_class_array['servermail__exim'] = "driver/mmail/servermail__eximlib.php";
 $gl_class_array['servermail__postfix'] = "driver/mmail/servermail__postfixlib.php";
 $gl_class_array['servermail__none'] = "driver/mmail/servermail__nonelib.php";
 
+// Hosted mail (kloxo-mail): domains, mailboxes, DKIM — Switch Program SMTP = exim|postfix.
+$gl_class_array['mmail__exim'] = "driver/mmail/mmail__eximlib.php";
+$gl_class_array['mmail__postfix'] = "driver/mmail/mmail__eximlib.php";
+$gl_class_array['mailaccount__exim'] = "driver/mmail/mailaccount__eximlib.php";
+$gl_class_array['mailaccount__postfix'] = "driver/mmail/mailaccount__eximlib.php";
+

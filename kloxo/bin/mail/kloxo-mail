@@ -843,6 +843,8 @@ final class App
             'dkim:generate'   => $this->dkimGenerate(),
             'dkim:show'       => $this->dkimShow(),
             'dns:records'     => $this->dnsRecords(),
+            'config:set'      => $this->configSet(),
+            'config:show'     => $this->configShow(),
             'render'          => $this->render(),
             'apply'           => $this->apply(),
             'policy:apply'    => $this->policyApply(),
@@ -917,6 +919,8 @@ kloxo-mail {$this->v()}: mail stack tool for Kloxo CP
   alias:add <source|@domain> <target>...           alias:del <source> [target]   alias:list [domain]
   dkim:generate <domain> [--selector=S] [--force]  dkim:show <domain>
   dns:records <domain> [--ip=1.2.3.4]
+  config:set <key> <value>                          update mail.ini (hostname, message_size_limit, …)
+  config:show [key]                                 print mail.ini (or one key)
   render --out=DIR                                  write all config files below DIR
   apply [--root=/] [--no-reload]                    render, back up, validate, reload, roll back on failure
   policy:apply --mta=exim|postfix|none [--policy=FILE] [--root=/] [--postfix-dir=/etc/postfix] [--no-reload]
@@ -1247,7 +1251,7 @@ TXT;
         $ip = isset($this->opt['ip']) && filter_var($this->opt['ip'], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? ' ip4:' . $this->opt['ip'] : '';
         $rec = [
             ['name' => $d, 'type' => 'MX', 'value' => "10 $host."],
-            ['name' => $d, 'type' => 'TXT', 'value' => "v=spf1 mx$ip -all"],
+            ['name' => $d, 'type' => 'TXT', 'value' => "v=spf1 mx a$ip -all"],
             ['name' => "_dmarc.$d", 'type' => 'TXT', 'value' => "v=DMARC1; p=none; rua=mailto:postmaster@$d; adkim=s; aspf=s"],
         ];
         $sel = (string)($row['dkim_selector'] ?? '');
@@ -1258,6 +1262,54 @@ TXT;
         $txt = implode("\n", array_map(fn($r) => sprintf('%-32s %-6s %s', $r['name'], $r['type'], $r['value']), $rec))
             . "\n\nAlso set the reverse DNS (PTR) of the server IP to $host. Start DMARC with p=none, then move to quarantine/reject once reports look clean.";
         return $this->say(['records' => $rec], $txt);
+    }
+
+    /** Update one mail.ini key (panel Mail Server Settings / hostname / size). */
+    private function configSet(): int
+    {
+        $key = strtolower(trim($this->arg(0, 'key')));
+        $raw = $this->arg(1, 'value');
+        $allowed = [
+            'hostname' => static fn(string $v): string => V::domain($v),
+            'message_size_limit' => static function (string $v): int {
+                if (!ctype_digit($v) || (int) $v < 1024 || (int) $v > 2147483647) {
+                    throw new KmException('message_size_limit must be bytes between 1024 and 2147483647');
+                }
+
+                return (int) $v;
+            },
+            'tls_cert' => static fn(string $v): string => $v,
+            'tls_key' => static fn(string $v): string => $v,
+            'dkim_selector' => static fn(string $v): string => V::selector($v),
+        ];
+        if (!isset($allowed[$key])) {
+            throw new KmException('config:set allows: ' . implode(', ', array_keys($allowed)));
+        }
+        $this->c->v[$key] = $allowed[$key]($raw);
+        $this->c->save($this->confPath);
+
+        return $this->say(['key' => $key, 'value' => $this->c->v[$key]], "Set $key");
+    }
+
+    private function configShow(): int
+    {
+        $safe = $this->c->v;
+        foreach (['db_rw_pass', 'db_ro_pass', 'rspamd_ctrl_hash'] as $s) {
+            if (isset($safe[$s]) && $safe[$s] !== '') {
+                $safe[$s] = '***';
+            }
+        }
+        if (isset($this->args[0])) {
+            $k = strtolower(trim($this->args[0]));
+            if (!array_key_exists($k, $this->c->v)) {
+                throw new KmException("Unknown config key: $k");
+            }
+            $val = $safe[$k] ?? $this->c->v[$k];
+
+            return $this->say(['key' => $k, 'value' => $val], is_scalar($val) ? (string) $val : json_encode($val));
+        }
+
+        return $this->say(['config' => $safe], json_encode($safe, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }
 
     // --- rendering and applying configuration ---------------------------------------------------------

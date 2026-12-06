@@ -964,12 +964,23 @@ class Domaind extends DomainBase
 
 		$dkey = rl_exec_in_driver($mmail, 'mmail', 'generateDKey', array($this->nname));
 
-		if (!$dkey) {
-			return;
+		// Prefer kloxo-mail SPF/DKIM/DMARC records (mail-tester path) over legacy private._domainkey.
+		$synced = false;
+		if (class_exists('KloxoMail')) {
+			try {
+				$ip = KloxoMail::primaryIpv4();
+				$synced = KloxoMail::syncDnsObject($dns, $this->nname, $ip);
+			} catch (Throwable $e) {
+				$synced = false;
+			}
+		}
+		if (!$synced) {
+			if (!$dkey) {
+				return;
+			}
+			$dns->addDomainKey($dkey);
 		}
 
-		$dns->addDomainKey($dkey);
-		
 		if ($dontwasflag) {
 			return;
 		}

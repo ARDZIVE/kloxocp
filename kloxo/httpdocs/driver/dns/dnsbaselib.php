@@ -497,15 +497,20 @@ abstract class Dnsbase extends Lxdb
 
 	function addDomainKey($key)
 	{
+		// Legacy OpenDKIM shape (kept for old callers). Prefer KloxoMail::syncDnsObject
+		// which writes selector._domainkey + SPF + DMARC for Rspamd / mail-tester.
 		$this->addRec("txt", "_domainkey", "t=y; o=-; r=admin@{$this->nname}");
-	//	$this->addRec("txt", "private._domainkey", "k=rsa; p=$key");
 		$this->addRec("txt", "private._domainkey", "v=DKIM1; g=*; k=rsa; p=$key");
 	}
 
 	function RemoveDomainKey()
 	{
 		foreach ((array)($this->dns_record_a ?? array()) as $k => $v) {
-			if ($v->ttype === 'txt' && ($v->hostname === "_domainkey" || $v->hostname === 'private._domainkey')) {
+			if (!is_object($v) || ($v->ttype ?? '') !== 'txt') {
+				continue;
+			}
+			$hn = (string) ($v->hostname ?? '');
+			if ($hn === '_domainkey' || $hn === 'private._domainkey' || str_ends_with($hn, '._domainkey')) {
 				dprint("removing domainkey for $this->nname\n");
 
 				unset($this->dns_record_a[$k]);

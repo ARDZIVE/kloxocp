@@ -194,20 +194,8 @@ class ServerMail extends lxdb
 	{
 		// We need to write because reads everything from the database.
 		$this->write();
-
-		if ($subaction === 'update') {
-			if (is_file('/script/fixdomainkey') || is_file('/opt/kloxo/bin/fix/fixdomainkey')) {
-				try {
-					$script = is_file('/script/fixdomainkey')
-						? '/script/fixdomainkey' : '/opt/kloxo/bin/fix/fixdomainkey';
-					if (function_exists('lxshell_return')) {
-						lxshell_return('sh', $script);
-					}
-				} catch (Throwable $e) {
-					log_log('error', 'servermail fixdomainkey: ' . $e->getMessage());
-				}
-			}
-		}
+		// First-tab apply (hostname / size / DKIM maps) runs in Servermail__Exim|Postfix.
+		// Legacy /script/fixdomainkey is no longer used (Rspamd + kloxo-mail).
 	}
 
 	/**

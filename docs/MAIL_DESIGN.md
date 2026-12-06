@@ -138,10 +138,25 @@ Safety properties (all covered by tests):
   a full mailbox. DNSBLs are deliberately off by default because they require a local recursive
   resolver (public resolvers get blocked and cause false positives).
 
-## 4. What the panel still has to do (outside the mail stack itself)
+## 4. Panel integration (deliverability / mail-tester)
 
-* Publish DNS records: `kloxo-mail dns:records` prints MX, SPF, DKIM and DMARC. Reverse DNS (PTR)
-  of the server IP must match the mail hostname, or big providers will treat the mail as spam.
+* **Drivers:** `Mmail__Exim` / `Mailaccount__Exim` (also used when SMTP driver is Postfix for
+  hosted mail) call `kloxo-mail domain:add` / `mailbox:add` via `KloxoMail`
+  (`lib/php/kloxo_mail.php`, root through kloxo-backend).
+* **DNS:** on mailbox/domain provision, `dns:records --json` upserts SPF (`v=spf1 mx a ip4:… -all`),
+  DKIM (`kloxo._domainkey`), DMARC (`_dmarc`, `p=none`), MX and autoconfig into panel
+  `dns_record_a` (replaces legacy `private._domainkey`). Publish the zone (Manage DNS /
+  Rebuild) so the public internet sees them.
+* **Mail Server Settings (first tab):** `myname` → `config:set hostname`; `max_size` →
+  `message_size_limit`; then `kloxo-mail apply`. SMTP Protection tab still uses
+  `KloxoMailPolicy`. Queue life / SMTP instances / relay / send limit / virus scan remain
+  mostly DB-side until templates grow matching placeholders.
+* **mail-tester.com 10/10** still needs outside the panel: **PTR** of the server IP equal to
+  the mail hostname (`myname`), a real TLS cert for that name, and a clean IP reputation.
+  Panel alone cannot set PTR at the VPS provider.
+
+Also:
+
 * Issue a real TLS certificate for the mail hostname (Let's Encrypt) and set `tls_cert` / `tls_key`.
   The first install can start with a self-signed certificate.
 * Local caching resolver (e.g. `unbound`) is recommended for Rspamd and any DNSBL use.

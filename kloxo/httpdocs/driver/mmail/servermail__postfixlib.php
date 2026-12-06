@@ -18,6 +18,13 @@ class Servermail__Postfix extends lxDriverClass
 
 	function dbactionUpdate($subaction)
 	{
+		if ($subaction === 'update') {
+			$r = KloxoMail::applyServerSettings($this->main);
+			if (empty($r['ok'])) {
+				$msg = 'Mail server settings could not be applied: ' . (string) ($r['error'] ?? '');
+				throw class_exists('lxException') ? new lxException($msg, '', '') : new RuntimeException($msg);
+			}
+		}
 		if (in_array($subaction, KloxoMailPolicy::SUBACTIONS, true)) {
 			KloxoMailPolicy::applyOrThrow($this->main, 'postfix');
 		}
