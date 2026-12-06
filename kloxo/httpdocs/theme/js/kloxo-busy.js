@@ -1,5 +1,6 @@
 /*
- * Busy modal: one centred glass card with a CSS gradient-ring spinner (no image, no
+ * Busy modal: one centred card with a CSS two-ring comet spinner, pulsing core and an
+ * indeterminate bar along the card's bottom edge (no image, no
  * per-skin CSS: the style is injected here so every page, skin and the sign-in page
  * share it) while the panel is working on a request. Included on every panel page
  * (HtmlLib::print_include_jscript).
@@ -244,25 +245,27 @@
 			css.id = 'kloxo-busy-style';
 			css.type = 'text/css';
 			css.appendChild(doc.createTextNode(
-				'#kloxo-busy{display:none !important;position:fixed !important;left:0;top:0;right:0;bottom:0;z-index:2147483646 !important;align-items:center;justify-content:center;' +
-				'background:radial-gradient(circle at 50% 42%,rgba(15,23,42,.30),rgba(15,23,42,.55)) !important;-webkit-backdrop-filter:blur(8px) saturate(1.2);backdrop-filter:blur(8px) saturate(1.2);animation:kb-fade .2s ease-out both}' +
+				'#kloxo-busy{display:none !important;position:fixed !important;left:0;top:0;right:0;bottom:0;z-index:2147483646 !important;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(10,14,28,.40) !important;-webkit-backdrop-filter:blur(6px) saturate(1.15);backdrop-filter:blur(6px) saturate(1.15);animation:kb-fade .18s ease-out both}' +
 				'#kloxo-busy.on{display:flex !important}' +
-				'#kloxo-busy .kb-box{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-width:232px;max-width:min(340px,90vw);padding:32px 40px 26px;box-sizing:border-box;' +
-				'border:1px solid var(--line,rgba(13,22,38,.09));border-radius:22px;color:var(--ink,#0d1626);text-align:center;background:var(--kb-card,rgba(255,255,255,.9));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);' +
-				'font:500 14px/1.4 var(--font,ui-sans-serif,system-ui,-apple-system,\'Segoe UI\',Roboto,\'Helvetica Neue\',Arial,sans-serif);letter-spacing:-.005em;' +
-				'box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 1px rgba(15,23,42,.05),0 32px 64px -20px rgba(15,23,42,.55),0 12px 24px -12px rgba(15,23,42,.25);animation:kb-pop .28s cubic-bezier(.16,1,.3,1) both}' +
-				'#kloxo-busy .kb-box>div{color:var(--ink,#0d1626);font-weight:600;font-size:14px;line-height:1.4;min-height:20px;margin:0;padding:0;background:none;border:0}' +
-				'#kloxo-busy .kb-box:before{content:\'\';flex:none;width:56px;height:56px;border-radius:50%;' +
-				'background:conic-gradient(from 0deg,transparent 0 4%,color-mix(in srgb,var(--kb-a,#5b5f97) 35%,var(--kb-b,#3a4bff)) 40%,var(--kb-a,#5b5f97) 80%,transparent 80%),color-mix(in srgb,var(--kb-a,#5b5f97) 12%,transparent);' +
-				'-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));' +
-				'filter:drop-shadow(0 0 6px color-mix(in srgb,var(--kb-a,#5b5f97) 55%,transparent));animation:kb-spin .9s cubic-bezier(.45,.1,.55,.9) infinite}' +
-				'#kloxo-busy .kb-box:after{content:\'\';position:absolute;left:50%;top:60px;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;' +
-				'background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--kb-b,#3a4bff) 60%,#fff),var(--kb-a,#5b5f97) 70%);box-shadow:0 0 0 0 color-mix(in srgb,var(--kb-a,#5b5f97) 45%,transparent);animation:kb-core 1.4s ease-in-out infinite}' +
+				'#kloxo-busy .kb-box{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;width:min(300px,100%);box-sizing:border-box;overflow:hidden;padding:30px 28px 28px;border:1px solid var(--line,rgba(13,22,38,.08));border-radius:20px;text-align:center;color:var(--ink,#0d1626);background:var(--kb-card,rgba(255,255,255,.97));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);font:500 14px/1.4 var(--font,ui-sans-serif,system-ui,-apple-system,\'Segoe UI\',Roboto,\'Helvetica Neue\',Arial,sans-serif);letter-spacing:-.005em;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 0 0 1px rgba(15,23,42,.04),0 40px 80px -24px rgba(10,14,28,.6),0 14px 28px -14px rgba(10,14,28,.3);animation:kb-pop .3s cubic-bezier(.16,1,.3,1) both}' +
+				'#kloxo-busy .kb-box *{box-sizing:border-box}' +
+				'#kloxo-busy .kb-spin{position:relative;flex:none;width:64px;height:64px}' +
+				'#kloxo-busy .kb-spin:before{content:\'\';position:absolute;inset:0;border-radius:50%;border:5px solid color-mix(in srgb,var(--kb-a,#5b5f97) 13%,transparent)}' +
+				'#kloxo-busy .kb-spin i{position:absolute;border-radius:50%;display:block;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}' +
+				'#kloxo-busy .kb-spin i:nth-child(1){inset:0;background:conic-gradient(from 0deg,transparent 0,var(--kb-a,#5b5f97) 100%);animation:kb-spin 1s cubic-bezier(.5,.15,.5,.85) infinite}' +
+				'#kloxo-busy .kb-spin i:nth-child(1):after{content:\'\';position:absolute;left:50%;top:0;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--kb-a,#5b5f97)}' +
+				'#kloxo-busy .kb-spin i:nth-child(2){inset:12px;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));background:conic-gradient(from 0deg,transparent 0,var(--kb-b,#3a4bff) 100%);opacity:.75;animation:kb-spin-r 1.5s linear infinite}' +
+				'#kloxo-busy .kb-spin b{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--kb-b,#3a4bff) 55%,#fff),var(--kb-a,#5b5f97) 75%);animation:kb-core 1.4s ease-in-out infinite}' +
+				'#kloxo-busy .kb-label{color:var(--ink,#0d1626);font-weight:600;font-size:14px;line-height:1.4;min-height:20px;margin:0;padding:0;background:none;border:0}' +
+				'#kloxo-busy .kb-bar{position:absolute;left:0;right:0;bottom:0;height:3px;overflow:hidden;background:color-mix(in srgb,var(--kb-a,#5b5f97) 12%,transparent)}' +
+				'#kloxo-busy .kb-bar:before{content:\'\';position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:3px;background:linear-gradient(90deg,transparent,var(--kb-a,#5b5f97),var(--kb-b,#3a4bff),transparent);animation:kb-slide 1.35s cubic-bezier(.45,0,.55,1) infinite}' +
 				'@keyframes kb-spin{to{transform:rotate(360deg)}}' +
+				'@keyframes kb-spin-r{to{transform:rotate(-360deg)}}' +
 				'@keyframes kb-fade{from{opacity:0}to{opacity:1}}' +
-				'@keyframes kb-pop{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}' +
-				'@keyframes kb-core{0%,100%{transform:scale(.72);box-shadow:0 0 0 0 color-mix(in srgb,var(--kb-a,#5b5f97) 45%,transparent)}50%{transform:scale(1);box-shadow:0 0 0 9px transparent}}' +
-				'@media (prefers-reduced-motion:reduce){#kloxo-busy,#kloxo-busy .kb-box{animation:none}#kloxo-busy .kb-box:before{animation-duration:2s}#kloxo-busy .kb-box:after{animation:none}}'
+				'@keyframes kb-pop{from{opacity:0;transform:translateY(12px) scale(.95)}to{opacity:1;transform:none}}' +
+				'@keyframes kb-core{0%,100%{transform:scale(.7);opacity:.75}50%{transform:scale(1.05);opacity:1}}' +
+				'@keyframes kb-slide{from{transform:translateX(-100%)}to{transform:translateX(265%)}}' +
+				'@media (prefers-reduced-motion:reduce){#kloxo-busy,#kloxo-busy .kb-box{animation:none}#kloxo-busy .kb-spin i:nth-child(1){animation-duration:2.4s}#kloxo-busy .kb-spin i:nth-child(2),#kloxo-busy .kb-spin b,#kloxo-busy .kb-bar:before{animation:none}#kloxo-busy .kb-bar:before{width:100%;opacity:.5}}'
 			));
 			(doc.head || doc.getElementsByTagName('head')[0] || host).appendChild(css);
 		}
@@ -276,12 +279,22 @@
 			overlay.setAttribute('aria-live', 'assertive');
 			var box = doc.createElement('div');
 			box.className = 'kb-box';
+			var spin = doc.createElement('div');
+			spin.className = 'kb-spin';
+			spin.appendChild(doc.createElement('i'));
+			spin.appendChild(doc.createElement('i'));
+			spin.appendChild(doc.createElement('b'));
+			box.appendChild(spin);
 			label = doc.createElement('div');
+			label.className = 'kb-label';
 			box.appendChild(label);
+			var bar = doc.createElement('div');
+			bar.className = 'kb-bar';
+			box.appendChild(bar);
 			overlay.appendChild(box);
 			host.appendChild(overlay);
 		} else if (!label) {
-			label = overlay.querySelector('.kb-box div') || overlay.querySelector('div');
+			label = overlay.querySelector('.kb-label');
 		}
 	}
 

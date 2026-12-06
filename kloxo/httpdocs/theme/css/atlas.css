@@ -582,7 +582,7 @@ body.atlas .kloxo-modal-required .kloxo-modal-bar::before { content: ""; width: 
 body.atlas .kloxo-modal-required .kloxo-modal-title { flex: 1 1 auto; }
 body.atlas .kloxo-password-box { width: min(420px, calc(100vw - 24px)); }
 /* busy overlay: styled entirely by kloxo-busy.js (shared by every page); only the colour hooks live here */
-:root { --kb-a: var(--btn-primary); --kb-b: var(--accent); --kb-card: color-mix(in srgb, var(--surface) 88%, transparent); }
+:root { --kb-a: var(--btn-primary); --kb-b: var(--accent); --kb-card: color-mix(in srgb, var(--surface) 97%, transparent); }
 
 /* ------------------------------------------------------------------ module pages (UFW, Fail2Ban, Log Manager) */
 body.atlas .kloxo-ufw, body.atlas .kloxo-fail2ban { --kloxo-ufw-skin: var(--surface-2); --kloxo-f2b-skin: var(--surface-2); padding: 4px 0 16px; color: var(--ink); text-align: left; }

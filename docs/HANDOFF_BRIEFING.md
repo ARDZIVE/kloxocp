@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120617**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120618**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -939,7 +939,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   text, uppercase 11 px headers, zebra on `tablerow1`, indigo hover, toolbar buttons inline (icon left of
   label), Show All inline, pager chips with the selected one in `--btn-primary`; rows do not wrap on phones
   (the card scrolls sideways). Dark mode: a scan of every menu page found only the list footer (broken by nested `:has()`), the Traceroute "Show [N] Go" strip (`td background:#eee`) and `.if12` icons unthemed; all fixed. Form controls are homogeneous across the panel, Home filter, left Find box, list footer, sign-in page (`atlas-login.css`) and recovery console (`kloxo_recovery_page.php`, same `--btn*` values): fields 34 px (login/recovery 40 px) / radius 6 px / 13.5 px regular weight, buttons 34 px / radius 6 px, primary `--btn-primary` for submit, outlined secondary otherwise. Checked by a script over all menu pages (only fields 34 px/6 px, buttons 34 px/6 px, Home tool cards and pills differ, by design). A page still streaming 600 ms after it starts (typed URL, reload, back/forward; no click) also shows the busy modal as "Loading page..." until DOMContentLoaded (`LOAD_DELAY` in `kloxo-busy.js`). The "Switch To Another [select]" bar (`.div_select_switch`) is moved by `atlas.js` `moveSwitch()` into the title band between the title and the login hint (compact, no full-width bar; stacked under the title on phones; stays in place with `.at-switch-keep` if the band is missing). The busy modal is ONE design for every page and skin: pure CSS injected by `kloxo-busy.js` (the GIF `kloxo-spinner.gif` and the per-skin CSS were removed; `atlas.css` only sets `--kb-a/--kb-b/--kb-card`) (frosted blur backdrop,
-  glass card, glowing masked conic-gradient ring with a pulsing core, fade/pop-in, reduced-motion safe; tested on an
+  card with a two-ring comet spinner (outer clockwise with a round head, inner counter-clockwise), pulsing core and an indeterminate bar on the card's bottom edge (`.kb-spin`, `.kb-label`, `.kb-bar`), fade/pop-in, reduced-motion safe; tested on an
   Atlas page, the sign-in page and a bare page with no skin CSS). The dashboard accent
   (`--accent`, links, tabs, Home) is unchanged on purpose.
   **UNVERIFIED:** a live Ubuntu panel behind Hiawatha, the real `/proc` on Linux, a client (non-admin)
@@ -1396,7 +1396,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120617**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120618**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

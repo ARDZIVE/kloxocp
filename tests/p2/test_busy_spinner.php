@@ -27,7 +27,7 @@ $atlasCss = (string) file_get_contents($doc . '/theme/css/atlas.css');
 if (!is_file($doc . '/theme/img/kloxo-spinner.gif')
 	&& !str_contains($js, 'kloxo-spinner.gif')
 	&& !str_contains($js, "createElement('img')")
-	&& str_contains($js, 'conic-gradient') && str_contains($js, '@keyframes kb-spin')
+	&& str_contains($js, 'conic-gradient') && str_contains($js, '@keyframes kb-spin') && str_contains($js, '@keyframes kb-slide') && str_contains($js, "'kb-spin'") && str_contains($js, "'kb-bar'")
 	&& str_contains($js, 'prefers-reduced-motion')) {
 	ok('the one busy spinner is CSS injected by kloxo-busy.js (no GIF, no image element)');
 } else {
