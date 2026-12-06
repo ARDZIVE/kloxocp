@@ -866,16 +866,6 @@ class Ffile extends Lxclass
 			$diskPath = '';
 		}
 
-		$helpKw = 'Help';
-		try {
-			if (is_object($login) && method_exists($login, 'getKeywordUc')) {
-				$helpKw = (string) $login->getKeywordUc('help');
-			}
-		} catch (Throwable $e) {
-		}
-		$helpTitle = $isBackupFm ? 'Backup File Manager' : 'File Manager';
-		$helpKwEsc = htmlspecialchars($helpKw, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-		$helpTitleEsc = htmlspecialchars($helpTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 		$urlEsc = htmlspecialchars((string) $url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 		$descEsc = htmlspecialchars((string) $desc_label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 		$parentEsc = htmlspecialchars((string) $parent_id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -923,9 +913,6 @@ class Ffile extends Lxclass
 ?>
 
 <div class="kloxo-help-box" style="width:600px;max-width:95%;margin:10px auto">
-	<div style="padding:4px 0;margin:0 10px">
-		<span style="background-color:#f88;padding:4px 8px;font-weight:bold;color:#ffc"><?= $helpKwEsc ?>: <?= $helpTitleEsc ?></span>
-	</div>
 	<div style="padding:8px 10px;background-color:#cff;border:1px solid #f88;text-align:left">
 		<?= $bodyHtml ?>
 	</div>

@@ -136,6 +136,9 @@ check(str_contains((string) file_get_contents($doc . '/theme/js/atlas-home.js'),
 
 check(str_contains($css, 'body.atlas .kloxo-help-box ~ br { display: none; }'), 'File Manager: no empty band between the address box and the file list (help-box sibling <br> hidden)');
 
+$ffl = (string) file_get_contents($doc . '/driver/pserver/ffilelib.php');
+check(str_contains($ffl, 'class="kloxo-help-box"') && !str_contains($ffl, '$helpKwEsc') && !str_contains($ffl, '$helpTitleEsc') && !str_contains($ffl, 'background-color:#f88'), 'File Manager (all tabs, backup too): no "Help: File Manager" pill above the Address box');
+
 $gen = (string) file_get_contents($doc . '/lib/php/generallib.php');
 check(!str_contains($gen, "portconfig_b-kloxowrapper") && !str_contains($gen, "portconfig_b-randomimage_flag") && !str_contains($gen, "portconfig_b-chooseimage") && !str_contains($gen, 'select-kloxo-wrapper') && str_contains($gen, "portconfig_b-redirecttodomain"), 'Control Panel Configure has no Select Wrapper / login background fields (ports and redirects only)');
 
