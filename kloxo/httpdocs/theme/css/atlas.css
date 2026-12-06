@@ -638,9 +638,10 @@ body.atlas .kloxo-llog-label { color: var(--ink); }
 @media (min-width: 1024px) { .at-dockwrap { display: flex; } }
 .at-dock { pointer-events: auto; display: flex; align-items: center; gap: 3px; padding: 6px; border: 1px solid var(--line); border-radius: 24px; background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); box-shadow: 0 18px 40px -14px rgb(13 22 38 / .38), 0 2px 6px rgb(13 22 38 / .08); }
 .at-dk { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 17px; color: var(--muted); transition: background .12s, color .12s, transform .12s; }
-.at-dk:hover { background: var(--accent-soft); color: var(--ink); transform: translateY(-2px); }
-.at-dk:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.at-dk[aria-expanded="true"], .at-dk[data-active="true"] { background: var(--accent); color: var(--accent-ink); }
+.at-dk:hover { background: var(--btn-primary-tint); color: var(--btn-primary); transform: translateY(-2px); }
+.at-dk:focus-visible { outline: 2px solid var(--btn-primary); outline-offset: 1px; }
+.at-dk[aria-expanded="true"], .at-dk[data-active="true"] { background: var(--btn-primary); color: var(--btn-primary-ink); box-shadow: 0 6px 14px -6px rgb(62 65 105 / .55), inset 0 1px 0 rgb(255 255 255 / .14); }
+.at-dk[aria-expanded="true"]:hover, .at-dk[data-active="true"]:hover { background: var(--btn-primary-hover); color: var(--btn-primary-ink); }
 .at-dk::after { content: attr(data-label); position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translate(-50%, 4px); padding: 5px 9px; border-radius: 9px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s, transform .12s; }
 .at-dk:hover::after, .at-dk:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
 .at-dk[aria-expanded="true"]::after { display: none; }
