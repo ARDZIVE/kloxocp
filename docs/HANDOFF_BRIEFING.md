@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120608**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120609**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -933,12 +933,12 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   (dark variants defined next to the dark tokens in `atlas.css`). Submit buttons are primary, other buttons
   are outlined secondary, Logout/danger is outlined red; radius 6 px, fields 34 px high, form rows 9 px
   padding, form cards 720 px wide with 10 px radius. List footers ("Show N / Page N") are two compact pills
-  (`tr:has(> td > form[name^="perpage"]:has(select))`; the `:has(select)` matters: the top "Page / Show N"
+  (`tr:has(> td > form[name^="perpage"] select)`; no nested `:has()`, it invalidates the whole rule; the select test matters: the top "Page / Show N"
   chip row also has `perpage_N` forms and must not get the footer styling), sticky to the visible width
   on phones. Data tables are one rounded card (`.at-scroll:has(td.collist)`), rows 6 px padding / 13 px
   text, uppercase 11 px headers, zebra on `tablerow1`, indigo hover, toolbar buttons inline (icon left of
   label), Show All inline, pager chips with the selected one in `--btn-primary`; rows do not wrap on phones
-  (the card scrolls sideways). The busy modal under Atlas is pure CSS in `atlas.css` (frosted blur backdrop,
+  (the card scrolls sideways). Dark mode: a scan of every menu page found only the list footer (broken by nested `:has()`), the Traceroute "Show [N] Go" strip (`td background:#eee`) and `.if12` icons unthemed; all fixed. The busy modal under Atlas is pure CSS in `atlas.css` (frosted blur backdrop,
   rounded card, masked conic-gradient arc spinner, indeterminate bar, fade/pop-in, reduced-motion safe; the
   GIF is hidden, `kloxo-busy.js` unchanged). The dashboard accent
   (`--accent`, links, tabs, Home) is unchanged on purpose.
@@ -1396,7 +1396,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120608**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120609**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

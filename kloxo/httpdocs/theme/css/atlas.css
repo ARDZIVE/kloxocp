@@ -455,25 +455,25 @@ body.atlas table:has(> tbody > tr > td > a > span.if16[title="Show All"]) td { w
 body.atlas table:has(> tbody > tr > td > a > span.if16[title="Show All"]) .small { font-size: 12px; font-weight: 600; color: var(--btn-text); }
 
 /* list footer: "Show [20] Go" on the left, "Page [1] Go" on the right (legacy #eee strips, tiny fixed inputs) */
-body.atlas tr:has(> td > form[name^="perpage"]:has(select)) > td { padding: 14px 12px 14px !important; background: transparent !important; vertical-align: middle; border: 0 !important; }
-body.atlas tr:has(> td > form[name^="perpage"]:has(select)) table { width: auto !important; border-collapse: separate; }
-body.atlas tr:has(> td > form[name^="perpage"]:has(select)) td[style*="#eee" i] { background: var(--surface-2) !important; border: 1px solid var(--line); padding: 4px 6px !important; white-space: nowrap; vertical-align: middle; }
+body.atlas tr:has(> td > form[name^="perpage"] select) > td { padding: 14px 12px 14px !important; background: transparent !important; vertical-align: middle; border: 0 !important; }
+body.atlas tr:has(> td > form[name^="perpage"] select) table { width: auto !important; border-collapse: separate; }
+body.atlas tr:has(> td > form[name^="perpage"] select) td[style*="#eee" i] { background: var(--surface-2) !important; border: 1px solid var(--line); padding: 4px 6px !important; white-space: nowrap; vertical-align: middle; }
 body.atlas form[name^="perpage"] table > tbody > tr > td[style*="#eee" i] { border-radius: 14px; padding: 4px 6px 4px 12px !important; }
 body.atlas form[name^="perpage"] table td:not([style]) { padding: 0 2px; vertical-align: middle; }
-body.atlas tr:has(> td > form[name^="perpage"]:has(select)) > td[align="right"] table > tbody > tr > td[style*="#eee" i]:first-child { border-radius: 14px 0 0 14px; border-right: 0; padding-left: 12px !important; }
-body.atlas tr:has(> td > form[name^="perpage"]:has(select)) > td[align="right"] table > tbody > tr > td[style*="#eee" i]:last-child { border-radius: 0 14px 14px 0; border-left: 0; padding-right: 6px !important; }
-body.atlas tr:has(> td > form[name^="perpage"]:has(select)) b { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-right: 4px; }
-body.atlas tr:has(> td > form[name^="perpage"]:has(select)) select { min-width: 0 !important; width: 78px !important; min-height: 32px !important; margin: 0 !important; padding: 4px 8px !important; border-radius: 10px !important; }
-body.atlas tr:has(> td > form[name^="perpage"]:has(select)) input[type="text"] { width: 52px !important; min-height: 32px !important; margin: 0 4px 0 0 !important; padding: 4px 8px !important; text-align: center; border-radius: 10px !important; font-size: 13px !important; }
-body.atlas tr:has(> td > form[name^="perpage"]:has(select)) input[type="submit"] {
+body.atlas tr:has(> td > form[name^="perpage"] select) > td[align="right"] table > tbody > tr > td[style*="#eee" i]:first-child { border-radius: 14px 0 0 14px; border-right: 0; padding-left: 12px !important; }
+body.atlas tr:has(> td > form[name^="perpage"] select) > td[align="right"] table > tbody > tr > td[style*="#eee" i]:last-child { border-radius: 0 14px 14px 0; border-left: 0; padding-right: 6px !important; }
+body.atlas tr:has(> td > form[name^="perpage"] select) b { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-right: 4px; }
+body.atlas tr:has(> td > form[name^="perpage"] select) select { min-width: 0 !important; width: 78px !important; min-height: 32px !important; margin: 0 !important; padding: 4px 8px !important; border-radius: 10px !important; }
+body.atlas tr:has(> td > form[name^="perpage"] select) input[type="text"] { width: 52px !important; min-height: 32px !important; margin: 0 4px 0 0 !important; padding: 4px 8px !important; text-align: center; border-radius: 10px !important; font-size: 13px !important; }
+body.atlas tr:has(> td > form[name^="perpage"] select) input[type="submit"] {
 	min-height: 30px; padding: 0 12px !important; margin: 0 !important; border-radius: var(--field-radius) !important; box-shadow: none !important;
 	background: var(--surface) !important; border: 1px solid var(--btn-border) !important; color: var(--btn-text) !important;
 }
-body.atlas tr:has(> td > form[name^="perpage"]:has(select)) input[type="submit"]:hover { background: var(--btn-primary) !important; border-color: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; }
+body.atlas tr:has(> td > form[name^="perpage"] select) input[type="submit"]:hover { background: var(--btn-primary) !important; border-color: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; }
 @media (max-width: 767px) {
 	/* the list sits in a horizontal scroller on phones: keep the footer pinned to the visible width */
-	body.atlas tr:has(> td > form[name^="perpage"]:has(select)) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; position: sticky; left: 0; width: calc(100vw - 44px); max-width: 100%; }
-	body.atlas tr:has(> td > form[name^="perpage"]:has(select)) > td { padding: 8px 6px 12px !important; }
+	body.atlas tr:has(> td > form[name^="perpage"] select) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; position: sticky; left: 0; width: calc(100vw - 44px); max-width: 100%; }
+	body.atlas tr:has(> td > form[name^="perpage"] select) > td { padding: 8px 6px 12px !important; }
 }
 
 /* check-all / hidden helper rows */
@@ -791,3 +791,9 @@ body.atlas .at-layer .at-pal-in input { flex: 1 1 auto; min-width: 0; height: 10
 @media (max-width: 767px) {
 	body.atlas .at-scroll td.collist, body.atlas .at-scroll td.col { white-space: nowrap; }
 }
+
+/* dark-mode follow-ups: legacy #eee strips outside the list footer (e.g. "Show [5000] Go" on Traceroute), icon fonts */
+body.atlas td[style*="background: #eee" i], body.atlas td[style*="background:#eee" i] { background: var(--surface-2) !important; border-radius: 12px; padding: 4px 8px !important; }
+body.atlas td[style*="background: #eee" i] input[type="text"], body.atlas td[style*="background:#eee" i] input[type="text"] { width: 64px !important; min-height: 30px; }
+body.atlas td[style*="background: #eee" i] b { color: var(--muted); font-size: 12.5px; }
+body.atlas .if12 { color: var(--accent); }
