@@ -145,6 +145,8 @@ check(str_contains($js, 'function activeSectionIndex()') && str_contains($js, 'f
 
 check(str_contains($js, 'function pageSigFromDom()') && str_contains($js, 'function dashboardShown()') && str_contains($js, 'markActiveSection();   // after AtlasHome'), 'dock section also works on form-post pages (bare /display.php): path read from hidden inputs/tab links; Home only when the dashboard is shown');
 
+check(str_contains($css, 'body.atlas .at-cmd > span:not(.at-kbd)') && str_contains($css, 'body.atlas span.at-kbd { flex: none !important;') && !str_contains($css, 'body.atlas .at-cmd span { flex: 1 1 auto'), 'top search bar: the label stretches, the shortcut chip keeps its own size (was stretched to ~180px by the shared span rule)');
+
 $gen = (string) file_get_contents($doc . '/lib/php/generallib.php');
 check(!str_contains($gen, "portconfig_b-kloxowrapper") && !str_contains($gen, "portconfig_b-randomimage_flag") && !str_contains($gen, "portconfig_b-chooseimage") && !str_contains($gen, 'select-kloxo-wrapper') && str_contains($gen, "portconfig_b-redirecttodomain"), 'Control Panel Configure has no Select Wrapper / login background fields (ports and redirects only)');
 
