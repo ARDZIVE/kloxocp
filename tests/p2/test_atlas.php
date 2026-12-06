@@ -109,6 +109,12 @@ check(str_contains($login, 'body.atlas-login') && !preg_match('/^(?!.*atlas-logi
 check(str_contains($rec, 'prefers-color-scheme:dark') && str_contains($rec, "style-src 'unsafe-inline'") && !str_contains($rec, '<script'), 'recovery console: inline CSS only, no script, dark via media query');
 check(str_contains($toast, 'KIND_DELAY') && str_contains($toast, 'DELAY = 15000'), 'toast: per-kind delay, 15 s default kept');
 
+$lxa = (string) file_get_contents($doc . '/theme/js/lxa.js');
+$selHtml = (string) file_get_contents($doc . '/theme/html.php');
+check(str_contains($lxa, 'function openFolderPicker') && str_contains($lxa, 'function closeFolderPicker') && str_contains($lxa, "createElement('iframe')"), 'folder chooser opens in an in-page modal (iframe), not a pop-up window');
+check(str_contains($lxa, 'kloxoPickerHost()') && str_contains($selHtml, 'cancelSelectFolder()') && !str_contains($selHtml, 'href="javascript:window.close()"'), 'chooser Select/Cancel talk to the modal host');
+check(str_contains($js, 'at-embed') && str_contains($js, 'frm_action=selectshow') && str_contains($css, 'html.at-embed body.atlas'), 'chooser list in the modal iframe drops the Atlas chrome');
+
 $node = trim((string) @shell_exec('command -v node 2>/dev/null'));
 if ($node !== '') {
 	$out = [];

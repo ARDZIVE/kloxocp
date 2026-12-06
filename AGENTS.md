@@ -10,7 +10,7 @@ mail via Exim + Dovecot + Rspamd + MariaDB (templates done; re-run mail tests on
 rollback (`kloxocp upcp` / `update`: snapshot then auto-rollback on failure).
 
 ## Status
-10.1-2026120616. NOT safe to run. The legacy PHP does not run on PHP 8.3. Audit C1–C5 for phase 1a
+10.1-2026120617. NOT safe to run. The legacy PHP does not run on PHP 8.3. Audit C1–C5 for phase 1a
 (`process_server_input` auth, daemon bind/TLS/size, committed keys, setuid helpers, easyinstaller
 HTTP) are closed. CentOS/RHEL installer (`kloxo/install/`), yum/rpm drivers and CentOS-only pscripts are removed (Ubuntu apt/systemd only). P1 web/DNS shrink is done (Nginx + panel Hiawatha; BIND/Knot DNS; qmail, courier-imap and
 ezmlm code deleted, mail dirs under `/var/vmail`). Rails Apps UI/drivers removed (dead
@@ -58,7 +58,7 @@ print a second toast on simplicity. Unread HelpDesk tickets do not set `you_have
 text from `getTitleWithSync` (`Server » linux`); the old HTML spans were
 htmlspecialchars'd into visible markup (`tests/p2/test_title_with_sync.php`).
 The Update
-screen shows **10.1-2026120616** and note **Kloxo fork by Hampik TALATINIAN** (`kloxocp upcp` updates with auto-rollback).
+screen shows **10.1-2026120617** and note **Kloxo fork by Hampik TALATINIAN** (`kloxocp upcp` updates with auto-rollback).
 Switch Program DNS default is BIND (`pg_dns=bind`); **Knot DNS replaces PowerDNS** (all pdns code,
 templates, `install-pdns` and the MariaDB `powerdns` user are gone): `knot knot-dnsutils knot-dnssecutils` are packaged and
 prepared (`install-knot`) but the `knot` unit stays disabled until selected (apt postinst is blocked from
@@ -490,7 +490,7 @@ counters, browser computes rates; `KLOXO_PROC_ROOT` overrides for tests), health
 status), All tools with filter and category chips. If the rebuild throws, the legacy Home stays. Tested by
 `tests/p2/test_atlas.php`, `tests/p2/test_metrics.php` and headless-Chrome screenshots at 1440/768/390 px (light and
 dark) against a sandbox panel with a simulated `/proc`; live Ubuntu, real `/proc`, Safari/Firefox and a non-admin
-(client) Home are UNVERIFIED (details in the briefing). Next: remaining P2 runtime, Debian packaging, or P4 exim UI. See briefing
+(client) Home are UNVERIFIED (details in the briefing). The folder/file chooser (the folder icon beside Backup From File and other `fileselect` fields) opens in an in-page modal, not a pop-up window: `selectFolder` in `theme/js/lxa.js` builds `#kloxo-picker` with an iframe of the `selectshow` list; inside the iframe `atlas.js` sets `html.at-embed` (no top bar, dock, logo or help box) and Select/Cancel call the parent (`kloxoPickerHost`, `closeFolderPicker`); Esc, the X and the backdrop close it; if the modal cannot be built the old `window.open` is used. Tested in the sandbox panel in headless Chrome (Select fills the field, Cancel/Esc/X/backdrop close, light, dark, 390 px) and `tests/p2/test_atlas.php`; live Ubuntu, Safari/Firefox are UNVERIFIED, and on a phone the Select column needs a horizontal scroll. Next: remaining P2 runtime, Debian packaging, or P4 exim UI. See briefing
 section 7.
 
 ## Commands

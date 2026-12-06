@@ -777,3 +777,11 @@ body.atlas td[style*="background: #eee" i], body.atlas td[style*="background:#ee
 body.atlas td[style*="background: #eee" i] input[type="text"], body.atlas td[style*="background:#eee" i] input[type="text"] { width: 64px !important; min-height: 34px; }
 body.atlas td[style*="background: #eee" i] b { color: var(--muted); font-size: 12.5px; }
 body.atlas .if12 { color: var(--accent); }
+
+/* folder/file chooser: the selectshow list runs in an iframe inside the lxa.js modal (atlas.js sets .at-embed);
+   content only, no top bar, logo, help box or page-bottom space for the dock */
+html.at-embed body.atlas { background: var(--surface); }
+html.at-embed body.atlas :is(.div_fixed_top, .div_fixed_logo_right, .kloxo-help-box, .div_mmm_simplicity > br, .div_mmm_simplicity > div > br) { display: none !important; }
+html.at-embed body.atlas .div_mmm_simplicity { width: 100%; margin: 0; padding: 8px 12px 12px; }
+html.at-embed body.atlas .div_content { border: 0; box-shadow: none; }
+html.at-embed body.atlas .div_mmm_simplicity > div > div > div { margin-left: 0 !important; width: auto !important; max-width: 100%; }
