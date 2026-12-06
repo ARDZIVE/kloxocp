@@ -160,6 +160,11 @@ if php "$HERE/test_no_appearance.php"; then
 else
   bad "test_no_appearance.php"
 fi
+if php "$HERE/test_quota_text.php"; then
+  ok "test_quota_text.php"
+else
+  bad "test_quota_text.php"
+fi
 if php "$HERE/test_client_home.php"; then
   ok "test_client_home.php"
 else

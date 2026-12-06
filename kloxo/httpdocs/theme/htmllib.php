@@ -8081,7 +8081,8 @@ class HtmlLib
 		$maxval = Resource::privdisplay($varname, null, $maxval);
 
 		if ($maxval === 'Unlimited') {
-			$maxval_view = str_replace("Unlimited", "&#x221E;", $maxval);
+			// The real character, not "&#x221E;": $maxval_view is HTML-escaped below, which printed the entity text.
+			$maxval_view = str_replace("Unlimited", "\u{221E}", $maxval);
 		} else {
 			if (strpos($varname, '_num') !== false) {
 				$maxval_view = $maxval;
@@ -8130,7 +8131,7 @@ class HtmlLib
 		// MR -- also need this process to fix title
 		$alt = preg_replace("/_lxspan:([^:]*):([^:]*):/", "$2", $alt);
 
-		$final_view = "{$valViewEsc} {$unitEsc} ({$realEsc}%) / {$maxViewEsc}";
+		$final_view = $valViewEsc . ($unitEsc !== '' ? " {$unitEsc}" : '') . " ({$realEsc}%) / {$maxViewEsc}";
 ?>
 
 		<div <?= $help ?> style="float: left"><?= $final_view ?></div>
