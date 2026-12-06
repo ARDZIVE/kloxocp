@@ -1,6 +1,7 @@
 /*
- * Busy modal: a centred animated GIF spinner (theme/img/kloxo-spinner.gif)
- * while the panel is working on a request. Included on every panel page
+ * Busy modal: one centred glass card with a CSS gradient-ring spinner (no image, no
+ * per-skin CSS: the style is injected here so every page, skin and the sign-in page
+ * share it) while the panel is working on a request. Included on every panel page
  * (HtmlLib::print_include_jscript).
  *
  * KloxoBusy.show(text) / KloxoBusy.hide()
@@ -243,13 +244,25 @@
 			css.id = 'kloxo-busy-style';
 			css.type = 'text/css';
 			css.appendChild(doc.createTextNode(
-				'#kloxo-busy{display:none !important;position:fixed !important;left:0;top:0;right:0;bottom:0;' +
-				'z-index:2147483646 !important;background:rgba(0,0,0,.45) !important;' +
-				'align-items:center;justify-content:center}' +
+				'#kloxo-busy{display:none !important;position:fixed !important;left:0;top:0;right:0;bottom:0;z-index:2147483646 !important;align-items:center;justify-content:center;' +
+				'background:radial-gradient(circle at 50% 42%,rgba(15,23,42,.30),rgba(15,23,42,.55)) !important;-webkit-backdrop-filter:blur(8px) saturate(1.2);backdrop-filter:blur(8px) saturate(1.2);animation:kb-fade .2s ease-out both}' +
 				'#kloxo-busy.on{display:flex !important}' +
-				'#kloxo-busy .kb-box{background:#fff;border-radius:8px;padding:22px 34px;min-width:220px;max-width:90%;' +
-				'text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4);font:14px Arial,Helvetica,sans-serif;color:#333}' +
-				'#kloxo-busy img{width:64px;height:64px;display:block;margin:0 auto 10px;background:#fff}'
+				'#kloxo-busy .kb-box{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-width:232px;max-width:min(340px,90vw);padding:32px 40px 26px;box-sizing:border-box;' +
+				'border:1px solid var(--line,rgba(13,22,38,.09));border-radius:22px;color:var(--ink,#0d1626);text-align:center;background:var(--kb-card,rgba(255,255,255,.9));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);' +
+				'font:500 14px/1.4 var(--font,ui-sans-serif,system-ui,-apple-system,\'Segoe UI\',Roboto,\'Helvetica Neue\',Arial,sans-serif);letter-spacing:-.005em;' +
+				'box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 1px rgba(15,23,42,.05),0 32px 64px -20px rgba(15,23,42,.55),0 12px 24px -12px rgba(15,23,42,.25);animation:kb-pop .28s cubic-bezier(.16,1,.3,1) both}' +
+				'#kloxo-busy .kb-box>div{color:var(--ink,#0d1626);font-weight:600;font-size:14px;line-height:1.4;min-height:20px;margin:0;padding:0;background:none;border:0}' +
+				'#kloxo-busy .kb-box:before{content:\'\';flex:none;width:56px;height:56px;border-radius:50%;' +
+				'background:conic-gradient(from 0deg,transparent 0 4%,color-mix(in srgb,var(--kb-a,#5b5f97) 35%,var(--kb-b,#3a4bff)) 40%,var(--kb-a,#5b5f97) 80%,transparent 80%),color-mix(in srgb,var(--kb-a,#5b5f97) 12%,transparent);' +
+				'-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));' +
+				'filter:drop-shadow(0 0 6px color-mix(in srgb,var(--kb-a,#5b5f97) 55%,transparent));animation:kb-spin .9s cubic-bezier(.45,.1,.55,.9) infinite}' +
+				'#kloxo-busy .kb-box:after{content:\'\';position:absolute;left:50%;top:60px;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;' +
+				'background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--kb-b,#3a4bff) 60%,#fff),var(--kb-a,#5b5f97) 70%);box-shadow:0 0 0 0 color-mix(in srgb,var(--kb-a,#5b5f97) 45%,transparent);animation:kb-core 1.4s ease-in-out infinite}' +
+				'@keyframes kb-spin{to{transform:rotate(360deg)}}' +
+				'@keyframes kb-fade{from{opacity:0}to{opacity:1}}' +
+				'@keyframes kb-pop{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}' +
+				'@keyframes kb-core{0%,100%{transform:scale(.72);box-shadow:0 0 0 0 color-mix(in srgb,var(--kb-a,#5b5f97) 45%,transparent)}50%{transform:scale(1);box-shadow:0 0 0 9px transparent}}' +
+				'@media (prefers-reduced-motion:reduce){#kloxo-busy,#kloxo-busy .kb-box{animation:none}#kloxo-busy .kb-box:before{animation-duration:2s}#kloxo-busy .kb-box:after{animation:none}}'
 			));
 			(doc.head || doc.getElementsByTagName('head')[0] || host).appendChild(css);
 		}
@@ -263,13 +276,7 @@
 			overlay.setAttribute('aria-live', 'assertive');
 			var box = doc.createElement('div');
 			box.className = 'kb-box';
-			var img = doc.createElement('img');
-			img.src = '/theme/img/kloxo-spinner.gif?v=3';
-			img.alt = '';
-			img.width = 64;
-			img.height = 64;
 			label = doc.createElement('div');
-			box.appendChild(img);
 			box.appendChild(label);
 			overlay.appendChild(box);
 			host.appendChild(overlay);

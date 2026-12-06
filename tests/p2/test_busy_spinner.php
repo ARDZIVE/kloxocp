@@ -20,15 +20,24 @@ function bad(string $d, string $x = ''): void
 $root = dirname(__DIR__, 2);
 $doc = $root . '/kloxo/httpdocs';
 $js = (string) @file_get_contents($doc . '/theme/js/kloxo-busy.js');
-$gif = (string) @file_get_contents($doc . '/theme/img/kloxo-spinner.gif');
 $html = (string) file_get_contents($doc . '/theme/htmllib.php');
 $notice = (string) file_get_contents($root . '/NOTICE');
 
-$frames = substr_count($gif, "\x21\xF9\x04");   // graphic control extension per frame
-if (str_starts_with($gif, 'GIF89a') && $frames >= 8 && str_contains($gif, 'NETSCAPE2.0')) {
-	ok('spinner is an animated, looping GIF (' . $frames . ' frames)');
+$atlasCss = (string) file_get_contents($doc . '/theme/css/atlas.css');
+if (!is_file($doc . '/theme/img/kloxo-spinner.gif')
+	&& !str_contains($js, 'kloxo-spinner.gif')
+	&& !str_contains($js, "createElement('img')")
+	&& str_contains($js, 'conic-gradient') && str_contains($js, '@keyframes kb-spin')
+	&& str_contains($js, 'prefers-reduced-motion')) {
+	ok('the one busy spinner is CSS injected by kloxo-busy.js (no GIF, no image element)');
 } else {
-	bad('spinner is an animated, looping GIF', 'frames=' . $frames);
+	bad('the one busy spinner is CSS injected by kloxo-busy.js (no GIF, no image element)');
+}
+if (!str_contains($atlasCss, '#kloxo-busy .kb-box') && !str_contains($atlasCss, '#kloxo-busy img')
+	&& str_contains($atlasCss, '--kb-a: var(--btn-primary)')) {
+	ok('atlas.css has no second busy-modal design (only colour hooks)');
+} else {
+	bad('atlas.css has no second busy-modal design (only colour hooks)');
 }
 if (!is_dir($doc . '/theme/loadingio') && !str_contains($notice, 'Loading.io')) {
 	ok('no Loading.io asset or attribution is left');
@@ -156,11 +165,11 @@ if ($lxFrm !== ''
 } else {
 	bad('was() failures after Add Domain are not swallowed as success');
 }
-if (str_contains($js, '/theme/img/kloxo-spinner.gif') && str_contains($js, 'KloxoBusy')
+if (str_contains($js, 'KloxoBusy')
 	&& str_contains($js, "'pageshow'")) {
-	ok('JS shows the GIF and hides on pageshow');
+	ok('JS shows the modal and hides on pageshow');
 } else {
-	bad('JS shows the GIF and hides on pageshow');
+	bad('JS shows the modal and hides on pageshow');
 }
 
 $login = (string) file_get_contents($doc . '/login/index.php');
@@ -282,7 +291,7 @@ if (str_contains($code, 'function showSoon(') && str_contains($code, 'armMaxWait
 	&& str_contains($code, 'function isImmediateRefresh')
 	&& str_contains($code, 'function followRedirectStub')
 	&& str_contains($code, 'location.replace')
-	&& !str_contains($code, 'animation')
+	&& !str_contains($code, 'requestAnimationFrame') && !str_contains($code, '.animate(')
 	&& $armFn !== '' && str_contains($armFn, 'clearBusyNow()')
 	&& str_contains($js, "ev.key !== 'Escape'")
 	&& $setTimeouts >= 3 && $setTimeouts <= 6) {
