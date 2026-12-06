@@ -152,11 +152,11 @@ body.atlas .at-home .sw-u { background: var(--accent); } body.atlas .at-home .sw
 
 /* tool cards (Pinned, All tools, Resource usage share .cat) */
 .at-dash .tone-indigo { --t: #5b6cff; } .at-dash .tone-sky { --t: #0ea5e9; } .at-dash .tone-emerald { --t: #10b981; } .at-dash .tone-violet { --t: #8b5cf6; }
-.at-dash .tone-rose { --t: #f43f5e; } .at-dash .tone-amber { --t: #f59e0b; } .at-dash .tone-slate { --t: #64748b; }
+.at-dash .tone-rose { --t: #f43f5e; } .at-dash .tone-amber { --t: #f59e0b; } .at-dash .tone-slate { --t: #64748b; } .at-dash .tone-fuchsia { --t: #d946ef; }
 body.atlas .at-dash .cat { --t: #5b6cff; --ic-acc: var(--t); --ic-acc-soft: color-mix(in srgb, var(--t) 26%, transparent); --ic-fill: color-mix(in srgb, var(--t) 14%, transparent);
 	position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
 body.atlas .at-dash .tone-indigo { --t: #5b6cff; } body.atlas .at-dash .tone-sky { --t: #0ea5e9; } body.atlas .at-dash .tone-emerald { --t: #10b981; } body.atlas .at-dash .tone-violet { --t: #8b5cf6; }
-body.atlas .at-dash .tone-rose { --t: #f43f5e; } body.atlas .at-dash .tone-amber { --t: #f59e0b; } body.atlas .at-dash .tone-slate { --t: #64748b; }
+body.atlas .at-dash .tone-rose { --t: #f43f5e; } body.atlas .at-dash .tone-amber { --t: #f59e0b; } body.atlas .at-dash .tone-slate { --t: #64748b; } body.atlas .at-dash .tone-fuchsia { --t: #d946ef; }
 body.atlas .at-dash .cat-h { display: flex; align-items: center; gap: 10px; padding: 11px 14px 8px; background: linear-gradient(100deg, color-mix(in srgb, var(--t) 13%, var(--surface)), var(--surface) 65%); }
 body.atlas .at-dash .cat-ic { display: grid; flex: none; width: 28px; height: 28px; place-items: center; border-radius: 9px; color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--t) 78%, #fff), var(--t)); box-shadow: 0 5px 12px -6px var(--t); }
 body.atlas .at-dash .cat-ic svg { width: 15px; height: 15px; }
@@ -192,10 +192,10 @@ body.atlas .at-home .at-tools-head h2 { margin: 0; font-size: 28px; font-weight:
 body.atlas .at-home .at-tools-head .muted { margin: 8px 0 0; }
 body.atlas .at-home .at-filter { position: relative; margin-left: auto; width: 100%; }
 @media (min-width: 640px) { body.atlas .at-home .at-filter { width: 24rem; } }
-body.atlas .at-home .at-filter-ic { position: absolute; left: 15px; top: 13px; pointer-events: none; color: var(--muted); }
+body.atlas .at-home .at-filter-ic { position: absolute; left: 12px; top: 9px; pointer-events: none; color: var(--muted); }
 body.atlas .at-home .at-filter-ic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-body.atlas .at-home .at-filter input { width: 100%; height: 44px; padding: 0 14px 0 44px !important; border-radius: 16px !important; font-size: 14px !important; margin: 0 !important; }
-@media (max-width: 639px) { body.atlas .at-home .at-filter input { font-size: 16px !important; } }
+body.atlas .at-home .at-filter input { width: 100%; height: 34px; padding: 0 12px 0 38px !important; margin: 0 !important; }
+@media (max-width: 639px) { body.atlas .at-home .at-filter input { font-size: 16px !important; height: 40px; } }
 body.atlas .at-home .at-cats-wrap { margin: 18px -4px 0; padding: 0 4px 8px; overflow-x: auto; scrollbar-width: none; }
 body.atlas .at-home .at-cats-wrap::-webkit-scrollbar { display: none; }
 body.atlas .at-home .at-cats { display: flex; width: max-content; gap: 8px; }

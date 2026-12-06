@@ -27,8 +27,8 @@
 	var A = null;
 	var inited = false;
 
-	var TONES = ['indigo', 'sky', 'emerald', 'violet', 'rose', 'amber', 'slate'];
-	var TONE_BY_TITLE = { administration: 'indigo', resource: 'sky', domain: 'emerald', server: 'violet', security: 'rose', basic: 'amber', advanced: 'slate' };
+	var TONES = ['indigo', 'sky', 'emerald', 'violet', 'rose', 'amber', 'slate', 'fuchsia'];
+	var TONE_BY_TITLE = { administration: 'indigo', resource: 'sky', domain: 'emerald', server: 'violet', security: 'rose', basic: 'fuchsia', advanced: 'slate' };
 	var CAT_ICON = { administration: 'users', resource: 'layers', domain: 'globe', server: 'server', security: 'shield', basic: 'mail', advanced: 'gear' };
 
 	/* ------------------------------------------------------------ small helpers */

@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120609**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120610**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -938,7 +938,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   on phones. Data tables are one rounded card (`.at-scroll:has(td.collist)`), rows 6 px padding / 13 px
   text, uppercase 11 px headers, zebra on `tablerow1`, indigo hover, toolbar buttons inline (icon left of
   label), Show All inline, pager chips with the selected one in `--btn-primary`; rows do not wrap on phones
-  (the card scrolls sideways). Dark mode: a scan of every menu page found only the list footer (broken by nested `:has()`), the Traceroute "Show [N] Go" strip (`td background:#eee`) and `.if12` icons unthemed; all fixed. The busy modal under Atlas is pure CSS in `atlas.css` (frosted blur backdrop,
+  (the card scrolls sideways). Dark mode: a scan of every menu page found only the list footer (broken by nested `:has()`), the Traceroute "Show [N] Go" strip (`td background:#eee`) and `.if12` icons unthemed; all fixed. Form controls are homogeneous across the panel, Home filter, left Find box, list footer, sign-in page (`atlas-login.css`) and recovery console (`kloxo_recovery_page.php`, same `--btn*` values): fields 34 px (login/recovery 40 px) / radius 6 px / 13.5 px regular weight, buttons 34 px / radius 6 px, primary `--btn-primary` for submit, outlined secondary otherwise. Checked by a script over all menu pages (only fields 34 px/6 px, buttons 34 px/6 px, Home tool cards and pills differ, by design). The busy modal under Atlas is pure CSS in `atlas.css` (frosted blur backdrop,
   rounded card, masked conic-gradient arc spinner, indeterminate bar, fade/pop-in, reduced-motion safe; the
   GIF is hidden, `kloxo-busy.js` unchanged). The dashboard accent
   (`--accent`, links, tabs, Home) is unchanged on purpose.
@@ -1396,7 +1396,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120609**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120610**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
