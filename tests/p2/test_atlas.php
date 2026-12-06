@@ -122,6 +122,10 @@ check(!str_contains((string) file_get_contents($doc . '/theme/img/vahanak.svg'),
 check(str_contains($html, 'href="/favicon.svg"') && str_contains((string) file_get_contents($doc . '/login/index.php'), 'href="/favicon.svg"'), 'panel and sign-in heads link the favicon');
 check(str_contains($rec, "img-src data:") && str_contains($rec, 'Vahanak recovery console') && str_contains($rec, 'rel="icon"'), 'recovery console: Vahanak brand, inline favicon, CSP allows data: images only');
 
+check(str_contains($js, "'at-badge at-badge-dot', ''") && !str_contains($js, 'String(c.a)'), 'Message/Ticket icons show a red dot only (unread), never a count number');
+
+check(str_contains($js, "doc.title = 'Vahanak'") && !str_contains($js, "' \\u2014 Vahanak'") && str_contains($css, '.at-brand .at-brand-name { font-weight: 800'), 'tab title is always just "Vahanak"; brand name is bold');
+
 $node = trim((string) @shell_exec('command -v node 2>/dev/null'));
 if ($node !== '') {
 	$out = [];

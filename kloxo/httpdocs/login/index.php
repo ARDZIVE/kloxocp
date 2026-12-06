@@ -51,7 +51,7 @@
 		if(isset($incfile2)) { include_once $incfile2 ; }
 
 		if (isset($page)) {
-			$title = "Vahanak {$page} page";
+			$title = "Vahanak";
 		} else {
 			$title = "Vahanak";
 		}

@@ -275,7 +275,7 @@ CSS;
         return '<!doctype html><html lang="en"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             . '<meta name="color-scheme" content="light dark">'
-            . '<title>Vahanak ' . "\u{2014}" . ' ' . self::h($title) . '</title>'
+            . '<title>Vahanak</title>'
             . '<link rel="icon" type="image/svg+xml" href="' . self::h(self::FAVICON) . '">'
             . '<style>' . self::css() . '</style></head>'
             . '<body' . $bodyClass . '><header><div class="brand"><strong>Vahanak recovery console</strong>'

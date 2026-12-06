@@ -694,8 +694,10 @@
 			var label = (src.getAttribute('title') || spec[2]) + ' ' + c.a + '/' + c.b;
 			b.title = clean(src.textContent) || label;
 			b.setAttribute('aria-label', b.title);
-			if (c.a > 0 || src.classList.contains('kloxo-has-unread')) {
-				b.appendChild(el('span', 'at-badge' + (src.classList.contains('kloxo-has-unread') ? ' at-badge-dot' : ''), src.classList.contains('kloxo-has-unread') ? '' : String(c.a)));
+			// Attention marker is a red dot, never a number: Ticket = an unread ticket, Message = an unread message
+			var needsAttention = spec[0] === 'div_ticket' ? src.classList.contains('kloxo-has-unread') : c.a > 0;
+			if (needsAttention) {
+				b.appendChild(el('span', 'at-badge at-badge-dot', ''));
 			}
 			tools.appendChild(b);
 		});
@@ -945,8 +947,10 @@
 		return c ? clean(c.textContent).replace(/[{}]/g, '').trim() : '';
 	}
 	function setTitle() {
-		var t = pageTitle();
-		if (t) { doc.title = t + ' \u2014 Vahanak'; }
+		// The browser tab always shows just the product name (with the favicon); the page
+		// name lives in the breadcrumb. Legacy page titles also carry icon-font glyphs that
+		// render as an empty box in a tab.
+		if (doc.title !== 'Vahanak') { doc.title = 'Vahanak'; }
 	}
 	function setCrumb() {
 		var cur = doc.querySelector('.at-crumb-cur');
