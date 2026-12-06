@@ -216,6 +216,11 @@ body.atlas .verb4 .tbl_navigation td { display: block; padding: 14px 20px !impor
 body.atlas .verb4 .tbl_navigation td:first-child { flex: 1 1 auto; min-width: 0; }
 body.atlas .verb4 .tbl_navigation td:first-child > div { display: flex; align-items: center; gap: 8px; padding: 0 !important; font-size: 17px; font-weight: 700; letter-spacing: -.02em; flex-wrap: wrap; }
 body.atlas .verb4 .tbl_navigation td:first-child > div > div { float: none !important; margin: 0 !important; padding: 0 !important; }
+/* Every crumb part (icon, admin ›, Clients ›, the current name + status dot) is one centred row of the same height:
+   the status image sat on the text baseline and pushed the last name lower than the others. */
+body.atlas .verb4 .tbl_navigation td:first-child > div > div { display: flex; align-items: center; gap: 4px; line-height: 24px; min-height: 24px; }
+body.atlas .verb4 .tbl_navigation td:first-child > div > div img { width: 10px; height: 10px; vertical-align: middle; flex: none; }
+body.atlas .verb4 .tbl_navigation td:first-child > div > div > span { display: inline-flex; align-items: center; }
 body.atlas .verb4 .tbl_navigation td:last-child { text-align: right; font-size: 12px; color: var(--muted); }
 body.atlas .verb4 .tbl_navigation td:last-child span { color: var(--muted) !important; font-weight: 500 !important; }
 body.atlas .verb4 .tbl_navigation a { color: var(--ink); }
