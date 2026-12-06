@@ -628,6 +628,19 @@
 			if (c) { copyToClipboard(c.getAttribute('data-copy')); }
 		});
 		A.pins.onChange(renderPinned);
+		if (!serverScope()) {
+			root.classList.add('at-home-nav');
+			// On the dashboard itself the Home tab is the current one, even when the server's
+			// URL comparison (bare /display.php?frm_action=show) did not mark it.
+			if (!$('.div_tab_block .verb3')) {
+				$$('.div_tab_block .verb', doc).some(function (v) {
+					var a = v.querySelector('a');
+					var h = a ? (a.getAttribute('href') || '') : '';
+					if (/frm_action=show(&|$)/.test(h) && !/frm_o_cname=|frm_subaction=/.test(h)) { v.className = 'verb3'; return true; }
+					return false;
+				});
+			}
+		}
 		root.classList.add('at-home-on');
 	}
 

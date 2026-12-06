@@ -89,8 +89,11 @@ html.at-js body.atlas .div_home_left { display: none !important; }
 html.at-js:not(.at-home-done) body.atlas .div_mmm_simplicity:has(.div_home_page) :is(.div_home_page, .div_tab_block, .verb4) { visibility: hidden; animation: at-reveal 0s 2.5s forwards; }
 @keyframes at-reveal { to { visibility: visible; } }
 html.at-home-on body.atlas .div_home_page { display: none !important; }
-html.at-home-on body.atlas .div_mmm_simplicity:has(.at-home) .verb4,
-html.at-home-on body.atlas .div_mmm_simplicity:has(.at-home) .div_tab_block { display: none; }
+/* The admin's own Home is the dashboard alone. A client's or domain's Home (the account's own login, or the admin
+   opening it) keeps the legacy page's information on screen in Atlas styling: the main tabs (Home, Domains,
+   Subdomains, Mail Accounts, Appearance), the crumb, the "Login as" line and Switch To Another. */
+html.at-home-on:not(.at-home-nav) body.atlas .div_mmm_simplicity:has(.at-home) .verb4,
+html.at-home-on:not(.at-home-nav) body.atlas .div_mmm_simplicity:has(.at-home) .div_tab_block { display: none; }
 body.atlas .at-home { display: block; width: 100%; }
 body.atlas .at-mt4 { margin-top: 16px; }
 

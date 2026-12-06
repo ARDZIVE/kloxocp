@@ -159,6 +159,8 @@ check(str_contains($js, 'function portalToasts()') && str_contains($js, ".div_fi
 $gen = (string) file_get_contents($doc . '/lib/php/generallib.php');
 $ahome = (string) file_get_contents($doc . '/theme/js/atlas-home.js');
 check(str_contains($ahome, 'function serverScope()') && str_contains($ahome, 'function ownHome()') && substr_count($ahome, 'serverScope()') >= 4 && !str_contains($ahome, "if (A.isAdmin()) {\n\t\t\tvar m = last;") && str_contains($ahome, "(own ? '<section id=\"at-pinned\""), 'server dashboard (uptime/load/backup, live cards, admin pins, polling) only on the admin\'s own Home, not when the admin opens a client or domain Home');
+$adash = (string) file_get_contents($doc . '/theme/css/atlas-dash.css');
+check(str_contains($adash, 'html.at-home-on:not(.at-home-nav) body.atlas .div_mmm_simplicity:has(.at-home) .div_tab_block') && str_contains($ahome, "root.classList.add('at-home-nav')"), 'client/domain Home keeps the main tabs, crumb, Login-as line and Switch To Another (only the admin\'s own dashboard hides them)');
 check(!str_contains($gen, "portconfig_b-kloxowrapper") && !str_contains($gen, "portconfig_b-randomimage_flag") && !str_contains($gen, "portconfig_b-chooseimage") && !str_contains($gen, 'select-kloxo-wrapper') && str_contains($gen, "portconfig_b-redirecttodomain"), 'Control Panel Configure has no Select Wrapper / login background fields (ports and redirects only)');
 
 $node = trim((string) @shell_exec('command -v node 2>/dev/null'));
