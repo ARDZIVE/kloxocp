@@ -204,9 +204,12 @@ check(KloxoFail2ban::effective($d, 'recidive') === ['maxretry' => 5, 'findtime' 
 	&& KloxoFail2ban::effective($d, 'sshd') === ['maxretry' => 5, 'findtime' => '10m', 'bantime' => '1h']
 	&& KloxoFail2ban::effective($d, 'kloxo-panel') === ['maxretry' => 10, 'findtime' => '10m', 'bantime' => '1h'],
 	'effective settings: jail default, then global default');
-check(($catPorts = KloxoFail2ban::catalog()['recidive']['ports'] ?? '') !== 'all'
-	&& !str_contains((string) $catPorts, '7777') && !str_contains((string) $catPorts, '7778'),
-	'recidive must not ban panel ports (allports bricks the host)');
+check((KloxoFail2ban::catalog()['recidive']['ports'] ?? '') === 'all'
+	&& KloxoFail2ban::panelPorts() === '7777,7778'
+	&& !str_contains(KloxoFail2ban::allPortsExceptPanel(), '7777')
+	&& !str_contains(KloxoFail2ban::allPortsExceptPanel(), '7778')
+	&& str_contains(KloxoFail2ban::allPortsExceptPanel(), '22'),
+	'default all-ports rule excludes panel 7777/7778');
 
 // ---- availability
 $cat = KloxoFail2ban::catalog();
@@ -247,16 +250,21 @@ $cfg['defaults']['ignoreip'][] = '198.51.100.7';
 $skipped = [];
 $running = [];
 $text = KloxoFail2ban::render($cfg, $skipped, $running);
-check(str_contains($text, "[DEFAULT]\nignoreip = 127.0.0.1/8 ::1 198.51.100.7\nbantime = 1h\nfindtime = 10m\nmaxretry = 5\nbanaction = nftables\nbanaction_allports = nftables[type=allports]"),
-	'render: defaults, whitelist and nftables ban action');
+check(str_contains($text, "banaction = nftables\nbanaction_allports = nftables\n")
+	&& !str_contains($text, 'nftables[type=allports]')
+	&& str_contains($text, 'all-ports bans exclude panel 7777,7778'),
+	'render: defaults never use nftables allports (panel stay reachable)');
+$safePorts = KloxoFail2ban::allPortsExceptPanel();
 check(str_contains($text, "[sshd]\nenabled = true\nfilter = sshd\nport = 22\nbackend = systemd\njournalmatch = _COMM=sshd _COMM=sshd-session\n")
-	&& str_contains($text, "[recidive]\nenabled = true\nfilter = recidive\nport = ssh,21,25,80,110,143,443,465,587,993,995\nlogpath = /var/log/fail2ban.log\nbackend = auto\nmaxretry = 5\nfindtime = 1d\nbantime = 1w")
+	&& str_contains($text, "[recidive]\nenabled = true\nfilter = recidive\nport = " . $safePorts . "\nlogpath = /var/log/fail2ban.log\nbackend = auto\nmaxretry = 5\nfindtime = 1d\nbantime = 1w")
 	&& !str_contains($text, 'banaction = %(banaction_allports)s')
 	&& str_contains($text, 'logpath = /var/log/exim4/mainlog')
 	&& str_contains($text, "logpath = /var/log/nginx/error.log\n          /home/httpd/*/stats/*-error_log")
 	&& str_contains($text, 'logpath = ' . $root . '/log/auth-failures.log')
-	&& str_contains($text, "[pure-ftpd]\nenabled = true\nfilter = pure-ftpd\nport = ftp,ftp-data,ftps,ftps-data\nlogpath = /var/log/auth.log\n          /var/log/secure\nbackend = auto\n"),
-	'render: SSH via journal, recidive without allports/panel, file jails with their logs, panel log under the program root');
+	&& str_contains($text, "[pure-ftpd]\nenabled = true\nfilter = pure-ftpd\nport = ftp,ftp-data,ftps,ftps-data\nlogpath = /var/log/auth.log\n          /var/log/secure\nbackend = auto\n")
+	&& str_contains($text, 'port = 7777,7778')
+	&& preg_match('/\[recidive\][^\[]*port = [^\n]*7777/', $text) !== 1,
+	'render: SSH via journal, recidive uses all-ports-except-panel, file jails, panel jails only on 7777/7778');
 check(str_contains($text, "[postfix]\nenabled = false\n") && !str_contains($text, '[apache-auth]' . "\nenabled = true")
 	&& str_contains($text, "[mysqld-auth]\nenabled = false"), 'render: stock jails that are off or unavailable are written disabled');
 check(isset($skipped['pure-ftpd']) === false && in_array('pure-ftpd', $running, true)

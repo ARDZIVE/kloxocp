@@ -25,6 +25,19 @@ final class KloxoFail2ban
     /** Filters shipped in file/fail2ban/filter.d and installed with the jail file. */
     public const CUSTOM_FILTERS = ['kloxo-panel', 'kloxo-recovery'];
 
+    /**
+     * Panel UI + recovery (Hiawatha). Never covered by "all ports" bans so an
+     * admin can still open Fail2Ban and unban after SSH/web/mail lockouts.
+     * Only the dedicated kloxo-panel / kloxo-recovery jails may ban these.
+     */
+    public const PANEL_PORTS = '7777,7778';
+
+    /**
+     * Hosting service ports used when a jail asks for ports=all.
+     * Replaces nftables[type=allports], which would also drop PANEL_PORTS.
+     */
+    public const ALLPORTS_EXCEPT_PANEL = 'ssh,21,25,80,110,143,443,465,587,993,995';
+
     // ------------------------------------------------------------------ paths
 
     public static function rootDir(): string
@@ -109,19 +122,17 @@ final class KloxoFail2ban
             ],
             'recidive' => [
                 'group' => 'Server access', 'title' => 'Repeat offenders',
-                // Never use ports=all / banaction_allports: that nftables drop hits
-                // panel 7777/7778 and SSH recovery, so a shared NAT or three
-                // jail bans in a day can make the whole host look dead for a week.
-                'desc' => 'Addresses banned again and again are blocked for a week on SSH, FTP, mail and web (panel 7777/7778 stay reachable so you can unban).',
-                'stock' => true, 'filter' => 'recidive',
-                'ports' => 'ssh,21,25,80,110,143,443,465,587,993,995',
+                // ports=all is rewritten by render() to ALLPORTS_EXCEPT_PANEL —
+                // never nftables[type=allports], so panel 7777/7778 stay open.
+                'desc' => 'Addresses banned again and again are blocked for a week on SSH, FTP, mail and web. Panel ports 7777/7778 stay reachable (Kloxo all-ports rule).',
+                'stock' => true, 'filter' => 'recidive', 'ports' => 'all',
                 'files' => ['/var/log/fail2ban.log'], 'needs' => ['fail2ban'], 'default' => true,
                 'maxretry' => 5, 'findtime' => '1d', 'bantime' => '1w',
             ],
             'kloxo-panel' => [
                 'group' => 'Panel', 'title' => 'Panel login failures',
-                'desc' => 'Wrong username or password on the panel login page (ports 7777/7778).',
-                'stock' => false, 'filter' => 'kloxo-panel', 'ports' => '7777,7778',
+                'desc' => 'Wrong username or password on the panel login page (ports 7777/7778 only). Other jails never ban these ports.',
+                'stock' => false, 'filter' => 'kloxo-panel', 'ports' => self::PANEL_PORTS,
                 'files' => ['{ROOT}/log/auth-failures.log'], 'needs' => ['kloxo-web'], 'default' => true,
                 // Higher than global 5: fat-fingered admin login must not lock
                 // the only management path for an hour on a fresh install.
@@ -130,7 +141,7 @@ final class KloxoFail2ban
             'kloxo-recovery' => [
                 'group' => 'Panel', 'title' => 'Recovery console failures',
                 'desc' => 'Wrong password on the recovery console (/recovery/).',
-                'stock' => false, 'filter' => 'kloxo-recovery', 'ports' => '7777,7778',
+                'stock' => false, 'filter' => 'kloxo-recovery', 'ports' => self::PANEL_PORTS,
                 'files' => ['{ROOT}/log/auth-failures.log'], 'needs' => ['kloxo-web'], 'default' => true,
                 'maxretry' => 10, 'findtime' => '10m', 'bantime' => '1h',
             ],
@@ -582,6 +593,45 @@ final class KloxoFail2ban
         return $ports === [] ? '22' : implode(',', array_keys($ports));
     }
 
+    /** Panel management ports (never covered by ports=all bans). */
+    public static function panelPorts(): string
+    {
+        return self::PANEL_PORTS;
+    }
+
+    /**
+     * Port list for ports=all: hosting services only. SSH is resolved from
+     * sshd_config; panel 7777/7778 are omitted on purpose.
+     */
+    public static function allPortsExceptPanel(): string
+    {
+        $parts = [];
+        foreach (explode(',', self::ALLPORTS_EXCEPT_PANEL) as $p) {
+            $p = trim($p);
+            if ($p === '') {
+                continue;
+            }
+            if ($p === 'ssh') {
+                $parts[] = self::sshPorts();
+                continue;
+            }
+            $parts[] = $p;
+        }
+        // Dedupe while keeping order (ssh may already be 22).
+        $seen = [];
+        $out = [];
+        foreach (explode(',', implode(',', $parts)) as $p) {
+            $p = trim($p);
+            if ($p === '' || isset($seen[$p])) {
+                continue;
+            }
+            $seen[$p] = true;
+            $out[] = $p;
+        }
+
+        return implode(',', $out);
+    }
+
     // ---------------------------------------------------------------- render
 
     /**
@@ -594,15 +644,21 @@ final class KloxoFail2ban
         $skipped = [];
         $running = [];
         $d = $cfg['defaults'];
+        // Default rule: never emit nftables[type=allports]. That drop hits every
+        // TCP/UDP port including panel 7777/7778 and bricks remote unban.
+        // banaction_allports is aliased to ordinary nftables; jails with
+        // ports=all get an explicit multiport list from allPortsExceptPanel().
         $out = "# Kloxo CP: generated from etc/conf/fail2ban.json by KloxoFail2ban. Do not edit by hand.\n"
-            . "# Use Security > Fail2Ban in the panel; changes made here are overwritten.\n\n"
+            . "# Use Security > Fail2Ban in the panel; changes made here are overwritten.\n"
+            . "# Default: all-ports bans exclude panel " . self::PANEL_PORTS
+            . " (only kloxo-panel / kloxo-recovery may ban those).\n\n"
             . "[DEFAULT]\n"
             . 'ignoreip = ' . implode(' ', $d['ignoreip']) . "\n"
             . 'bantime = ' . $d['bantime'] . "\n"
             . 'findtime = ' . $d['findtime'] . "\n"
             . 'maxretry = ' . $d['maxretry'] . "\n"
             . "banaction = nftables\n"
-            . "banaction_allports = nftables[type=allports]\n\n";
+            . "banaction_allports = nftables\n\n";
 
         foreach (self::catalog() as $name => $def) {
             $want = !empty($cfg['jails'][$name]['enabled']);
@@ -621,7 +677,7 @@ final class KloxoFail2ban
                 . 'filter = ' . $def['filter'] . "\n";
             $ports = (string) ($def['ports'] ?? '');
             if ($ports === 'all') {
-                $out .= "banaction = %(banaction_allports)s\n";
+                $out .= 'port = ' . self::allPortsExceptPanel() . "\n";
             } else {
                 $out .= 'port = ' . ($ports === 'ssh' ? self::sshPorts() : $ports) . "\n";
             }

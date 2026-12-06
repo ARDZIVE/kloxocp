@@ -683,7 +683,9 @@ class fail2ban extends lxclass
 				$this->f2b_findtime = (string) ($d['findtime'] ?? '10m');
 				$this->f2b_maxretry = (string) ($d['maxretry'] ?? '5');
 				$this->f2b_ignoreip = implode("\n", (array) ($d['ignoreip'] ?? array()));
-				$vlist['f2b_info'] = array('M', 'Defaults for every jail that has no value of its own. Times are seconds or a number with '
+				$vlist['f2b_info'] = array('M', 'Defaults for every jail that has no value of its own. '
+					. 'All-ports bans (Recidive) never block panel ports 7777/7778 — only the Panel and Recovery '
+					. 'jails may ban those, so you can still open Fail2Ban to unban. Times are seconds or a number with '
 					. 's, m, h, d or w (10m, 1h, 1d, 1w); -1 as Ban Time bans for ever. '
 					. 'Whitelist IPs: one address or CIDR per line (or use the Whitelist IP tab to add one). '
 					. 'Keep 127.0.0.1/8 and ::1.');
