@@ -269,10 +269,26 @@ class Client extends ClientBase
 			//	$ilist['Home'] = "_lxinurl:{$url}:/home/{$this->getPathFromName()}/:";
 				$ilist[$login->getKeywordUc('info_home')] = "_lxinurl:{$url}:/home/{$this->getPathFromName()}/:";
 			//	$ilist['Username'] = "_lxspan:{$this->username}:{$this->username}:";
-				$uname = isset($this->username) ? $this->username : $this->nname;
+				// username is stored as '' for panel-created clients: fall back to the account name.
+				$uname = (isset($this->username) && is_string($this->username) && $this->username !== '')
+					? $this->username : $this->nname;
 				$ilist[$login->getKeywordUc('info_username')] = "_lxspan:{$uname}:{$uname}:";
 				$url = "&a=updateform&sa=default_domain";
-				$defdom = isset($this->default_domain) ? $this->default_domain : '';
+				$defdom = (isset($this->default_domain) && is_string($this->default_domain))
+					? $this->default_domain : '';
+				if ($defdom === '' && !$this->isAdmin()) {
+					// No default chosen yet: show the oldest domain this account owns.
+					try {
+						$sq = new Sqlite(null, 'domain');
+						$rows = $sq->getRows('parent_clname', $this->getClName(), array('nname'));
+						if (is_array($rows) && $rows) {
+							$first = reset($rows);
+							$defdom = is_array($first) ? (string) ($first['nname'] ?? '') : '';
+						}
+					} catch (Throwable $e) {
+						$defdom = '';
+					}
+				}
 			//	$ilist['Default Domain'] = "_lxinurl:{$url}:{$this->default_domain}:";
 				$ilist[$login->getKeywordUc('info_defaultdomain')] = "_lxinurl:{$url}:{$defdom}:";
 			}
@@ -567,6 +583,11 @@ class Client extends ClientBase
 
 	//	if ($this->isNotCustomer()) {
 			$alist['__title_domain_rec'] = $login->getKeywordUc('domain');
+			// A customer has no other way into Add Domain from Home (the Task
+			// menu is the only other entry): list + add form live on this page.
+			if (!$this->isAdmin() && is_object($login) && $login->checkButton('domain_add_flag')) {
+				$alist[] = "a=list&c=domain";
+			}
 			$alist[] = "a=list&c=ftpuser";
 			try {
 				$this->getListActions($alist, 'mysqldb');
@@ -576,7 +597,8 @@ class Client extends ClientBase
 			$alist[] = "a=show&l[class]=ffile&l[nname]=/";
 			$alist['__v_dialog_defd'] = "a=updateform&sa=default_domain";
 
-			if ($this->isAdmin() || file_exists("../etc/flag/enablecronforall.flg")) {
+			if (($this->isAdmin() || file_exists("../etc/flag/enablecronforall.flg"))
+				&& !in_array("a=list&c=cron", $alist, true)) {
 				$alist[] = "a=list&c=cron";
 			}
 
