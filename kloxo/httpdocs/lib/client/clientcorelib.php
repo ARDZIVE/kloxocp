@@ -567,7 +567,19 @@ abstract class ClientCore extends Resourcecore
 					$vlist['text_comment'] = null;
 				}
 
+				// Miscellaneous Info (was Advanced): real name / address on this form.
+				$vlist['realname'] = "";
+				$vlist['add_address'] = "";
+				$vlist['add_city'] = "";
+				$vlist['add_country'] = "";
+				$vlist['add_telephone'] = "";
+				$vlist['add_fax'] = "";
+
 				return $vlist;
+
+			case "miscinfo":
+				// Old Advanced tile URL; same fields live under Information now.
+				return $this->updateform('information', $param);
 
 			case "license":
 

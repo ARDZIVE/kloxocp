@@ -423,7 +423,7 @@ class ClientBase extends ClientCore
 		}
 
 		$alist['__v_dialog_not'] = "a=updateform&sa=update&o=notification";
-		$alist['__v_dialog_misc'] = "a=updateform&sa=miscinfo";
+		// Miscellaneous Info is on Administration > Information (not Advanced/config).
 
 		if ($this->isAdmin()) {
 			$alist[] = "o=general&a=updateform&sa=portconfig";

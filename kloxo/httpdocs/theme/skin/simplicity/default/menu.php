@@ -704,14 +704,14 @@ if (strpos($loginas, "@") !== false) {
 <?php
 	if ($clientquery === "") {
 ?>
-						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=miscinfo"><?=kloxo_menu_title("a=updateform&sa=miscinfo&o=pserver");?></a><br/>
+						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=information"><?=kloxo_menu_title("a=updateform&sa=information&o=client");?></a><br/>
 <?php
 	} else {
 ?>
-						&#x00bb;&nbsp;<?=kloxo_menu_title("a=updateform&sa=miscinfo&o=pserver");?>
+						&#x00bb;&nbsp;<?=kloxo_menu_title("a=updateform&sa=information&o=client");?>
 
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=miscinfo"><?=$loginasEsc;?></a>
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&<?=$clientquery;?>frm_subaction=miscinfo"><?=$clientidEsc;?></a><br/>
+							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=information"><?=$loginasEsc;?></a>
+							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&<?=$clientquery;?>frm_subaction=information"><?=$clientidEsc;?></a><br/>
 <?php
 	}
 

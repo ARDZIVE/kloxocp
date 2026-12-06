@@ -182,7 +182,8 @@ class Client extends ClientBase
 		} elseif ($ghtml->frm_subaction === 'download_config') {
 			$alist['property'][] = "a=updateform&sa=download_config&o=general";
 		} elseif ($ghtml->frm_subaction === 'miscinfo') {
-			$alist['property'][] = "a=updateform&sa=miscinfo";
+			// Merged into Administration > Information (no separate Advanced tile).
+			$alist['property'][] = "a=updateform&sa=information";
 		} elseif ($ghtml->frm_subaction === 'upload_logo') {
 			$alist['property'][] = "a=updateform&sa=upload_logo&o=sp_specialplay";
 		} elseif ($ghtml->frm_subaction === 'portconfig') {
@@ -449,6 +450,7 @@ class Client extends ClientBase
 			$alist[] = "a=list&c=custombutton";
 		}
 
+		// Information includes former Advanced "Miscellaneous Info" (real name / address).
 		$alist['__v_dialog_info'] = "a=updateform&sa=information";
 
 		if ($this->checkButton('webhosting_flag')) {
@@ -638,8 +640,8 @@ class Client extends ClientBase
 			}
 		}
 
-		$alist['__v_dialog_misc'] = "a=updateform&sa=miscinfo";
-		
+		// Miscellaneous Info moved to Administration > Information (no Advanced tile).
+
 		// temporary, only for admin - on 6.1.7
 		if ($this->isAdmin()) {
 			if (is_object($login) && $login->checkButton('logo_manage_flag') && $this->isLogin()) {

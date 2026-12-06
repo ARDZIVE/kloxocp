@@ -940,6 +940,32 @@ if ($adm !== '' && str_contains($adm, "getKeywordUc('administration')")
 } else {
 	bad('client Administration section has no Login As tile');
 }
+$adv = '';
+$avpos = strpos($clsrc, "__title_advanced");
+if ($avpos !== false) {
+	$adv = substr($clsrc, $avpos, 1200);
+}
+$coresrc = (string) file_get_contents($doc . '/lib/client/clientcorelib.php');
+$infoCase = '';
+$icpos = strpos($coresrc, 'case "information":');
+$ilic = ($icpos !== false) ? strpos($coresrc, 'case "license":', $icpos) : false;
+if ($icpos !== false && $ilic !== false) {
+	$infoCase = substr($coresrc, $icpos, $ilic - $icpos);
+}
+if ($adm !== '' && str_contains($adm, 'sa=information')
+	&& ($adv === '' || !str_contains($adv, 'sa=miscinfo'))
+	&& str_contains($infoCase, "\$vlist['realname']")
+	&& str_contains($infoCase, "\$vlist['add_address']")
+	&& str_contains($coresrc, 'case "miscinfo":')
+	&& str_contains($coresrc, "updateform('information'")) {
+	ok('Miscellaneous Info merged into Administration Information; Advanced has no miscinfo tile');
+} else {
+	bad('Miscellaneous Info merged into Administration Information; Advanced has no miscinfo tile',
+		'adm=' . (str_contains($adm, 'sa=information') ? 'y' : 'n')
+		. ' adv_misc=' . (str_contains($adv, 'sa=miscinfo') ? 'y' : 'n')
+		. ' fields=' . (str_contains($infoCase, 'realname') ? 'y' : 'n')
+		. ' core_len=' . strlen($coresrc));
+}
 
 $pmaUrl = '';
 $pmaTarget = '';

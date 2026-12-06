@@ -992,7 +992,8 @@ $__information['cron_addform_complex_pre'] = $__information['cron_addform_simple
 
 $__information['serverftp_updateform_update_pre'] =  "<p>Basic setting for FTP server.</p>";
 
-$__information['client_updateform_information_pre'] =  "<p>As admin, if you have <url:a=list&c=auxiliary>auxillary login</url> for admin, you can set 'Disable Admin Login' and use auxillary login for login purpose.</p>";
+$__information['client_updateform_information_pre'] =  "<p>Account type, contact email, and address details (formerly Miscellaneous Info under Advanced). As admin, if you have <url:a=list&c=auxiliary>auxillary login</url> for admin, you can set 'Disable Admin Login' and use auxillary login for login purpose.</p>";
+$__information['client_updateform_miscinfo_pre'] = $__information['client_updateform_information_pre'];
 
 $__information['jailed_show__pre'] =  "<p>Enable 'Jailed' make 'chroot' client access and only permit to their document root ('/home/user').</p>";
 
