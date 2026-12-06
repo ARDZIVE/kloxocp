@@ -147,6 +147,8 @@ check(str_contains($js, 'function pageSigFromDom()') && str_contains($js, 'funct
 
 check(str_contains($css, 'body.atlas .at-cmd > span:not(.at-kbd)') && str_contains($css, 'body.atlas span.at-kbd { flex: none !important;') && !str_contains($css, 'body.atlas .at-cmd span { flex: 1 1 auto'), 'top search bar: the label stretches, the shortcut chip keeps its own size (was stretched to ~180px by the shared span rule)');
 
+check(str_contains($css, ':not(.at-switch-keep, .kloxo-llog-toolbar) { display: none !important; }') && str_contains($js, ".td_top_align > .div_select_switch:not(.kloxo-llog-toolbar)"), 'Log Manager: the Application/Log file toolbar shares the .div_select_switch class and must not be hidden or moved like the Switch To Another bar');
+
 $gen = (string) file_get_contents($doc . '/lib/php/generallib.php');
 check(!str_contains($gen, "portconfig_b-kloxowrapper") && !str_contains($gen, "portconfig_b-randomimage_flag") && !str_contains($gen, "portconfig_b-chooseimage") && !str_contains($gen, 'select-kloxo-wrapper') && str_contains($gen, "portconfig_b-redirecttodomain"), 'Control Panel Configure has no Select Wrapper / login background fields (ports and redirects only)');
 

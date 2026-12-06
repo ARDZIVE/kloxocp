@@ -195,7 +195,7 @@ body.atlas .div_select_switch form { display: flex; align-items: center; }
 body.atlas .div_select_switch select { margin: 0 !important; }
 body.atlas .div_select_switch + br { display: none; }
 /* the bar lives in the title band once atlas.js has moved it; until then (and if it cannot move) avoid a full-width flash */
-html.at-js body.atlas .td_top_align > .div_select_switch:not(.at-switch-keep) { display: none !important; }
+html.at-js body.atlas .td_top_align > .div_select_switch:not(.at-switch-keep, .kloxo-llog-toolbar) { display: none !important; }
 body.atlas:has(.at-switch-td) .td_top_align > br { display: none; }
 body.atlas .verb4 .tbl_navigation td.at-switch-td { flex: 0 1 auto; padding: 8px 12px !important; margin-left: auto; }
 body.atlas .at-switch-td .div_select_switch { display: flex !important; flex-wrap: nowrap; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent !important; gap: 8px; }

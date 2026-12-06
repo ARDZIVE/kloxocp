@@ -1036,7 +1036,7 @@
 	/* "Switch To Another [select]" bar: move it into the title band (between the title and the login hint)
 	   instead of a full-width bar above the content. If anything is missing the bar stays where it was. */
 	function moveSwitch() {
-		var sw = doc.querySelector('.td_top_align > .div_select_switch');
+		var sw = doc.querySelector('.td_top_align > .div_select_switch:not(.kloxo-llog-toolbar)');
 		if (!sw || sw.closest('.tbl_navigation')) { return; }
 		var row = doc.querySelector('.verb4 .tbl_navigation > tbody > tr');
 		var cells = row ? row.children : null;
