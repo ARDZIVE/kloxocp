@@ -803,3 +803,23 @@ body.atlas .kloxo-ufw-adv-field input[type="submit"] { width: 100%; min-height: 
 	body.atlas .kloxo-adv-actions input[type="submit"] { width: 100%; }
 }
 @media (max-width: 359px) { body.atlas :is(.kloxo-adv-grid, .kloxo-ufw-adv-grid) { grid-template-columns: 1fr; } }
+
+/* UFW / Fail2Ban rule lists: the row action buttons are quiet 28px icon buttons (the generic button skin made them
+   34px indigo blocks, which pushed the table past the card and added a horizontal scroller), the actions cell is
+   as wide as its icons, and long comments wrap instead of widening the table */
+body.atlas :is(.kloxo-ufw-table, .kloxo-f2b-table) { width: 100%; table-layout: auto; }
+body.atlas :is(td.kloxo-ufw-row-actions, td.kloxo-f2b-row-actions) { width: 1%; max-width: none; white-space: nowrap; text-align: right; padding: 4px 10px !important; }
+body.atlas :is(.kloxo-ufw-row-actions, .kloxo-f2b-row-actions) form { display: inline-flex !important; vertical-align: middle; }
+body.atlas :is(.kloxo-ufw-row-actions, .kloxo-f2b-row-actions) :is(a, button[type="submit"]):not(#kloxo-x) {
+	display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-height: 0; margin: 0 1px; padding: 0 !important;
+	border: 0 !important; border-radius: 8px; background: transparent !important; box-shadow: none !important; line-height: 1;
+}
+body.atlas :is(.kloxo-ufw-row-actions, .kloxo-f2b-row-actions) :is(a, button[type="submit"]):not(#kloxo-x):hover { background: var(--accent-soft) !important; }
+body.atlas :is(.kloxo-ufw-row-actions, .kloxo-f2b-row-actions) > span { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: 0 1px; }
+body.atlas :is(.kloxo-ufw-row-actions, .kloxo-f2b-row-actions) svg { width: 16px; height: 16px; }
+/* the icons carry inline fill colours (#333 / #ccc) that vanish on the dark theme */
+body.atlas .kloxo-ufw-row-actions svg[style*="#333"] { fill: var(--ink) !important; }
+body.atlas .kloxo-ufw-row-actions svg[style*="#ccc"] { fill: var(--line-2) !important; }
+body.atlas .kloxo-ufw-table td.col:nth-child(7) { white-space: normal; overflow-wrap: anywhere; }
+body.atlas .kloxo-ufw-table-wrap { overflow-x: visible; }
+@media (max-width: 767px) { body.atlas .kloxo-ufw-table-wrap { overflow-x: auto; } }
