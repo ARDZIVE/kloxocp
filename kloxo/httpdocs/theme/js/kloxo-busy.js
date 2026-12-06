@@ -17,6 +17,10 @@
  * redirect stub does not drop the modal. A destination with frm_smessage /
  * frm_emessage (toast) clears it: the action is finished.
  *
+ * A page that is still loading 600 ms after it started (typed URL, reload,
+ * back/forward, slow streamed response) shows it as "Loading page..." until
+ * DOMContentLoaded, even without a preceding click.
+ *
  * Not shown for downloads, mailto:, target=_blank, file uploads, or
  * data-kloxo-nobusy. Service icons use fetch then follow the redirect.
  */
@@ -37,6 +41,9 @@
 	// Quick pages: short delay so light navigations never flash the modal.
 	// Heavy actions use delay 0 (see isHeavy / heavyText).
 	var DELAY = 300;
+	// Fresh page load (no click): show the modal only if the page is still streaming after this.
+	var LOAD_DELAY = 600;
+	var LOAD_TEXT = 'Loading page...';
 	var ROTATE_MS = 4000;
 	var WAIT_TEXTS = [
 		'Please wait...',
@@ -536,6 +543,27 @@
 		}
 	} else if (isImmediateRefresh()) {
 		followRedirectStub();
+	}
+
+	/**
+	 * Heavy page load with no preceding in-panel click (typed URL, reload, bookmark,
+	 * back/forward): the head script runs while the response is still streaming, so if
+	 * the document is not parsed after LOAD_DELAY show the modal; DOMContentLoaded hides
+	 * it (arrivedFully). Waits for <body> so the Atlas styling applies to the overlay.
+	 */
+	if (!arrived && doc.readyState === 'loading' && !hasToastQuery() && !isSuppressed() && !isImmediateRefresh()) {
+		var loadStart = Date.now();
+		var loadTick = function () {
+			if (settled || (doc.readyState !== 'loading')) {
+				return;
+			}
+			if (Date.now() - loadStart < LOAD_DELAY || !doc.body) {
+				win.setTimeout(loadTick, 60);
+				return;
+			}
+			present(LOAD_TEXT);
+		};
+		win.setTimeout(loadTick, LOAD_DELAY);
 	}
 
 	if (doc.readyState === 'loading') {
