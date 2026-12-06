@@ -374,5 +374,14 @@ if (str_contains($menu, 'function kloxo_menu_post_link')
 	bad('Re Read IPaddress menu uses POST + frm_token, not a GET href');
 }
 
+if (str_contains($js, 'var LOAD_DELAY = 600;')
+	&& str_contains($js, "present(LOAD_TEXT)")
+	&& preg_match('/if \(!arrived && doc\.readyState === \'loading\'[^{]*!hasToastQuery\(\)[^{]*!isSuppressed\(\)[^{]*!isImmediateRefresh\(\)\)/', $js)
+	&& str_contains($js, "doc.addEventListener('DOMContentLoaded', arrivedFully)")) {
+	ok('a still-streaming page load (no click) shows "Loading page..." after 600 ms; DOMContentLoaded hides it');
+} else {
+	bad('a still-streaming page load (no click) shows "Loading page..." after 600 ms; DOMContentLoaded hides it');
+}
+
 printf("\n%d passed, %d failed\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);
