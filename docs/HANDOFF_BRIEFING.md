@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120606**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120607**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -923,6 +923,14 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   1440/768/390 px in light and dark, flyout + pin toggle (persisted), palette, Resource usage panel (desktop
   right drawer, phone bottom sheet), Domains page crumb/dock, against the sandbox panel with a simulated
   `/proc` (`KLOXO_PROC_ROOT`); the P2 suite fails exactly where `HEAD` fails.
+  **Forms and buttons (third pass):** fields and buttons use their own muted indigo set, not the bright
+  dashboard accent: tokens `--btn-primary` `#5B5F97` (hover `#4A4D7D`, active `#3E4169`), `--btn-border`
+  `#CBD5E1`, `--btn-text` `#334155`, `--btn-danger` `#B04A4A`, focus ring `0 0 0 3px rgb(91 95 151 / .28)`
+  (dark variants defined next to the dark tokens in `atlas.css`). Submit buttons are primary, other buttons
+  are outlined secondary, Logout/danger is outlined red; radius 6 px, fields 34 px high, form rows 9 px
+  padding, form cards 720 px wide with 10 px radius. List footers ("Show N / Page N") are two compact pills
+  (`tr:has(> td > form[name^="perpage"])`), sticky to the visible width on phones. The dashboard accent
+  (`--accent`, links, tabs, Home) is unchanged on purpose.
   **UNVERIFIED:** a live Ubuntu panel behind Hiawatha, the real `/proc` on Linux, a client (non-admin)
   Home, browsers other than Chrome (Safari/Firefox:
   `:has()`, `color-mix()`, `backdrop-filter` are used), tablet width 768 px, dark mode on all pages,
@@ -1377,7 +1385,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120606**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120607**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
