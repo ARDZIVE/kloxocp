@@ -130,6 +130,9 @@ $allHtml = (string) file_get_contents($doc . '/theme/htmllib.php');
 check(str_contains($allHtml, 'class="kloxo-adv-grid"') && str_contains($allHtml, 'class="kloxo-adv-field"') && str_contains($allHtml, 'class="kloxo-adv-actions"') && !str_contains($allHtml, 'lpfform_rsearch" method="get" action="<?= $urlEsc ?>" onsubmit="return true;" accept-charset="utf-8">\n\t\t\t\t<table'), 'Advanced Search is a labelled field grid + actions row, not a table');
 check(str_contains($css, '.kloxo-adv-grid, .kloxo-ufw-adv-grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr))') && str_contains($css, '.kloxo-adv-actions { grid-column: 1 / -1'), 'Atlas lays the Advanced Search grid out responsively (Generic lists and UFW)');
 
+$gen = (string) file_get_contents($doc . '/lib/php/generallib.php');
+check(!str_contains($gen, "portconfig_b-kloxowrapper") && !str_contains($gen, "portconfig_b-randomimage_flag") && !str_contains($gen, "portconfig_b-chooseimage") && !str_contains($gen, 'select-kloxo-wrapper') && str_contains($gen, "portconfig_b-redirecttodomain"), 'Control Panel Configure has no Select Wrapper / login background fields (ports and redirects only)');
+
 $node = trim((string) @shell_exec('command -v node 2>/dev/null'));
 if ($node !== '') {
 	$out = [];

@@ -297,11 +297,6 @@ class General extends Lxdb
 		$redirect_to_domain = $this->portconfig_b->redirecttodomain = $param['portconfig_b-redirecttodomain'];
 		$redirect_to_ssl = $this->portconfig_b->redirectnonssl_flag = $param['portconfig_b-redirectnonssl_flag'];
 
-		$randomimage_flag = $this->portconfig_b->randomimage_flag = $param['portconfig_b-randomimage_flag'];
-		$chooseimage = $this->portconfig_b->chooseimage = $param['portconfig_b-chooseimage'];
-
-		$kloxowrapper = $this->portconfig_b->kloxowrapper = $param['portconfig_b-kloxowrapper'];
-
 		// Direct file writes — never shell echo (security DD6).
 		$sslport = preg_match('/^[0-9]{1,5}$/', (string) $sslport) ? (string) $sslport : '';
 		$nonsslport = preg_match('/^[0-9]{1,5}$/', (string) $nonsslport) ? (string) $nonsslport : '';
@@ -322,18 +317,6 @@ class General extends Lxdb
 			@file_put_contents("{$loginpath}/redirect-to-domain", $redirect_to_domain . "\n");
 		} else {
 			@unlink("{$loginpath}/redirect-to-domain");
-		}
-
-		if ($randomimage_flag === 'off') {
-			if (trim($chooseimage) !== '') {
-				$c = trim($chooseimage);
-			} else {
-				$c = '';
-			}
-
-			@file_put_contents("{$loginpath}/.norandomimage", $c . "\n");
-		} else {
-			@unlink("{$loginpath}/.norandomimage");
 		}
 
 		return $param;
@@ -357,12 +340,6 @@ class General extends Lxdb
 			$this->generalmisc_b->disableeasyinstaller = 'on';
 			touch("../etc/flag/disableeasyinstaller.flg");
 		} elseif ($this->subaction === 'portconfig') {
-			$wrap = isset($this->portconfig_b->kloxowrapper)
-				? (string) $this->portconfig_b->kloxowrapper : '';
-			if (preg_match('/^[A-Za-z0-9_-]+$/', $wrap) === 1 && function_exists('kloxo_exec_argv')) {
-				kloxo_exec_argv(array('sh', '/script/select-kloxo-wrapper', $wrap));
-			}
-
 			$host = $_SERVER["HTTP_HOST"];
 			$splitter = explode(":", $host);
 
@@ -480,31 +457,6 @@ class General extends Lxdb
 			//	$vlist['portconfig_b-nonsslportdisable_flag'] = null;
 				$vlist['portconfig_b-redirectnonssl_flag'] = null;
 				$vlist['portconfig_b-redirecttodomain'] = null;
-
-				if (file_exists("../etc/flag/lowmem.flag")) {
-					$this->portconfig_b->setDefaultValue('kloxowrapper', 'kloxo.exe');
-				} else {
-					$this->portconfig_b->setDefaultValue('kloxowrapper', 'lxphp.exe');
-				}
-
-				$vlist['portconfig_b-kloxowrapper'] = array('s', array('kloxo.exe', 'lxphp.exe'));
-
-				$vlist['portconfig_b-randomimage_flag'] = null;
-			//	$vlist['portconfig_b-chooseimage'] = array('L', '/');
-				$vlist['portconfig_b-chooseimage'] = array('s', lscandir_without_dot(getreal("/theme/background")));
-
-				if (file_exists("./login/.norandomimage")) {
-					$this->portconfig_b->setDefaultValue('randomimage_flag', 'off');
-
-					$c = trim(file_get_contents("./login/.norandomimage"));
-					
-					if ($c !== '') {
-						$this->portconfig_b->setDefaultValue('chooseimage', $c);
-					}
-				} else {
-					$this->portconfig_b->setDefaultValue('randomimage_flag', 'on');
-					$this->portconfig_b->setDefaultValue('chooseimage', '');
-				}
 
 				break;
 
