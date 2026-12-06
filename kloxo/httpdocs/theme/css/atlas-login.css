@@ -1,0 +1,58 @@
+/*
+ * Atlas look for the sign-in page (login/index.php + login/inc.php).
+ * Loaded after atlas.css; scoped to body.atlas-login. The markup is unchanged: the
+ * legacy two-column .login box becomes one centred card (form first, welcome text below).
+ */
+body.atlas-login {
+	display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 0 16px 32px;
+	background:
+		radial-gradient(900px 480px at 50% -8%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+		var(--bg) !important;
+}
+/* legacy header: default logos are replaced by the card brand; a white-label user-logo.png stays */
+body.atlas-login table.header { width: 100%; max-width: 420px; margin: 28px auto 0; background: transparent; }
+body.atlas-login table.header td:last-child { display: none; }
+body.atlas-login table.header img.logo { height: 44px !important; margin: 0 auto !important; padding: 0 !important; display: block; }
+body.atlas-login table.header img.logo[src$="/logo.png"]:not([src*="user-logo"]) { display: none; }
+body.atlas-login table.content, body.atlas-login table.content > tbody, body.atlas-login table.content > tbody > tr, body.atlas-login table.content > tbody > tr > td { display: block; width: 100%; padding: 0; }
+body.atlas-login table.content > tbody > tr > td:first-child, body.atlas-login table.content > tbody > tr > td:last-child { display: none; }
+
+body.atlas-login .login {
+	display: flex; flex-direction: column; gap: 18px; width: min(420px, 100%); margin: clamp(24px, 12vh, 120px) auto 0 !important; padding: 28px !important;
+	border: 1px solid var(--line); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow), 0 40px 80px -50px rgb(13 22 38 / .4);
+	text-align: left;
+}
+body.atlas-login .login-form, body.atlas-login .login-text { float: none; width: auto; text-align: left; }
+body.atlas-login .login-form { order: 1; }
+body.atlas-login .login-text { order: 2; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.5; }
+body.atlas-login .login-text p { margin: 0 0 8px; padding: 0; }
+body.atlas-login .login-text .ctr { display: none; }
+body.atlas-login .login-text a { color: var(--accent); }
+body.atlas-login .login-text font, body.atlas-login .login-text u { color: inherit !important; text-decoration: none; }
+body.atlas-login .login-text a.forgotpwd { display: inline-block; margin-top: 6px; font-weight: 600; font-size: 13px; }
+body.atlas-login .login-text a.forgotpwd:hover u { text-decoration: underline; }
+body.atlas-login .login-form::before {
+	content: ""; display: block; width: 44px; height: 44px; margin: 0 0 14px; border-radius: 14px; background-color: var(--accent);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z'/%3E%3Cpath d='M4.5 7.7 12 12l7.5-4.3M12 12v8.5'/%3E%3C/svg%3E");
+	background-size: 24px; background-position: center; background-repeat: no-repeat; box-shadow: 0 10px 20px -10px var(--accent);
+}
+body.atlas-login .login-form > div[align="center"] { text-align: left; }
+body.atlas-login .login-form > div[align="center"] font { display: block; color: var(--ink) !important; font-size: 24px !important; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+body.atlas-login .login-form > br { display: none; }
+body.atlas-login .form-block { padding: 14px 0 0 !important; border: 0 !important; background: transparent !important; }
+body.atlas-login .form-block > br { display: none; }
+body.atlas-login .inputlabel { margin: 12px 0 5px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+body.atlas-login .inputlabel:first-child { margin-top: 0; }
+body.atlas-login :is(.inputbox, .passbox) { width: 100% !important; min-height: 44px; margin: 0 !important; padding: 0 14px !important; font-size: 16px !important; }
+body.atlas-login .form-block > div[align="left"] { margin-top: 18px; }
+body.atlas-login input[type="submit"] { width: 100%; min-height: 46px; font-size: 15px !important; border-radius: 12px !important; }
+body.atlas-login #break { display: none; }
+body.atlas-login .login + div[style*="background-color: #000"], body.atlas-login div[style*="background-color: #000"] {
+	width: auto !important; margin: 14px auto 0 !important; padding: 0 !important; background: transparent !important; color: var(--muted) !important; font-size: 12px; text-align: center;
+}
+body.atlas-login div[align="center"] > div[style*="#fdb"] { width: min(420px, 100%) !important; border: 1px solid var(--line) !important; border-radius: 14px; background: var(--warn-soft) !important; color: var(--ink) !important; font-weight: 600; text-align: center; }
+body.atlas-login div[align="center"] { width: 100%; }
+body.atlas-login .kloxo-toast, body.atlas-login .kloxo-inline-alert { width: min(420px, 100%); margin: 14px auto 0; }
+body.atlas-login p[style*="color:#a00"] { color: var(--bad) !important; }
+body.atlas-login code { padding: 1px 6px; border-radius: 6px; background: var(--surface-2); font-size: 12px; }
+body.atlas-login .message { width: auto; border: 1px solid transparent; border-radius: 12px; background: var(--bad-soft); color: var(--bad); font-size: 13px; }

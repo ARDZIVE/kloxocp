@@ -150,7 +150,7 @@ if (strpos($loginas, "@") !== false) {
 
 <div class="div_menu_left">
 	<ul class="menuTemplate2 decor2_1">
-		<li><a href="/display.php?<?=$consumedlogin;?>frm_action=show"><?=kloxo_menu_kw('home');?></a>
+		<li data-at="home"><a href="/display.php?<?=$consumedlogin;?>frm_action=show"><?=kloxo_menu_kw('home');?></a>
 <?php
 	if (!$login->isAdmin()) {
 ?>
@@ -196,7 +196,7 @@ if (strpos($loginas, "@") !== false) {
 ?>
 		</li>
 		<li class="separator"></li>
-		<li><a href="javascript://" class="arrow"><?=kloxo_menu_kw('administration');?></a>
+		<li data-at="administration"><a href="javascript://" class="arrow"><?=kloxo_menu_kw('administration');?></a>
 			<div class="drop2 decor2_2" style="width:<?=$genwidth;?>px">
 <?php
 	if ($login->isCustomer()) {
@@ -391,7 +391,7 @@ if (strpos($loginas, "@") !== false) {
 			</div>
 		</li>
 		<li class="separator"></li>
-		<li><a href="javascript://" class="arrow"><?=kloxo_menu_kw('resource');?></a>
+		<li data-at="resource"><a href="javascript://" class="arrow"><?=kloxo_menu_kw('resource');?></a>
 			<div class="drop2 decor2_2" style="width:<?=$genwidth;?>px">
 				<div class='left rightborder'>
 					<b><?=kloxo_menu_kw('auxiliary');?></b>
@@ -612,7 +612,7 @@ if (strpos($loginas, "@") !== false) {
 			</div>
 		</li>
 		<li class="separator"></li>
-		<li><a href="javascript://"><?=kloxo_menu_kw('advanced');?></a>
+		<li data-at="advanced"><a href="javascript://"><?=kloxo_menu_kw('advanced');?></a>
 			<div class="drop2 decor2_2" style="width:<?=$genwidth;?>px">
 				<div class='left rightborder'>
 					<b><?=kloxo_menu_kw('general');?></b>
@@ -730,7 +730,7 @@ if (strpos($loginas, "@") !== false) {
 	if ($login->isAdmin() && $login->canSeePserver()) {
 ?>
 		<li class="separator"></li>
-		<li><a href="javascript://"><?=kloxo_menu_kw('server');?></a>
+		<li data-at="server"><a href="javascript://"><?=kloxo_menu_kw('server');?></a>
 			<div class="drop decor2_2" style="width:<?=$genwidth;?>px">
 				<div class='left rightborder'>
 					<b><?=kloxo_menu_kw('server');?></b>
@@ -864,7 +864,7 @@ if (strpos($loginas, "@") !== false) {
 	if ($login->isAdmin()) {
 ?>
 		<li class="separator"></li>
-		<li><a href="javascript://"><?=kloxo_menu_kw('security');?></a>
+		<li data-at="security"><a href="javascript://"><?=kloxo_menu_kw('security');?></a>
 			<div class="drop decor2_2" style="width:<?=$genwidth;?>px">
 				<div class='left rightborder'>
 					<b><?=kloxo_menu_kw('lxguard');?></b>
@@ -991,7 +991,7 @@ if (strpos($loginas, "@") !== false) {
 	if ($login->isAdmin()) {
 ?>
 		<li class="separator"></li>
-		<li><a href="javascript://"><?=kloxo_menu_kw('webmailanddb');?></a>
+		<li data-at="basic"><a href="javascript://"><?=kloxo_menu_kw('webmailanddb');?></a>
 			<div class="drop decor2_2" style="width:<?=$genwidth;?>px">
 				<div class='left rightborder'>
 					<b><?=kloxo_menu_kw('configure');?></b>
@@ -1108,7 +1108,7 @@ if (strpos($loginas, "@") !== false) {
 	}
 ?>
 		<li class="separator"></li>
-		<li><a href="javascript://"><?=kloxo_menu_kw('task');?></a>
+		<li data-at="task"><a href="javascript://"><?=kloxo_menu_kw('task');?></a>
 			<div class="drop decor2_2" style="width:<?=$genwidth;?>px">
 				<div class='left rightborder'>
 					<b><?=kloxo_menu_kw('domain');?></b>

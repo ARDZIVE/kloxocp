@@ -1,5 +1,6 @@
 /*
- * Panel toasts (.kloxo-toast): top-centre white cards. Auto-hide after 15s.
+ * Panel toasts (.kloxo-toast): top-centre white cards (Atlas skin: dark pill, bottom centre).
+ * Auto-hide after 6s (success), 9s (info) or 15s (warning/error); hover pauses, click dismisses.
  * Included on every panel page and the login page.
  * KloxoToast.show(text, kind[, ms]) creates a live toast (upload errors, etc.).
  */
@@ -35,6 +36,14 @@
 		}, FADE_MS);
 	}
 
+	// Quick confirmations leave sooner than warnings/errors, which stay the full DELAY.
+	var KIND_DELAY = { success: 6000, info: 9000 };
+
+	function kindOf(el) {
+		var m = el && el.className ? /\bkloxo-toast-(info|success|warning|error)\b/.exec(el.className) : null;
+		return m ? m[1] : 'info';
+	}
+
 	function arm(el, ms) {
 		if (!el || el.getAttribute('data-kloxo-toast-armed') === '1') {
 			return;
@@ -50,10 +59,25 @@
 			return;
 		}
 		el.setAttribute('data-kloxo-toast-armed', '1');
-		var delay = (typeof ms === 'number' && ms > 0) ? ms : DELAY;
-		win.setTimeout(function () {
+		var delay = (typeof ms === 'number' && ms > 0) ? ms : (KIND_DELAY[kindOf(el)] || DELAY);
+		var timer = null;
+		function start() {
+			timer = win.setTimeout(function () {
+				hide(el);
+			}, delay);
+		}
+		start();
+		// Hovering keeps it readable; clicking dismisses it.
+		el.addEventListener('mouseenter', function () {
+			if (timer !== null) { win.clearTimeout(timer); timer = null; }
+		});
+		el.addEventListener('mouseleave', function () {
+			if (timer === null && el.getAttribute('data-kloxo-toast-gone') !== '1') { delay = 4000; start(); }
+		});
+		el.addEventListener('click', function () {
+			if (timer !== null) { win.clearTimeout(timer); timer = null; }
 			hide(el);
-		}, delay);
+		});
 	}
 
 	function iconSvg(kind) {
@@ -110,7 +134,7 @@
 		el.appendChild(icon);
 		el.appendChild(body);
 		(doc.body || doc.documentElement).appendChild(el);
-		arm(el, (typeof ms === 'number' && ms > 0) ? ms : 20000);
+		arm(el, (typeof ms === 'number' && ms > 0) ? ms : undefined);
 		return el;
 	}
 

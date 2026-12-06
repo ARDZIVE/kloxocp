@@ -6246,6 +6246,24 @@ class HtmlLib
 <?php
 	}
 
+	/**
+	 * Atlas re-skin applies to the simplicity skin only (feather keeps its own look).
+	 */
+	function atlasEnabled(): bool
+	{
+		global $login;
+
+		try {
+			if (!is_object($login)) {
+				return false;
+			}
+
+			return $login->getSpecialObject('sp_specialplay')->skin_name === 'simplicity';
+		} catch (Throwable $e) {
+			return false;
+		}
+	}
+
 	function print_include_jscript($header = null)
 	{
 		global $gbl, $sgbl, $login;
@@ -6326,6 +6344,15 @@ class HtmlLib
 		$this->print_css_source($common_path);
 		$toast_css = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "kloxo-toast.css"));
 		$this->print_css_source($toast_css);
+
+		// Atlas look and feel (simplicity skin only; every rule is scoped to body.atlas).
+		// atlas.js sits in <head> so the saved light/dark choice applies before first paint.
+		if ($this->atlasEnabled()) {
+			$atlasCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas.css"));
+			$atlasJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas.js"));
+			$this->print_css_source($atlasCss);
+			$this->print_jscript_source($atlasJs);
+		}
 
 		$l = @ getdate();
 		$hours = $l['hours'];
@@ -11749,8 +11776,16 @@ function uploadAbort(e) { // upload abort
 		}
 ?>
 
+<?php
+		if ($skin_name === 'simplicity') {
+?>
+		<body class="atlas" <?= $func ?>>
+<?php
+		} else {
+?>
 		<body <?= $func ?> style="background:#<?= $bodycolor ?> <?= $bodybackground ?>;">
 <?php
+		}
 		if ($skin_name === 'simplicity') {
 			if (file_exists("./login/images/user-logo.png")) {
 ?>
@@ -11794,6 +11829,7 @@ function uploadAbort(e) { // upload abort
 			}
 ?>
 			</div>
+			<script>if (window.AtlasChrome) { window.AtlasChrome.boot(); }</script>
 <?php
 			$kloxo_logo = '/login/images/kloxo.png';
 			$kloxo_logo_abs = getcwd() . '/login/images/kloxo.png';

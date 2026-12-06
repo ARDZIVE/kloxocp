@@ -38,11 +38,14 @@
 			$logo_url = "./images/logo.png";
 		}
 ?>
+<!DOCTYPE html>
 <html>
 
 <head>
 	<meta http-equiv="Content-Language" content="en-us" />
 	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+	<meta name="color-scheme" content="light dark" />
 <?php
 
 		if(isset($incfile2)) { include_once $incfile2 ; }
@@ -158,12 +161,15 @@ table.content_title td {
 </style>
 
 <link rel="stylesheet" type="text/css" href="/theme/css/kloxo-toast.css"/>
+<link rel="stylesheet" type="text/css" href="/theme/css/atlas.css"/>
+<link rel="stylesheet" type="text/css" href="/theme/css/atlas-login.css"/>
 <script src="/theme/js/kloxo-busy.js"></script>
 <script src="/theme/js/kloxo-toast.js"></script>
+<script src="/theme/js/atlas.js"></script>
 
 </head>
 
-<body>
+<body class="atlas atlas-login">
 
 <table class="header">
 	<tr>

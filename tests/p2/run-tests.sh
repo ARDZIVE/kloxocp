@@ -355,6 +355,11 @@ if php "$HERE/test_toast.php"; then
 else
   bad "test_toast.php"
 fi
+if php "$HERE/test_atlas.php"; then
+  ok "test_atlas.php"
+else
+  bad "test_atlas.php"
+fi
 if php "$HERE/test_auxiliary.php"; then
   ok "test_auxiliary.php"
 else

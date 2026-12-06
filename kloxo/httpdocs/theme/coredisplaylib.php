@@ -3520,8 +3520,12 @@ function kloxo_print_display_chrome(): void
 	}
 	$buttontype = $login->getSpecialObject('sp_specialplay')->button_type;
 ?>
+<!DOCTYPE html>
 	<html>
 	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+		<meta name="color-scheme" content="light dark">
 		<title> Kloxo CP Display Page </title>
 <?php
 		print_meta_lan();

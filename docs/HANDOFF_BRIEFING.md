@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120603**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120604**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -874,6 +874,37 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   live bans, `python3-systemd` availability on 24.04/26.04, the installer on a real server, the page
   in a browser, live Whitelist IP after the Hiawatha rebuild.
 
+- **Atlas look and feel (simplicity skin, CSS-first re-skin).** Design from
+  `kloxo-atlas-standalone_v2.html` applied to every panel page, the forced password/Mail Setup
+  modals, the busy overlay, toasts, the sign-in page and the recovery console.
+  Files: `theme/css/atlas.css` (tokens light/dark/auto via `prefers-color-scheme` and
+  `:root[data-theme]`; every rule scoped to `body.atlas`, legacy inline colours/widths beaten
+  with `!important` + value-substring attribute selectors), `theme/js/atlas.js`
+  (`window.AtlasChrome`: parses the legacy `.div_menu` DOM, builds the glass header extras,
+  floating dock + popover flyout, phone bottom nav, command palette (Ctrl/Cmd K or `/`),
+  help and logout dialogs, table scroll wrappers; every action `.click()`s the original
+  anchor; if it throws, `html.at-js` is removed and the legacy menu stays; `T` toggles the
+  theme, saved in `localStorage['kloxo-theme']`), `theme/css/atlas-login.css` (+ `login/index.php`:
+  one centred card, same markup/forms), and the inline CSS of
+  `lib/php/kloxo_recovery_page.php` (still no script, CSP unchanged; dark by media query only).
+  Wiring: `htmllib::atlasEnabled()` (skin `simplicity` only), `print_include_jscript` links the
+  assets, `print_real_beginning` emits `<body class="atlas">` and calls `AtlasChrome.boot()`
+  right after the header; `coredisplaylib.php` adds DOCTYPE + viewport; `menu.php` carries
+  `data-at` on the 8 top-level groups. `kloxo-toast.js`: success 6 s, info 9 s, warning/error
+  15 s, hover pauses, click dismisses. The feather skin is untouched. No web fonts, no
+  frameworks, no images (system font stack, inline SVG).
+  Tested: `tests/p2/test_atlas.php` (18 source checks incl. "every atlas.css selector is scoped",
+  `node --check`), existing P2/P1/security suites give the same results as `HEAD`
+  (the failures that remain fail on `HEAD` too on macOS), 28+ pages screenshotted in headless
+  Chrome at 1440 px and 390 px (overflow checked), dark mode on 4 pages, dock/flyout/palette/help/
+  forced-modal/toast on desktop and phone, toast timings (success gone at 7 s, error still shown,
+  click dismisses), login and recovery page at both widths.
+  **UNVERIFIED:** a live Ubuntu panel behind Hiawatha, browsers other than Chrome (Safari/Firefox:
+  `:has()`, `color-mix()`, `backdrop-filter` are used), tablet width 768 px, dark mode on all pages,
+  the busy overlay in the real flow, a screen reader pass. Known rough edges: Messages multi-select
+  "Selected" list overflows slightly on phones; the command palette (z 1100) sits under legacy
+  modals; Services rows are tall on phones; the no-JS fallback still uses the legacy `menu.css`.
+
 ### Deliberately NOT changed (do not "fix" these blindly)
 
 * Internal `lx*` identifiers (`lxclass`, `lxlib`, `lxshell_*`, DB tables `lxguard*`, column `ser_lxadminconfig_b`, program name `lxlabsclient`). The DB stores PHP-serialized data; renames need tests first.
@@ -1321,7 +1352,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120603**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120604**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
