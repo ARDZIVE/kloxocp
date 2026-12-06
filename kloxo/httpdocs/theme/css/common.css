@@ -1397,6 +1397,34 @@ html>body #quotausagebar span.last {
 		margin: 0;
 	}
 
+	/* generic list Advanced Search (htmllib printSearch): one labelled field per grid cell */
+	.kloxo-adv {
+		margin: 4px 0 8px;
+		padding: 10px 12px;
+		background: #fee;
+		border: 1px solid #edc;
+	}
+
+	.kloxo-adv-grid {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 10px 14px;
+	}
+
+	.kloxo-adv-field {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+	}
+
+	.kloxo-adv-field label {
+		font-weight: bold;
+		font-size: 11px;
+		color: #444;
+	}
+
 	.kloxo-ufw-adv {
 		margin-top: 8px;
 		padding: 10px 12px;

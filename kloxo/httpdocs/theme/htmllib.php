@@ -4833,15 +4833,7 @@ class HtmlLib
 
 		<div id=search_<?= $unique_name ?> style="<?= $visiblity ?>;" class="div_showhide">
 			<form name="lpfform_rsearch" method="get" action="<?= $urlEsc ?>" onsubmit="return true;" accept-charset="utf-8">
-				<table width='100%' border='0' align="center" cellpadding='0' style='<?= $backgroundstring ?> border: 1px solid #<?= $col ?>'>
-					<tr>
-						<td><img width=26 height=26 src="<?= $imgEsc ?>"></td>
-					</tr>
-					<tr>
-						<td width=10> &nbsp; </td>
-						<td>
-							<table width="100%" height="100%" cellpadding="0" cellspacing="0">
-								<tr>
+				<div class="kloxo-adv"><div class="kloxo-adv-grid">
 
 <?php
 		$filarr[] = 'pagenum';
@@ -4880,8 +4872,7 @@ class HtmlLib
 			unset($d);
 ?>
 
-								<td nowrap align="right"><span style="font-weight: bold"><?= $descr[$name][2] ?> </span> &nbsp;</td>
-								<td>
+					<div class="kloxo-adv-field"><label><?= $descr[$name][2] ?></label>
 <?php
 			$filarr[] = "{$name}_o_cont";
 			$value = null;
@@ -4930,32 +4921,15 @@ class HtmlLib
 			}
 ?>
 
-								</td>
+					</div>
 <?php
-			if ($count === 3) {
-				$count = 0;
-?>
-							</tr>
-							<tr>
-								<td>
-<?php
-			}
 		}
 
 									$this->print_current_input_var_unset_filter($filtername, $filarr);
 									$this->print_current_input_vars(array('frm_hpfilter'));
 ?>
-
-								</td>
-							</tr>
-						</table>
-					</td>
-					<td><input type='submit' class='submitbutton' name='Search' value="&nbsp;&nbsp;Search&nbsp;&nbsp;"></td>
-				</tr>
-				<tr>
-					<td width=10> &nbsp; </td>
-				</tr>
-			</table>
+					<div class="kloxo-adv-actions"><input type="submit" class="submitbutton" name="Search" value="Search"></div>
+				</div></div>
 		</form>
 	</div>
 <?php

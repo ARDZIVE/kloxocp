@@ -119,7 +119,8 @@ html:not(.at-js) body.atlas .div_fixed_top { height: auto; min-height: var(--at-
 html:not(.at-js) body.atlas .div_mmm_simplicity { margin-top: 140px; }
 html.at-js body.atlas .div_menu, html.at-js body.atlas .div_fixed_top .div_menu { display: none !important; }
 body.atlas .at-brand { order: 0; display: inline-flex; align-items: center; gap: 10px; flex: none; color: var(--ink); font-weight: 700; letter-spacing: -.02em; font-size: 15px; text-decoration: none !important; }
-body.atlas .at-brand .at-brand-name { font-weight: 800 !important; letter-spacing: -.02em; }
+/* name height = 80% of the 32px logo */
+body.atlas .at-brand .at-brand-name { font-size: 25.6px !important; line-height: 1 !important; font-weight: 800 !important; letter-spacing: -.025em; }
 body.atlas .at-brand-mark { display: grid; place-items: center; width: 32px; height: 32px; }
 body.atlas .at-brand-mark img { display: block; width: 32px; height: 32px; filter: drop-shadow(0 4px 8px rgb(37 99 235 / .28)); }
 body.atlas .at-brand svg, body.atlas .at-cmd svg, body.atlas .at-ib svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -786,3 +787,19 @@ html.at-embed body.atlas :is(.div_fixed_top, .div_fixed_logo_right, .kloxo-help-
 html.at-embed body.atlas .div_mmm_simplicity { width: 100%; margin: 0; padding: 8px 12px 12px; }
 html.at-embed body.atlas .div_content { border: 0; box-shadow: none; }
 html.at-embed body.atlas .div_mmm_simplicity > div > div > div { margin-left: 0 !important; width: auto !important; max-width: 100%; }
+
+/* Advanced Search (generic lists and UFW): a responsive grid, label above each field, Search on its own right-aligned row */
+body.atlas :is(.kloxo-adv, .kloxo-ufw-adv) { margin: 4px 0 12px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); text-align: left; }
+body.atlas :is(.kloxo-adv-grid, .kloxo-ufw-adv-grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); align-items: end; gap: 14px 16px; width: 100%; }
+body.atlas :is(.kloxo-adv-field, .kloxo-ufw-adv-field) { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; }
+body.atlas :is(.kloxo-adv-field, .kloxo-ufw-adv-field) label { display: block; margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .01em; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.atlas :is(.kloxo-adv-field, .kloxo-ufw-adv-field) :is(input[type="text"], select) { width: 100%; max-width: none; min-height: 36px; }
+body.atlas .kloxo-adv-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+body.atlas .kloxo-adv-actions input[type="submit"] { min-width: 110px; min-height: 36px; }
+body.atlas .kloxo-ufw-adv-field input[type="submit"] { width: 100%; min-height: 36px; }
+@media (max-width: 767px) {
+	body.atlas :is(.kloxo-adv, .kloxo-ufw-adv) { padding: 14px; }
+	body.atlas :is(.kloxo-adv-grid, .kloxo-ufw-adv-grid) { grid-template-columns: 1fr 1fr; gap: 12px; }
+	body.atlas .kloxo-adv-actions input[type="submit"] { width: 100%; }
+}
+@media (max-width: 359px) { body.atlas :is(.kloxo-adv-grid, .kloxo-ufw-adv-grid) { grid-template-columns: 1fr; } }
