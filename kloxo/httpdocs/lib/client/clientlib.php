@@ -849,7 +849,9 @@ class all_client extends client
 		global $login;
 
 		if ($parent->isAdmin()) {
-			return "__v_table";
+			// Every client row except the admin account itself (it is the signed-in user, not a client; listing it
+			// showed one empty "ghost" row and counted 1 when there were no clients).
+			return array('nname', '!=', "'admin'");
 		//	return array('parent_cmlist', "LIKE", "'%,{$parent->getClName()},%'");
 		} else {
 			throw new lxException($login->getThrow("only_reseller_and_admin"), '', $parent->getClName());
