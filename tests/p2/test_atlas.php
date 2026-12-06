@@ -149,6 +149,8 @@ check(str_contains($css, 'body.atlas .at-cmd > span:not(.at-kbd)') && str_contai
 
 check(str_contains($css, ':not(.at-switch-keep, .kloxo-llog-toolbar) { display: none !important; }') && str_contains($js, ".td_top_align > .div_select_switch:not(.kloxo-llog-toolbar)"), 'Log Manager: the Application/Log file toolbar shares the .div_select_switch class and must not be hidden or moved like the Switch To Another bar');
 
+check(!str_contains($js, "mkIconBtn('bell'") && !str_contains($js, 'bell:'), 'top bar has no Status bell icon (the Status toast still opens on its own)');
+
 $gen = (string) file_get_contents($doc . '/lib/php/generallib.php');
 check(!str_contains($gen, "portconfig_b-kloxowrapper") && !str_contains($gen, "portconfig_b-randomimage_flag") && !str_contains($gen, "portconfig_b-chooseimage") && !str_contains($gen, 'select-kloxo-wrapper') && str_contains($gen, "portconfig_b-redirecttodomain"), 'Control Panel Configure has no Select Wrapper / login background fields (ports and redirects only)');
 

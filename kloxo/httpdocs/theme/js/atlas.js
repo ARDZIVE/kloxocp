@@ -85,7 +85,6 @@
 		star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
 		x: '<path d="M6 6l12 12M18 6 6 18"/>',
 		gauge: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1"/>',
-		bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
 		check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
 		copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
 		globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
@@ -702,18 +701,7 @@
 			tools.appendChild(b);
 		});
 
-		// Status toast: same behaviour as the legacy chip, as a bell
-		var st = doc.getElementById('div_status');
-		var cf = doc.getElementById('div_cfstatus');
-		if (st && cf) {
-			var bell = mkIconBtn('bell', clean(st.textContent) || 'Status', 'at-hide-sm');
-			bell.addEventListener('click', function () {
-				var shown = cf.style.display === 'flex';
-				cf.style.display = shown ? 'none' : 'flex';
-				win.kloxoStatusToastPinned = !shown;
-			});
-			tools.appendChild(bell);
-		}
+		// The Status toast opens by itself for alerts/info (kloxo-toast.js); the header has no Status icon
 
 		var res = mkIconBtn('gauge', 'Resource usage', 'at-res-btn');
 		res.setAttribute('data-res', '');
