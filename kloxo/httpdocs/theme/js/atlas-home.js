@@ -362,12 +362,30 @@
 		return '<button type="button" class="at-ib st-copy" data-copy="' + A.esc(v) + '" aria-label="' + A.esc(label) + '" title="' + A.esc(label) + '">' + icon('copy') + '</button>';
 	}
 
+	/* The server dashboard (uptime, load, backup, live cards, the admin's pins)
+	   belongs to the admin's own Home only. When the admin opens a client's (or a
+	   domain's) Home the URL carries that object in frm_o_o: show that account's
+	   tools and login info, not this server's numbers. */
+	function ownHome() {
+		var m, re = /[?&]frm_o_o\[(\d+)\]\[(class|nname)\]=([^&]*)/g, objs = {}, n = 0, q = win.location.search || '';
+		while ((m = re.exec(q))) {
+			var i = parseInt(m[1], 10);
+			objs[i] = objs[i] || {};
+			objs[i][m[2]] = decodeURIComponent(m[3].replace(/\+/g, ' '));
+			if (i + 1 > n) { n = i + 1; }
+		}
+		if (!n) { return true; }
+		var user = A.bodyAttr('data-at-user');
+		return n === 1 && objs[0] && objs[0]['class'] === 'client' && (!user || objs[0].nname === user);
+	}
+	function serverScope() { return A.isAdmin() && ownHome(); }
+
 	var last = null;       // latest metrics sample
 	function renderStatus() {
 		var box = $('#at-status');
 		if (!box) { return; }
 		var html = '';
-		if (A.isAdmin()) {
+		if (serverScope()) {
 			var m = last;
 			var upv = m && m.uptime != null ? fmtUptime(m.uptime) : '\u2026';
 			var since = m && m.boot ? 'Since ' + new Date(m.boot * 1000).getDate() + ' ' + MONTHS[new Date(m.boot * 1000).getMonth()] : '';
@@ -580,11 +598,12 @@
 		homeCopy = { info: info, res: parseResource(doc) };
 		if (!tools.length) { return; }
 
-		var admin = A.isAdmin();
+		var admin = serverScope();
+		var own = ownHome();
 		var wrap = A.el('div', 'at-home at-dash');
 		wrap.innerHTML =
 			'<dl id="at-status" class="at-bento at-st-grid" aria-label="Status"></dl>' +
-			'<section id="at-pinned" class="at-mt4" aria-labelledby="at-pin-h"></section>' +
+			(own ? '<section id="at-pinned" class="at-mt4" aria-labelledby="at-pin-h"></section>' : '') +
 			(admin ? '<div id="at-metrics" class="at-metrics"></div>' : '') +
 			'<section class="at-tools-sec" aria-labelledby="at-tools-h"><div class="at-tools-head"><div><h2 id="at-tools-h">All tools</h2><p id="at-count" class="muted"></p></div>' +
 			'<div class="at-filter"><span class="at-filter-ic">' + icon('search') + '</span><input id="at-q" type="search" autocomplete="off" aria-label="Filter tools" placeholder="Filter tools, for example \u201cfirewall\u201d"></div></div>' +
@@ -625,7 +644,7 @@
 			if (win.console && win.console.error) { win.console.error('Atlas home failed, legacy home kept', err); }
 		}
 		root.classList.add('at-home-done');
-		if (A.isAdmin()) { startPolling(); }
+		if (serverScope()) { startPolling(); }
 	}
 
 	win.AtlasHome = { init: init, openRes: openRes, closeRes: closeRes, resOpen: resOpen, renderPinned: renderPinned };

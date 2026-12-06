@@ -3094,6 +3094,20 @@ function print_navigation($navig)
 		};
 		$clienttypeEsc = $esc($clienttype);
 		$descEsc = $esc(trim((string) ($description['desc'] ?? '')));
+		// A parent opening a client's Home reads "admin — Clients — {Customer Home}"
+		// with no hint which client it is; name the client instead
+		// ("admin — Clients — hitpublish") and drop the generic braces.
+		$crumbOpen = '{';
+		$crumbClose = '}';
+		if (function_exists('kloxo_crumb_client_name')) {
+			$crumbName = kloxo_crumb_client_name($ob, $login, (string) $ghtml->frm_action);
+			if ($crumbName !== null) {
+				$crumbOpen = '<b>';
+				$crumbClose = '</b>';
+				$clienttypeEsc = '';
+				$descEsc = $esc($crumbName);
+			}
+		}
 		$kEsc = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $k) ?: '0';
 		$paddEsc = preg_match('/^[0-9.]+(px|em|%)?$/', (string) $padd) ? (string) $padd : '0';
 		$logoutConfirm = json_encode(
@@ -3108,7 +3122,7 @@ function print_navigation($navig)
 		$clickHelpEsc = $esc($login->getKeywordUc('click_help'));
 ?>
 
-		<div style="float:left; padding-top: <?= $paddEsc ?>;" id="tnavig<?= $kEsc ?>" onMouseOut="changeContent('help', 'helparea');">&nbsp;{<?= $clienttypeEsc ?><?= $descEsc ?>}<?= $fullimgstr ?></div>
+		<div style="float:left; padding-top: <?= $paddEsc ?>;" id="tnavig<?= $kEsc ?>" onMouseOut="changeContent('help', 'helparea');">&nbsp;<?= $crumbOpen ?><?= $clienttypeEsc ?><?= $descEsc ?><?= $crumbClose ?><?= $fullimgstr ?></div>
 <?php
 
 		$hypervm = null;

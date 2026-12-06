@@ -150,6 +150,11 @@ if php "$HERE/test_all_client_list.php"; then
 else
   bad "test_all_client_list.php"
 fi
+if php "$HERE/test_crumb_client.php"; then
+  ok "test_crumb_client.php"
+else
+  bad "test_crumb_client.php"
+fi
 if php "$HERE/test_client_home.php"; then
   ok "test_client_home.php"
 else

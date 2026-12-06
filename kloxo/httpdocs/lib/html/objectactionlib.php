@@ -676,6 +676,32 @@ function kloxo_navig_skip_crumb($object)
 	return kloxo_navig_is_login_object($object) || kloxo_navig_is_ancestor_of_login($object);
 }
 
+/**
+ * Breadcrumb label for the Home of another client opened by its parent
+ * (admin opening a customer): the client's name instead of the generic
+ * "{Customer Home}". Null = keep the legacy label (own Home, non-client
+ * objects, non-show pages).
+ */
+function kloxo_crumb_client_name($ob, $login, string $action): ?string
+{
+	if ($action !== 'show' || !is_object($ob) || !is_object($login)) {
+		return null;
+	}
+	if (!method_exists($ob, 'isClient') || !$ob->isClient()) {
+		return null;
+	}
+	if (!method_exists($ob, 'getClName') || !method_exists($login, 'getClName')
+		|| $ob->getClName() === $login->getClName()) {
+		return null;
+	}
+	$name = method_exists($ob, 'getId') ? trim((string) $ob->getId()) : '';
+	if ($name === '') {
+		$name = trim((string) ($ob->nname ?? ''));
+	}
+
+	return $name === '' ? null : $name;
+}
+
 function createPrincipleObject()
 {
 	global $gbl, $sgbl, $login, $ghtml; 
