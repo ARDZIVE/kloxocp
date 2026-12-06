@@ -420,6 +420,28 @@ body.atlas td[style*="background: #EFE8E0" i] a, body.atlas td[style*="backgroun
 body.atlas td[style*="#EFE8E0" i] a { display: block; padding: 4px 6px; font-weight: 600; }
 body.atlas .div_showhide td > b { font-size: 12px; color: var(--muted); font-weight: 600; }
 
+/* list footer: "Show [20] Go" on the left, "Page [1] Go" on the right (legacy #eee strips, tiny fixed inputs) */
+body.atlas tr:has(> td > form[name^="perpage"]) > td { padding: 14px 12px 14px !important; background: transparent !important; vertical-align: middle; border: 0 !important; }
+body.atlas tr:has(> td > form[name^="perpage"]) table { width: auto !important; border-collapse: separate; }
+body.atlas tr:has(> td > form[name^="perpage"]) td[style*="#eee" i] { background: var(--surface-2) !important; border: 1px solid var(--line); padding: 4px 6px !important; white-space: nowrap; vertical-align: middle; }
+body.atlas form[name^="perpage"] table > tbody > tr > td[style*="#eee" i] { border-radius: 14px; padding: 4px 6px 4px 12px !important; }
+body.atlas form[name^="perpage"] table td:not([style]) { padding: 0 2px; vertical-align: middle; }
+body.atlas tr:has(> td > form[name^="perpage"]) > td[align="right"] table > tbody > tr > td[style*="#eee" i]:first-child { border-radius: 14px 0 0 14px; border-right: 0; padding-left: 12px !important; }
+body.atlas tr:has(> td > form[name^="perpage"]) > td[align="right"] table > tbody > tr > td[style*="#eee" i]:last-child { border-radius: 0 14px 14px 0; border-left: 0; padding-right: 6px !important; }
+body.atlas tr:has(> td > form[name^="perpage"]) b { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-right: 4px; }
+body.atlas tr:has(> td > form[name^="perpage"]) select { min-width: 0 !important; width: 78px !important; min-height: 32px !important; margin: 0 !important; padding: 4px 8px !important; border-radius: 10px !important; }
+body.atlas tr:has(> td > form[name^="perpage"]) input[type="text"] { width: 52px !important; min-height: 32px !important; margin: 0 4px 0 0 !important; padding: 4px 8px !important; text-align: center; border-radius: 10px !important; font-size: 13px !important; }
+body.atlas tr:has(> td > form[name^="perpage"]) input[type="submit"] {
+	min-height: 32px; padding: 0 14px !important; margin: 0 !important; border-radius: 10px !important; box-shadow: none !important;
+	background: var(--surface) !important; border: 1px solid var(--line-2) !important; color: var(--ink) !important;
+}
+body.atlas tr:has(> td > form[name^="perpage"]) input[type="submit"]:hover { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--accent-ink) !important; }
+@media (max-width: 767px) {
+	/* the list sits in a horizontal scroller on phones: keep the footer pinned to the visible width */
+	body.atlas tr:has(> td > form[name^="perpage"]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; position: sticky; left: 0; width: calc(100vw - 44px); max-width: 100%; }
+	body.atlas tr:has(> td > form[name^="perpage"]) > td { padding: 8px 6px 12px !important; }
+}
+
 /* check-all / hidden helper rows */
 body.atlas table td[colspan="3"]:empty, body.atlas table tr:has(> td:only-child:empty) { }
 body.atlas img[src*="/theme/icon/collage"] { width: 28px; height: 28px; object-fit: contain; }
