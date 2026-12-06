@@ -32,9 +32,7 @@ body.atlas-login .login-text font, body.atlas-login .login-text u { color: inher
 body.atlas-login .login-text a.forgotpwd { display: inline-block; margin-top: 6px; font-weight: 600; font-size: 13px; }
 body.atlas-login .login-text a.forgotpwd:hover u { text-decoration: underline; }
 body.atlas-login .login-form::before {
-	content: ""; display: block; width: 44px; height: 44px; margin: 0 0 14px; border-radius: 10px; background-color: var(--btn-primary);
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z'/%3E%3Cpath d='M4.5 7.7 12 12l7.5-4.3M12 12v8.5'/%3E%3C/svg%3E");
-	background-size: 24px; background-position: center; background-repeat: no-repeat; box-shadow: none;
+	content: ""; display: block; width: 52px; height: 52px; margin: 0 0 14px; background: url("/theme/img/vahanak.svg") center / contain no-repeat;
 }
 body.atlas-login .login-form > div[align="center"] { text-align: left; }
 body.atlas-login .login-form > div[align="center"] font { display: block; color: var(--ink) !important; font-size: 24px !important; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }

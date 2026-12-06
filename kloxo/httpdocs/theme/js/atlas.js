@@ -646,9 +646,9 @@
 		var home = model.sections.length ? model.sections[0] : null;
 		var homeHref = (home && home.href) || '/display.php?frm_action=show';
 
-		var brand = el('a', 'at-brand', '<span class="at-brand-mark">' + ic('brand') + '</span><span class="at-brand-name">Kloxo CP</span>');
+		var brand = el('a', 'at-brand', '<span class="at-brand-mark"><img src="/theme/img/vahanak.svg" width="32" height="32" alt="" decoding="async"></span><span class="at-brand-name">Vahanak</span>');
 		brand.href = homeHref;
-		brand.setAttribute('aria-label', 'Kloxo CP home');
+		brand.setAttribute('aria-label', 'Vahanak home');
 		top.insertBefore(brand, top.firstChild);
 
 		// server / current page
@@ -946,7 +946,7 @@
 	}
 	function setTitle() {
 		var t = pageTitle();
-		if (t) { doc.title = t + ' \u2014 Kloxo CP'; }
+		if (t) { doc.title = t + ' \u2014 Vahanak'; }
 	}
 	function setCrumb() {
 		var cur = doc.querySelector('.at-crumb-cur');

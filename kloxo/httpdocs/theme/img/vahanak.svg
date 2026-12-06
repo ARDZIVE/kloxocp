@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" fill="none" role="img" aria-label="Vahanak">
+  <path d="M32 6 L52 13 V30 C52 43 43.5 53 32 58 C20.5 53 12 43 12 30 V13 Z" fill="#2563EB" stroke="#1E40AF" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M32 6 L52 13 V30 C52 43 43.5 53 32 58 Z" fill="#000" fill-opacity="0.12"/>
+  <path d="M22 31.5 L29 38.5 L43 24" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

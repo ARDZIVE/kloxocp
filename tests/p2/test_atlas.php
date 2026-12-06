@@ -115,6 +115,13 @@ check(str_contains($lxa, 'function openFolderPicker') && str_contains($lxa, 'fun
 check(str_contains($lxa, 'kloxoPickerHost()') && str_contains($selHtml, 'cancelSelectFolder()') && !str_contains($selHtml, 'href="javascript:window.close()"'), 'chooser Select/Cancel talk to the modal host');
 check(str_contains($js, 'at-embed') && str_contains($js, 'frm_action=selectshow') && str_contains($css, 'html.at-embed body.atlas'), 'chooser list in the modal iframe drops the Atlas chrome');
 
+$brandJs = $js;
+check(str_contains($brandJs, '>Vahanak</span>') && str_contains($brandJs, '/theme/img/vahanak.svg') && !str_contains($brandJs, '>Kloxo CP</span>'), 'top-left brand is the Vahanak logo + name');
+check(is_file($doc . '/theme/img/vahanak.svg') && is_file($doc . '/favicon.svg') && is_file($doc . '/favicon.ico') && is_file($doc . '/apple-touch-icon.png'), 'logo SVG, favicon.svg/.ico and apple-touch-icon ship in httpdocs');
+check(!str_contains((string) file_get_contents($doc . '/theme/img/vahanak.svg'), 'c2pa'), 'logo SVG carries no embedded C2PA manifest');
+check(str_contains($html, 'href="/favicon.svg"') && str_contains((string) file_get_contents($doc . '/login/index.php'), 'href="/favicon.svg"'), 'panel and sign-in heads link the favicon');
+check(str_contains($rec, "img-src data:") && str_contains($rec, 'Vahanak recovery console') && str_contains($rec, 'rel="icon"'), 'recovery console: Vahanak brand, inline favicon, CSP allows data: images only');
+
 $node = trim((string) @shell_exec('command -v node 2>/dev/null'));
 if ($node !== '') {
 	$out = [];

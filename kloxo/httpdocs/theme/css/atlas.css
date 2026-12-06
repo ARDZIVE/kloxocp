@@ -119,9 +119,9 @@ html:not(.at-js) body.atlas .div_fixed_top { height: auto; min-height: var(--at-
 html:not(.at-js) body.atlas .div_mmm_simplicity { margin-top: 140px; }
 html.at-js body.atlas .div_menu, html.at-js body.atlas .div_fixed_top .div_menu { display: none !important; }
 body.atlas .at-brand { order: 0; display: inline-flex; align-items: center; gap: 10px; flex: none; color: var(--ink); font-weight: 700; letter-spacing: -.02em; font-size: 15px; text-decoration: none !important; }
-body.atlas .at-brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 11px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 14px -6px var(--accent); }
+body.atlas .at-brand-mark { display: grid; place-items: center; width: 32px; height: 32px; }
+body.atlas .at-brand-mark img { display: block; width: 32px; height: 32px; filter: drop-shadow(0 4px 8px rgb(37 99 235 / .28)); }
 body.atlas .at-brand svg, body.atlas .at-cmd svg, body.atlas .at-ib svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-body.atlas .at-brand-mark svg { width: 18px; height: 18px; }
 body.atlas .at-cmd {
 	order: 1; display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; max-width: 32rem; height: 38px;
 	margin: 0 auto 0 8px; padding: 0 8px 0 14px; border: 1px solid var(--line); border-radius: 14px;

@@ -6272,6 +6272,11 @@ class HtmlLib
 		// print('<meta http-equiv="expires" content="Wed, 26 Feb 1997 08:21:57 GMT">');
 
 		$this->print_refresh_key();
+?>
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+		<link rel="alternate icon" href="/favicon.ico" sizes="any">
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<?php
 
 		$lxa_path = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "lxa.js"));
 		$helptext_path = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "helptext.js"));
@@ -6282,7 +6287,7 @@ class HtmlLib
 		$this->print_jscript_source($preop_path);
 		$busyJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-busy.js"));
 		if (is_string($busyJs) && $busyJs !== '' && !str_contains($busyJs, '?')) {
-			$busyJs .= '?v=17';
+			$busyJs .= '?v=18';
 		}
 		$__panel_csrf = function_exists('getCSRFToken') ? (string) getCSRFToken() : '';
 ?>

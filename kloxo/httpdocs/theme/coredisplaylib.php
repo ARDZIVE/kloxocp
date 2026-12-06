@@ -3526,7 +3526,7 @@ function kloxo_print_display_chrome(): void
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 		<meta name="color-scheme" content="light dark">
-		<title> Kloxo CP Display Page </title>
+		<title>Vahanak</title>
 <?php
 		print_meta_lan();
 ?>

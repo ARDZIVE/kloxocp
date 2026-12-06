@@ -51,9 +51,9 @@
 		if(isset($incfile2)) { include_once $incfile2 ; }
 
 		if (isset($page)) {
-			$title = "Kloxo CP {$page} page";
+			$title = "Vahanak {$page} page";
 		} else {
-			$title = "Kloxo CP Page";
+			$title = "Vahanak";
 		}
 
 		if (basename(getcwd()) === 'login') {
@@ -99,6 +99,9 @@
 		}
 ?>
 	<title><?= $title; ?></title>
+	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+	<link rel="alternate icon" href="/favicon.ico" sizes="any" />
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <style>
 body {
 	font-family: Tahoma, Verdana, Arial, Helvertica, sans-serif;

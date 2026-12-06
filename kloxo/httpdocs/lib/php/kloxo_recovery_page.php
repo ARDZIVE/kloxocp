@@ -14,6 +14,9 @@ require_once __DIR__ . '/kloxo_recovery.php';
 
 final class KloxoRecoveryPage
 {
+    /** Inline favicon (the recovery CSP allows img-src data: only). */
+    private const FAVICON = 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 64 64\' fill=\'none\'%3E%3Cpath d=\'M32 6 L52 13 V30 C52 43 43.5 53 32 58 C20.5 53 12 43 12 30 V13 Z\' fill=\'%232563EB\' stroke=\'%231E40AF\' stroke-width=\'3\' stroke-linejoin=\'round\'/%3E%3Cpath d=\'M32 6 L52 13 V30 C52 43 43.5 53 32 58 Z\' fill=\'%23000\' fill-opacity=\'0.12\'/%3E%3Cpath d=\'M22 31.5 L29 38.5 L43 24\' stroke=\'%23fff\' stroke-width=\'5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E';
+
     /**
      * @param array<string,mixed> $server
      * @param array<string,mixed> $get
@@ -121,7 +124,7 @@ final class KloxoRecoveryPage
             'X-Frame-Options: DENY',
             'X-Content-Type-Options: nosniff',
             'Referrer-Policy: no-referrer',
-            "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+            "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
         ];
     }
 
@@ -195,7 +198,7 @@ html,body{margin:0;min-height:100%}
 body{font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:radial-gradient(900px 420px at 50% -10%,color-mix(in srgb,var(--acc) 12%,transparent),transparent 70%),var(--bg);background-attachment:fixed;color:var(--ink);-webkit-font-smoothing:antialiased}
 header{position:sticky;top:0;z-index:5;background:var(--glass);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line);color:var(--ink);padding:.7em 1.4em;display:flex;justify-content:space-between;align-items:center;gap:1em;flex-wrap:wrap}
 .brand{display:flex;flex-direction:column;gap:.05em;min-width:0;padding-left:46px;position:relative}
-.brand::before{content:"";position:absolute;left:0;top:50%;width:36px;height:36px;margin-top:-18px;border-radius:10px;background-color:var(--btn);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z'/%3E%3Cpath d='M4.5 7.7 12 12l7.5-4.3M12 12v8.5'/%3E%3C/svg%3E");background-size:20px;background-position:center;background-repeat:no-repeat}
+.brand::before{content:"";position:absolute;left:0;top:50%;width:36px;height:36px;margin-top:-18px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cpath d='M32 6 L52 13 V30 C52 43 43.5 53 32 58 C20.5 53 12 43 12 30 V13 Z' fill='%232563EB' stroke='%231E40AF' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M32 6 L52 13 V30 C52 43 43.5 53 32 58 Z' fill='%23000' fill-opacity='0.12'/%3E%3Cpath d='M22 31.5 L29 38.5 L43 24' stroke='%23fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-size:contain;background-position:center;background-repeat:no-repeat}
 .brand strong{font-size:1rem;font-weight:700;letter-spacing:-.01em}
 .brand-sub{font-size:.76rem;color:var(--muted);font-weight:500}
 .head-right{display:flex;align-items:center;gap:.75em;margin-left:auto;flex-shrink:0}
@@ -272,8 +275,10 @@ CSS;
         return '<!doctype html><html lang="en"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             . '<meta name="color-scheme" content="light dark">'
-            . '<title>' . self::h($title) . '</title><style>' . self::css() . '</style></head>'
-            . '<body' . $bodyClass . '><header><div class="brand"><strong>Kloxo CP recovery console</strong>'
+            . '<title>Vahanak ' . "\u{2014}" . ' ' . self::h($title) . '</title>'
+            . '<link rel="icon" type="image/svg+xml" href="' . self::h(self::FAVICON) . '">'
+            . '<style>' . self::css() . '</style></head>'
+            . '<body' . $bodyClass . '><header><div class="brand"><strong>Vahanak recovery console</strong>'
             . '<span class="brand-sub">Restore services when the panel or a daemon is down</span></div>'
             . '<div class="head-right"><span class="tagline">Works without MariaDB, Nginx or Apache</span>'
             . $logout . '</div></header><div class="accent"></div><main>' . $inner . '</main></body></html>';

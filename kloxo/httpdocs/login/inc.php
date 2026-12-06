@@ -51,7 +51,7 @@ if ($logfo === '') {
 		? (string) general::defaultLoginMessage()
 		: "<p> Welcome to <%programname%>  </p><p>Use a valid username and password to gain access to the console. </p>";
 }
-$logfo = str_replace("<%programname%>", (string) $sgbl->__var_program_name, $logfo);
+$logfo = str_replace("<%programname%>", "Vahanak", $logfo);
 if ($dbWarn !== '') {
 	$logfo .= '<p style="color:#a00"><b>Panel database is not ready.</b> '
 		. 'As root run <code>/opt/kloxo/init/php-cli.sh /opt/kloxo/bin/install/init-panel-db --sqlite-only</code> '
