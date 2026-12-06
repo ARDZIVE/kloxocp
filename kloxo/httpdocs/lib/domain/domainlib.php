@@ -380,8 +380,6 @@ class Domaind extends DomainBase
 
 		$alist[] = "a=list&c=mailaccount";
 
-		$alist[] = "o=sp_specialplay&a=updateform&sa=skin";
-		
 		return $alist;
 	}
 

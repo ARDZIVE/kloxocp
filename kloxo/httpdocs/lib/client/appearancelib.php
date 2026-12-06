@@ -137,6 +137,11 @@ class sp_basespecialplay extends LxspecialClass
 
 		$progname = $sgbl->__var_program_name;
 
+		// The Appearance page (skin chooser) is removed; a typed-in URL gets a plain message.
+		if ($subaction === 'skin') {
+			throw new lxException('The Appearance page has been removed.', '');
+		}
+
 		switch ($subaction) {
 			case "skin":
 				// ACtually the skin_color list should be dependent on the skin_name,
@@ -306,6 +311,8 @@ class sp_basespecialplay extends LxspecialClass
 	function updateSkin($param)
 	{
 		global $gbl, $sgbl, $login, $ghtml;
+
+		throw new lxException('The Appearance page has been removed.', '');
 
 		$progname = $sgbl->__var_program_name;
 

@@ -418,10 +418,6 @@ class ClientBase extends ClientCore
 
 		$alist['__title_asep'] = $login->getKeywordUc('separate');
 
-		if ($this->canHaveChild()) {
-			$alist['__v_dialog_ch'] = "o=sp_childspecialplay&a=updateform&sa=skin";
-		}
-
 		$alist['__v_dialog_not'] = "a=updateform&sa=update&o=notification";
 		// Miscellaneous Info is on Administration > Information (not Advanced/config).
 

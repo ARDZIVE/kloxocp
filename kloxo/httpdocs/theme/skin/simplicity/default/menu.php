@@ -361,7 +361,6 @@ if (strpos($loginas, "@") !== false) {
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=information"><?=kloxo_menu_title("a=updateform&sa=information&o=client");?></a><br/>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=actionlog"><?=kloxo_menu_title("a=list&c=actionlog");?></a><br/>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=password"><?=kloxo_menu_title("a=updateform&sa=password&o=client");?></a><br/>
-						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=skin&frm_o_o[0][class]=sp_specialplay"><?=kloxo_menu_title("a=updateform&sa=skin&o=sp_specialplay");?></a><br/>
 <?php
 	} else {
 ?>
@@ -378,10 +377,6 @@ if (strpos($loginas, "@") !== false) {
 
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=password"><?=$loginasEsc;?></a>
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=password&<?=$clientquery;?>"><?=$clientidEsc;?></a><br/>
-						&#x00bb;&nbsp;<?=kloxo_menu_title("a=updateform&sa=skin&o=sp_specialplay");?>
-
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_o_o[0][class]=sp_specialplay"><?=$loginasEsc;?></a>
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&<?=$clientquery;?>frm_o_o[1][class]=sp_specialplay"><?=$clientidEsc;?></a><br/>
 <?php
 	}
 ?>
@@ -712,12 +707,6 @@ if (strpos($loginas, "@") !== false) {
 
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=information"><?=$loginasEsc;?></a>
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&<?=$clientquery;?>frm_subaction=information"><?=$clientidEsc;?></a><br/>
-<?php
-	}
-
-	if ($login->isAdmin()) {
-?>
-						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=skin&frm_o_o[0][class]=sp_childspecialplay"><?=kloxo_menu_title("a=updateform&sa=skin&o=sp_childspecialplay");?></a><br/>
 <?php
 	}
 ?>

@@ -210,7 +210,6 @@ class Client extends ClientBase
 			}
 		
 			$alist['property'][] = "a=list&c=mailaccount";
-			$alist['property'][] = "o=sp_specialplay&a=updateform&sa=skin";
 		}
 	}
 
@@ -305,11 +304,7 @@ class Client extends ClientBase
 				$ilist['Last Login Time'] = '—';
 			}
 
-			$skin = $this->getSpecialObject('sp_specialplay')->skin_name;
-			$skin = ucfirst($skin);
-			$url = "o=sp_specialplay&a=updateform&sa=skin";
-		//	$ilist['Skin'] = "_lxinurl:$url:$skin:";
-			$ilist[$login->getKeywordUc('info_skin')] = "_lxinurl:$url:$skin:";
+			// Appearance (skin) page removed: no Skin row either.
 
 			if ($this->isNotCustomer()) {
 				return $ilist;
@@ -670,9 +665,6 @@ class Client extends ClientBase
 				$alist['__v_dialog_uplo'] = "o=sp_specialplay&a=updateform&sa=upload_logo";
 			}
 
-			if ($this->canHaveChild()) {
-				$alist['__v_dialog_ch'] = "o=sp_childspecialplay&a=updateform&sa=skin";
-			}
 		}
 
 		if ($this->isAdmin()) {
