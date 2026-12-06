@@ -917,6 +917,20 @@
 		});
 	}
 
+	/* "Switch To Another [select]" bar: move it into the title band (between the title and the login hint)
+	   instead of a full-width bar above the content. If anything is missing the bar stays where it was. */
+	function moveSwitch() {
+		var sw = doc.querySelector('.td_top_align > .div_select_switch');
+		if (!sw || sw.closest('.tbl_navigation')) { return; }
+		var row = doc.querySelector('.verb4 .tbl_navigation > tbody > tr');
+		var cells = row ? row.children : null;
+		if (!cells || cells.length < 2) { sw.classList.add('at-switch-keep'); return; }
+		var td = doc.createElement('td');
+		td.className = 'at-switch-td';
+		td.appendChild(sw);
+		row.insertBefore(td, cells[cells.length - 1]);
+	}
+
 	function pageTitle() {
 		var c = doc.querySelector('.verb4 .tbl_navigation td');
 		return c ? clean(c.textContent).replace(/[{}]/g, '').trim() : '';
@@ -979,6 +993,7 @@
 		try { tidyBanners(); } catch (e) { /* cosmetic */ }
 		try { tidyCrumb(); } catch (e) { /* cosmetic */ }
 		try { wrapTables(); } catch (e) { /* cosmetic */ }
+		try { moveSwitch(); } catch (e) { var sw0 = doc.querySelector('.div_select_switch'); if (sw0) { sw0.classList.add('at-switch-keep'); } }
 		try { setTitle(); } catch (e) { /* cosmetic */ }
 		try { setCrumb(); } catch (e) { /* cosmetic */ }
 		if (dock) {
