@@ -154,6 +154,8 @@ check(!str_contains($js, "mkIconBtn('bell'") && !str_contains($js, 'bell:'), 'to
 $icn = (string) file_get_contents($doc . '/theme/js/atlas-icons.js');
 check(str_contains($icn, "'all clients': 'Clients'") && str_contains($icn, "'all domains': 'Default Domain'") && str_contains($icn, "'all mail accounts'") && str_contains($icn, "'all databases': 'MySQL Databases'") && str_contains((string) file_get_contents($doc . '/theme/js/atlas-home.js'), 'tool-svg tool-svg-fb'), 'menu-only entries (All Clients, All Domains, All Mail ...) borrow a tool icon; unknown labels get a visible fallback icon');
 
+check(str_contains($js, 'function portalToasts()') && str_contains($js, ".div_fixed_top #div_cfstatus") && str_contains($js, 'try { portalToasts(); }'), 'Status/live toasts are moved from the backdrop-filter top bar to <body> (a fixed child of the bar was laid out above the screen)');
+
 $gen = (string) file_get_contents($doc . '/lib/php/generallib.php');
 check(!str_contains($gen, "portconfig_b-kloxowrapper") && !str_contains($gen, "portconfig_b-randomimage_flag") && !str_contains($gen, "portconfig_b-chooseimage") && !str_contains($gen, 'select-kloxo-wrapper') && str_contains($gen, "portconfig_b-redirecttodomain"), 'Control Panel Configure has no Select Wrapper / login background fields (ports and redirects only)');
 

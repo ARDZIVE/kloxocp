@@ -1094,8 +1094,20 @@
 		};
 	}
 
+	// The Status toast is printed inside the fixed top bar. The Atlas bar has a backdrop-filter, which turns it into the
+	// containing block of every fixed descendant: the toast was laid out relative to the bar and ended up above the screen
+	// (top -80px), so no toast was ever visible. Hang it on <body> instead.
+	function portalToasts() {
+		var body = doc.body;
+		if (!body) { return; }
+		Array.prototype.forEach.call(doc.querySelectorAll('.div_fixed_top #div_cfstatus, .div_fixed_top #kloxo-live-toast'), function (t) {
+			body.appendChild(t);
+		});
+	}
+
 	function enhance() {
 		boot();
+		try { portalToasts(); } catch (e) { /* cosmetic */ }
 		try { tidyBanners(); } catch (e) { /* cosmetic */ }
 		try { tidyCrumb(); } catch (e) { /* cosmetic */ }
 		try { wrapTables(); } catch (e) { /* cosmetic */ }
