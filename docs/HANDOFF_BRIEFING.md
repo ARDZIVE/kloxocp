@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120607**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026120608**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -923,20 +923,31 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   1440/768/390 px in light and dark, flyout + pin toggle (persisted), palette, Resource usage panel (desktop
   right drawer, phone bottom sheet), Domains page crumb/dock, against the sandbox panel with a simulated
   `/proc` (`KLOXO_PROC_ROOT`); the P2 suite fails exactly where `HEAD` fails.
+  **No flash of the left column:** `.div_home_left` is `display:none` under `html.at-js` from first paint (CSS,
+  not script); the rest of the legacy Home is `visibility:hidden` until `atlas-home.js` adds `html.at-home-done`
+  (a 2.5 s CSS animation reveals it if the script never runs). Checked with `atlas-home.js` blocked: left column
+  never displayed, legacy tiles shown after 2.5 s.
   **Forms and buttons (third pass):** fields and buttons use their own muted indigo set, not the bright
   dashboard accent: tokens `--btn-primary` `#5B5F97` (hover `#4A4D7D`, active `#3E4169`), `--btn-border`
   `#CBD5E1`, `--btn-text` `#334155`, `--btn-danger` `#B04A4A`, focus ring `0 0 0 3px rgb(91 95 151 / .28)`
   (dark variants defined next to the dark tokens in `atlas.css`). Submit buttons are primary, other buttons
   are outlined secondary, Logout/danger is outlined red; radius 6 px, fields 34 px high, form rows 9 px
   padding, form cards 720 px wide with 10 px radius. List footers ("Show N / Page N") are two compact pills
-  (`tr:has(> td > form[name^="perpage"])`), sticky to the visible width on phones. The dashboard accent
+  (`tr:has(> td > form[name^="perpage"]:has(select))`; the `:has(select)` matters: the top "Page / Show N"
+  chip row also has `perpage_N` forms and must not get the footer styling), sticky to the visible width
+  on phones. Data tables are one rounded card (`.at-scroll:has(td.collist)`), rows 6 px padding / 13 px
+  text, uppercase 11 px headers, zebra on `tablerow1`, indigo hover, toolbar buttons inline (icon left of
+  label), Show All inline, pager chips with the selected one in `--btn-primary`; rows do not wrap on phones
+  (the card scrolls sideways). The busy modal under Atlas is pure CSS in `atlas.css` (frosted blur backdrop,
+  rounded card, masked conic-gradient arc spinner, indeterminate bar, fade/pop-in, reduced-motion safe; the
+  GIF is hidden, `kloxo-busy.js` unchanged). The dashboard accent
   (`--accent`, links, tabs, Home) is unchanged on purpose.
   **UNVERIFIED:** a live Ubuntu panel behind Hiawatha, the real `/proc` on Linux, a client (non-admin)
   Home, browsers other than Chrome (Safari/Firefox:
   `:has()`, `color-mix()`, `backdrop-filter` are used), tablet width 768 px, dark mode on all pages,
   the busy overlay in the real flow, a screen reader pass. Known rough edges: Messages multi-select
   "Selected" list overflows slightly on phones; the command palette (z 1100) sits under legacy
-  modals; Services rows are tall on phones; the no-JS fallback still uses the legacy `menu.css`.
+  modals; the no-JS fallback still uses the legacy `menu.css`.
 
 ### Deliberately NOT changed (do not "fix" these blindly)
 
@@ -1385,7 +1396,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120607**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026120608**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

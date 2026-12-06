@@ -95,6 +95,8 @@ check(str_contains($homeJs, 'doc.hidden'), 'metrics polling pauses in background
 check(!preg_match('/\b(eval|document\.write)\s*\(|new Function\s*\(/', $homeJs . $js), 'no eval / document.write in Atlas scripts');
 check(str_contains($dashCss, '.at-res') && str_contains($dashCss, 'inset: 12px 12px 12px auto'), 'Resource usage panel docks right on desktop');
 check(str_contains($dashCss, 'html.at-home-on body.atlas .div_home_page { display: none !important; }'), 'rebuilt Home hides the legacy left column + tiles');
+check(str_contains($dashCss, 'html.at-js body.atlas .div_home_left { display: none !important; }'), 'left column is hidden by CSS from first paint (never flashes)');
+check(str_contains($dashCss, 'html.at-js:not(.at-home-done)') && str_contains($dashCss, '@keyframes at-reveal') && str_contains($homeJs, "classList.add('at-home-done')"), 'legacy Home stays invisible until rebuilt, with a CSS timer fallback');
 check(str_contains($html, 'function atlasEnabled') && str_contains($html, 'atlas.css') && str_contains($html, 'atlas.js'), 'htmllib includes Atlas assets');
 check(str_contains($html, "'simplicity'") && str_contains($html, '<body class="atlas"'), 'only the simplicity skin gets body.atlas');
 check(str_contains($html, 'AtlasChrome.boot()'), 'header boots AtlasChrome right after the menu markup');

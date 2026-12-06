@@ -81,6 +81,13 @@ body.atlas .at-res-btn[aria-expanded="true"], body.atlas .at-res-btn.on { backgr
 .at-tips li { margin: 3px 0; }
 
 /* ------------------------------------------------------------------ Home: hide the legacy page once rebuilt */
+/* The left column (Find / Information / Resource) never shows on the page: its content lives in the right-hand
+   Resource usage panel. It is hidden by CSS from the first paint, not by script, so it cannot flash. */
+html.at-js body.atlas .div_home_left { display: none !important; }
+/* Until atlas-home.js has rebuilt (or given up on) Home, keep the legacy Home invisible; a pure-CSS timer reveals it
+   if the script never runs, so a script failure can never leave a blank page. */
+html.at-js:not(.at-home-done) body.atlas .div_mmm_simplicity:has(.div_home_page) :is(.div_home_page, .div_tab_block, .verb4) { visibility: hidden; animation: at-reveal 0s 2.5s forwards; }
+@keyframes at-reveal { to { visibility: visible; } }
 html.at-home-on body.atlas .div_home_page { display: none !important; }
 html.at-home-on body.atlas .div_mmm_simplicity:has(.at-home) .verb4,
 html.at-home-on body.atlas .div_mmm_simplicity:has(.at-home) .div_tab_block { display: none; }

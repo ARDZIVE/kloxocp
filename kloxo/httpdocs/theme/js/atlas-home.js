@@ -624,6 +624,7 @@
 			if (w && w.parentNode) { w.parentNode.removeChild(w); }
 			if (win.console && win.console.error) { win.console.error('Atlas home failed, legacy home kept', err); }
 		}
+		root.classList.add('at-home-done');
 		if (A.isAdmin()) { startPolling(); }
 	}
 
