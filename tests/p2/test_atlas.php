@@ -141,6 +141,8 @@ check(str_contains($ffl, 'class="kloxo-help-box"') && !str_contains($ffl, '$help
 
 check(str_contains($css, '.at-dk[data-active="true"] { background: var(--btn-primary); color: var(--btn-primary-ink);') && !str_contains($css, '.at-dk[data-active="true"] { background: var(--accent)'), 'bottom dock active button uses the muted indigo button colour, not the saturated accent');
 
+check(str_contains($js, 'function activeSectionIndex()') && str_contains($js, 'function markActiveSection()') && str_contains($js, "setAttribute('aria-current', 'page')") && !str_contains($js, "homeDk.setAttribute('data-active'"), 'dock highlights the section the current page belongs to (menu link match, class hints), not only Home');
+
 $gen = (string) file_get_contents($doc . '/lib/php/generallib.php');
 check(!str_contains($gen, "portconfig_b-kloxowrapper") && !str_contains($gen, "portconfig_b-randomimage_flag") && !str_contains($gen, "portconfig_b-chooseimage") && !str_contains($gen, 'select-kloxo-wrapper') && str_contains($gen, "portconfig_b-redirecttodomain"), 'Control Panel Configure has no Select Wrapper / login background fields (ports and redirects only)');
 

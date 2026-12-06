@@ -763,7 +763,6 @@
 				});
 			} else {
 				b.href = sec.href || '/display.php?frm_action=show';
-				if (sec.key === 'home') { b.setAttribute('data-active', String(isHomePage())); }
 			}
 			dock.appendChild(b);
 			if (i === 0 && model.sections.length > 1) { dock.appendChild(el('span', 'at-dk-sep')); }
@@ -879,6 +878,78 @@
 
 	function isHomePage() {
 		return !!doc.querySelector('.div_home_page');
+	}
+
+	/* ------------------------------------------------------------ which dock section the page belongs to */
+	function pageSig(search) {
+		var q = {};
+		String(search || '').replace(/^\?/, '').split('&').forEach(function (part) {
+			if (!part) { return; }
+			var i = part.indexOf('=');
+			try {
+				q[decodeURIComponent(part.slice(0, i < 0 ? part.length : i))] = i < 0 ? '' : decodeURIComponent(part.slice(i + 1).replace(/\+/g, ' '));
+			} catch (e) { /* malformed escape: ignore this pair */ }
+		});
+		var cls = [];
+		for (var n = 0; n < 8; n++) {
+			var c = q['frm_o_o[' + n + '][class]'];
+			if (c === undefined) { break; }
+			cls.push(c);
+		}
+		return { cls: cls, cname: q.frm_o_cname || '', sub: q.frm_subaction || '', act: q.frm_action || '' };
+	}
+	function sameList(a, b) {
+		return a.length === b.length && a.every(function (v, i) { return v === b[i]; });
+	}
+	// how well a menu item's link describes the current page (0 = unrelated)
+	function scoreItem(cur, it) {
+		if (it.cname === '' && it.cls.length === 0) { return it.sub !== '' && it.sub === cur.sub && cur.cls.length === 0 && cur.cname === '' ? 30 : 0; }
+		if (sameList(it.cls, cur.cls)) {
+			if (it.cname === cur.cname) { return 20 + (it.sub === cur.sub ? 5 : 0); }
+			return it.cname === '' ? 9 : 8;
+		}
+		if (it.cls.length && it.cname === '' && it.sub === '' && cur.cls.length > it.cls.length && sameList(it.cls, cur.cls.slice(0, it.cls.length))) {
+			return 6 + it.cls.length;
+		}
+		return 0;
+	}
+	var TASK_CLASS = { client: 1, domain: 1, web: 1, mmail: 1, mailaccount: 1, mailforward: 1, mailinglist: 1, mysqldb: 1, ftpuser: 1, cron: 1, addondomain: 1, subdomain: 1, dns: 1 };
+	function activeSectionIndex() {
+		var cur = pageSig(win.location.search);
+		if (!cur.cls.length && !cur.cname && !cur.sub && (cur.act === '' || cur.act === 'show')) {
+			return 0;   // the dashboard itself
+		}
+		var best = 0, bestIdx = -1;
+		model.sections.forEach(function (sec, i) {
+			sec.groups.forEach(function (g) {
+				g.items.forEach(function (it) {
+					var h = it.a ? (it.a.getAttribute('href') || '') : '';
+					if (!h || h.charAt(0) === '#' || /^javascript/i.test(h)) { return; }
+					var sig = pageSig(h.indexOf('?') < 0 ? '' : h.slice(h.indexOf('?')));
+					var sc = scoreItem(cur, sig);
+					if (sc > best) { best = sc; bestIdx = i; }
+				});
+			});
+		});
+		if (bestIdx < 0) {
+			var want = '';
+			if (cur.cname.indexOf('all_') === 0) { want = 'administration'; }
+			else if (cur.cls.length && cur.cls[0] === 'pserver') { want = 'server'; }
+			else if (cur.cls.length && TASK_CLASS[cur.cls[0]]) { want = 'task'; }
+			else if (!cur.cls.length && TASK_CLASS[cur.cname]) { want = 'task'; }
+			model.sections.forEach(function (sec, i) { if (want && sec.key === want && bestIdx < 0) { bestIdx = i; } });
+		}
+		return bestIdx;
+	}
+	function markActiveSection() {
+		if (!dock) { return; }
+		var idx = -1;
+		try { idx = activeSectionIndex(); } catch (e) { idx = isHomePage() ? 0 : -1; }
+		Array.prototype.forEach.call(dock.querySelectorAll('.at-dk[data-i]'), function (b) {
+			var on = String(idx) === b.getAttribute('data-i');
+			b.setAttribute('data-active', String(on));
+			if (on) { b.setAttribute('aria-current', 'page'); } else { b.removeAttribute('aria-current'); }
+		});
 	}
 
 	var booted = false;
@@ -1009,10 +1080,7 @@
 		try { moveSwitch(); } catch (e) { var sw0 = doc.querySelector('.div_select_switch'); if (sw0) { sw0.classList.add('at-switch-keep'); } }
 		try { setTitle(); } catch (e) { /* cosmetic */ }
 		try { setCrumb(); } catch (e) { /* cosmetic */ }
-		if (dock) {
-			var homeDk = dock.querySelector('a.at-dk');
-			if (homeDk) { homeDk.setAttribute('data-active', String(isHomePage())); }
-		}
+		markActiveSection();
 		if (layer && win.AtlasHome && win.AtlasHome.init) {
 			try { win.AtlasHome.init(api()); } catch (err) {
 				if (win.console && win.console.error) { win.console.error('Atlas home failed, legacy home kept', err); }
