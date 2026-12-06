@@ -31,7 +31,17 @@
 	function norm(s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
 	var LOOKUP = {};
 	Object.keys(TI).forEach(function (k) { LOOKUP[norm(k)] = k; });
-	var ALIAS = { 'download configure': 'Download Configure', 'secondary/slave dns configures': 'Secondary/Slave DNS Configures', 'sendmail to bans': 'Sendmail to bans' };
+	var ALIAS = { 'download configure': 'Download Configure', 'secondary/slave dns configures': 'Secondary/Slave DNS Configures', 'sendmail to bans': 'Sendmail to bans',
+		/* menu entries that have no Home tile of their own borrow the icon of the tool they belong to */
+		'all clients': 'Clients', 'add reseller': 'Clients', 'add customer': 'Clients',
+		'domains': 'Default Domain', 'all domains': 'Default Domain', 'subdomains': 'Default Domain', 'pointer domains': 'Default Domain', 'all pointer domains': 'Default Domain',
+		'mail accounts': 'Mail Server Settings', 'all mail accounts': 'Mail Server Settings', 'all mail forwards': 'Mail Server Settings', 'all mailing lists': 'Mail Server Settings',
+		'smtp protection': 'Mail Server Settings', 'whitelist ips': 'Mail Server Settings',
+		'all databases': 'MySQL Databases', 'all ftp users': 'FTP Users', 'ftp configuration': 'FTP Configure',
+		'all cron tasks': 'Cron Tasks', 'add simple': 'Cron Tasks', 'add complex': 'Cron Tasks',
+		'all auxiliaries': 'Auxiliary Logins', 'helpdesk configuration': 'HelpDesk', 'helpdesk categories': 'HelpDesk', 'release notes': 'Update',
+		'appearance': 'Child Appearance', 'allowed logins': 'Blocked Logins', 'schedule configuration': 'Backup / Restore',
+		'connections': 'LxGuard', 'raw connections': 'LxGuard', 'white list': 'LxGuard', 'logwatch': 'Log Manager', 'hostname': 'Timezone', 'admin': 'File Manager' };
 	function find(label) { var n = norm(label); return LOOKUP[n] || ALIAS[n] || ''; }
 	win.AtlasIcons = {
 		has: function (label) { return find(label) !== ''; },

@@ -178,6 +178,7 @@ body.atlas .at-dash .tool:focus-visible { outline: 2px solid var(--t); outline-o
 body.atlas .at-dash .tool-ic { position: relative; display: grid; flex: none; width: 32px; height: 32px; place-items: center; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); transition: background .16s, border-color .16s; }
 body.atlas .at-dash .tool:hover .tool-ic { background: color-mix(in srgb, var(--t) 14%, var(--surface)); border-color: color-mix(in srgb, var(--t) 40%, var(--line)); }
 body.atlas .at-dash .tool-svg { width: 18px; height: 18px; color: var(--ic-line); stroke-width: 1.7; fill: none; }
+body.atlas .at-dash .tool-svg-fb { color: var(--ic-acc, var(--muted)); }
 body.atlas .at-dash .tool-glyph { display: grid; place-items: center; width: 18px; height: 18px; overflow: hidden; }
 body.atlas .at-dash .tool-glyph .if32 { font-size: 17px !important; line-height: 18px !important; height: 18px !important; width: 18px; color: var(--ic-acc) !important; }
 body.atlas .at-dash .tool-glyph .if16, body.atlas .at-dash .tool-glyph .if12, body.atlas .at-dash .tool-glyph .if8 { display: none; }

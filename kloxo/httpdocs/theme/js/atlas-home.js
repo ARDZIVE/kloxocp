@@ -292,7 +292,7 @@
 			var s = win.AtlasIcons.svg(label, 'tool-svg');
 			if (s) { return s; }
 		}
-		return glyph ? '<span class="tool-glyph">' + glyph + '</span>' : icon('grid', 'tool-svg');
+		return glyph ? '<span class="tool-glyph">' + glyph + '</span>' : icon('grid', 'tool-svg tool-svg-fb');
 	}
 
 	function toolEl(it, q) {
