@@ -134,6 +134,8 @@ check(str_contains($css, 'td.kloxo-ufw-row-actions, td.kloxo-f2b-row-actions') &
 
 check(str_contains((string) file_get_contents($doc . '/theme/js/atlas-home.js'), "k.toLowerCase() === 'skin'"), 'Resource usage Account card omits the Skin row');
 
+check(str_contains($css, 'body.atlas .kloxo-help-box ~ br { display: none; }'), 'File Manager: no empty band between the address box and the file list (help-box sibling <br> hidden)');
+
 $gen = (string) file_get_contents($doc . '/lib/php/generallib.php');
 check(!str_contains($gen, "portconfig_b-kloxowrapper") && !str_contains($gen, "portconfig_b-randomimage_flag") && !str_contains($gen, "portconfig_b-chooseimage") && !str_contains($gen, 'select-kloxo-wrapper') && str_contains($gen, "portconfig_b-redirecttodomain"), 'Control Panel Configure has no Select Wrapper / login background fields (ports and redirects only)');
 

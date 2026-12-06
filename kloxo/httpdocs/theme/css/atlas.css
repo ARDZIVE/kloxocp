@@ -823,3 +823,7 @@ body.atlas .kloxo-ufw-row-actions svg[style*="#ccc"] { fill: var(--line-2) !impo
 body.atlas .kloxo-ufw-table td.col:nth-child(7) { white-space: normal; overflow-wrap: anywhere; }
 body.atlas .kloxo-ufw-table-wrap { overflow-x: visible; }
 @media (max-width: 767px) { body.atlas .kloxo-ufw-table-wrap { overflow-x: auto; } }
+
+/* Pages that start with the help box and then a list (File Manager, Backup File Manager, ...): the legacy markup puts two
+   <br> between the address box and the list title, which left a ~50px empty band; the box margin is the only spacing needed */
+body.atlas .kloxo-help-box ~ br { display: none; }
