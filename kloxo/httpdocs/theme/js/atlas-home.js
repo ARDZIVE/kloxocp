@@ -87,7 +87,7 @@
 			var tds = tr.children;
 			if (tds.length < 2) { return; }
 			var k = textOf(tds[0]);
-			if (!k || seen[k]) { return; }
+			if (!k || seen[k] || k.toLowerCase() === 'skin') { return; }
 			var a = tds[1].querySelector('a');
 			var v = textOf(tds[1]);
 			seen[k] = true;
