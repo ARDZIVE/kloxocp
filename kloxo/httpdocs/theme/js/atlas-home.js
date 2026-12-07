@@ -602,7 +602,7 @@
 		var own = ownHome();
 		var wrap = A.el('div', 'at-home at-dash');
 		wrap.innerHTML =
-			'<dl id="at-status" class="at-bento at-st-grid" aria-label="Status"></dl>' +
+			(admin ? '<dl id="at-status" class="at-bento at-st-grid" aria-label="Status"></dl>' : '') +
 			(own ? '<section id="at-pinned" class="at-mt4" aria-labelledby="at-pin-h"></section>' : '') +
 			(admin ? '<div id="at-metrics" class="at-metrics"></div>' : '') +
 			'<section class="at-tools-sec" aria-labelledby="at-tools-h"><div class="at-tools-head"><div><h2 id="at-tools-h">All tools</h2><p id="at-count" class="muted"></p></div>' +

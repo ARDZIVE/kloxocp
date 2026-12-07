@@ -162,6 +162,7 @@ check(str_contains($ahome, 'function serverScope()') && str_contains($ahome, 'fu
 $adash = (string) file_get_contents($doc . '/theme/css/atlas-dash.css');
 check(str_contains($adash, 'html.at-home-on:not(.at-home-nav) body.atlas .div_mmm_simplicity:has(.at-home) .div_tab_block') && str_contains($ahome, "root.classList.add('at-home-nav')"), 'client/domain Home keeps the main tabs, crumb, Login-as line and Switch To Another (only the admin\'s own dashboard hides them)');
 check(str_contains($css, 'body.atlas .verb4 .tbl_navigation td:first-child > div > div { display: flex; align-items: center;') && str_contains($css, 'td:first-child > div > div img { width: 10px;'), 'crumb parts are one centred row (the status dot no longer pushes the current name below admin / Clients)');
+check(str_contains($ahome, "(admin ? '<dl id=\"at-status\"") , 'client/domain Home has no status ribbon (Login IP / Last login); the ribbon is only on the admin\'s own Home');
 check(!str_contains($gen, "portconfig_b-kloxowrapper") && !str_contains($gen, "portconfig_b-randomimage_flag") && !str_contains($gen, "portconfig_b-chooseimage") && !str_contains($gen, 'select-kloxo-wrapper') && str_contains($gen, "portconfig_b-redirecttodomain"), 'Control Panel Configure has no Select Wrapper / login background fields (ports and redirects only)');
 
 $node = trim((string) @shell_exec('command -v node 2>/dev/null'));
