@@ -1001,28 +1001,36 @@ $__information['client_updateform_miscinfo_pre'] = $__information['client_update
 
 $__information['jailed_show__pre'] =  "<p>Enable 'Jailed' make 'chroot' client access and only permit to their document root ('/home/user').</p>";
 
-$__information['general_delete_warning'] = 
-	"<p>- <b>ATTENTION for deletion</b>:" .
+$__information['general_delete_warning'] =
+	"<b class=\"kloxo-del-title\">This deletion is permanent</b>" .
 	"<ul>" .
-		"<li>CLIENT - delete clients will delete their domains and mysql databases</li>" .
-		"<li>DOMAIN - delete domains will delete their websites, mail accounts, ftp users and stats</li>" .
-		"<li>FTP User - delete ftpusers will delete their ftpusers</li>" .
-		"<li>DATABASE - delete databases will delete their databases</li>" .
-		"<li>and other deletions...</li>" .
+		"<li><b>Client</b>: its domains, databases, mail accounts and FTP users are deleted too.</li>" .
+		"<li><b>Domain</b>: its website, mail accounts, FTP users and stats are deleted too.</li>" .
+		"<li><b>Database</b> or <b>FTP user</b>: only that item is deleted.</li>" .
 	"</ul>" .
-	"<p>- If many domains/sudomains are pointing to the same folder then data won't be removed until only one folder remains.</p>" .
-	"<p>- No recovery mechanism except via restore from backup.</p>";
+	"<p>If several domains share one document folder, its files stay until the last of them is deleted.</p>" .
+	"<p>There is no undo. The only way back is to restore from a backup.</p>";
 
-$__information['general_delete_warning_customer'] = 
-	"<p>- <b>ATTENTION for deletion</b>:" .
+$__information['general_delete_warning_customer'] =
+	"<b class=\"kloxo-del-title\">This deletion is permanent</b>" .
 	"<ul>" .
-		"<li>DOMAIN - delete domains will delete their websites, mail accounts, ftp users and stats</li>" .
-		"<li>FTP User - delete ftpusers will delete their ftpusers</li>" .
-		"<li>DATABASE - delete databases will delete their databases</li>" .
-		"<li>and other deletions...</li>" .
+		"<li><b>Domain</b>: its website, mail accounts, FTP users and stats are deleted too.</li>" .
+		"<li><b>Database</b> or <b>FTP user</b>: only that item is deleted.</li>" .
 	"</ul>" .
-	"<p>- If many domains/sudomains has the same document root then data won't be removed until only one domain/subdomain is pointing to this particular folder.</p>" .
-	"<p>- No recovery mechanism except via restore from backup.</p>";
+	"<p>If several domains or subdomains share one document folder, its files stay until the last of them is deleted.</p>" .
+	"<p>There is no undo. The only way back is to restore from a backup.</p>";
+
+// What a deletion of one kind of object takes with it (shown instead of the generic list above).
+$__information['general_delete_scope'] = array(
+	'client' => 'Its domains, databases, mail accounts and FTP users are deleted too.',
+	'domain' => 'Its website, mail accounts, FTP users and stats are deleted too.',
+	'subdomain' => 'Its website, mail accounts, FTP users and stats are deleted too.',
+	'mysqldb' => 'The database and its data are deleted. The database user is removed.',
+	'ddatabase' => 'The database and its data are deleted. The database user is removed.',
+	'ftpuser' => 'Only the FTP user is deleted. Its files stay on disk.',
+	'mailaccount' => 'The mailbox and the messages in it are deleted.',
+	'cron' => 'Only the scheduled task is deleted.',
+);
 
 $__information['dnsslave_addform__pre'] = "<p>Add 'Slave Domain' for domain want to slaved and add their 'Master IP Address' where domain exists in primary location (must be 'allow-transfer' for this server IP address in their primary DNS server setting).</p>";
 

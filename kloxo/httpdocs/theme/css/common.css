@@ -1024,10 +1024,14 @@ html>body #quotausagebar span.last {
 
 	.div_mmm_warning {
 		width: 600px;
+		max-width: 100%;
 		margin: 10px auto;
-		padding: 10px;
-		border: 3px double #ccc;
-		background-color: #fcc;
+		padding: 12px 16px;
+		border: 1px solid #e3b4b0;
+		border-left: 4px solid #d6453b;
+		border-radius: 8px;
+		background-color: #fdf1f0;
+		text-align: left;
 	}
 
 	.div_select_switch {

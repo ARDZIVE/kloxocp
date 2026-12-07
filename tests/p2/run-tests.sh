@@ -160,6 +160,11 @@ if php "$HERE/test_timezone.php"; then
 else
   bad "test_timezone.php"
 fi
+if php "$HERE/test_delete_warning.php"; then
+  ok "test_delete_warning.php"
+else
+  bad "test_delete_warning.php"
+fi
 if php "$HERE/test_collapsed_addform.php"; then
   ok "test_collapsed_addform.php"
 else

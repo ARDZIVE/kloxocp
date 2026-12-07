@@ -872,3 +872,24 @@ html body.atlas .kloxo-addtoggle button.kloxo-addtoggle-btn.kloxo-addtoggle-btn:
 html body.atlas .kloxo-addtoggle button.kloxo-addtoggle-btn.kloxo-addtoggle-on.kloxo-addtoggle-on { color: var(--btn-text) !important; background: var(--surface) !important; border-color: var(--btn-border) !important; }
 body.atlas .kloxo-addform-wrap { margin: 0 0 16px; }
 body.atlas .kloxo-addform-wrap[hidden] { display: none !important; }
+
+/* Delete confirmation: warning card and cascade preview */
+body.atlas .div_mmm_warning.kloxo-del-warn {
+	width: 100%; max-width: 720px; margin: 4px auto 18px; padding: 14px 18px; text-align: left;
+	border: 1px solid var(--line); border-left: 4px solid var(--bad); border-radius: 14px;
+	background: var(--surface); box-shadow: var(--shadow); color: var(--ink); font: 400 13.5px/1.55 var(--font);
+}
+body.atlas .kloxo-del-warn .kloxo-del-title { display: block; margin: 0 0 8px; color: var(--bad); font-size: 14.5px; font-weight: 700; }
+body.atlas .kloxo-del-warn ul { margin: 0 0 8px; padding-left: 1.3em; }
+body.atlas .kloxo-del-warn li { margin: 3px 0; }
+body.atlas .kloxo-del-warn p { margin: 0 0 6px; color: var(--muted); }
+body.atlas .kloxo-del-warn p:last-child { margin-bottom: 0; color: var(--ink); font-weight: 600; }
+body.atlas .kloxo-delete-cascade {
+	max-width: 720px; margin: 0 auto 16px; padding: 12px 16px; text-align: left;
+	border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 14px;
+	background: var(--surface); box-shadow: var(--shadow); color: var(--ink); font: 400 13.5px/1.55 var(--font);
+}
+body.atlas .kloxo-delete-cascade p { margin: 0 0 6px; }
+body.atlas .kloxo-delete-cascade ul { margin: 0; padding-left: 1.3em; }
+body.atlas .kloxo-delete-cascade li { margin: 3px 0; }
+body.atlas .kloxo-delete-cascade .kloxo-del-note { margin: 8px 0 0; color: var(--muted); }

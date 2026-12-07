@@ -1494,10 +1494,21 @@ function __ac_desc_delete($object)
 		$h = static function ($s): string {
 			return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 		};
+		// Say what THIS kind of object takes with it instead of listing every kind.
+		$scope = $g_language_mes->__information['general_delete_scope'] ?? array();
+		if (is_string($cname) && isset($scope[$cname]) && preg_match('~<p>~', $warning)) {
+			$foot = substr($warning, (int) strpos($warning, '<p>'));
+			if (!in_array($cname, array('client', 'domain', 'subdomain'), true)
+				&& preg_match_all('~<p>.*?</p>~s', $foot, $pm) && $pm[0] !== array()) {
+				$foot = end($pm[0]); // the shared-folder note only matters for sites
+			}
+			$warning = '<b class="kloxo-del-title">This deletion is permanent</b>'
+				. '<ul><li>' . $h($scope[$cname]) . '</li></ul>' . $foot;
+		}
 ?>
 
 		<div class="div_mmm_inside">
-			<div class="div_mmm_warning">
+			<div class="div_mmm_warning kloxo-del-warn" role="alert">
 				<?=$warning?>
 			</div>
 
@@ -1519,24 +1530,23 @@ function __ac_desc_delete($object)
 					}
 					$preview = method_exists($o, 'getDeleteCascadePreview')
 						? $o->getDeleteCascadePreview() : array();
-					echo '<div class="kloxo-delete-cascade" style="margin:12px 0;padding:10px 14px;'
-						. 'background:#fff8e1;border:1px solid #e0c36a;border-radius:4px">';
-					echo '<p style="margin:0 0 8px 0"><b>Deleting client '
+					echo '<div class="kloxo-delete-cascade">';
+					echo '<p class="kloxo-del-lead"><b>Deleting client '
 						. $h($o->nname ?? $l)
 						. ' will also permanently delete:</b></p>';
 					if ($preview === array()) {
-						echo '<p style="margin:0">No domains, databases, mail accounts or FTP users found under this client.</p>';
+						echo '<p>No domains, databases, mail accounts or FTP users found under this client.</p>';
 					} else {
-						echo '<ul style="margin:0;padding-left:1.4em">';
+						echo '<ul>';
 						foreach ($preview as $block) {
 							$label = $h($block['label'] ?? $block['class'] ?? '');
 							$names = array_map($h, (array) ($block['names'] ?? array()));
-							echo '<li style="margin:4px 0"><b>' . $label . '</b> ('
+							echo '<li><b>' . $label . '</b> ('
 								. count($names) . '): ' . implode(', ', $names) . '</li>';
 						}
 						echo '</ul>';
 					}
-					echo '<p style="margin:8px 0 0 0;color:#666">No recovery except restore from backup.</p>';
+					echo '<p class="kloxo-del-note">No recovery except restore from backup.</p>';
 					echo '</div>';
 				}
 			} elseif (exec_class_method($cname, 'isTreeForDelete')) {
