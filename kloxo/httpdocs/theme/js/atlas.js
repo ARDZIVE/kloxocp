@@ -2,7 +2,7 @@
  * Kloxo CP "Atlas" chrome.
  *
  * The server still prints the legacy menu, status chips and pages. This script reads that
- * menu DOM and builds the Atlas navigation from it: top bar (brand, server / page crumb,
+ * menu DOM and builds the Atlas navigation from it: top bar (brand,
  * search, health, clock, icon tools, logout), floating dock + popover menu with pinnable
  * items (bottom sheet on phones), phone bottom bar, command palette, help and logout
  * dialogs, theme switch, keyboard shortcuts. The Home dashboard and the right-hand
@@ -650,28 +650,13 @@
 		brand.setAttribute('aria-label', 'Vahanak home');
 		top.insertBefore(brand, top.firstChild);
 
-		// server / current page
-		var serversItem = null;
-		items.forEach(function (it) { if (!serversItem && it.label === 'Servers') { serversItem = it; } });
-		var srvName = serversItem ? 'localhost' : (bodyAttr('data-at-user') || 'account');
-		var crumb = el('nav', 'at-crumb');
-		crumb.setAttribute('aria-label', 'Breadcrumb');
-		var srv = serversItem && serversItem.a ? el('a', 'at-srv', esc(srvName)) : el('span', 'at-srv', esc(srvName));
-		if (srv.tagName === 'A') {
-			srv.href = realHref(serversItem.a) || '#';
-			srv.title = 'Servers';
-			srv.addEventListener('click', function (e) { e.preventDefault(); activate(serversItem.a); });
-		}
-		crumb.appendChild(srv);
-		crumb.appendChild(el('span', 'at-crumb-sep', '/'));
-		crumb.appendChild(el('span', 'at-crumb-cur', 'Home'));
-		top.insertBefore(crumb, brand.nextSibling);
+		// No server / page crumb in the top bar: the page's own breadcrumb is under it.
 
 		var cmd = el('button', 'at-cmd', ic('search') + '<span>Search or run a command</span><span class="at-kbd">' + CTRL + (IS_MAC ? 'K' : ' K') + '</span>');
 		cmd.type = 'button';
 		cmd.setAttribute('aria-label', 'Search or run a command');
 		cmd.addEventListener('click', openPalette);
-		top.insertBefore(cmd, crumb.nextSibling);
+		top.insertBefore(cmd, brand.nextSibling);
 
 		var tools = el('div', 'at-tools');
 
@@ -1057,18 +1042,6 @@
 		// render as an empty box in a tab.
 		if (doc.title !== 'Vahanak') { doc.title = 'Vahanak'; }
 	}
-	function setCrumb() {
-		var cur = doc.querySelector('.at-crumb-cur');
-		if (!cur) { return; }
-		var t = pageTitle();
-		var text = 'Home';
-		if (t && !isHomePage()) {
-			var parts = t.split(/\s*[\u2014\u203a]\s*/);
-			text = clean(parts[parts.length - 1]) || 'Home';
-		}
-		cur.textContent = text;
-	}
-
 	function tidyCrumb() {
 		var c = doc.querySelector('.verb4 .tbl_navigation td');
 		if (!c) { return; }
@@ -1126,7 +1099,6 @@
 		try { moveTabs(); } catch (e) { root.classList.add('at-tabs-ready'); }
 		try { moveSwitch(); } catch (e) { var sw0 = doc.querySelector('.div_select_switch'); if (sw0) { sw0.classList.add('at-switch-keep'); } }
 		try { setTitle(); } catch (e) { /* cosmetic */ }
-		try { setCrumb(); } catch (e) { /* cosmetic */ }
 		if (layer && win.AtlasHome && win.AtlasHome.init) {
 			try { win.AtlasHome.init(api()); } catch (err) {
 				if (win.console && win.console.error) { win.console.error('Atlas home failed, legacy home kept', err); }
