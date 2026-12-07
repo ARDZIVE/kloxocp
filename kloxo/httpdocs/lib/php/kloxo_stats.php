@@ -313,68 +313,76 @@ final class KloxoStats
             . 'logging is enabled.</p>'
             : '';
 
-        // Match panel content column (.div_showhide is 910px centered) and
-        // Tahoma stack from theme/css/common.css — do not invent a display face.
+        // Colours come from the Atlas tokens (theme/css/atlas.css: light, dark, auto);
+        // the fallbacks after each var() keep the legacy skins readable.
         return <<<HTML
 <style type="text/css">
 .kloxo-stats{
   box-sizing:border-box;
-  width:910px;
-  max-width:100%;
-  margin:10px auto 1.5em auto;
-  padding:0 10px;
-  color:#333;
-  font-family:Tahoma,Verdana,Arial,Helvetica,sans-serif;
-  font-size:9pt;
-  font-weight:100;
+  width:100%;
+  margin:6px 0 1.5em;
+  padding:0;
+  color:var(--ink,#333);
+  font-family:var(--font,Tahoma,Verdana,Arial,Helvetica,sans-serif);
+  font-size:14px;
+  line-height:1.5;
+  text-align:left;
 }
 .kloxo-stats h2{
-  font-family:Tahoma,Verdana,Arial,Helvetica,sans-serif;
-  font-size:11pt;
-  font-weight:bold;
-  margin:0 0 .4em;
-  color:#369;
-  border-bottom:1px solid #bce;
-  padding-bottom:.25em;
+  font-family:inherit;
+  font-size:18px;
+  font-weight:700;
+  letter-spacing:-.02em;
+  margin:4px 0 2px;
+  color:var(--ink,#369);
 }
-.kloxo-stats .kloxo-stats-sub{margin:0 0 1em;font-size:8pt;color:#666}
-.kloxo-stats-ranges{display:flex;flex-wrap:wrap;gap:.4em;margin:0 0 1em}
+.kloxo-stats .kloxo-stats-sub{margin:0 0 14px;font-size:12.5px;color:var(--muted,#666)}
+.kloxo-stats-ranges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .kloxo-stats-range{
   display:inline-block;
-  padding:.35em .75em;
-  background:#edc;
-  border:1px solid #c9a;
-  color:#369;
+  padding:6px 14px;
+  background:var(--surface,#edc);
+  border:1px solid var(--line-2,#c9a);
+  border-radius:999px;
+  color:var(--ink,#369);
   text-decoration:none;
-  font-family:Tahoma,Verdana,Arial,Helvetica,sans-serif;
-  font-size:8pt;
+  font-family:inherit;
+  font-size:12.5px;
+  font-weight:600;
+  line-height:1.3;
 }
-.kloxo-stats-range-on,.kloxo-stats-range:hover{background:#369;color:#fff;border-color:#369}
-.kloxo-stats-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75em;margin:0 0 1.25em}
-.kloxo-stats-card{background:#fffae8;border:1px solid #dcb;padding:.75em .9em}
-.kloxo-stats-card .lbl{font-size:8pt;text-transform:uppercase;letter-spacing:.03em;color:#666;margin:0 0 .25em}
-.kloxo-stats-card .val{font-size:12pt;font-weight:bold;color:#333;margin:0;font-variant-numeric:tabular-nums}
-.kloxo-stats-chart{background:#fff;border:1px solid #dcb;padding:.75em;margin:0 0 1.25em;overflow:hidden}
+.kloxo-stats-range:hover{background:var(--btn-primary-tint,#369);color:var(--ink,#fff);text-decoration:none}
+.kloxo-stats-range-on,.kloxo-stats-range-on:hover{background:var(--btn-primary,#369);color:var(--btn-primary-ink,#fff);border-color:var(--btn-primary,#369)}
+.kloxo-stats-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 16px}
+.kloxo-stats-card{background:var(--surface,#fffae8);border:1px solid var(--line,#dcb);border-radius:14px;box-shadow:var(--shadow,none);padding:14px 16px}
+.kloxo-stats-card .lbl{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted,#666);margin:0 0 4px}
+.kloxo-stats-card .val{font-size:24px;font-weight:700;letter-spacing:-.02em;color:var(--ink,#333);margin:0;font-variant-numeric:tabular-nums}
+.kloxo-stats-chart{background:var(--surface,#fff);border:1px solid var(--line,#dcb);border-radius:14px;box-shadow:var(--shadow,none);padding:14px 16px;margin:0 0 16px;overflow:hidden}
 .kloxo-stats-chart svg{display:block;max-width:100%;height:auto}
-.kloxo-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:1em;width:100%}
-@media (max-width:920px){.kloxo-stats{width:100%;padding:0 12px}.kloxo-stats-grid{grid-template-columns:1fr}}
-.kloxo-stats-panel{background:#fff;border:1px solid #dcb;padding:.75em;overflow:auto}
+.kloxo-stats-bar{fill:var(--accent,#2d6a3e)}
+.kloxo-stats-bar:hover{fill:var(--btn-primary,#2d6a3e)}
+.kloxo-stats-axis{stroke:var(--line-2,#c9a882)}
+.kloxo-stats-chart-label{fill:var(--muted,#666)}
+.kloxo-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%}
+@media (max-width:920px){.kloxo-stats-grid{grid-template-columns:1fr}}
+.kloxo-stats-panel{background:var(--surface,#fff);border:1px solid var(--line,#dcb);border-radius:14px;box-shadow:var(--shadow,none);padding:14px 16px;overflow:auto}
 .kloxo-stats-panel h3{
-  margin:0 0 .6em;
-  font-family:Tahoma,Verdana,Arial,Helvetica,sans-serif;
-  font-size:10pt;
-  font-weight:bold;
-  color:#369;
-  border-bottom:1px solid #9cf;
-  padding-bottom:.3em;
+  margin:0 0 8px;
+  font-family:inherit;
+  font-size:14px;
+  font-weight:700;
+  color:var(--ink,#369);
+  border:0;
+  padding:0;
 }
-.kloxo-stats table{width:100%;border-collapse:collapse;font-size:8pt;font-family:Tahoma,Verdana,Arial,Helvetica,sans-serif}
-.kloxo-stats th,.kloxo-stats td{text-align:left;padding:.35em .4em;border-bottom:1px solid #eee}
-.kloxo-stats th{color:#369;font-weight:bold}
-.kloxo-stats td.num{text-align:right;font-variant-numeric:tabular-nums}
-.kloxo-stats-empty{background:#fffae8;border:1px solid #dcb;padding:.75em 1em;margin:0 0 1em}
-.kloxo-stats-note{font-size:8pt;color:#666;margin:1em 0 0}
-.kloxo-stats code{font-family:Tahoma,Verdana,Arial,Helvetica,sans-serif;font-size:8pt}
+.kloxo-stats table{width:100%;border-collapse:collapse;font-size:13px;font-family:inherit;background:transparent}
+.kloxo-stats th,.kloxo-stats td{text-align:left;padding:8px 6px;border:0;border-bottom:1px solid var(--line,#eee);background:transparent;color:var(--ink,#333)}
+.kloxo-stats tbody tr:last-child td{border-bottom:0}
+.kloxo-stats th{color:var(--muted,#369);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.kloxo-stats td.num,.kloxo-stats th.num{text-align:right;font-variant-numeric:tabular-nums}
+.kloxo-stats-empty{background:var(--warn-soft,#fffae8);border:1px solid transparent;border-left:4px solid var(--warn,#dcb);border-radius:12px;padding:12px 16px;margin:0 0 16px;color:var(--ink,#333)}
+.kloxo-stats-note{font-size:12.5px;color:var(--muted,#666);margin:16px 0 0}
+.kloxo-stats code{font-family:var(--mono,Tahoma,Verdana,Arial,Helvetica,sans-serif);font-size:12px}
 </style>
 <div class="kloxo-stats">
   <h2>Visitor Stats — {$domain}</h2>
@@ -446,16 +454,16 @@ HTML;
             );
             $bars .= '<rect x="' . round($x, 2) . '" y="' . round($y, 2) . '" width="'
                 . round($bw2, 2) . '" height="' . round(max(0.5, $bh), 2)
-                . '" fill="#2d6a3e"><title>' . $title . '</title></rect>';
+                . '" rx="2" class="kloxo-stats-bar" fill="#2d6a3e"><title>' . $title . '</title></rect>';
         }
-        $axis = '<line x1="' . $pad . '" y1="' . ($h - $pad) . '" x2="' . ($w - $pad)
+        $axis = '<line class="kloxo-stats-axis" x1="' . $pad . '" y1="' . ($h - $pad) . '" x2="' . ($w - $pad)
             . '" y2="' . ($h - $pad) . '" stroke="#c9a882" stroke-width="1"/>';
         $label = htmlspecialchars('Requests / day (max ' . self::formatInt($max) . ')', ENT_QUOTES, 'UTF-8');
 
         return '<svg viewBox="0 0 ' . $w . ' ' . $h . '" width="100%" height="' . $h
             . '" role="img" aria-label="Daily requests chart">'
             . $axis . $bars
-            . '<text x="' . $pad . '" y="16" fill="#666" font-size="11" font-family="Tahoma,Verdana,Arial,Helvetica,sans-serif">'
+            . '<text class="kloxo-stats-chart-label" x="' . $pad . '" y="16" fill="#666" font-size="11" font-family="inherit">'
             . $label . '</text></svg>';
     }
 

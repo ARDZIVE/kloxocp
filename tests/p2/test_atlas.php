@@ -169,6 +169,10 @@ $dashcss = (string) file_get_contents($doc . '/theme/css/atlas-dash.css');
 check(!str_contains($js, "el('nav', 'at-crumb')") && !str_contains($js, 'function setCrumb') && !str_contains($dashcss, '.at-crumb') && !str_contains($dashcss, '.at-srv'), 'top bar has no server / page crumb (localhost / Home); the page breadcrumb is under the bar');
 check(!str_contains($gen, "portconfig_b-kloxowrapper") && !str_contains($gen, "portconfig_b-randomimage_flag") && !str_contains($gen, "portconfig_b-chooseimage") && !str_contains($gen, 'select-kloxo-wrapper') && str_contains($gen, "portconfig_b-redirecttodomain"), 'Control Panel Configure has no Select Wrapper / login background fields (ports and redirects only)');
 
+$stats = (string) file_get_contents($doc . '/lib/php/kloxo_stats.php');
+check(str_contains($stats, 'var(--surface') && str_contains($stats, 'var(--accent') && str_contains($stats, 'var(--muted') && !str_contains($stats, 'width:910px') && str_contains($stats, 'class="kloxo-stats-bar"'), 'Visitor Stats uses the Atlas tokens (surface/accent/muted, full width, themed chart bars) with legacy fallbacks');
+check(str_contains($css, 'body.atlas .kloxo-stats a.kloxo-stats-range-on') && str_contains($css, 'body.atlas .kloxo-stats .kloxo-stats-card .val'), 'Visitor Stats range pills / numbers beat the generic Atlas link and paragraph resets (scoped to body.atlas)');
+
 $node = trim((string) @shell_exec('command -v node 2>/dev/null'));
 if ($node !== '') {
 	$out = [];

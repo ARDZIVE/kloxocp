@@ -850,3 +850,15 @@ body.atlas .kloxo-ufw-table-wrap { overflow-x: visible; }
 /* Pages that start with the help box and then a list (File Manager, Backup File Manager, ...): the legacy markup puts two
    <br> between the address box and the list title, which left a ~50px empty band; the box margin is the only spacing needed */
 body.atlas .kloxo-help-box ~ br { display: none; }
+
+/* ------------------------------------------------------------------ Visitor Stats
+   (lib/php/kloxo_stats.php carries token-based CSS of its own; these rules only beat the generic
+   Atlas link / paragraph / table resets that would otherwise recolour the pills and shrink the numbers.) */
+body.atlas .kloxo-stats a.kloxo-stats-range { color: var(--ink) !important; background: var(--surface) !important; border: 1px solid var(--line-2) !important; text-decoration: none !important; }
+body.atlas .kloxo-stats a.kloxo-stats-range:hover { background: var(--btn-primary-tint) !important; }
+body.atlas .kloxo-stats a.kloxo-stats-range-on, body.atlas .kloxo-stats a.kloxo-stats-range-on:hover { color: var(--btn-primary-ink) !important; background: var(--btn-primary) !important; border-color: var(--btn-primary) !important; }
+body.atlas .kloxo-stats .kloxo-stats-card .val { font-size: 24px !important; font-weight: 700 !important; letter-spacing: -.02em; line-height: 1.2; color: var(--ink) !important; }
+body.atlas .kloxo-stats .kloxo-stats-card .lbl { font-size: 11.5px !important; color: var(--muted) !important; }
+body.atlas .kloxo-stats :is(th, td) { background: transparent !important; color: var(--ink) !important; border-left: 0 !important; border-right: 0 !important; border-top: 0 !important; }
+body.atlas .kloxo-stats th { color: var(--muted) !important; }
+body.atlas .kloxo-stats-chart-label { font-size: 8px; }
