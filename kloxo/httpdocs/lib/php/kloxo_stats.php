@@ -381,7 +381,6 @@ final class KloxoStats
 .kloxo-stats th{color:var(--muted,#369);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 .kloxo-stats td.num,.kloxo-stats th.num{text-align:right;font-variant-numeric:tabular-nums}
 .kloxo-stats-empty{background:var(--warn-soft,#fffae8);border:1px solid transparent;border-left:4px solid var(--warn,#dcb);border-radius:12px;padding:12px 16px;margin:0 0 16px;color:var(--ink,#333)}
-.kloxo-stats-note{font-size:12.5px;color:var(--muted,#666);margin:16px 0 0}
 .kloxo-stats code{font-family:var(--mono,Tahoma,Verdana,Arial,Helvetica,sans-serif);font-size:12px}
 </style>
 <div class="kloxo-stats">
@@ -418,7 +417,6 @@ final class KloxoStats
       <tbody>{$uaRows}</tbody></table>
     </div>
   </div>
-  <p class="kloxo-stats-note">Aggregated by <code>kloxo-stats</code> into <code>stats.sqlite</code>. Raw logs stay on disk under <code>/var/log/kloxo/domains/</code> (and the legacy custom_log). Better than Awstats: in-panel, no CGI, hashed visitors, status and bot split.</p>
 </div>
 HTML;
     }

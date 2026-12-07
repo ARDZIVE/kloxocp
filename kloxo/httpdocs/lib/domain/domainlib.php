@@ -1650,17 +1650,7 @@ class Domaind extends DomainBase
 		$alist[] = "n=web&a=list&c=weblastvisit";
 		$alist[] = "n=web&a=updateform&sa=statsconfig";
 
-		$canRunStats = false;
-		try {
-			$canRunStats = is_object($login) && method_exists($login, 'checkButton')
-				&& $login->checkButton('runstats_flag')
-				&& method_exists($this, 'checkButton') && $this->checkButton('awstats_flag');
-		} catch (Throwable $e) {
-			$canRunStats = false;
-		}
-		if ($canRunStats) {
-			$alist[] = "n=web&a=updateform&sa=run_stats";
-		}
+		// No Run Stats tile: Visitor Stats reads the aggregated access logs on its own.
 		
 	//	$alist[] = "n=web&a=updateform&sa=sesubmit";
 
