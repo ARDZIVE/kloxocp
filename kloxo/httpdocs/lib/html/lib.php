@@ -33,7 +33,7 @@ function auto_update()
 			exec_with_all_closed(array('lxphp.exe', '../bin/update.php'));
 		}
 	} else {
-		// Follow the system timezone (Server > Timezone), not a hard-coded UTC.
+		// Follow the panel timezone (Server > Timezone), not a hard-coded UTC.
 		KloxoTimezone::apply();
 
 		if ((date('d') == 10) && !checkIfLatest()) {
@@ -3201,7 +3201,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2026120713';
+	return '10.1-2026120714';
 }
 
 function getDownloadServer()

@@ -826,7 +826,7 @@ $__information['service_list__pre'] = "<p>Click 'SB' for start/stop service when
 
 // $__information['driver_updateform_update_pre'] = "<p>No information...</p>";
 
-$__information['pserver_updateform_timezone_pre'] = "<p>Choose 'timezone' for your <b>[%_server_%]</b>. Default is 'Europe/London'.</p>";
+$__information['pserver_updateform_timezone_pre'] = "<p>Choose the 'timezone' the panel shows times in for <b>[%_server_%]</b> (dates in lists and the clock in the top bar). The server's own system timezone is not changed. Default is 'UTC'.</p>";
 
 $__information['pserver_updateform_hostname_pre'] = "<p>Set the <b>FQDN Hostname</b> for this server (for example <code>server.yourdomain.com</code> or <code>mail.example.org</code>).</p>" .
 	"<p>Use a <b>dotted</b> name you control in DNS — not an IP address and not a short name like <code>srv</code>. The panel stores it as the server FQDN, writes <code>/etc/hostname</code> and <code>/etc/mailname</code>, and updates the system hostname so mail (welcome messages, tickets, watchdog alerts), TLS, and logs use a proper name.</p>" .

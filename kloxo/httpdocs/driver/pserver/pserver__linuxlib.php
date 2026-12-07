@@ -120,26 +120,9 @@ class pserver__Linux extends lxDriverClass
 
 	function setTimeZone()
 	{
-		$tz = isset($this->main->timezone) ? (string)$this->main->timezone : '';
-		$list = timezone_identifiers_list();
-		if ($tz === '' || !is_array($list) || !in_array($tz, $list, true)) {
-			return;
-		}
-
-		$src = '/usr/share/zoneinfo/' . $tz;
-		$real = realpath($src);
-		$base = realpath('/usr/share/zoneinfo');
-		if ($real === false || $base === false || strpos($real, $base . '/') !== 0) {
-			return;
-		}
-
-		$t = '/etc/localtime';
-		if (is_link($t) || is_file($t)) {
-			@unlink($t);
-		}
-		@symlink($real, $t);
-		// Debian/Ubuntu also keep the name here (tzdata, php, timedatectl read it).
-		@file_put_contents('/etc/timezone', $tz . "\n");
+		// Panel timezone only (pserver.timezone, applied by KloxoTimezone on every request).
+		// The operating system's own timezone is deliberately left alone: servers
+		// keep UTC for logs, cron and mail, and only the panel displays times in the chosen zone.
 	}
 
 	function setHostname()

@@ -3,51 +3,45 @@
 declare(strict_types=1);
 
 /**
- * The panel shows times (list dates, logs, the top-bar clock) in the server timezone chosen on
- * Server > Timezone. That choice is written to /etc/localtime (pserver__linux::setTimeZone), but PHP
- * does not read /etc/localtime: without date.timezone in php.ini it silently uses UTC, so dates in
- * lists came out in UTC while the clock followed the chosen zone. This makes PHP follow the system zone.
+ * Panel timezone. Server > Timezone is stored on the localhost server row (panel.sqlite,
+ * pserver.timezone). It is the zone the PANEL shows times in (dates in lists, logs shown in the
+ * panel, the top-bar clock). It does not change the operating system's own timezone, which can
+ * stay UTC. PHP's default zone is UTC unless something sets it, so every request applies this one.
  *
  * Kloxo CP (AGPLv3), fork of Kloxo-MR.
  */
 final class KloxoTimezone
 {
-    /** Filesystem prefix for tests (empty on a real server). */
-    public static string $fsPrefix = '';
-
     /**
-     * IANA name of the system timezone ("Europe/Paris"), or 'UTC' when it cannot be told.
+     * IANA name saved on Server > Timezone, or 'UTC' when none is saved or the value is not a real zone.
+     *
+     * @param PDO|null $pdo panel database (tests); null opens panel.sqlite read-only-ish
      */
-    public static function systemName(): string
+    public static function panelName(?PDO $pdo = null): string
     {
-        $candidates = [];
-
-        $link = @readlink(self::$fsPrefix . '/etc/localtime');
-        if (is_string($link) && $link !== '' && preg_match('#zoneinfo/(.+)$#', $link, $m) === 1) {
-            $candidates[] = $m[1];
-        }
-
-        $file = @file_get_contents(self::$fsPrefix . '/etc/timezone');
-        if (is_string($file)) {
-            $candidates[] = trim($file);
-        }
-
-        $valid = timezone_identifiers_list();
-        foreach ($candidates as $name) {
-            // "posix/Europe/Paris" / "right/..." prefixes occur on some systems.
-            $name = preg_replace('#^(posix|right)/#', '', $name) ?? $name;
-            if ($name !== '' && in_array($name, $valid, true)) {
-                return $name;
+        $name = '';
+        try {
+            if ($pdo === null) {
+                if (!class_exists('KloxoStore')) {
+                    return 'UTC';
+                }
+                $pdo = KloxoStore::connect(KloxoStore::panelPath(), false);
             }
+            $st = $pdo->prepare('SELECT timezone FROM pserver WHERE nname = :n');
+            $st->execute([':n' => 'localhost']);
+            $v = $st->fetchColumn();
+            $name = is_string($v) ? trim($v) : '';
+        } catch (Throwable $e) {
+            return 'UTC';
         }
 
-        return 'UTC';
+        return ($name !== '' && in_array($name, timezone_identifiers_list(), true)) ? $name : 'UTC';
     }
 
-    /** Point PHP's default timezone at the system one; returns the name used. */
-    public static function apply(): string
+    /** Make PHP's default timezone the panel timezone; returns the name used. */
+    public static function apply(?PDO $pdo = null): string
     {
-        $name = self::systemName();
+        $name = self::panelName($pdo);
         @date_default_timezone_set($name);
 
         return $name;
