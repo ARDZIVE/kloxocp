@@ -4716,6 +4716,32 @@ class HtmlLib
 		return $n;
 	}
 
+	/**
+	 * Add forms on list pages start collapsed: a button reveals the form in place.
+	 * $renderForm echoes the form (do_addform); it always runs so the markup is in the page.
+	 */
+	function printCollapsedAddForm($parent, $class, callable $renderForm)
+	{
+		global $login;
+
+		$id = fix_nname_to_be_variable("{$parent->getClName()}_$class");
+		$id = 'kloxo-addform-' . (preg_replace('/[^A-Za-z0-9_]/', '', (string) $id) ?: 'list');
+		$label = trim((string) $login->getKeywordUc('add') . ' ' . (string) get_description($class));
+		$labelEsc = htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$idEsc = htmlspecialchars($id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+?>
+		<div class="kloxo-addtoggle">
+			<button type="button" class="kloxo-addtoggle-btn" aria-expanded="false" aria-controls="<?= $idEsc ?>" data-kloxo-nobusy
+				onclick="var w=document.getElementById('<?= $idEsc ?>');var o=w.hidden;w.hidden=!o;this.setAttribute('aria-expanded',o?'true':'false');this.classList.toggle('kloxo-addtoggle-on',o);if(o){w.scrollIntoView({block:'nearest'});}">+ <?= $labelEsc ?></button>
+		</div>
+		<div id="<?= $idEsc ?>" class="kloxo-addform-wrap" hidden>
+<?php
+		$renderForm();
+?>
+		</div>
+<?php
+	}
+
 	function printListAddForm($parent, $class)
 	{
 		global $gbl, $sgbl, $login;
@@ -4726,44 +4752,9 @@ class HtmlLib
 			return;
 		}
 	*/
-		// Hex skin + allow-listed id (security FFF1).
-		$skin_color = preg_replace('/[^0-9a-fA-F]/', '', (string) $login->getSkinColor()) ?? '';
-		if ($skin_color === '' || (strlen($skin_color) !== 3 && strlen($skin_color) !== 6 && strlen($skin_color) !== 8)) {
-			$skin_color = 'aaa';
-		}
-
-		$unique_name = fix_nname_to_be_variable("{$parent->getClName()}_$class");
-		$unique_name = preg_replace('/[^A-Za-z0-9_]/', '', (string) $unique_name) ?: 'listadd';
-		$showstring = htmlspecialchars((string) $login->getKeywordUc('showhide'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-		$show_all_string = null;
-		$clickAddEsc = htmlspecialchars((string) $login->getKeywordUc('clickheretoadd'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-
-		if ($login->getSpecialObject('sp_specialplay')->isOn('close_add_form')) {
-			$visiblity = "visibility:hidden;display:none";
-		} else {
-			$visiblity = "visibility:visible;display:block";
-		}
-
-		$cdesc = htmlspecialchars((string) get_description($class) . " for " . $parent->nname, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-
-		$backgroundstring = "background:#fff;";
-		$fontcolor = "black";
-		$bordertop = "#ddd";
-
-		if ($sgbl->isBlackBackground()) {
-			$backgroundstring = "background:#000;";
-			$fontcolor = "#333";
-			$bordertop = "#444";
-		}
-?>
-
-		<div style="background: #<?= $skin_color ?>; padding: 4px; margin: 0 25px; text-align: center">&nbsp;>>>> <a href="javascript:toggleVisibilityById('listaddform_<?= $unique_name ?>');"> <?= $clickAddEsc ?> <?= $cdesc ?> (<?= $showstring ?>)</a><?= $show_all_string ?> <<<<&nbsp;</div>
-		<br/>
-
-		<div id="listaddform_<?= $unique_name ?>" style="<?= $visiblity ?>;" class="div_showhide">
-			<div><?= do_addform($parent, $class, null, true) ?></div> 
-		</div>
-<?php
+		$this->printCollapsedAddForm($parent, $class, function () use ($parent, $class) {
+			do_addform($parent, $class, null, true);
+		});
 	}
 
 	function print_real_search($name_list, $parent, $class)

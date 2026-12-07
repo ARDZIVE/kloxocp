@@ -1692,7 +1692,10 @@ function __ac_desc_list($object, $cname = null)
 
 	try {
 		if (exec_class_method($rclass, "createListAddForm", $object, $cname)) {
-			do_addform($object, $cname);
+			// Collapsed until the Add button is clicked.
+			$ghtml->printCollapsedAddForm($object, $cname, function () use ($object, $cname) {
+				do_addform($object, $cname, null, true);
+			});
 		}
 	} catch (Throwable $e) {
 		log_log("error", "createListAddForm $rclass: " . $e->getMessage());

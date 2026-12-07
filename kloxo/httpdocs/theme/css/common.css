@@ -1919,3 +1919,8 @@ html>body #quotausagebar span.last {
 		max-height: 70vh;
 		overflow: auto;
 	}
+
+/* Collapsed add forms on list pages (button reveals the form). */
+.kloxo-addtoggle { margin: 6px 0 12px; text-align: left; }
+.kloxo-addtoggle-btn { padding: 4px 12px; cursor: pointer; }
+.kloxo-addform-wrap[hidden] { display: none; }

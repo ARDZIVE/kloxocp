@@ -934,11 +934,13 @@ $apos = strpos($clsrc, "__title_administer");
 if ($apos !== false) {
 	$adm = substr($clsrc, $apos, 2500);
 }
+// Login As (parent opening a client) is the LAST Administration tile, right before the Resource title.
 if ($adm !== '' && str_contains($adm, "getKeywordUc('administration')")
-	&& !str_contains($adm, 'sa=dologin') && !str_contains($clsrc, 'a=update&sa=dologin')) {
-	ok('client Administration section has no Login As tile');
+	&& preg_match('/"a=update&sa=dologin";\s*\}\s*if \(\$this->checkButton\(\'webhosting_flag\'\)\) \{\s*\$alist\[\'__title_resource\'\]/s', $clsrc) === 1
+	&& substr_count($clsrc, 'a=update&sa=dologin') === 1) {
+	ok('client Administration section ends with the Login As tile');
 } else {
-	bad('client Administration section has no Login As tile');
+	bad('client Administration section ends with the Login As tile');
 }
 $adv = '';
 $avpos = strpos($clsrc, "__title_advanced");
