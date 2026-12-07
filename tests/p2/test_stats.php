@@ -117,6 +117,9 @@ check(is_file($repo . '/kloxo/init/kloxo-stats.timer')
 	&& is_file($repo . '/kloxo/init/kloxo-stats.service'),
 	'systemd timer + service shipped');
 
+$domSrc = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/domain/domainlib.php');
+check(!str_contains($domSrc, 'sa=run_stats'), 'Domain Home has no Run Stats tile');
+
 KloxoStore::resetPool();
 exec('rm -rf ' . escapeshellarg($tmp));
 printf("\n%d passed, %d failed\n", $pass, $fail);
