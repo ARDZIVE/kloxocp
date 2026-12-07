@@ -37,6 +37,8 @@
 	ACC['Resend Welcome Message'] = [1];
 	TI['Change Owner'] = '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 8h5"/><path d="m20 5 3 3-3 3"/>';
 	ACC['Change Owner'] = [2];
+	TI['Login As'] = '<path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>';
+	ACC['Login As'] = [1];
 	TI['Disable It'] = '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>';
 	ACC['Disable It'] = [1];
 	TI['Enable It'] = '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/>';

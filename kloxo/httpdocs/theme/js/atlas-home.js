@@ -643,7 +643,11 @@
 			if (fb) {
 				var fm = doc.forms[fb.getAttribute('data-atform')];
 				var fl = A.clean(fb.textContent);
-				if (fm && (!/disable/i.test(fl) || win.confirm(fl + '?'))) { fm.submit(); }
+				if (fm && (!/disable/i.test(fl) || win.confirm(fl + '?'))) {
+					// Login As opens the client's real dashboard in its own tab (own cookie set; the admin session stays).
+					if (/dologin/.test(fb.getAttribute('data-atform'))) { fm.target = '_blank'; }
+					fm.submit();
+				}
 				return;
 			}
 			var c = e.target.closest ? e.target.closest('[data-copy]') : null;

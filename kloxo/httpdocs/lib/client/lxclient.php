@@ -338,6 +338,12 @@ abstract class Lxclient extends Lxdb
 	{
 		global $gbl, $sgbl, $login, $ghtml;
 
+		// Only a parent may log in as a client: never as yourself, and a reseller only as its own clients.
+		if ($this->isLogin() || !is_object($login)
+			|| (!$login->isAdmin() && !$this->checkIfSomeParent($login->getClName()))) {
+			throw new lxException('You cannot log in as this account.', '');
+		}
+
 		$session = initSession($this, null, $login->nname);
 		$session->ssession_vars['return_url'] = "/display.php?frm_action=show&{$ghtml->get_get_from_current_post(array('frm_action', 'frm_subaction'))}";
 		$session->write();

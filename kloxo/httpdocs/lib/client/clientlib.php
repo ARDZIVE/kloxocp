@@ -395,6 +395,11 @@ class Client extends ClientBase
 
 	function createShowActionList(&$alist)
 	{
+		// Parent (admin / reseller) opening a client: first Administration tile is Login As.
+		if (!$this->isLogin()) {
+			$alist[] = "a=update&sa=dologin";
+		}
+
 		$this->getToggleUrl($alist);
 		$this->getCPToggleUrl($alist);
 
