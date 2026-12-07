@@ -395,11 +395,6 @@ class Client extends ClientBase
 
 	function createShowActionList(&$alist)
 	{
-		// Parent (admin / reseller) opening a client: first Administration tile is Login As.
-		if (!$this->isLogin()) {
-			$alist[] = "a=update&sa=dologin";
-		}
-
 		$this->getToggleUrl($alist);
 		$this->getCPToggleUrl($alist);
 
@@ -507,6 +502,11 @@ class Client extends ClientBase
 
 		if ($this->isAdmin()) {
 			$alist[] = 'o=lxupdate&a=show';
+		}
+
+		// Parent (admin / reseller) opening a client: Login As is the last Administration tile.
+		if (!$this->isLogin()) {
+			$alist[] = "a=update&sa=dologin";
 		}
 
 		if ($this->checkButton('webhosting_flag')) {

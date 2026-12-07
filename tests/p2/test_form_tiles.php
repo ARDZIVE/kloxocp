@@ -47,7 +47,7 @@ foreach (['Disable It', 'Enable It', 'CP Disable', 'CP Enable', 'Limit', 'Change
 }
 check(str_contains($icons, "'dns template pool': 'DNS Templates'"), 'Atlas icon alias for DNS Template Pool');
 $cs = (string) file_get_contents($root . '/lib/client/clientlib.php');
-check(preg_match('/function createShowActionList\(&\$alist\)\s*\{[^}]*isLogin\(\)[^}]*"a=update&sa=dologin";[^}]*\}\s*\$this->getToggleUrl/s', $cs) === 1, 'Login As is the first Administration tile on a client opened by its parent (not on the own Home)');
+check(preg_match('/"a=update&sa=dologin";\s*\}\s*if \(\$this->checkButton\(\'webhosting_flag\'\)\) \{\s*\$alist\[\'__title_resource\'\]/s', $cs) === 1 && !preg_match('/function createShowActionList[^}]*dologin/s', $cs), 'Login As is the last Administration tile (right before the Resource title) on a client opened by its parent');
 check(preg_match('/function updateDoLogin\(\$param\)\s*\{.*?isLogin\(\).*?checkIfSomeParent\(\$login->getClName\(\)\).*?throw new lxException/s', $cl) === 1, 'Login As refuses yourself and a reseller logging in as a non-child');
 check(str_contains($home, "/dologin/.test(fb.getAttribute('data-atform'))") && str_contains($home, "fm.target = '_blank'"), 'Login As opens in its own tab (admin session stays)');
 check(str_contains($icons, "TI['Login As']"), 'Atlas icon for "Login As"');
