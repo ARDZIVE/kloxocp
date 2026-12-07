@@ -25,5 +25,6 @@ check(str_contains($msg, "'subdomain' =>") && str_contains($msg, "'client' =>"),
 check(str_contains($atlas, 'body.atlas .div_mmm_warning.kloxo-del-warn') && str_contains($atlas, 'var(--bad)'), 'Atlas card uses theme tokens');
 check(str_contains($atlas, 'body.atlas .kloxo-delete-cascade'), 'Atlas cascade preview style');
 check(!str_contains($common, 'border: 3px double #ccc'), 'legacy double border removed from common.css');
+check(preg_match('~body\\.atlas \\.div_mmm_inside \\{[^}]*background: var\\(--surface\\)~', $atlas) === 1, 'confirmation page content sits in a white Atlas card, not transparent');
 
 exit($fail === 0 ? 0 : 1);
