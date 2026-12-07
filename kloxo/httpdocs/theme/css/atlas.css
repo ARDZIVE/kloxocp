@@ -247,6 +247,18 @@ body.atlas .verb:hover a, body.atlas .verb2:hover a { color: var(--ink); }
 body.atlas .verb3 { background: var(--accent-soft) !important; }
 body.atlas .verb3 a, body.atlas .verb3 span { color: var(--accent) !important; }
 body.atlas .div_tab_block span[title] { cursor: pointer; }
+/* Tabs sit under the breadcrumb (atlas.js moveTabs puts the strip after .verb4 inside the content card).
+   Until it has moved, the strip is kept invisible (a timer reveals it if the script never runs). */
+html.at-js:not(.at-tabs-ready) body.atlas .div_mmm_simplicity > .div_tab_block { visibility: hidden; animation: at-tabs-reveal 0s 2.5s forwards; }
+@keyframes at-tabs-reveal { to { visibility: visible; } }
+body.atlas .verb4 + .div_tab_block {
+	margin: 0; padding: 8px 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+	background: transparent; box-shadow: none;
+}
+/* dashboards (transparent content area): keep the pill under the breadcrumb */
+body.atlas .div_content:has(.div_home_page) .verb4 + .div_tab_block {
+	margin: 0 0 12px; padding: 4px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow);
+}
 
 /* ------------------------------------------------------------------ Home (bento) */
 body.atlas .div_home_page, body.atlas .div_home_page > tbody { display: block; width: 100%; margin: 0 !important; padding: 0; background: transparent !important; border: 0; }

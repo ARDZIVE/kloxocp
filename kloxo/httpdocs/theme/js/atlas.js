@@ -1035,6 +1035,18 @@
 		row.insertBefore(td, cells[cells.length - 1]);
 	}
 
+	/* Breadcrumb first, tabs below it. The legacy page prints the tab strip above the content card (which holds the
+	   breadcrumb as its header); move the strip into the card right after the breadcrumb. Pages without both stay as
+	   they are. */
+	function moveTabs() {
+		var tabs = doc.querySelector('.div_mmm_simplicity > .div_tab_block');
+		var crumb = doc.querySelector('.div_content > .verb4');
+		if (tabs && crumb && crumb.parentNode) {
+			crumb.parentNode.insertBefore(tabs, crumb.nextSibling);
+		}
+		root.classList.add('at-tabs-ready');
+	}
+
 	function pageTitle() {
 		var c = doc.querySelector('.verb4 .tbl_navigation td');
 		return c ? clean(c.textContent).replace(/[{}]/g, '').trim() : '';
@@ -1111,6 +1123,7 @@
 		try { tidyBanners(); } catch (e) { /* cosmetic */ }
 		try { tidyCrumb(); } catch (e) { /* cosmetic */ }
 		try { wrapTables(); } catch (e) { /* cosmetic */ }
+		try { moveTabs(); } catch (e) { root.classList.add('at-tabs-ready'); }
 		try { moveSwitch(); } catch (e) { var sw0 = doc.querySelector('.div_select_switch'); if (sw0) { sw0.classList.add('at-switch-keep'); } }
 		try { setTitle(); } catch (e) { /* cosmetic */ }
 		try { setCrumb(); } catch (e) { /* cosmetic */ }
