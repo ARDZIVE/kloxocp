@@ -278,8 +278,15 @@
 			$$('.div_container', s).forEach(function (c) {
 				var a = $('a', c);
 				var lab = A.clean(($('.div_icons_text', c) || c).textContent);
-				if (!a || !lab) { return; }
 				var g = $('.div_icons_image', c);
+				if (!a) {
+					// Tiles that post a form instead of linking (Disable It / Enable It, CP Disable / CP Enable on a
+					// client's Home, seen by the parent only). The legacy form stays in the page, hidden; the tile submits it.
+					var f = $('form[name]', c);
+					if (f && lab) { list.push({ label: lab, form: f.getAttribute('name'), glyph: g ? g.innerHTML : '' }); }
+					return;
+				}
+				if (!lab) { return; }
 				list.push({ label: lab, a: a, glyph: g ? g.innerHTML : '' });
 			});
 			if (list.length) { out.push({ id: s.id || ('sec' + i), title: title, tone: toneFor(title, out.length), items: list }); }
@@ -296,6 +303,10 @@
 	}
 
 	function toolEl(it, q) {
+		if (it.form) {
+			return '<button type="button" class="tool" data-atform="' + A.esc(it.form) + '">' +
+				'<span class="tool-ic">' + toolIcon(it.label, it.glyph) + '</span><span class="tool-l">' + hl(it.label, q) + '</span></button>';
+		}
 		var a = it.a.cloneNode(false);
 		a.removeAttribute('style'); a.removeAttribute('id'); a.removeAttribute('onmouseover'); a.removeAttribute('onmouseout');
 		a.className = 'tool';
@@ -628,6 +639,13 @@
 			renderTools();
 		});
 		wrap.addEventListener('click', function (e) {
+			var fb = e.target.closest ? e.target.closest('[data-atform]') : null;
+			if (fb) {
+				var fm = doc.forms[fb.getAttribute('data-atform')];
+				var fl = A.clean(fb.textContent);
+				if (fm && (!/disable/i.test(fl) || win.confirm(fl + '?'))) { fm.submit(); }
+				return;
+			}
 			var c = e.target.closest ? e.target.closest('[data-copy]') : null;
 			if (c) { copyToClipboard(c.getAttribute('data-copy')); }
 		});

@@ -28,12 +28,29 @@
 	    return m;
 	  });
 	};
+	/* Tiles only the admin sees on a client's Home (management actions of the parent): own icons so they match the rest */
+	TI['Limit'] = '<path d="M3.3 19a10 10 0 1 1 17.4 0"/><path d="M12 14l4-4"/><circle cx="12" cy="14" r="1.6"/>';
+	ACC['Limit'] = [1];
+	TI['Change Plan'] = '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>';
+	ACC['Change Plan'] = [1];
+	TI['Resend Welcome Message'] = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>';
+	ACC['Resend Welcome Message'] = [1];
+	TI['Change Owner'] = '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 8h5"/><path d="m20 5 3 3-3 3"/>';
+	ACC['Change Owner'] = [2];
+	TI['Disable It'] = '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>';
+	ACC['Disable It'] = [1];
+	TI['Enable It'] = '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/>';
+	ACC['Enable It'] = [1];
+	TI['CP Disable'] = '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
+	ACC['CP Disable'] = [1];
+	TI['CP Enable'] = '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>';
+	ACC['CP Enable'] = [1];
 	function norm(s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
 	var LOOKUP = {};
 	Object.keys(TI).forEach(function (k) { LOOKUP[norm(k)] = k; });
 	var ALIAS = { 'download configure': 'Download Configure', 'secondary/slave dns configures': 'Secondary/Slave DNS Configures', 'sendmail to bans': 'Sendmail to bans',
 		/* menu entries that have no Home tile of their own borrow the icon of the tool they belong to */
-		'all clients': 'Clients', 'add reseller': 'Clients', 'add customer': 'Clients',
+		'dns template pool': 'DNS Templates', 'all clients': 'Clients', 'add reseller': 'Clients', 'add customer': 'Clients',
 		'domains': 'Default Domain', 'all domains': 'Default Domain', 'subdomains': 'Default Domain', 'pointer domains': 'Default Domain', 'all pointer domains': 'Default Domain',
 		'mail accounts': 'Mail Server Settings', 'all mail accounts': 'Mail Server Settings', 'all mail forwards': 'Mail Server Settings', 'all mailing lists': 'Mail Server Settings',
 		'smtp protection': 'Mail Server Settings', 'whitelist ips': 'Mail Server Settings',

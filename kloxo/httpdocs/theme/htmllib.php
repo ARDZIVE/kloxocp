@@ -1739,11 +1739,9 @@ class HtmlLib
 					if ((string) $k === 'frm_token') {
 						continue;
 					}
-					$kEsc = htmlspecialchars((string) $k, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-					$vEsc = htmlspecialchars(is_scalar($v) ? (string) $v : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-?>
-				<input type="hidden" name="<?= $kEsc ?>" value="<?= $vEsc ?>">
-<?php
+					// frm_o_o is an array (the object path): flatten it, or the POST
+					// loses the target and acts on the logged-in account.
+					echo self::hiddenInputs((string) $k, $v);
 				}
 ?>
 				<?= $this->print_div_for_divbutton($key, $imgflag, $linkflag, $form_name, $name, $image, $descr) ?>
@@ -1773,11 +1771,9 @@ class HtmlLib
 					if ((string) $k === 'frm_token') {
 						continue;
 					}
-					$kEsc = htmlspecialchars((string) $k, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-					$vEsc = htmlspecialchars(is_scalar($v) ? (string) $v : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-?>
-				<input type="hidden" name="<?= $kEsc ?>" value="<?= $vEsc ?>">
-<?php
+					// frm_o_o is an array (the object path): flatten it, or the POST
+					// loses the target and acts on the logged-in account.
+					echo self::hiddenInputs((string) $k, $v);
 				}
 ?>
 				<?= $this->print_div_for_divbutton($key, $imgflag, $linkflag, $form_name, $name, $image, $descr) ?>
@@ -1799,6 +1795,23 @@ class HtmlLib
 
 <?php
 		return $dividentity;
+	}
+
+	/** Hidden <input> tags for a POST value; arrays become name[k][k2]. */
+	static function hiddenInputs(string $name, $value): string
+	{
+		if (is_array($value)) {
+			$out = '';
+			foreach ($value as $k => $v) {
+				$out .= self::hiddenInputs($name . '[' . (string) $k . ']', $v);
+			}
+
+			return $out;
+		}
+		$nEsc = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$vEsc = htmlspecialchars(is_scalar($value) ? (string) $value : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+		return '<input type="hidden" name="' . $nEsc . '" value="' . $vEsc . '">' . "\n";
 	}
 
 	function print_action_block($obj, $class, $alist, $num)

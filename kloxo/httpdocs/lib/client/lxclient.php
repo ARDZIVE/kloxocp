@@ -650,6 +650,11 @@ abstract class Lxclient extends Lxdb
 
 	function updateCpDisable($param)
 	{
+		// Never lock the account that is logged in (or the admin) out of the panel.
+		if ($this->isLogin() || $this->isAdmin()) {
+			throw new lxException('You cannot disable control panel access for this account.', '');
+		}
+
 		$this->cpstatus = 'off';
 		$this->dbaction = 'update';
 		$this->subaction = 'cpstatus';
