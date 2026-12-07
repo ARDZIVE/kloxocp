@@ -343,7 +343,8 @@
 				list.map(function (it) { return toolEl(it, q); }).join('') + '</div></section>';
 		}).join('');
 		box.innerHTML = html || '<div class="at-nomatch">No tools match \u201c' + A.esc(homeQ) + '\u201d.</div>';
-		$('#at-count').textContent = q ? total + ' match' + (total === 1 ? '' : 'es') : all + ' tools in ' + tools.length + ' categories';
+		var cnt = $('#at-count');
+		if (cnt) { cnt.textContent = q ? total + ' match' + (total === 1 ? '' : 'es') : all + ' tools in ' + tools.length + ' categories'; }
 	}
 
 	function infoVal(keys) {
@@ -605,8 +606,10 @@
 			(admin ? '<dl id="at-status" class="at-bento at-st-grid" aria-label="Status"></dl>' : '') +
 			(own ? '<section id="at-pinned" class="at-mt4" aria-labelledby="at-pin-h"></section>' : '') +
 			(admin ? '<div id="at-metrics" class="at-metrics"></div>' : '') +
-			'<section class="at-tools-sec" aria-labelledby="at-tools-h"><div class="at-tools-head"><div><h2 id="at-tools-h">All tools</h2><p id="at-count" class="muted"></p></div>' +
-			'<div class="at-filter"><span class="at-filter-ic">' + icon('search') + '</span><input id="at-q" type="search" autocomplete="off" aria-label="Filter tools" placeholder="Filter tools, for example \u201cfirewall\u201d"></div></div>' +
+			'<section class="at-tools-sec"' + (admin ? ' aria-labelledby="at-tools-h"' : ' aria-label="Tools"') + '>' +
+			// Client / domain Home: just the category chips and the tools (no "All tools" heading or filter box).
+			(admin ? '<div class="at-tools-head"><div><h2 id="at-tools-h">All tools</h2><p id="at-count" class="muted"></p></div>' +
+				'<div class="at-filter"><span class="at-filter-ic">' + icon('search') + '</span><input id="at-q" type="search" autocomplete="off" aria-label="Filter tools" placeholder="Filter tools, for example \u201cfirewall\u201d"></div></div>' : '') +
 			'<div class="at-cats-wrap"><div id="at-cats" class="at-cats" role="group" aria-label="Filter tools by category"></div></div>' +
 			'<div id="at-sections" class="at-sections"></div></section>';
 		table.parentNode.insertBefore(wrap, table);
@@ -616,7 +619,8 @@
 		buildMetrics();
 		renderTools();
 
-		$('#at-q').addEventListener('input', function (e) { homeQ = e.target.value; renderTools(); });
+		var qBox = $('#at-q');
+		if (qBox) { qBox.addEventListener('input', function (e) { homeQ = e.target.value; renderTools(); }); }
 		$('#at-cats').addEventListener('click', function (e) {
 			var b = e.target.closest ? e.target.closest('[data-cat]') : null;
 			if (!b) { return; }
