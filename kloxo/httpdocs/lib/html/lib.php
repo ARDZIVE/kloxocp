@@ -33,8 +33,8 @@ function auto_update()
 			exec_with_all_closed(array('lxphp.exe', '../bin/update.php'));
 		}
 	} else {
-		// Remove timezone warning
-		date_default_timezone_set("UTC");
+		// Follow the system timezone (Server > Timezone), not a hard-coded UTC.
+		KloxoTimezone::apply();
 
 		if ((date('d') == 10) && !checkIfLatest()) {
 			$latest = getLatestVersion();
@@ -3201,7 +3201,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2026120712';
+	return '10.1-2026120713';
 }
 
 function getDownloadServer()

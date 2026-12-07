@@ -18,6 +18,8 @@ include_once "$dir/lib/php/kloxo_ufw.php";
 include_once "$dir/lib/php/kloxo_fail2ban.php";
 include_once "$dir/lib/php/kloxo_ssl.php";
 include_once "$dir/lib/php/kloxo_stats.php";
+include_once "$dir/lib/php/kloxo_timezone.php";
+KloxoTimezone::apply();
 include_once "$dir/lib/php/kloxo_logwatch.php";
 include_once "$dir/lib/php/kloxo_hostname.php";
 include_once "$dir/lib/php/kloxo_authlog.php";

@@ -138,6 +138,8 @@ class pserver__Linux extends lxDriverClass
 			@unlink($t);
 		}
 		@symlink($real, $t);
+		// Debian/Ubuntu also keep the name here (tzdata, php, timedatectl read it).
+		@file_put_contents('/etc/timezone', $tz . "\n");
 	}
 
 	function setHostname()
