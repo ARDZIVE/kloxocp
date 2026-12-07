@@ -26,5 +26,6 @@ check(str_contains($atlas, 'body.atlas .div_mmm_warning.kloxo-del-warn') && str_
 check(str_contains($atlas, 'body.atlas .kloxo-delete-cascade'), 'Atlas cascade preview style');
 check(!str_contains($common, 'border: 3px double #ccc'), 'legacy double border removed from common.css');
 check(preg_match('~body\\.atlas \\.div_mmm_inside \\{[^}]*background: var\\(--surface\\)~', $atlas) === 1, 'confirmation page content sits in a white Atlas card, not transparent');
+check(str_contains($atlas, 'form:has(> input.submitbutton) { margin-top: 18px; }'), 'Confirm / Cancel have a gap above them');
 
 exit($fail === 0 ? 0 : 1);

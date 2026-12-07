@@ -893,3 +893,5 @@ body.atlas .kloxo-delete-cascade p { margin: 0 0 6px; }
 body.atlas .kloxo-delete-cascade ul { margin: 0; padding-left: 1.3em; }
 body.atlas .kloxo-delete-cascade li { margin: 3px 0; }
 body.atlas .kloxo-delete-cascade .kloxo-del-note { margin: 8px 0 0; color: var(--muted); }
+/* Delete confirmation: Confirm / Cancel sit apart from the list above them */
+body.atlas .div_mmm_inside form:has(> input.submitbutton) { margin-top: 18px; }
