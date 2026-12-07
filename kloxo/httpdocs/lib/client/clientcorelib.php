@@ -563,10 +563,6 @@ abstract class ClientCore extends Resourcecore
 
 				$vlist['contactemail']= "";
 
-				if (!$this->isLogin()) {
-					$vlist['text_comment'] = null;
-				}
-
 				// Miscellaneous Info (was Advanced): real name / address on this form.
 				$vlist['realname'] = "";
 				$vlist['add_address'] = "";
@@ -574,6 +570,11 @@ abstract class ClientCore extends Resourcecore
 				$vlist['add_country'] = "";
 				$vlist['add_telephone'] = "";
 				$vlist['add_fax'] = "";
+
+				// Comments is the last field of the form.
+				if (!$this->isLogin()) {
+					$vlist['text_comment'] = null;
+				}
 
 				return $vlist;
 

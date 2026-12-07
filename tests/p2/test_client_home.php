@@ -37,4 +37,12 @@ check(
 	'Cron Tasks tile is not added twice'
 );
 
+$core = (string) file_get_contents(dirname(__DIR__, 2) . '/kloxo/httpdocs/lib/client/clientcorelib.php');
+$info = (string) substr($core, (int) strpos($core, 'case "information":'), 3000);
+check(
+	strpos($info, "\$vlist['add_fax']") !== false
+	&& strpos($info, "\$vlist['text_comment']") > strpos($info, "\$vlist['add_fax']"),
+	'Information form: Comments is the last field (after Fax)'
+);
+
 exit($fail === 0 ? 0 : 1);
