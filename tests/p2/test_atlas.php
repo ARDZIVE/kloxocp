@@ -86,7 +86,7 @@ $unscoped = atlas_unscoped($dashCss);
 check($unscoped === [], 'atlas-dash.css rules are all scoped' . ($unscoped ? ' (unscoped: ' . implode(' | ', array_slice($unscoped, 0, 5)) . ')' : ''));
 check(str_contains($html, 'atlas-dash.css') && str_contains($html, 'atlas-home.js') && str_contains($html, 'atlas-icons.js'), 'htmllib includes the dashboard assets');
 check(str_contains($html, 'data-at-admin=') && str_contains($html, 'data-at-user='), 'body carries data-at-admin / data-at-user for the metrics poll');
-check(strpos($html, 'atlasIconsJs);') < strpos($html, 'atlasHomeJs);') && strpos($html, 'atlasHomeJs);') < strpos($html, '$this->print_jscript_source($atlasJs)'), 'icons and home scripts load before atlas.js');
+check(strpos($html, 'atlasIconsJs);') < strpos($html, 'atlasHomeJs);') && strpos($html, 'atlasHomeJs);') < strpos($html, '$this->print_jscript_source($atlasJs, true)'), 'icons and home scripts load before atlas.js');
 check(str_contains($homeJs, 'window.AtlasHome') || str_contains($homeJs, 'win.AtlasHome'), 'atlas-home.js exports AtlasHome');
 check(str_contains($homeJs, "classList.add('at-home-on')") && str_contains($homeJs, "classList.remove('at-home-on')"), 'legacy Home stays visible unless the rebuild succeeds (at-home-on set last, removed on error)');
 check(str_contains($homeJs, '/theme/lbin/atlas-metrics.php') && str_contains($homeJs, 'isAdmin()'), 'live metrics are polled only for admin');

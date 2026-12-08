@@ -175,6 +175,11 @@ if php "$HERE/test_toolbar_icons.php"; then
 else
   bad "test_toolbar_icons.php"
 fi
+if php "$HERE/test_mail_account_pages.php"; then
+  ok "test_mail_account_pages.php"
+else
+  bad "test_mail_account_pages.php"
+fi
 if php "$HERE/test_collapsed_addform.php"; then
   ok "test_collapsed_addform.php"
 else

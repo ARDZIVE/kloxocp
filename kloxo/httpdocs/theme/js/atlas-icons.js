@@ -47,6 +47,19 @@
 	ACC['CP Disable'] = [1];
 	TI['CP Enable'] = '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>';
 	ACC['CP Enable'] = [1];
+	/* Mail Account tiles (client Mail Accounts > one account) */
+	TI['Mail Forwards'] = '<rect x="3" y="5" width="12" height="10" rx="2"/><path d="m3 7 6 4 6-4"/><path d="M17 14h5"/><path d="m19.5 11.5 2.5 2.5-2.5 2.5"/>';
+	ACC['Mail Forwards'] = [2];
+	TI['Auto Responders'] = '<path d="M9 7 4 12l5 5"/><path d="M4 12h9a7 7 0 0 1 7 7v1"/>';
+	ACC['Auto Responders'] = [1];
+	TI['Filter Configure'] = '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>';
+	ACC['Filter Configure'] = [0];
+	TI['Configure'] = '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>';
+	ACC['Configure'] = [0];
+	TI['Spam Training'] = '<path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11.5V16c0 1.2 2.2 2.5 5 2.5s5-1.3 5-2.5v-4.5"/><path d="M21 9v6"/>';
+	ACC['Spam Training'] = [0];
+	TI['Webmail'] = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>';
+	ACC['Webmail'] = [1];
 	function norm(s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
 	var LOOKUP = {};
 	Object.keys(TI).forEach(function (k) { LOOKUP[norm(k)] = k; });

@@ -397,7 +397,7 @@ class Mailaccount extends Lxclient
 		// MR -- set 'appearence' as the same as parent
 		$this->getParentO()->getSpecialObject('sp_specialplay');
 
-		$alist['__title_mailaccount'] = "Mailaccount &#x00bb; $this->nname";
+		$alist['__title_mailaccount'] = "Mail Account \u{00bb} $this->nname"; // plain text: titles are escaped on output, an HTML entity showed up literally
 
 	//	$this->getCPToggleUrl($alist);
 

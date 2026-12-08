@@ -669,6 +669,7 @@
 
 		// Message / Ticket: icon buttons with a count; the legacy chips stay in the DOM (hidden)
 		[['div_smessage', 'mail', 'Message'], ['div_ticket', 'ticket', 'Ticket']].forEach(function (spec) {
+			try {
 			var src = doc.getElementById(spec[0]);
 			var a = src && src.closest('a');
 			if (!src || !a) { return; }
@@ -684,6 +685,7 @@
 				b.appendChild(el('span', 'at-badge at-badge-dot', ''));
 			}
 			tools.appendChild(b);
+			} catch (e) { /* a chip we cannot read is left out; the rest of the bar still builds */ }
 		});
 
 		// The Status toast opens by itself for alerts/info (kloxo-toast.js); the header has no Status icon
@@ -881,8 +883,11 @@
 			if (it.cname === cur.cname) { return 20 + (it.sub === cur.sub ? 5 : 0); }
 			return it.cname === '' ? 9 : 8;
 		}
-		if (it.cls.length && it.cname === '' && it.sub === '' && cur.cls.length > it.cls.length && sameList(it.cls, cur.cls.slice(0, it.cls.length))) {
-			return 6 + it.cls.length;
+		if (it.cls.length && cur.cls.length > it.cls.length && sameList(it.cls, cur.cls.slice(0, it.cls.length))) {
+			// a menu entry that lists this kind of object under the same parent (Task > Mail Accounts for one account's pages)
+			if (it.cname !== '' && cur.cls.length === it.cls.length + 1 && cur.cls[cur.cls.length - 1] === it.cname) { return 19; }
+			// the plain "show the parent object" link is the Home entry: pages below it are not Home
+			if (it.cname === '' && it.sub === '') { return 0; }
 		}
 		return 0;
 	}
@@ -960,34 +965,61 @@
 	}
 
 	var booted = false;
+	// One broken piece (an odd menu entry, a missing legacy chip) must not throw the whole Atlas chrome away and
+	// bring the old header back: every step after the header runs on its own, and the failure is recorded in
+	// html[data-at-error] (read it in the browser console: document.documentElement.dataset.atError).
+	function bootStep(name, fn) {
+		try { fn(); return true; } catch (err) {
+			var prev = root.getAttribute('data-at-error');
+			root.setAttribute('data-at-error', (prev ? prev + ' | ' : '') + name + ': ' + (err && err.message ? err.message : String(err)));
+			if (win.console && win.console.error) { win.console.error('Atlas chrome step failed: ' + name, err); }
+			return false;
+		}
+	}
+	function bootFallback() {
+		root.classList.remove('at-js');
+		// undo a half-built header so the legacy bar is not shown next to Atlas leftovers
+		var top = doc.querySelector('.div_fixed_top');
+		if (top) {
+			var clock = doc.getElementById('clock_div');
+			Array.prototype.forEach.call(top.querySelectorAll(':scope > .at-brand, :scope > .at-cmd, :scope > .at-tools'), function (n) {
+				if (clock && n.contains(clock)) { top.appendChild(clock); }
+				n.parentNode.removeChild(n);
+			});
+		}
+		if (layer && layer.parentNode) { layer.parentNode.removeChild(layer); }
+	}
 	function boot() {
 		if (booted) { return; }
 		booted = true;
 		if (EMBED) { return; }   // chooser list inside the modal iframe: content only, no chrome
-		try {
-			model = parseMenu();
-			if (!model.sections.length) {
-				// mail-account logins have no menu: keep header, skip dock
-				root.classList.remove('at-js');
-				return;
-			}
-			indexItems();
-			loadPins();
+		if (!bootStep('menu', function () { model = parseMenu(); })) {
+			model = { sections: [], help: null, logout: null, logoutMsg: '' };
+		}
+		if (!model.sections.length) {
+			// mail-account logins have no menu: keep header, skip dock
+			bootFallback();
+			return;
+		}
+		bootStep('index', function () { indexItems(); });
+		bootStep('pins', function () { loadPins(); });
+		bootStep('layer', function () {
 			layer = el('div', 'at-layer');
 			(doc.body || root).appendChild(layer);
-			buildHeader();
-			buildDock();
-			buildFly();
-			buildBnav();
-			buildPalette();
-			buildDialog();
-			refreshStars();
-			root.classList.add('at-ready');
-		} catch (err) {
-			root.classList.remove('at-js');
-			if (layer && layer.parentNode) { layer.parentNode.removeChild(layer); }
-			if (win.console && win.console.error) { win.console.error('Atlas chrome failed, legacy menu kept', err); }
+		});
+		if (!layer) { bootFallback(); return; }
+		if (!bootStep('header', buildHeader)) {
+			// no Atlas header: the legacy one is the only usable chrome
+			bootFallback();
+			return;
 		}
+		bootStep('dock', buildDock);
+		bootStep('flyout', buildFly);
+		bootStep('bottom-nav', buildBnav);
+		bootStep('palette', buildPalette);
+		bootStep('dialog', buildDialog);
+		bootStep('stars', refreshStars);
+		root.classList.add('at-ready');
 	}
 
 	/* ------------------------------------------------------------ page enhancements */

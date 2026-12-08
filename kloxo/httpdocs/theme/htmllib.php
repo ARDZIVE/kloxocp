@@ -6009,15 +6009,20 @@ class HtmlLib
 		// TODO: Remove not used function
 	}
 
-	function print_jscript_source($jsource)
+	function print_jscript_source($jsource, $retry = false)
 	{
 		$src = $jsource;
 		$file = getcwd() . '/' . ltrim((string) $jsource, '/');
 		if (is_file($file)) {
 			$src .= (strpos($src, '?') === false ? '?' : '&') . 'v=' . (string) filemtime($file);
 		}
+		// $retry: ask once more when the request fails (a dropped connection on a busy server otherwise leaves the
+		// page without its script, and Atlas pages then show the old theme's header).
+		$retryAttr = $retry
+			? ' onerror="if(!this.getAttribute(\'data-retried\')){var s=document.createElement(\'script\');s.setAttribute(\'data-retried\',\'1\');s.src=this.src+\'&amp;retry=1\';document.head.appendChild(s);}"'
+			: '';
 ?>
-		<script src="<?= $src ?>"></script>
+		<script src="<?= $src ?>"<?= $retryAttr ?>></script>
 <?php
 	}
 
@@ -6241,7 +6246,7 @@ class HtmlLib
 			$this->print_css_source($atlasDashCss);
 			$this->print_jscript_source($atlasIconsJs);
 			$this->print_jscript_source($atlasHomeJs);
-			$this->print_jscript_source($atlasJs);
+			$this->print_jscript_source($atlasJs, true);
 		}
 
 		$l = @ getdate();
@@ -7605,6 +7610,11 @@ class HtmlLib
 			$fa = 'circle-exclamation';
 		}
 
+		// Mail Account list: Forward / Auto Responder are on/off switches, not decorative arrows.
+		if (($pname === 'on' || $pname === 'off') && (strpos($property, 'forward_status_v_') === 0 || strpos($property, 'autorespond_status_v_') === 0)) {
+			return array($pname === 'on' ? 'toggle-on' : 'toggle-off', $tone, '');
+		}
+
 		$map = array('maindomain' => 'globe', 'subdomain' => 'sitemap', 'cpstatus' => 'shield-halved',
 			'ostype' => 'server', 'debian' => 'server', 'fedora' => 'server', 'rhel' => 'server',
 			'customer' => 'user', 'reseller' => 'users', 'autorespond' => 'reply', 'forward' => 'share',
@@ -7659,11 +7669,11 @@ class HtmlLib
 		$map = array('password' => 'key', 'process' => 'microchip', 'ip' => 'location-dot',
 			'service' => 'gears', 'usage' => 'gauge', 'file' => 'folder-open',
 			'information' => 'circle-info', 'ticket' => 'ticket', 'utmp' => 'link',
-			'limit' => 'gauge', 'phpmyadmin' => 'database', 'dns' => 'globe',
+			'limit' => 'sliders', 'phpmyadmin' => 'database', 'dns' => 'globe',
 			'traffichistory' => 'chart-line', 'addondomain' => 'plus', 'phpinfo' => 'code',
 			'pvview' => 'eye', 'dnvview' => 'magnifying-glass', 'webmail' => 'envelope',
-			'stats' => 'chart-column', 'forward' => 'share', 'configuration' => 'gear',
-			'filter' => 'filter', 'autorespond' => 'reply', 'mailcontent' => 'pen-to-square',
+			'stats' => 'chart-column', 'forward' => 'paper-plane', 'configuration' => 'gear',
+			'filter' => 'filter', 'autorespond' => 'reply', 'mailcontent' => 'graduation-cap',
 			'pvrename' => 'pen', 'pvdownload' => 'download');
 		foreach ($map as $k => $v) {
 			if (strpos($name, $k) !== false) {
@@ -7701,6 +7711,8 @@ class HtmlLib
 			array('_restore_trash', 'trash-can-arrow-up'), array('_clear_trash', 'broom'),
 			array('_zip_file', 'file-zipper'), array('_kill', 'skull'), array('_term', 'stop'),
 			array('_mailqueuedelete', 'trash'), array('_mailqueueflush', 'share'),
+			array('_train_as_spam', 'ban'), array('_train_as_system_spam', 'ban'),
+			array('_train_as_ham', 'thumbs-up'), array('_train_as_system_ham', 'thumbs-up'),
 			array('_whitelist', 'shield-halved'), array('_remove', 'xmark'), array('restart', 'rotate'),
 		);
 		foreach ($map as $m) {
