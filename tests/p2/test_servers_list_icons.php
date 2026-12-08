@@ -44,24 +44,22 @@ if (str_contains($psSrc, 'static function isHardRefresh()')
 }
 
 $htmlSrc = (string) file_get_contents($doc . '/theme/htmllib.php');
-$hasHatMap = str_contains($htmlSrc, "'ostype' => '&#xf3f1;'")
-	&& str_contains($htmlSrc, "'debian' => '&#xf3f1;'")
-	&& str_contains($htmlSrc, "'fedora' => '&#xf3f1;'")
-	&& str_contains($htmlSrc, "'rhel' => '&#xf3f1;'");
-$hasHardIcon = str_contains($htmlSrc, "\$var === 'hardrefresh'")
-	&& str_contains($htmlSrc, '&#xf66c;');
-$hasRefreshIcon = str_contains($htmlSrc, "\$var === 'refresh'")
-	&& str_contains($htmlSrc, '&#xf078;');
+$hasHatMap = str_contains($htmlSrc, "'ostype' => 'server'")
+	&& str_contains($htmlSrc, "'debian' => 'server'")
+	&& str_contains($htmlSrc, "'fedora' => 'server'")
+	&& str_contains($htmlSrc, "'rhel' => 'server'");
+$hasHardIcon = str_contains($htmlSrc, "array('hardrefresh', 'rotate')");
+$hasRefreshIcon = str_contains($htmlSrc, "array('refresh', 'arrows-rotate')");
 
 if ($hasHatMap) {
-	ok('T column ostype/debian/fedora/rhel map to fedora hat glyph f3f1');
+	ok('T column ostype/debian/fedora/rhel map to the server icon');
 } else {
-	bad('T column ostype/debian/fedora/rhel map to fedora hat glyph f3f1');
+	bad('T column ostype/debian/fedora/rhel map to the server icon');
 }
 if ($hasRefreshIcon && $hasHardIcon) {
-	ok('toolbar uses distinct refresh (f078) and hardrefresh (f66c) glyphs');
+	ok('toolbar uses distinct refresh (arrows-rotate) and hardrefresh (rotate) icons');
 } else {
-	bad('toolbar uses distinct refresh (f078) and hardrefresh (f66c) glyphs');
+	bad('toolbar uses distinct refresh (arrows-rotate) and hardrefresh (rotate) icons');
 }
 
 $lxSrc = (string) file_get_contents($doc . '/lib/php/lxlib.php');

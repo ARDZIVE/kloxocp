@@ -170,6 +170,11 @@ if php "$HERE/test_dialog.php"; then
 else
   bad "test_dialog.php"
 fi
+if php "$HERE/test_toolbar_icons.php"; then
+  ok "test_toolbar_icons.php"
+else
+  bad "test_toolbar_icons.php"
+fi
 if php "$HERE/test_collapsed_addform.php"; then
   ok "test_collapsed_addform.php"
 else

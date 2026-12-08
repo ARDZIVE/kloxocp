@@ -4335,36 +4335,7 @@ class HtmlLib
 				if ($button_type === 'image') {
 					$pname = " <span title=\"{$altEsc}\"><img src=\"{$imgEsc}\" width=\"16\" height=\"16\" alt=\"\"></span>";
 				} else {
-					$spancolor = '#333';
-					$spanchar = '&#xf0d3;';
-
-					if ($pname === 'on') {
-						$spancolor = '#3c3';
-					} elseif ($pname === 'off') {
-						$spancolor = '#c33';
-					} elseif ($pname === 'dull') {
-						$spancolor = '#aaa';
-					} elseif ($pname === 'ok') {
-						$spancolor = '#3c3';
-					} elseif ($pname === 'exceed') {
-						$spancolor = '#c83';
-					}
-
-					// ostype (T column): fedora hat glyph for debian/ubuntu/rhel/fedora
-					$a = array('maindomain' => '&#xf01d;', 'subdomain' => '&#xf052;', 'cpstatus' => '&#xf008;',
-						'ostype' => '&#xf3f1;', 'debian' => '&#xf3f1;', 'fedora' => '&#xf3f1;', 'rhel' => '&#xf3f1;',
-						'customer' => '&#xf133;', 'reseller' => '&#xf134;',
-						'autorespond' => '&#xf08e;', 'forward' => '&#xf175;',
-						'file' => '&#xf0d6;', 'directory' => '&#xf094;', 'dirlink' => '&#xf022;');
-
-					foreach ($a as $k => $v) {
-						if (strpos($property, $k) !== false) {
-							$spanchar = $v;
-							break;
-						}
-					}
-
-					$pname = "<span class=\"if12\" style=\"color:{$spancolor}\" title=\"{$altEsc}\">{$spanchar}</span>";
+					$pname = self::rowIconHtml(self::rowIconStatus((string) $property, (string) $pname), (string) $altEsc);
 				}
 			}
 
@@ -4413,43 +4384,7 @@ class HtmlLib
 							if ($button_type === 'image') {
 								$pname = " <span title=\"{$altEsc}\"><img src=\"{$tImgEsc}\" height=\"15\" width=\"15\" alt=\"\"></span>";
 							} else {
-								$tcol = '#333';
-								$tico = '&#xf0d3;';
-
-								if (strpos($name, '_start') !== false) {
-									$tcol = '#3c3';
-									$tico = '&#xf571;';
-								} elseif (strpos($name, '_stop') !== false) {
-									$tcol = '#c33';
-									$tico = '&#xf572;';
-								} elseif (strpos($name, '_restart') !== false) {
-									$tcol = '#33c';
-									$tico = '&#xf11f;';
-								} elseif (strpos($name, '_enable') !== false) {
-									$tcol = '#3c3';
-									$tico = '&#xf571;';
-								} elseif (strpos($name, '_disable') !== false) {
-									$tcol = '#c33';
-									$tico = '&#xf572;';
-								}
-								$a = array('password' => '&#xf03f;', 'process' => '&#xf4f2;', 'ip' => '&#xf51c;',
-									'service' => '&#xf014;', 'usage' => '&#xf000;', 'file' => '&#xf095;',
-									'information' => '&#xf15a;', 'ticket' => '&#xf3dc;', 'utmp' => '&#xf0c1;',
-									'limit' => '&#xf189;', 'phpmyadmin' => '&#xf00b;', 'dns' => '&#xf07f;',
-									'traffichistory' => '&#xf5eb;', 'addondomain' => '&#xf053;', 'phpinfo' => '&#xf599;',
-									'pvview' => '&#xf330;', 'dnvview' => '&#xf022;', 'webmail' => '&#xf045;',
-									'stats' => '&#xf4f4;', 'forward' => '&#xf175;', 'configuration' => '&#xf331;',
-									'filter' => '&#xf05e;', 'autorespond' => '&#xf08e;', 'mailcontent' => '&#xf044;',
-									'pvrename' => '&#xf28a;', 'pvdownload' => '&#xf32f;');
-
-								foreach ($a as $k => $v) {
-									if (strpos($name, $k) !== false) {
-										$tico = $v;
-										break;
-									}
-								}
-
-								$pname = "<span class=\"if12\" style=\"color:{$tcol}\" title=\"{$altEsc}\">{$tico}</span>";
+								$pname = self::rowIconHtml(self::rowIconAction((string) $name), (string) $altEsc);
 							}
 						}
 
@@ -5989,66 +5924,25 @@ class HtmlLib
 
 				<span title="<?= $helpTitleEsc ?>"> <a class=button href="javascript:storevalue(document.form<?= $formNameEsc ?>,'accountsel','ckbox<?= $uniqueEsc ?>',ckcount<?= $uniqueEsc ?>, <?= $noselectJs ?>, <?= $doconfirmJs ?>)">
 <?php
+		} else {
+?>
+
+				<span class="button kloxo-tb-off" aria-disabled="true">
+<?php
 		}
 
 		if (!$sgbl->isBlackBackground()) {
 			if ($button_type !== 'image') {
-				if ($var === 'delete') {
-					$icon = "&#xf0d2;";
-				} elseif ($var === 'refresh') {
-					$icon = "&#xf078;";
-				} elseif ($var === 'hardrefresh') {
-					$icon = "&#xf66c;";
-				} elseif (strpos($var, 'sendmessage') !== false) {
-					$icon = "&#xf176;";
-				} elseif (strpos($var, '_view_quota') !== false) {
-					$icon = "&#xf480;";
-				} elseif (strpos($var, '_view_normal') !== false) {
-					$icon = "&#xf111;";
-				} elseif (strpos($var, '_show_nonclosed') !== false) {
-					$icon = "&#xf768;";
-				} elseif (strpos($var, '_show_open') !== false) {
-					$icon = "&#xf767;";
-				} elseif (strpos($var, '_show_all') !== false) {
-					$icon = "&#xf766;";
-				} elseif (strpos($var, '_toggle_dot') !== false) {
-					$icon = "&#xf28a;";
-				} elseif (strpos($var, '_newdir') !== false) {
-					$icon = "&#xf0da;";
-				} elseif (strpos($var, '_newfile') !== false) {
-					$icon = "&#xf0c6;";
-				} elseif (strpos($var, '_copy') !== false) {
-					$icon = "&#xf0c9;";
-				} elseif (strpos($var, '_cut') !== false) {
-					$icon = "&#xf0ca;";
-				} elseif (strpos($var, '_paste') !== false) {
-					$icon = "&#xf0cb;";
-				} elseif (strpos($var, '_filedelete') !== false) {
-					$icon = "&#xf0ce;";
-				} elseif (strpos($var, '_filerealdelete') !== false) {
-					$icon = "&#xf0c7;";
-				} elseif (strpos($var, '_zip_file') !== false) {
-					$icon = "&#xf7c8;";
-				} elseif (strpos($var, '_kill') !== false) {
-					$icon = "&#xf4fa;";
-				} elseif (strpos($var, '_term') !== false) {
-					$icon = "&#xf55c;";
-				} elseif (strpos($var, '_mailqueuedelete') !== false) {
-					$icon = "&#xf00d;";
-				} elseif (strpos($var, '_mailqueueflush') !== false) {
-					$icon = "&#xf680;";
-				} elseif (strpos($var, '_whitelist') !== false) {
-					$icon = "&#xf4c6;";
-				} elseif (strpos($var, '_remove') !== false) {
-					$icon = "&#xf5d0;";
-				} elseif (strpos($var, 'restart') !== false) {
-					$icon = "&#xf66c;";
-				} else {
-					$icon = "&#xf0a3;";
-				}
+				$faSvg = self::faTileIcon(self::toolbarFaName((string) $var), 'currentColor', '', 16);
+				if ($faSvg !== '') {
 ?>
-					<span class="if16"><?=$icon;?></span>
+					<span class="kloxo-tbi" aria-hidden="true"><?= $faSvg ?></span>
 <?php
+				} else {
+?>
+					<span class="if16">&#xf0a3;</span>
+<?php
+				}
 			} else {
 ?>
 
@@ -6068,6 +5962,11 @@ class HtmlLib
 ?>
 
 					</a> </span>
+<?php
+		} else {
+?>
+
+				</span>
 <?php
 		}
 ?>
@@ -7685,6 +7584,136 @@ class HtmlLib
 	}
 
 	/**
+	 * List row icons (status / type column and the action columns) are Font Awesome Free SVGs
+	 * in the Atlas colours. Each returns array(fa-name, tone, legacy-glyph).
+	 */
+	static function rowIconStatus($property, $pname)
+	{
+		$tone = '';
+		$fa = 'circle';
+		if ($pname === 'on' || $pname === 'ok') {
+			$tone = 'on';
+			$fa = 'circle-check';
+		} elseif ($pname === 'off') {
+			$tone = 'off';
+			$fa = 'circle-xmark';
+		} elseif ($pname === 'dull') {
+			$tone = 'dull';
+			$fa = 'circle-check';
+		} elseif ($pname === 'exceed') {
+			$tone = 'warn';
+			$fa = 'circle-exclamation';
+		}
+
+		$map = array('maindomain' => 'globe', 'subdomain' => 'sitemap', 'cpstatus' => 'shield-halved',
+			'ostype' => 'server', 'debian' => 'server', 'fedora' => 'server', 'rhel' => 'server',
+			'customer' => 'user', 'reseller' => 'users', 'autorespond' => 'reply', 'forward' => 'share',
+			'file' => 'file', 'directory' => 'folder', 'dirlink' => 'link');
+		foreach ($map as $k => $v) {
+			if (strpos($property, $k) !== false) {
+				return array($v, '', '');
+			}
+		}
+		if (strpos($property, 'ttype_v_') === 0) {
+			$t = substr($property, 8);
+			if (in_array($t, array('zip', 'tgz', 'tbz2', 'gz', 'bz2', 'txz', 'xz', 'p7z', 'rar', 'tar'), true)) {
+				return array('file-zipper', '', '');
+			}
+			if ($t === 'brokenlink') {
+				return array('link-slash', 'off', '');
+			}
+			if ($t === 'back') {
+				return array('arrow-turn-up', '', '');
+			}
+			if ($t === 'trash') {
+				return array('trash-can', '', '');
+			}
+			if (strpos($t, 'link') !== false) {
+				return array('link', '', '');
+			}
+		}
+
+		return array($fa, $tone, '');
+	}
+
+	static function rowIconAction($name)
+	{
+		$tone = '';
+		$fa = 'circle';
+		if (strpos($name, '_start') !== false) {
+			$tone = 'on';
+			$fa = 'play';
+		} elseif (strpos($name, '_stop') !== false) {
+			$tone = 'off';
+			$fa = 'stop';
+		} elseif (strpos($name, '_restart') !== false) {
+			$tone = 'info';
+			$fa = 'rotate';
+		} elseif (strpos($name, '_enable') !== false) {
+			$tone = 'on';
+			$fa = 'toggle-on';
+		} elseif (strpos($name, '_disable') !== false) {
+			$tone = 'off';
+			$fa = 'toggle-off';
+		}
+		$map = array('password' => 'key', 'process' => 'microchip', 'ip' => 'location-dot',
+			'service' => 'gears', 'usage' => 'gauge', 'file' => 'folder-open',
+			'information' => 'circle-info', 'ticket' => 'ticket', 'utmp' => 'link',
+			'limit' => 'gauge', 'phpmyadmin' => 'database', 'dns' => 'globe',
+			'traffichistory' => 'chart-line', 'addondomain' => 'plus', 'phpinfo' => 'code',
+			'pvview' => 'eye', 'dnvview' => 'magnifying-glass', 'webmail' => 'envelope',
+			'stats' => 'chart-column', 'forward' => 'share', 'configuration' => 'gear',
+			'filter' => 'filter', 'autorespond' => 'reply', 'mailcontent' => 'pen-to-square',
+			'pvrename' => 'pen', 'pvdownload' => 'download');
+		foreach ($map as $k => $v) {
+			if (strpos($name, $k) !== false) {
+				return array($v, $tone, '');
+			}
+		}
+
+		return array($fa, $tone, '');
+	}
+
+	/** One row icon: inline SVG (currentColor) in a tone class. $altEsc is already escaped. */
+	static function rowIconHtml($ic, $altEsc)
+	{
+		$svg = self::faTileIcon($ic[0], 'currentColor', '', 14);
+		if ($svg === '') {
+			$svg = self::faTileIcon('circle', 'currentColor', '', 14);
+		}
+
+		return '<span class="kloxo-ri' . ($ic[1] !== '' ? ' kloxo-ri-' . $ic[1] : '') . '" title="' . $altEsc . '">' . $svg . '</span>';
+	}
+
+	/**
+	 * Font Awesome Free (solid) icon for a list toolbar button, by action name
+	 * ("_copy" in "ffile_update_copy"); '' when there is none.
+	 */
+	static function toolbarFaName($var)
+	{
+		$map = array(
+			array('delete', 'trash'), array('hardrefresh', 'rotate'), array('refresh', 'arrows-rotate'),
+			array('sendmessage', 'paper-plane'), array('_view_quota', 'chart-pie'), array('_view_normal', 'list'),
+			array('_show_nonclosed', 'filter'), array('_show_open', 'envelope-open'), array('_show_all', 'list'),
+			array('_toggle_dot', 'eye'), array('_newdir', 'folder-plus'), array('_newfile', 'file-circle-plus'),
+			array('_copy', 'copy'), array('_cut', 'scissors'), array('_paste', 'paste'),
+			array('_filerealdelete', 'file-circle-xmark'), array('_filedelete', 'trash-can'),
+			array('_restore_trash', 'trash-can-arrow-up'), array('_clear_trash', 'broom'),
+			array('_zip_file', 'file-zipper'), array('_kill', 'skull'), array('_term', 'stop'),
+			array('_mailqueuedelete', 'trash'), array('_mailqueueflush', 'share'),
+			array('_whitelist', 'shield-halved'), array('_remove', 'xmark'), array('restart', 'rotate'),
+		);
+		foreach ($map as $m) {
+			if ($var === $m[0] || ($m[0][0] === '_' && strpos($var, $m[0]) !== false)
+				|| ($m[0][0] !== '_' && strpos($var, $m[0]) !== false && in_array($m[0], array('sendmessage', 'restart'), true))) {
+				return $m[1];
+			}
+		}
+
+		return 'play';
+	}
+
+	/**
 	 * Inline Font Awesome Free solid SVG (theme/fontawesome/svgs/solid/NAME.svg,
 	 * CC BY 4.0, see NOTICE) sized for a 32px dashboard tile.
 	 *
@@ -7713,7 +7742,7 @@ class HtmlLib
 		$h = (int) $height;
 		$w = (int) round($h * $vw / max(1, $vh));
 		$t = htmlspecialchars((string) $title, ENT_QUOTES);
-		$c = preg_match('/^#[0-9a-fA-F]{3,6}$/', (string) $color) === 1 ? $color : '#333';
+		$c = (preg_match('/^#[0-9a-fA-F]{3,6}$/', (string) $color) === 1 || $color === 'currentColor') ? $color : '#333';
 
 		return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' . $vw . ' ' . $vh . '"'
 			. ' width="' . $w . '" height="' . $h . '" role="img" aria-label="' . $t . '"'

@@ -895,3 +895,25 @@ body.atlas .kloxo-delete-cascade li { margin: 3px 0; }
 body.atlas .kloxo-delete-cascade .kloxo-del-note { margin: 8px 0 0; color: var(--muted); }
 /* Delete confirmation: Confirm / Cancel sit apart from the list above them */
 body.atlas .div_mmm_inside form:has(> input.submitbutton) { margin-top: 18px; }
+
+/* List toolbar buttons (File Manager, Delete, Refresh, ...): Font Awesome SVG icon + label on one line, all aligned */
+body.atlas .kloxo-tbi { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; color: var(--muted); transition: color .12s; }
+body.atlas .kloxo-tbi svg { display: block; width: 16px; height: 16px; fill: currentColor; vertical-align: baseline; }
+body.atlas a.button:hover .kloxo-tbi { color: var(--accent); }
+body.atlas a.button .lightandthin, body.atlas .button.kloxo-tb-off .lightandthin { white-space: nowrap; line-height: 16px; }
+body.atlas .button.kloxo-tb-off { cursor: not-allowed; opacity: .45; }
+body.atlas .button.kloxo-tb-off .lightandthin { color: var(--muted) !important; }
+body.atlas form:has(> span > a.button), body.atlas form:has(> span.button) { margin: 0; }
+body.atlas td:has(> form > span > a.button), body.atlas td:has(> form > span.button) { vertical-align: middle !important; }
+body.atlas td > form > span > a.button, body.atlas td > form > span.button { padding: 5px 7px; gap: 5px; }
+
+/* List row icons (status, type, action columns): Font Awesome SVG in Atlas colours */
+body.atlas .kloxo-ri { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; color: var(--muted); vertical-align: middle; }
+body.atlas .kloxo-ri svg { display: block; width: 14px; height: 14px; fill: currentColor; }
+body.atlas a:hover > .kloxo-ri { color: var(--accent); }
+body.atlas .kloxo-ri-on { color: var(--ok); }
+body.atlas .kloxo-ri-off { color: var(--bad); }
+body.atlas .kloxo-ri-warn { color: var(--warn); }
+body.atlas .kloxo-ri-info { color: var(--info); }
+body.atlas .kloxo-ri-dull { color: var(--idle); }
+body.atlas a:hover > .kloxo-ri-on, body.atlas a:hover > .kloxo-ri-off, body.atlas a:hover > .kloxo-ri-warn, body.atlas a:hover > .kloxo-ri-info { filter: brightness(.85); }
