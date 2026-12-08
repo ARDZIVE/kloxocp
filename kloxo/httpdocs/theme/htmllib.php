@@ -6260,6 +6260,8 @@ class HtmlLib
 		$helptext_path = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "helptext.js"));
 		$preop_path = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "preop.js"));
 
+		// Modal replacement for alert()/confirm()/validation bubbles: loaded before any handler runs.
+		$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-dialog.js")));
 		$this->print_jscript_source($lxa_path);
 		$this->print_jscript_source($helptext_path);
 		$this->print_jscript_source($preop_path);

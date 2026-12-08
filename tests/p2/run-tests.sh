@@ -165,6 +165,11 @@ if php "$HERE/test_delete_warning.php"; then
 else
   bad "test_delete_warning.php"
 fi
+if php "$HERE/test_dialog.php"; then
+  ok "test_dialog.php"
+else
+  bad "test_dialog.php"
+fi
 if php "$HERE/test_collapsed_addform.php"; then
   ok "test_collapsed_addform.php"
 else

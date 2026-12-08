@@ -14,6 +14,7 @@ include_once "lib/html/displayinclude.php";
 	<link href="/theme/css/common.css" rel="stylesheet" type="text/css"/>
 
 	<?php
+	$ghtml->print_jscript_source("theme/js/kloxo-dialog.js");
 	$ghtml->print_jscript_source("theme/js/lxa.js");
 	?>
 

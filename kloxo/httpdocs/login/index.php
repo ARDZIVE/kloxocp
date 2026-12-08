@@ -166,6 +166,7 @@ table.content_title td {
 <link rel="stylesheet" type="text/css" href="/theme/css/kloxo-toast.css"/>
 <link rel="stylesheet" type="text/css" href="/theme/css/atlas.css"/>
 <link rel="stylesheet" type="text/css" href="/theme/css/atlas-login.css"/>
+<script src="/theme/js/kloxo-dialog.js"></script>
 <script src="/theme/js/kloxo-busy.js"></script>
 <script src="/theme/js/kloxo-toast.js"></script>
 <script src="/theme/js/atlas.js"></script>
