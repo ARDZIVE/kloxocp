@@ -1122,7 +1122,91 @@
 		});
 	}
 
+	/* Action-name popover for the small icons in list rows (status, type, DNS, stats, webmail, rename, ...).
+	   The rows already carry the name as a native `title`, which shows after ~1s, only on the icon's few
+	   pixels, and not at all on some browsers/screens. Here the name pops up at once above the icon. The
+	   title is moved to data-at-tip on the link (so the native bubble does not show twice) and, when a
+	   row icon has no title, the name is built from the link's own action (a=... / sa=... / c=...). */
+	var tipEl = null, tipFor = null, tipTimer = 0, tipsOn = false;
+	function tipText(a) {
+		var t = a.getAttribute('data-at-tip');
+		if (t !== null) { return t; }
+		var names = [];
+		var wrap = a.parentNode && a.parentNode.tagName === 'SPAN' ? a.parentNode : null;
+		[wrap].concat(Array.prototype.slice.call(a.querySelectorAll('[title]'))).concat([a]).forEach(function (n) {
+			if (n && n.getAttribute && n.hasAttribute('title')) {
+				var v = (n.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+				if (v && names.indexOf(v) < 0) { names.push(v); }
+				n.removeAttribute('title');   // keep the Atlas popover the only one
+			}
+		});
+		t = names[0] || '';
+		if (!t) {
+			var href = a.getAttribute('href') || '';
+			var m = /[?&](?:frm_subaction|sa)=([A-Za-z0-9_]+)/.exec(href) || /[?&](?:frm_o_cname|c)=([A-Za-z0-9_]+)/.exec(href) || /[?&](?:frm_action|a)=([A-Za-z0-9_]+)/.exec(href);
+			if (m) { t = m[1].replace(/_+/g, ' ').replace(/^\w/, function (c) { return c.toUpperCase(); }); }
+		}
+		a.setAttribute('data-at-tip', t);
+		return t;
+	}
+	function tipHide() {
+		win.clearTimeout(tipTimer);
+		tipFor = null;
+		if (tipEl) { tipEl.classList.remove('on'); }
+	}
+	function tipShow(a) {
+		var text = tipText(a);
+		if (!text) { return; }
+		if (!tipEl) {
+			tipEl = el('div', 'at-tip');
+			tipEl.setAttribute('role', 'tooltip');
+			(doc.body || root).appendChild(tipEl);
+		}
+		tipEl.textContent = text;
+		tipEl.style.left = '0px';
+		tipEl.style.top = '0px';
+		var r = (a.querySelector('.kloxo-ri, img, svg') || a).getBoundingClientRect();
+		var w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+		var left = Math.max(6, Math.min(r.left + r.width / 2 - w / 2, root.clientWidth - w - 6));
+		var top = r.top - h - 8;
+		var below = top < 6;
+		if (below) { top = r.bottom + 8; }
+		tipEl.classList.toggle('below', below);
+		tipEl.style.left = Math.round(left) + 'px';
+		tipEl.style.top = Math.round(top) + 'px';
+		tipEl.style.setProperty('--at-tip-x', Math.round(r.left + r.width / 2 - left) + 'px');
+		tipEl.classList.add('on');
+	}
+	function tipTarget(n) {
+		return n && n.closest ? n.closest('td.collist a.insidelist') : null;
+	}
+	function initTips() {
+		if (tipsOn) { return; }
+		tipsOn = true;
+		doc.addEventListener('mouseover', function (e) {
+			var a = tipTarget(e.target);
+			if (!a) { return; }
+			if (a === tipFor) { return; }
+			tipHide();
+			tipFor = a;
+			tipTimer = win.setTimeout(function () { if (tipFor === a) { tipShow(a); } }, 90);
+		}, true);
+		doc.addEventListener('mouseout', function (e) {
+			var a = tipTarget(e.target);
+			if (a && (!e.relatedTarget || !a.contains(e.relatedTarget))) { tipHide(); }
+		}, true);
+		doc.addEventListener('focusin', function (e) {
+			var a = tipTarget(e.target);
+			if (a) { tipFor = a; tipShow(a); }
+		}, true);
+		doc.addEventListener('focusout', tipHide, true);
+		doc.addEventListener('click', tipHide, true);
+		doc.addEventListener('scroll', tipHide, true);
+		win.addEventListener('resize', tipHide);
+	}
+
 	function enhance() {
+		try { initTips(); } catch (e) { /* cosmetic */ }
 		boot();
 		try { portalToasts(); } catch (e) { /* cosmetic */ }
 		try { tidyBanners(); } catch (e) { /* cosmetic */ }

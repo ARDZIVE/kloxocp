@@ -918,3 +918,19 @@ body.atlas .kloxo-ri-warn { color: var(--warn); }
 body.atlas .kloxo-ri-info { color: var(--info); }
 body.atlas .kloxo-ri-dull { color: var(--idle); }
 body.atlas a:hover > .kloxo-ri-on, body.atlas a:hover > .kloxo-ri-off, body.atlas a:hover > .kloxo-ri-warn, body.atlas a:hover > .kloxo-ri-info { filter: brightness(.85); }
+
+/* Action-name popover for list-row icons (atlas.js initTips): instant, above the icon, flips below at the top edge. */
+.at-tip {
+	position: fixed; z-index: 2147483000; left: 0; top: 0; max-width: min(320px, calc(100vw - 12px));
+	padding: 6px 10px; border-radius: 8px; background: #111827; color: #f8fafc; font-size: 12.5px; font-weight: 600; line-height: 1.35;
+	font-family: inherit; letter-spacing: 0; text-transform: none; white-space: normal; pointer-events: none;
+	box-shadow: 0 8px 24px -8px rgb(0 0 0 / .45); opacity: 0; transform: translateY(3px); transition: opacity .12s ease, transform .12s ease;
+}
+.at-tip.on { opacity: 1; transform: none; }
+.at-tip::after {
+	content: ""; position: absolute; left: var(--at-tip-x, 50%); bottom: -4px; width: 8px; height: 8px; margin-left: -4px;
+	background: inherit; transform: rotate(45deg); border-radius: 0 0 2px 0;
+}
+.at-tip.below::after { bottom: auto; top: -4px; border-radius: 2px 0 0 0; }
+:root[data-theme="dark"] .at-tip { background: #e8edf7; color: #0d1626; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .at-tip { background: #e8edf7; color: #0d1626; } }

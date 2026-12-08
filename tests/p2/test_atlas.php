@@ -191,5 +191,9 @@ if ($node !== '') {
 
 check(!str_contains($css, ':has(.div_home_page)') && str_contains($css, '.div_content:has(.div_home_right > *) {'), 'only a real dashboard (tiles in .div_home_right) drops the content card; pages with an empty Home table keep it');
 
+check(str_contains($js, 'function initTips') && str_contains($js, "td.collist a.insidelist") && str_contains($js, "try { initTips(); }")
+	&& str_contains($js, "removeAttribute('title')") && str_contains($css, '.at-tip.on') && str_contains($css, 'pointer-events: none'),
+	'list-row icons get an instant Atlas action-name popover (title moved to data-at-tip, fallback from the link action)');
+
 printf("\n%d passed, %d failed\n", $pass, $fail);
 exit($fail > 0 ? 1 : 0);
