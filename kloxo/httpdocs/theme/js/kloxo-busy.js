@@ -751,6 +751,18 @@
 			flagClear();
 			settled = true;
 			cancelRotate();
+			// document.open() keeps this window, so the singletons the old page's scripts
+			// registered are still set and every panel script of the rewritten page would
+			// return at its "already loaded" guard: no Atlas header/dock (the old green
+			// strip came back), no dialogs, no busy modal, no toasts. Forget them so the
+			// new document boots from scratch.
+			['KloxoBusy', 'KloxoDialog', 'KloxoToast', 'KloxoSitephp', 'AtlasHome', 'AtlasChrome', 'AtlasIcons'].forEach(function (k) {
+				try {
+					delete win[k];
+				} catch (e) {
+					win[k] = undefined;
+				}
+			});
 			doc.open();
 			doc.write(r.body);
 			doc.close();

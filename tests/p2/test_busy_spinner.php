@@ -392,5 +392,27 @@ if (str_contains($js, 'var LOAD_DELAY = 600;')
 	bad('a still-streaming page load (no click) shows "Loading page..." after 600 ms; DOMContentLoaded hides it');
 }
 
+// A fetch()ed icon action rewrites the page with document.write; the window (and its
+// "already loaded" singletons) survives, so the panel scripts must be re-armed first or
+// the new page has no Atlas header, dialogs, busy modal or toasts.
+$guards = [];
+foreach (['kloxo-busy' => 'KloxoBusy', 'kloxo-dialog' => 'KloxoDialog', 'kloxo-toast' => 'KloxoToast', 'kloxo-sitephp' => 'KloxoSitephp', 'atlas' => 'AtlasChrome', 'atlas-home' => 'AtlasHome'] as $file => $g) {
+	$src = (string) @file_get_contents($doc . '/theme/js/' . $file . '.js');
+	if (preg_match('/if \(win\.' . $g . '\) \{\s*return;/', $src) === 1) {
+		$guards[] = $g;
+	}
+}
+$posOpen = strpos($js, 'doc.open();');
+$posReset = strpos($js, "['KloxoBusy', 'KloxoDialog'");
+$resetOk = $posOpen !== false && $posReset !== false && $posReset < $posOpen;
+foreach ($guards as $g) {
+	$resetOk = $resetOk && str_contains(substr($js, (int) $posReset, (int) $posOpen - (int) $posReset), "'" . $g . "'");
+}
+if (count($guards) === 6 && $resetOk) {
+	ok('document.write after a fetched icon action first clears every script singleton guard (Atlas header comes back)');
+} else {
+	bad('document.write after a fetched icon action first clears every script singleton guard', 'guards: ' . implode(',', $guards));
+}
+
 printf("\n%d passed, %d failed\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);
