@@ -182,10 +182,10 @@ body.atlas .div_content {
 	min-height: 0 !important; height: auto !important; width: 100%; background: var(--surface); border: 1px solid var(--line);
 	border-radius: 22px; box-shadow: var(--shadow); overflow: visible; position: relative; z-index: auto;
 }
-body.atlas .div_content:has(.div_home_page) { background: transparent; border: 0; box-shadow: none; }
+body.atlas .div_content:has(.div_home_right > *) { background: transparent; border: 0; box-shadow: none; }
 body.atlas .tbl_content_content { width: 100%; background: transparent !important; }
 body.atlas .td_top_align { padding: 8px 20px 24px !important; }
-body.atlas .div_content:has(.div_home_page) .td_top_align { padding: 0 !important; }
+body.atlas .div_content:has(.div_home_right > *) .td_top_align { padding: 0 !important; }
 body.atlas .tbl_content_content, body.atlas .tbl_content_content > tbody, body.atlas .tbl_content_content > tbody > tr, body.atlas .td_top_align { display: block; width: 100%; }
 body.atlas .div_standard, body.atlas .div_showhide { width: 100% !important; max-width: 100%; margin: 0 0 10px; background: transparent !important; }
 body.atlas .div_mmm_inside { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: 22px 20px 20px; box-sizing: border-box; }
@@ -226,8 +226,8 @@ body.atlas .verb4 .tbl_navigation td:last-child span { color: var(--muted) !impo
 body.atlas .verb4 .tbl_navigation a { color: var(--ink); }
 body.atlas .verb4 .tbl_navigation a:hover { color: var(--accent); }
 body.atlas .verb4 .if16 { font-size: 18px; }
-body.atlas .div_content:has(.div_home_page) .verb4 { border: 0; margin: 0 0 4px; }
-body.atlas .div_content:has(.div_home_page) .verb4 .tbl_navigation td { padding: 6px 4px 10px !important; }
+body.atlas .div_content:has(.div_home_right > *) .verb4 { border: 0; margin: 0 0 4px; }
+body.atlas .div_content:has(.div_home_right > *) .verb4 .tbl_navigation td { padding: 6px 4px 10px !important; }
 
 /* tabs */
 body.atlas .div_tab_block {
@@ -256,7 +256,7 @@ body.atlas .verb4 + .div_tab_block {
 	background: transparent; box-shadow: none;
 }
 /* dashboards (transparent content area): keep the pill under the breadcrumb */
-body.atlas .div_content:has(.div_home_page) .verb4 + .div_tab_block {
+body.atlas .div_content:has(.div_home_right > *) .verb4 + .div_tab_block {
 	margin: 0 0 12px; padding: 4px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow);
 }
 

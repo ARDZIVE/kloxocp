@@ -189,5 +189,7 @@ if ($node !== '') {
 	printf("  skip node not installed: JS syntax not checked\n");
 }
 
+check(!str_contains($css, ':has(.div_home_page)') && str_contains($css, '.div_content:has(.div_home_right > *) {'), 'only a real dashboard (tiles in .div_home_right) drops the content card; pages with an empty Home table keep it');
+
 printf("\n%d passed, %d failed\n", $pass, $fail);
 exit($fail > 0 ? 1 : 0);
