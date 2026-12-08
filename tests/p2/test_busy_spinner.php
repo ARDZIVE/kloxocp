@@ -405,10 +405,20 @@ foreach (['kloxo-busy' => 'KloxoBusy', 'kloxo-dialog' => 'KloxoDialog', 'kloxo-t
 $posOpen = strpos($js, 'doc.open();');
 $posReset = strpos($js, "['KloxoBusy', 'KloxoDialog'");
 $resetOk = $posOpen !== false && $posReset !== false && $posReset < $posOpen;
-foreach ($guards as $g) {
-	$resetOk = $resetOk && str_contains(substr($js, (int) $posReset, (int) $posOpen - (int) $posReset), "'" . $g . "'");
+// The cleared list must be exactly the guarded globals: every guarded one is in it,
+// nothing else is (atlas-icons.js has no guard, so AtlasIcons needs no reset).
+$listed = [];
+if ($resetOk && preg_match('/\[((?:\'\w+\',?\s*)+)\]\.forEach/', substr($js, (int) $posReset, (int) $posOpen - (int) $posReset), $lm) === 1) {
+	preg_match_all('/\'(\w+)\'/', $lm[1], $names);
+	$listed = $names[1];
 }
-if (count($guards) === 6 && $resetOk) {
+$a = $guards;
+$b = $listed;
+sort($a);
+sort($b);
+$resetOk = $resetOk && $a === $b;
+if (count($guards) === 6 && $resetOk
+	&& !preg_match('/if \(win\.AtlasIcons\)/', (string) @file_get_contents($doc . '/theme/js/atlas-icons.js'))) {
 	ok('document.write after a fetched icon action first clears every script singleton guard (Atlas header comes back)');
 } else {
 	bad('document.write after a fetched icon action first clears every script singleton guard', 'guards: ' . implode(',', $guards));
