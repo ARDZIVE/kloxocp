@@ -10,7 +10,7 @@ mail via Exim + Dovecot + Rspamd + MariaDB (templates done; re-run mail tests on
 rollback (`kloxocp upcp` / `update`: snapshot then auto-rollback on failure).
 
 ## Status
-10.1-2026120813. NOT safe to run. The legacy PHP does not run on PHP 8.3. Audit C1–C5 for phase 1a
+10.1-2026120814. NOT safe to run. The legacy PHP does not run on PHP 8.3. Audit C1–C5 for phase 1a
 (`process_server_input` auth, daemon bind/TLS/size, committed keys, setuid helpers, easyinstaller
 HTTP) are closed. CentOS/RHEL installer (`kloxo/install/`), yum/rpm drivers and CentOS-only pscripts are removed (Ubuntu apt/systemd only). P1 web/DNS shrink is done (Nginx + panel Hiawatha; BIND/Knot DNS; qmail, courier-imap and
 ezmlm code deleted, mail dirs under `/var/vmail`). Rails Apps UI/drivers removed (dead
@@ -58,7 +58,7 @@ print a second toast on simplicity. Unread HelpDesk tickets do not set `you_have
 text from `getTitleWithSync` (`Server » linux`); the old HTML spans were
 htmlspecialchars'd into visible markup (`tests/p2/test_title_with_sync.php`).
 The Update
-screen shows **10.1-2026120813** and note **Kloxo fork by Hampik TALATINIAN** (`kloxocp upcp` updates with auto-rollback).
+screen shows **10.1-2026120814** and note **Kloxo fork by Hampik TALATINIAN** (`kloxocp upcp` updates with auto-rollback).
 Switch Program DNS default is BIND (`pg_dns=bind`); **Knot DNS replaces PowerDNS** (all pdns code,
 templates, `install-pdns` and the MariaDB `powerdns` user are gone): `knot knot-dnsutils knot-dnssecutils` are packaged and
 prepared (`install-knot`) but the `knot` unit stays disabled until selected (apt postinst is blocked from
@@ -508,6 +508,8 @@ Old green header after a row icon click (Mail Accounts and other lists): `kloxo-
 Mail Accounts list AR / FR toggle icons showed "Update failed: Toggle Autorespond (info@…)" although the state flipped: `do_desc_update` (`lib/html/objectactionlib.php`) returned false whenever the update function returned null, and every toggle (`updateToggle_autorespond`, `updateToggle_forward`, `updateToggle_Status`, …) returns null after changing the object itself (saved by `was()`); `__ac_desc_Update` then picked the failure toast. Null/`[]` is now success, only an explicit `false` fails. `tests/p2/test_autoresponder_form.php` (real `Mailaccount`; the new checks fail on the old code, 13 checks pass now); full `tests/p2` run shows only the pre-existing failures. This is a generic path, so other null-returning updates now report success instead of failure; none audited one by one. NOT verified on a live server. Observed in the code, not changed: nothing reads `autorespond_status` to build an Exim auto-reply (the `sync_autorespond` subaction has no handler in `mailaccount__exim`), so the AR switch only stores the flag.
 
 List-row icon popover: hovering (or focusing) a small icon in a list row (`td.collist a.insidelist`: status, type, DNS, stats, webmail, rename, download, …) shows its action name at once in an Atlas tooltip above the icon (`atlas.js` `initTips`, `.at-tip` in `atlas.css`; flips below at the top edge; light/dark). The native `title` (slow, tiny hit area) is moved to `data-at-tip` so it does not show twice; an icon with an empty title gets a name built from its link (`sa=`/`c=`/`a=`, e.g. `Check dns`). Checked in headless Chrome on a throw-away page with the real `atlas.js`/`atlas.css` (synthetic mouseover/mouseout: text, 8px above the icon, hides on mouseout, fallback name, screenshot) and `tests/p2/test_atlas.php` (source check); NOT checked on the real list pages, with a real mouse, in dark mode, Safari/Firefox, or on touch (no hover). The wording of each name is whatever the row already carried as its title (the action's help text), not rewritten.
+
+SSH Terminal repair (`driver/pserver/sshclientlib.php`; the report said only "repair ssh terminal", so these are defects found by reading the code and running it, not a reproduced live symptom): (1) the command ran in a fresh `bash -lc` every time, so `cd` did nothing; `runTerminal` now reports the final directory (fd 3, `eval` of the command, remembered in the admin session, shown in the prompt as `root@host /etc#`, `~` for `/root`, `#` only for root) and `clear`/`reset` empties the screen; (2) when kloxo-backend did not answer, the command silently ran in-process as the panel user (`lxlabs`, home `/home/kloxo`) while the prompt said root, which looks like permission denied everywhere: the backend call now passes no-local-fallback and the page says `kloxo-backend (root) did not answer: ... nothing was run` with `systemctl status kloxo-backend`; (3) the session history could grow to 40 x 64 KB and is rewritten on every page of that login: now at most 30 entries, 16 KB per output, about 128 KB total. Still admin-only, 15 s limit, no interactive programs (stdin closed). `tests/p2/test_sshterminal.php` (17 checks, in-process path) and the existing SSH checks in `test_server_pages.php`. NOT verified: the real kloxo-backend round trip and the live page on Ubuntu (the failure on the server is still unknown), Atlas look of the black terminal, long-running commands.
 
 Next: remaining P2 runtime, Debian packaging, or P4 exim UI. See briefing
 section 7.

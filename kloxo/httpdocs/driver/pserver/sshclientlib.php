@@ -70,26 +70,38 @@ class sshclient extends lxclass
 		}
 
 		$hist = self::loadHistory();
+		$cwd = self::loadCwd();
+		$user = self::promptUser();
 		if ($command !== '') {
 			$server = 'localhost';
 			$parent = $this->getParentO();
 			if (is_object($parent) && isset($parent->nname) && is_string($parent->nname) && $parent->nname !== '') {
 				$server = $parent->nname;
 			}
-			$output = self::runAdminCommand($command, false, $server);
-			$hist[] = array('cmd' => $command, 'out' => $output);
-			if (count($hist) > 40) {
-				$hist = array_slice($hist, -40);
+			if (in_array(strtolower(trim($command)), array('clear', 'reset'), true)) {
+				$hist = array();
+			} else {
+				$res = self::runTerminal($command, $cwd, $server);
+				$hist[] = array('cmd' => $command, 'out' => $res['out'], 'cwd' => $cwd, 'user' => $res['user']);
+				$cwd = $res['cwd'];
+				$user = $res['user'];
+				self::saveCwd($cwd);
 			}
+			$hist = self::trimHistory($hist);
 			self::saveHistory($hist);
+		} elseif ($hist) {
+			$last = end($hist);
+			if (is_array($last) && !empty($last['user'])) {
+				$user = (string)$last['user'];
+			}
 		}
 
-		$user = self::promptUser();
 		$host = self::promptHost();
-		$psuf = self::promptSuffix();
+		$psuf = self::promptSuffix($user);
 		$euser = htmlspecialchars($user, ENT_QUOTES);
 		$ehost = htmlspecialchars($host, ENT_QUOTES);
 		$esuf = htmlspecialchars($psuf, ENT_QUOTES);
+		$epath = htmlspecialchars(self::promptPath($cwd), ENT_QUOTES);
 		$token = htmlspecialchars(function_exists('getCSRFToken') ? (string)getCSRFToken() : '', ENT_QUOTES);
 ?>
 <div class="kloxo-ssh-terminal" style="padding:8px 16px 24px;">
@@ -106,9 +118,12 @@ class sshclient extends lxclass
 				continue;
 			}
 			$pcmd = htmlspecialchars(kloxo_string($row['cmd'] ?? ''), ENT_QUOTES);
+			$ruser = htmlspecialchars(kloxo_string($row['user'] ?? $user), ENT_QUOTES);
+			$rpath = htmlspecialchars(self::promptPath(kloxo_string($row['cwd'] ?? '')), ENT_QUOTES);
+			$rsuf = htmlspecialchars(self::promptSuffix(kloxo_string($row['user'] ?? $user)), ENT_QUOTES);
 			$pout = htmlspecialchars(kloxo_string($row['out'] ?? ''), ENT_QUOTES);
 ?>
-		<div><span style="color:#e36;"> <?= $euser ?></span><span style="color:#ddd;">@</span><span style="color:#e36;"><?= $ehost ?></span><span style="color:#ddd;"> ~<?= $esuf ?> </span><span style="color:#ddd;"><?= $pcmd ?></span></div>
+		<div><span style="color:#e36;"> <?= $ruser ?></span><span style="color:#ddd;">@</span><span style="color:#e36;"><?= $ehost ?></span><span style="color:#ddd;"> <?= $rpath ?><?= $rsuf ?> </span><span style="color:#ddd;"><?= $pcmd ?></span></div>
 <?php
 			if ($pout !== '') {
 ?>
@@ -133,7 +148,7 @@ class sshclient extends lxclass
 		}
 ?>
 			<div style="display:flex; align-items:baseline; gap:0;">
-				<span style="color:#e36; white-space:nowrap;"> <?= $euser ?></span><span style="color:#ddd;">@</span><span style="color:#e36;"><?= $ehost ?></span><span style="color:#ddd; white-space:nowrap;"> ~<?= $esuf ?>&nbsp;</span>
+				<span style="color:#e36; white-space:nowrap;"> <?= $euser ?></span><span style="color:#ddd;">@</span><span style="color:#e36;"><?= $ehost ?></span><span style="color:#ddd; white-space:nowrap;"> <?= $epath ?><?= $esuf ?>&nbsp;</span>
 				<input id="kloxo-ssh-cmd" type="text" name="frm_sshclient_command" autocomplete="off" spellcheck="false" style="flex:1; min-width:0; background:#000; color:#ddd; border:0; outline:0; font:inherit; padding:0;">
 			</div>
 		</form>
@@ -153,9 +168,19 @@ class sshclient extends lxclass
 		return 'root';
 	}
 
-	static function promptSuffix()
+	static function promptSuffix($user = 'root')
 	{
-		return '#';
+		return $user === 'root' ? '#' : '$';
+	}
+
+	static function promptPath($cwd)
+	{
+		$cwd = is_string($cwd) ? $cwd : '';
+		if ($cwd === '' || $cwd === '/root') {
+			return '~';
+		}
+
+		return $cwd;
 	}
 
 	static function promptHost()
@@ -168,12 +193,31 @@ class sshclient extends lxclass
 		return 'localhost';
 	}
 
+	/** Output only (kept for callers/tests); see runTerminal(). */
 	static function runAdminCommand($command, $forceLocal = false, $server = 'localhost')
+	{
+		$r = self::runTerminal($command, '', $server, $forceLocal);
+
+		return $r['out'];
+	}
+
+	/**
+	 * Run one command as root through kloxo-backend and report the directory it
+	 * ended in, so `cd` sticks between commands like in a real shell. The panel
+	 * user (lxlabs) is never used as a fallback: the prompt says root, so a
+	 * command that cannot run as root is refused with the reason instead of
+	 * running as the wrong user (that looked like "everything is permission denied").
+	 * php-cli (tests / operator scripts) runs in-process.
+	 *
+	 * @return array{out:string,cwd:string,user:string}
+	 */
+	static function runTerminal($command, $cwd = '', $server = 'localhost', $forceLocal = false)
 	{
 		$command = str_replace("\0", '', kloxo_string($command));
 		$command = trim($command);
+		$cwd = self::cleanCwd($cwd);
 		if ($command === '') {
-			return '';
+			return array('out' => '', 'cwd' => $cwd, 'user' => self::promptUser());
 		}
 		if (strlen($command) > 4096) {
 			$command = substr($command, 0, 4096);
@@ -185,51 +229,86 @@ class sshclient extends lxclass
 			&& function_exists('rl_exec_get');
 		if ($useBackend) {
 			$host = is_string($server) && $server !== '' ? $server : 'localhost';
+			$why = '';
 			try {
-				$out = rl_exec_get(null, $host, array('sshclient', 'runAdminCommand'),
-					array($command, true, $host));
-				if (is_string($out)) {
-					return $out;
+				// 5th arg false: never an in-process run as the panel user.
+				$got = rl_exec_get(null, $host, array('sshclient', 'runTerminal'),
+					array($command, $cwd, $host, true), false);
+				if (is_array($got) && isset($got['out'])) {
+					return array(
+						'out' => kloxo_string($got['out']),
+						'cwd' => self::cleanCwd($got['cwd'] ?? $cwd),
+						'user' => (string)preg_replace('/[^A-Za-z0-9_.-]/', '', kloxo_string($got['user'] ?? 'root')) ?: 'root',
+					);
 				}
+				$why = 'unexpected answer';
 			} catch (Throwable $e) {
+				$why = trim($e->getMessage());
 			}
+
+			return array(
+				'out' => "kloxo-backend (root) did not answer" . ($why !== '' ? ": $why" : '')
+					. "\nThe terminal runs commands as root only, so nothing was run."
+					. "\nCheck on the server: systemctl status kloxo-backend\n",
+				'cwd' => $cwd,
+				'user' => self::promptUser(),
+			);
 		}
 
-		$cwd = ($euid === 0 && is_dir('/root') && is_readable('/root')) ? '/root' : '/home/kloxo';
-		if (!is_dir($cwd) || !is_readable($cwd)) {
+		$home = ($euid === 0 && is_dir('/root') && is_readable('/root')) ? '/root' : '/home/kloxo';
+		if (!is_dir($home) || !is_readable($home)) {
 			$tmp = function_exists('sys_get_temp_dir') ? sys_get_temp_dir() : '/tmp';
-			$cwd = is_dir($tmp) ? $tmp : '/tmp';
+			$home = is_dir($tmp) ? $tmp : '/tmp';
+		}
+		if ($cwd === '' || !is_dir($cwd) || !is_readable($cwd)) {
+			$cwd = $home;
+		}
+		$user = ($euid === 0) ? 'root' : 'lxlabs';
+		if ($euid !== 0 && function_exists('posix_getpwuid')) {
+			$pw = @posix_getpwuid($euid);
+			if (is_array($pw) && !empty($pw['name'])) {
+				$user = (string)$pw['name'];
+			}
 		}
 
 		$spec = array(
 			0 => array('pipe', 'r'),
 			1 => array('pipe', 'w'),
 			2 => array('pipe', 'w'),
+			3 => array('pipe', 'w'),
 		);
 		$env = array(
 			'PATH' => '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
-			'HOME' => $cwd,
+			'HOME' => $home,
 			'TERM' => 'dumb',
 			'LANG' => 'C.UTF-8',
 			'SHELL' => '/bin/bash',
-			'USER' => ($euid === 0) ? 'root' : 'lxlabs',
+			'USER' => $user,
+			'KLOXO_TERM_CWD' => $cwd,
+			'KLOXO_TERM_CMD' => $command,
 		);
+		// fd 3 reports the final directory (eval keeps it away from the user's command and its
+		// background children); the exit code is kept so `$?` semantics are the shell's own.
+		$script = 'cd -- "$KLOXO_TERM_CWD" 2>/dev/null || cd -- "$HOME"; eval "$KLOXO_TERM_CMD" 3>&-; __rc=$?; pwd -P >&3 2>/dev/null; exit $__rc';
 
-		$proc = @proc_open(array('/bin/bash', '-lc', $command), $spec, $pipes, $cwd, $env);
+		$proc = @proc_open(array('/bin/bash', '-lc', $script), $spec, $pipes, $home, $env);
 		if (!is_resource($proc)) {
-			return "could not start shell\n";
+			return array('out' => "could not start shell\n", 'cwd' => $cwd, 'user' => $user);
 		}
 
 		fclose($pipes[0]);
-		stream_set_blocking($pipes[1], false);
-		stream_set_blocking($pipes[2], false);
+		foreach (array(1, 2, 3) as $n) {
+			stream_set_blocking($pipes[$n], false);
+		}
 
 		$out = '';
+		$endCwd = '';
 		$max = 65536;
 		$deadline = microtime(true) + 15.0;
 		while (microtime(true) < $deadline) {
 			$status = proc_get_status($proc);
 			$chunk = (string)stream_get_contents($pipes[1]) . (string)stream_get_contents($pipes[2]);
+			$endCwd .= (string)stream_get_contents($pipes[3]);
 			if ($chunk !== '') {
 				$out .= $chunk;
 				if (strlen($out) >= $max) {
@@ -239,6 +318,7 @@ class sshclient extends lxclass
 			}
 			if (empty($status['running'])) {
 				$out .= (string)stream_get_contents($pipes[1]) . (string)stream_get_contents($pipes[2]);
+				$endCwd .= (string)stream_get_contents($pipes[3]);
 				break;
 			}
 			usleep(50000);
@@ -253,11 +333,80 @@ class sshclient extends lxclass
 			$out .= "\n[timed out after 15s]\n";
 		}
 
-		fclose($pipes[1]);
-		fclose($pipes[2]);
+		foreach (array(1, 2, 3) as $n) {
+			fclose($pipes[$n]);
+		}
 		proc_close($proc);
 
-		return $out;
+		$endCwd = self::cleanCwd(trim($endCwd));
+
+		return array('out' => $out, 'cwd' => $endCwd !== '' ? $endCwd : $cwd, 'user' => $user);
+	}
+
+	/** An absolute directory path without control characters, or ''. */
+	static function cleanCwd($cwd)
+	{
+		$cwd = is_string($cwd) ? $cwd : '';
+		if ($cwd === '' || $cwd[0] !== '/' || strlen($cwd) > 1024 || preg_match('/[\x00-\x1f]/', $cwd)) {
+			return '';
+		}
+
+		return $cwd;
+	}
+
+	/** Keep the session small: it is rewritten on every page load of this admin login. */
+	static function trimHistory($hist)
+	{
+		if (!is_array($hist)) {
+			return array();
+		}
+		$hist = array_values($hist);
+		if (count($hist) > 30) {
+			$hist = array_slice($hist, -30);
+		}
+		foreach ($hist as $k => $row) {
+			if (is_array($row) && isset($row['out']) && is_string($row['out']) && strlen($row['out']) > 16384) {
+				$hist[$k]['out'] = substr($row['out'], 0, 16384) . "\n[earlier output shortened]\n";
+			}
+		}
+		$total = 0;
+		$keep = array();
+		foreach (array_reverse($hist, true) as $k => $row) {
+			$total += strlen(json_encode($row) ?: '');
+			if ($total > 131072 && $keep !== array()) {
+				break;
+			}
+			$keep[] = $row;
+		}
+
+		return array_reverse($keep);
+	}
+
+	static function loadCwd()
+	{
+		global $gbl;
+
+		if (is_object($gbl) && isset($gbl->c_session) && is_object($gbl->c_session)
+			&& isset($gbl->c_session->ssession_vars) && is_array($gbl->c_session->ssession_vars)
+			&& isset($gbl->c_session->ssession_vars['sshclient_term_cwd'])) {
+			return self::cleanCwd($gbl->c_session->ssession_vars['sshclient_term_cwd']);
+		}
+
+		return self::cleanCwd($_SESSION['sshclient_term_cwd'] ?? '');
+	}
+
+	static function saveCwd($cwd)
+	{
+		global $gbl;
+
+		$cwd = self::cleanCwd($cwd);
+		if (is_object($gbl) && method_exists($gbl, 'setSessionV')) {
+			try {
+				$gbl->setSessionV('sshclient_term_cwd', $cwd);
+			} catch (Throwable $e) {
+			}
+		}
+		$_SESSION['sshclient_term_cwd'] = $cwd;
 	}
 
 	static function hostForPserver($parent)

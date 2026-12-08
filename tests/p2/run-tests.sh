@@ -315,6 +315,11 @@ if php "$HERE/test_hiawatha_binary.php"; then
 else
   bad "test_hiawatha_binary.php"
 fi
+if php "$HERE/test_sshterminal.php"; then
+  ok "test_sshterminal.php"
+else
+  bad "test_sshterminal.php"
+fi
 if php "$HERE/test_fail2ban.php"; then
   ok "test_fail2ban.php"
 else
