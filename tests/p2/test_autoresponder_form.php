@@ -119,5 +119,26 @@ if (str_contains($css, 'div.kloxo-toast.kloxo-inline-alert')
 	bad('autoresponder notice is in-flow at top of content (not fixed Status toast)');
 }
 
+// AR / FR icons: an update function that returns null has changed the object itself;
+// do_desc_update used to report that as a failure ("Update failed: Toggle Autorespond").
+$t = new Mailaccount(null, 'localhost', 'info@mesrob.com');
+$t->nname = 'info@mesrob.com';
+$t->autorespond_status = 'off';
+$t->forward_status = 'on';
+try {
+	$r1 = do_desc_update($t, 'toggle_autorespond', array());
+	check_ret($r1 === true && $t->autorespond_status === 'on', 'Toggle Autorespond succeeds and flips off -> on', var_export($r1, true) . ' ' . $t->autorespond_status);
+	$r2 = do_desc_update($t, 'toggle_autorespond', array());
+	check_ret($r2 === true && $t->autorespond_status === 'off', 'Toggle Autorespond succeeds and flips on -> off', var_export($r2, true));
+	$r3 = do_desc_update($t, 'toggle_forward', array());
+	check_ret($r3 === true && $t->forward_status === 'off', 'Toggle Forward (FR) succeeds too', var_export($r3, true));
+} catch (Throwable $e) {
+	bad('do_desc_update on a mail account toggle', get_class($e) . ': ' . $e->getMessage());
+}
+$odesc = (string) file_get_contents($doc . '/lib/html/objectactionlib.php');
+check_ret(str_contains($odesc, 'return $param === false ? false : true;'), 'only an explicit false from an update function is a failure');
+
+function check_ret(bool $c, string $d, string $x = ''): void { $c ? ok($d) : bad($d, $x); }
+
 echo "$pass passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

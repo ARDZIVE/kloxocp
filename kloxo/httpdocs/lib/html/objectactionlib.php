@@ -876,8 +876,13 @@ function do_desc_update($object, $subaction, $param)
 
 //	dprintr($param['__m_group']);
 
+	// An update function that returns null/[] has done its work on the object itself
+	// (toggles: updateToggle_autorespond, updateToggle_Status, ...; the object is
+	// saved by was()) and has nothing left to modify() - that is success, as in
+	// Kloxo-MR. Only an explicit false is a failure; before, every toggle ended in
+	// "Update failed: Toggle ..." although the state had changed.
 	if (!$param) {
-		return false;
+		return $param === false ? false : true;
 	}
 
 	if (array_search_bool('--Select One--', $param, true)) {

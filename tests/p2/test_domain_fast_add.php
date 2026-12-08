@@ -145,7 +145,7 @@ if (str_contains($js, 'function hasToastQuery')
 	&& str_contains($js, 'DELAY = 300')
 	&& str_contains($js, 'arrived && !hasToastQuery()')
 	&& str_contains($html, 'kloxo-busy.js')
-	&& (bool) preg_match('/busyJs\s*\.?=.*\?v=\d+/s', $html)) {
+	&& !preg_match('/busyJs\s*\.=\s*[\'"]\?v=\d+/', $html)) { // mtime cache-bust comes from print_jscript_source
 	ok('busy.js clears spinner on toast URL and drops stale flags on refresh');
 } else {
 	bad('busy.js clears spinner on toast URL and drops stale flags on refresh');
