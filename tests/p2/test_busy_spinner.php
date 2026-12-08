@@ -131,7 +131,7 @@ if ($domFin !== ''
 	&& str_contains($js, 'frm_smessage=')
 	&& str_contains($js, 'hasToastQuery()')
 	&& str_contains($html, 'kloxo-busy.js')
-	&& (str_contains($html, "'?v=18'") || str_contains($html, '"?v=18"'))
+	&& !str_contains($html, "'?v=18'") && !str_contains($html, '"?v=18"')
 	&& str_contains($js, 'MAX_AGE = 3 * 60 * 1000')
 	&& str_contains($js, 'MAX_WAIT = 3 * 60 * 1000')
 	&& str_contains($js, 'DELAY = 300')

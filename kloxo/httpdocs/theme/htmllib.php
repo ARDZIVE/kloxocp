@@ -6170,9 +6170,8 @@ class HtmlLib
 		$this->print_jscript_source($helptext_path);
 		$this->print_jscript_source($preop_path);
 		$busyJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-busy.js"));
-		if (is_string($busyJs) && $busyJs !== '' && !str_contains($busyJs, '?')) {
-			$busyJs .= '?v=18';
-		}
+		// No fixed ?v= here: print_jscript_source() appends the file's mtime, so a fixed
+		// number kept browsers on a cached old kloxo-busy.js after every update.
 		$__panel_csrf = function_exists('getCSRFToken') ? (string) getCSRFToken() : '';
 ?>
 		<script>var kloxoCsrfToken = <?= json_encode($__panel_csrf, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;</script>
