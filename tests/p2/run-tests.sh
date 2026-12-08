@@ -310,6 +310,11 @@ if php "$HERE/test_watchdog.php"; then
 else
   bad "test_watchdog.php"
 fi
+if php "$HERE/test_hiawatha_binary.php"; then
+  ok "test_hiawatha_binary.php"
+else
+  bad "test_hiawatha_binary.php"
+fi
 if php "$HERE/test_fail2ban.php"; then
   ok "test_fail2ban.php"
 else

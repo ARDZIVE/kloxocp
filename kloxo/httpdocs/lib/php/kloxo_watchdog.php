@@ -16,11 +16,19 @@ declare(strict_types=1);
  *  - unhealthy = not active, or active but its port/socket does not answer;
  *  - at most `max_restarts` restarts per `window`; then it gives up, tells the
  *    admin once and waits for the window to pass or the unit to recover;
- *  - nothing is restarted during the first `grace` seconds after boot.
+ *  - nothing is restarted during the first `grace` seconds after boot;
+ *  - a unit stuck in systemd's own restart loop (`activating (auto-restart)`)
+ *    is down, not "starting": it is reported and restarted like a dead unit;
+ *  - the panel web server binary (/usr/local/lib/kloxo/kloxo-hiawatha) is
+ *    checked every cycle, running or not, and rebuilt with install-hiawatha
+ *    when it is gone (a running Hiawatha survives its binary being deleted and
+ *    only fails at the next restart).
  *
  * Copyright (C) 2026 Kloxo CP contributors
  * GNU Affero General Public License v3 or later. See LICENSE.txt.
  */
+
+require_once __DIR__ . '/kloxo_hiawatha.php';
 
 final class KloxoWatchdog
 {
@@ -387,18 +395,22 @@ final class KloxoWatchdog
 
     // ------------------------------------------------------------------ state
 
-    /** @return array{updated:int,units:array<string,array<string,mixed>>} */
+    /** @return array{updated:int,units:array<string,array<string,mixed>>,repair:array<string,mixed>} */
     public static function readState(string $root): array
     {
         $f = self::stateDir($root) . '/state.json';
         $j = is_file($f) ? json_decode((string) @file_get_contents($f), true) : null;
 
         return (is_array($j) && isset($j['units']) && is_array($j['units']))
-            ? ['updated' => (int) ($j['updated'] ?? 0), 'units' => $j['units']]
-            : ['updated' => 0, 'units' => []];
+            ? [
+                'updated' => (int) ($j['updated'] ?? 0),
+                'units' => $j['units'],
+                'repair' => is_array($j['repair'] ?? null) ? $j['repair'] : [],
+            ]
+            : ['updated' => 0, 'units' => [], 'repair' => []];
     }
 
-    /** @param array{updated:int,units:array<string,array<string,mixed>>} $state */
+    /** @param array{updated:int,units:array<string,array<string,mixed>>,repair:array<string,mixed>} $state */
     private function writeState(array $state): void
     {
         $dir = self::stateDir($this->root);
@@ -512,6 +524,8 @@ final class KloxoWatchdog
         $state = self::readState($this->root);
         $now = ($this->now)();
 
+        $this->ensureHiawathaBinary($cfg, $state, $now, $targets, $info);
+
         foreach ($targets as $t) {
             $unit = $t['unit'];
             $row = $info[$unit] ?? null;
@@ -525,12 +539,18 @@ final class KloxoWatchdog
                 continue;
             }
             $active = (string) ($row['ActiveState'] ?? '');
-            if (in_array($active, ['activating', 'deactivating', 'reloading'], true)) {
+            // `activating (auto-restart)` that keeps coming back is a crash loop,
+            // not a start in progress: with a missing binary the unit sits in it
+            // for days, and skipping `activating` made the watchdog blind to that.
+            $loop = $this->isCrashLoop($row);
+            if (!$loop && in_array($active, ['activating', 'deactivating', 'reloading'], true)) {
                 continue;
             }
 
             $reason = '';
-            if ($active !== 'active') {
+            if ($loop) {
+                $reason = $this->crashReason($row);
+            } elseif ($active !== 'active') {
                 $reason = 'unit is ' . ($active !== '' ? $active : 'unknown');
             } else {
                 $reason = $this->probeFailure($t);
@@ -587,6 +607,115 @@ final class KloxoWatchdog
         $this->writeState($state);
 
         return $events;
+    }
+
+    /** @param array<string,string> $row systemctl show properties of one unit */
+    private function isCrashLoop(array $row): bool
+    {
+        return ($row['ActiveState'] ?? '') === 'activating'
+            && ($row['SubState'] ?? '') === 'auto-restart'
+            && (int) ($row['NRestarts'] ?? 0) >= 3;
+    }
+
+    /** @param array<string,string> $row */
+    private function crashReason(array $row): string
+    {
+        $n = (int) ($row['NRestarts'] ?? 0);
+        $status = (string) ($row['ExecMainStatus'] ?? '');
+        $result = (string) ($row['Result'] ?? '');
+        if ($status === '203') {
+            $why = 'its executable is missing or cannot run (status 203/EXEC)';
+        } elseif ($result !== '' && $result !== 'success') {
+            $why = 'result ' . $result . ($status !== '' && $status !== '0' ? ', exit status ' . $status : '');
+        } else {
+            $why = 'it keeps exiting';
+        }
+
+        return "crash loop: systemd restarted it {$n} times, {$why}";
+    }
+
+    /**
+     * The panel web server binary must exist, whatever state the unit is in.
+     * A running Hiawatha keeps serving from a deleted binary and the panel only
+     * dies at the next restart, so a missing file is repaired while it still
+     * works. Repair = install-hiawatha --no-start in the background (a rebuild
+     * takes minutes and must not stall the other checks); a unit that is
+     * already crash-looping picks the new file up on its next systemd retry.
+     *
+     * @param array<string,mixed> $cfg
+     * @param array{updated:int,units:array<string,array<string,mixed>>,repair:array<string,mixed>} $state
+     * @param list<array{service:string,unit:string,ports:list<int>,sockets:list<string>}> $targets
+     * @param array<string,array<string,string>> $info
+     */
+    private function ensureHiawathaBinary(array $cfg, array &$state, int $now, array $targets, array $info): void
+    {
+        $watched = false;
+        foreach ($targets as $t) {
+            if ($t['unit'] === 'kloxo-web') {
+                $watched = true;
+            }
+        }
+        $row = $info['kloxo-web'] ?? null;
+        if (!$watched || $row === null || ($row['LoadState'] ?? '') !== 'loaded'
+            || !in_array($row['UnitFileState'] ?? '', ['enabled', 'enabled-runtime'], true)) {
+            return;
+        }
+        $rep = is_array($state['repair']['hiawatha'] ?? null) ? $state['repair']['hiawatha'] : [];
+        if (!KloxoHiawatha::missing($this->root)) {
+            if ($rep !== []) {
+                ($this->log)('kloxo-hiawatha is back at ' . KloxoHiawatha::binary($this->root));
+                unset($state['repair']['hiawatha']);
+            }
+
+            return;
+        }
+
+        $last = (int) ($rep['ts'] ?? 0);
+        if ($last > 0 && $now - $last < 900) {
+            return; // the previous rebuild may still be running
+        }
+        $want = KloxoHiawatha::binaryPath();
+        $script = $this->root . '/bin/install/install-hiawatha';
+        $u = $state['units']['kloxo-web'] ?? ['restarts' => [], 'gave_up' => false];
+        $tries = (int) ($rep['tries'] ?? 0) + 1;
+        if (!is_file($script)) {
+            ($this->log)("{$want} is missing and {$script} does not exist: cannot rebuild it");
+            $this->notify($cfg, $u, 'kloxo-web', 'BINARY MISSING', "The panel web server binary {$want} is missing and {$script} is not there to rebuild it. "
+                . 'The panel stops at the next restart of kloxo-web. Reinstall: curl -fsSL ... | bash (see README).', $now);
+            $state['units']['kloxo-web'] = $u;
+            $state['repair']['hiawatha'] = ['ts' => $now, 'tries' => $tries, 'ok' => false];
+
+            return;
+        }
+        ($this->log)("{$want} is missing (kloxo-web is " . (string) ($row['ActiveState'] ?? '?') . '): rebuilding with install-hiawatha in the background (attempt ' . $tries . ')');
+        $r = ($this->run)($this->repairArgv($script), 30);
+        $started = ($r['rc'] ?? 1) === 0;
+        ($this->log)($started
+            ? 'install-hiawatha started (journalctl -u kloxo-hiawatha-repair, or log/hiawatha-repair.log)'
+            : 'could not start install-hiawatha: ' . trim((string) ($r['err'] ?? '')));
+        $this->notify($cfg, $u, 'kloxo-web', 'BINARY MISSING', "The panel web server binary {$want} was missing"
+            . ' (a running Hiawatha survives that and fails at its next restart). The watchdog '
+            . ($started ? 'started a rebuild (install-hiawatha); kloxo-web comes back by itself when it finishes.' : 'could not start the rebuild; run: bash ' . $script . ' --root=' . $this->root), $now);
+        $state['units']['kloxo-web'] = $u;
+        $state['repair']['hiawatha'] = ['ts' => $now, 'tries' => $tries, 'ok' => $started];
+    }
+
+    /**
+     * Command that runs install-hiawatha detached from the watchdog.
+     *
+     * @return list<string>
+     */
+    private function repairArgv(string $script): array
+    {
+        $runner = '/usr/bin/systemd-run';
+        if (is_executable($runner)) {
+            return [$runner, '--quiet', '--no-block', '--collect', '--unit=kloxo-hiawatha-repair',
+                '--description=Kloxo CP: rebuild the missing panel web server binary',
+                '/bin/bash', $script, '--root=' . $this->root, '--no-start'];
+        }
+
+        return ['/bin/sh', '-c', 'nohup /bin/bash "$0" --root="$1" --no-start >>"$2" 2>&1 </dev/null &',
+            $script, $this->root, $this->root . '/log/hiawatha-repair.log'];
     }
 
     /** @param array{service:string,unit:string,ports:list<int>,sockets:list<string>} $t */
@@ -701,7 +830,7 @@ final class KloxoWatchdog
     private function show(array $units): ?array
     {
         $argv = array_merge([$this->systemctl(), 'show', '--no-pager', '-p', 'Id', '-p', 'LoadState', '-p', 'ActiveState',
-            '-p', 'SubState', '-p', 'UnitFileState'], array_map(static fn(string $u): string => $u . '.service', $units));
+            '-p', 'SubState', '-p', 'UnitFileState', '-p', 'NRestarts', '-p', 'Result', '-p', 'ExecMainStatus'], array_map(static fn(string $u): string => $u . '.service', $units));
         $r = ($this->run)($argv, 15);
         if (($r['rc'] ?? 1) !== 0 && trim((string) ($r['out'] ?? '')) === '') {
             return null;

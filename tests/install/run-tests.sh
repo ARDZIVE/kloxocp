@@ -341,6 +341,13 @@ fi
 dry="$(bash "$HIA" --dry-run --root="$ROOT/kloxo")"
 echo "$dry" | grep -q '12.4' && ok "dry-run names 12.4" || bad "dry-run names 12.4" "$dry"
 echo "$dry" | grep -q 'kloxo-hiawatha' && ok "dry-run names kloxo-hiawatha" || bad "dry-run names kloxo-hiawatha"
+# the binary lives outside the git clone (see KloxoHiawatha): /opt/kloxo -> clone, untracked files there get cleaned
+dry_opt="$(bash "$HIA" --dry-run --root=/opt/kloxo 2>/dev/null || true)"
+echo "$dry_opt" | grep -q 'binary   /usr/local/lib/kloxo/kloxo-hiawatha' && ok "dry-run: /opt/kloxo installs the binary to /usr/local/lib/kloxo" || bad "dry-run: /opt/kloxo binary location" "$dry_opt"
+echo "$dry" | grep -q "binary   $ROOT/kloxo/init/kloxo-hiawatha" && ok "dry-run: other roots keep the binary in <root>/init" || bad "dry-run: other root binary location" "$dry"
+KLOXO_HIAWATHA_LIB_DIR=/tmp/hia-lib bash "$HIA" --dry-run --root="$ROOT/kloxo" | grep -q 'binary   /tmp/hia-lib/kloxo-hiawatha' && ok "dry-run honours KLOXO_HIAWATHA_LIB_DIR" || bad "dry-run honours KLOXO_HIAWATHA_LIB_DIR"
+grep -q 'ExecStart=/usr/local/lib/kloxo/kloxo-hiawatha -d' "$ROOT/kloxo/init/kloxo-web.service" && ok "kloxo-web.service runs the binary from /usr/local/lib/kloxo" || bad "kloxo-web.service binary path"
+grep -qE '^\s*ln\s+-sf\s+/usr/sbin/hiawatha' "$ROOT/kloxo/pscript/restart" && bad "pscript/restart must not re-point kloxo-hiawatha at /usr/sbin/hiawatha" || ok "pscript/restart no longer re-points kloxo-hiawatha"
 
 echo "== Ubuntu 24.04 and 26.x"
 eval "$(sed -n '/^kloxo_ubuntu_ok()/,/^}/p' "$ROOT/install.sh")"

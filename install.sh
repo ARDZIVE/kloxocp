@@ -56,7 +56,7 @@ KLOXO_GIT_URL="${KLOXO_GIT_URL:-https://github.com/ARDZIVE/kloxocp.git}"
 KLOXO_GIT_BRANCH="${KLOXO_GIT_BRANCH:-main}"
 KLOXO_SRC_DEFAULT="/usr/local/src/kloxo-cp"
 KLOXO_ROOT_DEFAULT="/opt/kloxo"
-KCP_VERSION="10.1-2026120805"
+KCP_VERSION="10.1-2026120807"
 
 # Default is full (Exim/Dovecot/Rspamd). Use --profile=core for a panel-only host.
 PROFILE="full"
@@ -296,6 +296,10 @@ fresh_wipe() {
   rm -f /script /usr/bin/lxphp.exe /usr/bin/lphp.exe /usr/local/sbin/kloxocp \
     /usr/local/sbin/kloxo-mail \
     /root/kloxo-admin-password /root/kloxo-recovery-password || true
+  # Host-built Hiawatha lives outside the clone (install-hiawatha).
+  rm -f /usr/local/lib/kloxo/kloxo-hiawatha /usr/local/lib/kloxo/kloxo-hiawatha.new \
+    /usr/local/lib/kloxo/.kloxo-hiawatha-patch || true
+  rmdir /usr/local/lib/kloxo 2>/dev/null || true
 
   if [[ -L "$ROOT" ]]; then
     rm -f "$ROOT"

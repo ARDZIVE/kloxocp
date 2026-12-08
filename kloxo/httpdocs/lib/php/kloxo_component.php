@@ -315,7 +315,12 @@ final class KloxoComponent
     {
         $root = getenv('KLOXO_ROOT');
         $root = is_string($root) && $root !== '' ? rtrim($root, '/') : '/opt/kloxo';
-        foreach ([$root . '/init/kloxo-hiawatha', '/usr/sbin/hiawatha', '/usr/local/sbin/hiawatha'] as $p) {
+        require_once __DIR__ . '/kloxo_hiawatha.php';
+        $own = KloxoHiawatha::binary($root);
+        if ($own !== '') {
+            return $own;
+        }
+        foreach (['/usr/sbin/hiawatha', '/usr/local/sbin/hiawatha'] as $p) {
             if (is_executable($p)) {
                 return $p;
             }

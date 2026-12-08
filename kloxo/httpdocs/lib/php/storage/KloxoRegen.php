@@ -32,7 +32,12 @@ final class KloxoRegen
         $live = is_string($live) && $live !== '' ? rtrim($live, '/') : $root . '/init';
         $bin = $live . '/kloxo-hiawatha';
         if (!is_executable($bin)) {
-            $bin = $root . '/init/kloxo-hiawatha';
+            // The real binary lives outside the git clone (see KloxoHiawatha).
+            require_once dirname(__DIR__) . '/kloxo_hiawatha.php';
+            $bin = KloxoHiawatha::binary($root);
+            if ($bin === '') {
+                $bin = $root . '/init/kloxo-hiawatha';
+            }
         }
         $lockDir = KloxoStore::runDir();
         KloxoStore::prepareDir($lockDir);

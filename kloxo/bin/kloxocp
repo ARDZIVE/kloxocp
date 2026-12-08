@@ -73,7 +73,7 @@ declare(strict_types=1);
 	}
 })();
 
-const KCP_VERSION = '10.1-2026120805';
+const KCP_VERSION = '10.1-2026120807';
 
 /** Paths copied by snapshot / rollback, relative to the program root. */
 const KCP_SNAP_PATHS = [
@@ -674,11 +674,19 @@ TXT;
         $pem = $this->root . '/file/ssl/default.pem';
         $checks[] = $this->check('tls_default_pem', is_file($pem) ? 'pass' : 'warn', is_file($pem) ? 'present' : 'missing (run generate-tls-keys)');
 
-        $hia = $this->root . '/init/kloxo-hiawatha';
+        $hia = $this->hiawathaBinary();
+        // Missing while kloxo-web is installed = the panel is down at its next
+        // restart (or already down): that is a failure, not a hint.
+        $webUnit = is_file('/etc/systemd/system/kloxo-web.service');
         $checks[] = $this->check(
             'hiawatha_binary',
-            is_executable($hia) || Proc::exists('hiawatha') ? 'pass' : 'warn',
-            is_executable($hia) ? 'init/kloxo-hiawatha' : (Proc::exists('hiawatha') ? 'hiawatha in PATH' : 'missing (run install-hiawatha)')
+            $hia !== '' ? 'pass' : ($webUnit ? 'fail' : (Proc::exists('hiawatha') ? 'pass' : 'warn')),
+            $hia !== ''
+                ? $hia
+                : ($webUnit
+                    ? 'MISSING ' . $this->hiawathaLibDir() . '/kloxo-hiawatha: kloxo-web cannot start (status 203/EXEC); run: bash '
+                        . $this->root . '/bin/install/install-hiawatha --root=' . $this->root
+                    : (Proc::exists('hiawatha') ? 'hiawatha in PATH' : 'missing (run install-hiawatha)'))
         );
         $passfile = $this->root . '/etc/conf/kloxo.pass';
         $checks[] = $this->check(
@@ -1115,6 +1123,7 @@ TXT;
 
         $stamp = null;
         $rolled = false;
+        $restartIssued = false;
         try {
             $this->ulog($logFile, 'pre-flight');
             $this->updatePreflight($src);
@@ -1157,6 +1166,16 @@ TXT;
             // is missing (5GB MaxUploadSize); no-op when already applied.
             $this->ulog($logFile, 'ensure hiawatha upload limits');
             $plan['hiawatha'] = $this->ensureHiawathaUploadLimits();
+            // The panel must still have a web server to restart into. This used
+            // to be best-effort only: a failed rebuild left no binary, upcp said
+            // "update ok" and kloxo-web crash-looped (203/EXEC) at its restart.
+            if ($this->requirePanelWeb() && $this->hiawathaBinary() === '') {
+                throw new KcpException(
+                    'the Hiawatha binary is missing after the update ('
+                    . ($plan['hiawatha']['detail'] !== '' ? $plan['hiawatha']['detail'] : 'no detail')
+                    . '); fix with: bash ' . $this->root . '/bin/install/install-hiawatha --root=' . $this->root
+                );
+            }
 
             // Panel FPM upload_tmp_dir on /home/kloxo (same FS as __backup).
             $this->ulog($logFile, 'ensure php upload tmp');
@@ -1170,7 +1189,18 @@ TXT;
             // Reload panel PHP + backend so the in-memory version stamp matches
             // bin/kloxoversion (otherwise Fail2Ban/UFW hit slave_upgrading).
             $this->ulog($logFile, 'restart panel services');
+            $restartIssued = true;
             $plan['restarted'] = $this->restartPanelServices();
+            if ($this->requirePanelWeb()) {
+                $this->ulog($logFile, 'verify kloxo-web');
+                $web = $this->waitPanelWebActive(25);
+                $plan['web_active'] = $web['state'];
+                if (!$web['ok']) {
+                    throw new KcpException(
+                        'kloxo-web is not active after the restart (' . $web['state'] . '); see: journalctl -u kloxo-web'
+                    );
+                }
+            }
 
             $this->ulog($logFile, "update ok {$toVersion} snapshot={$stamp}");
             $plan['ok'] = true;
@@ -1184,6 +1214,11 @@ TXT;
                     $this->quietRestoreSnapshot($stamp);
                     $rolled = true;
                     $this->ulog($logFile, "rollback ok {$stamp}");
+                    if ($restartIssued) {
+                        // The services were restarted onto the new tree: put them back on the restored one.
+                        $this->ulog($logFile, 'restart panel services after rollback');
+                        $this->restartPanelServices();
+                    }
                 } catch (Throwable $re) {
                     $this->ulog($logFile, 'rollback FAILED: ' . $re->getMessage());
                     throw new KcpException(
@@ -1419,6 +1454,15 @@ TXT;
                     rename($to, $bak);
                 }
                 rename($tmp, $to);
+                // init/kloxo-hiawatha (+ stamp) are host-built, never in git. Older
+                // installs still keep them here; the swap used to delete them.
+                if ($rel === 'init') {
+                    foreach (['kloxo-hiawatha', '.kloxo-hiawatha-patch'] as $keep) {
+                        if (is_file($bak . '/' . $keep) && !is_link($bak . '/' . $keep) && !file_exists($to . '/' . $keep)) {
+                            @rename($bak . '/' . $keep, $to . '/' . $keep);
+                        }
+                    }
+                }
                 Fs::rmTree($bak);
             } else {
                 Fs::copyPath($from, $to);
@@ -1457,6 +1501,72 @@ TXT;
     }
 
     /**
+     * Directory of the host-built Hiawatha (outside the git clone; see
+     * install-hiawatha and KloxoHiawatha). KLOXO_HIAWATHA_LIB_DIR overrides it.
+     */
+    private function hiawathaLibDir(): string
+    {
+        $env = getenv('KLOXO_HIAWATHA_LIB_DIR');
+        if (is_string($env) && $env !== '' && $env[0] === '/' && !str_contains($env, '..') && !str_contains($env, "\0")) {
+            return rtrim($env, '/');
+        }
+        return '/usr/local/lib/kloxo';
+    }
+
+    /** First usable kloxo-hiawatha ('' = none). A dangling symlink does not count. */
+    private function hiawathaBinary(): string
+    {
+        foreach ([$this->hiawathaLibDir() . '/kloxo-hiawatha', $this->root . '/init/kloxo-hiawatha'] as $p) {
+            clearstatcache(true, $p);
+            if (is_file($p) && is_executable($p)) {
+                return $p;
+            }
+        }
+        return '';
+    }
+
+    /**
+     * Whether upcp must prove the panel web server survived: root with the
+     * kloxo-web unit installed (KLOXO_UPCP_REQUIRE_WEB=1 forces it for tests).
+     */
+    private function requirePanelWeb(): bool
+    {
+        if (getenv('KLOXO_UPCP_REQUIRE_WEB') === '1') {
+            return true;
+        }
+        $uid = function_exists('posix_geteuid') ? (int) posix_geteuid() : -1;
+        return $uid === 0 && Proc::exists('systemctl') && is_file('/etc/systemd/system/kloxo-web.service');
+    }
+
+    /**
+     * kloxo-web must be active and stay active (a unit that crashes on start
+     * is `active` for an instant, then restarts every 3 s).
+     *
+     * @return array{ok:bool,state:string}
+     */
+    private function waitPanelWebActive(int $seconds): array
+    {
+        $state = 'unknown';
+        $deadline = time() + max(1, $seconds);
+        while (true) {
+            [, $out] = Proc::run(['systemctl', 'is-active', 'kloxo-web']);
+            $state = trim($out) !== '' ? trim($out) : 'unknown';
+            if ($state === 'active') {
+                usleep((int) (1000000 * (getenv('KLOXO_UPCP_SETTLE') !== false ? (float) getenv('KLOXO_UPCP_SETTLE') : 3.0)));
+                [, $again] = Proc::run(['systemctl', 'is-active', 'kloxo-web']);
+                $state = trim($again) !== '' ? trim($again) : 'unknown';
+                if ($state === 'active') {
+                    return ['ok' => true, 'state' => 'active'];
+                }
+            }
+            if (time() >= $deadline) {
+                return ['ok' => false, 'state' => $state];
+            }
+            usleep(500000);
+        }
+    }
+
+    /**
      * Apply Hiawatha large-upload patch / MaxUploadSize=5120 when needed.
      * Best-effort; never fails upcp (live rebuild needs network + cmake).
      *
@@ -1465,7 +1575,10 @@ TXT;
     private function ensureHiawathaUploadLimits(): array
     {
         $script = $this->root . '/bin/install/install-hiawatha';
-        $stamp = $this->root . '/init/.kloxo-hiawatha-patch';
+        $stamp = $this->hiawathaLibDir() . '/.kloxo-hiawatha-patch';
+        // Older installs: binary and stamp still inside the clone; install-hiawatha
+        // moves them (no rebuild) and leaves the compatibility symlink.
+        $legacyStamp = $this->root . '/init/.kloxo-hiawatha-patch';
         $patchId = '12.4-large-upload-v2';
         if (!is_file($script)) {
             return ['ok' => false, 'detail' => 'install-hiawatha missing'];
@@ -1474,8 +1587,9 @@ TXT;
         if ($uid !== 0) {
             return ['ok' => false, 'detail' => 'not root; skip'];
         }
-        $have = is_file($stamp) ? trim((string) @file_get_contents($stamp)) : '';
-        if ($have === $patchId && is_executable($this->root . '/init/kloxo-hiawatha')) {
+        $have = is_file($stamp) ? trim((string) @file_get_contents($stamp))
+            : (is_file($legacyStamp) ? trim((string) @file_get_contents($legacyStamp)) : '');
+        if ($have === $patchId && $this->hiawathaBinary() !== '') {
             // Still re-render conf (MaxUploadSize) without a full rebuild.
             [$rc, $out] = Proc::run(['bash', $script, '--root=' . $this->root, '--no-start']);
             return [

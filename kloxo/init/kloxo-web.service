@@ -6,7 +6,7 @@ Wants=kloxo-php.service
 
 [Service]
 Type=simple
-ExecStart=/opt/kloxo/init/kloxo-hiawatha -d -c /opt/kloxo/init
+ExecStart=/usr/local/lib/kloxo/kloxo-hiawatha -d -c /opt/kloxo/init
 ExecReload=/bin/kill -s HUP $MAINPID
 KillMode=mixed
 Restart=on-failure

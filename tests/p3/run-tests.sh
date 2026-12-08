@@ -189,6 +189,90 @@ kill "$lockpid" 2>/dev/null || true
 wait "$lockpid" 2>/dev/null || true
 [ "$rc" -ne 0 ] && grep -qi 'already running' "$T/lock.err" && ok "update lock refuses a second run" || bad "update lock refuses a second run" "rc=$rc $(cat "$T/lock.err")"
 
+echo "== upcp proves the panel web server survived (missing Hiawatha binary / crash loop)"
+# 2026-12-05: nightly apt -> needrestart restarted kloxo-web; the host-built Hiawatha was
+# gone, the unit failed 203/EXEC for ~3.5 days, and `upcp` would still have said "update ok".
+# KLOXO_UPCP_REQUIRE_WEB=1 forces the check without root and the real unit file.
+FAKEBIN="$T/fakebin"
+mkdir -p "$FAKEBIN"
+cat > "$FAKEBIN/systemctl" <<'FAKE'
+#!/bin/sh
+# is-active answers from FAKE_ACTIVE_SEQ ("active,activating": nth call, last one repeats)
+if [ "$1" = "is-active" ]; then
+  n=$(cat "$FAKE_ACTIVE_COUNT" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$FAKE_ACTIVE_COUNT"
+  echo "$FAKE_ACTIVE_SEQ" | awk -F, -v n="$n" '{ print (n <= NF) ? $n : $NF }'
+  exit 0
+fi
+exit 0
+FAKE
+chmod +x "$FAKEBIN/systemctl"
+mk_web_tree() { # $1 = name
+  local r="$T/$1/panel" s="$T/$1/src"
+  mkdir -p "$r/httpdocs/login" "$r/httpdocs/lib" "$r/bin" "$r/init" "$r/etc" "$r/file/ssl" \
+    "$r/httpdocs/driver" "$r/httpdocs/theme" "$r/httpdocs/lang" "$r/var" \
+    "$s/kloxo/httpdocs/login" "$s/kloxo/httpdocs/lib" "$s/kloxo/bin" "$s/kloxo/init" \
+    "$s/kloxo/httpdocs/driver" "$s/kloxo/httpdocs/theme" "$s/kloxo/httpdocs/lang"
+  printf '10.1-old\n' > "$r/bin/kloxoversion"; printf '10.1-new\n' > "$s/kloxo/bin/kloxoversion"
+  printf '<?php // old\n' > "$r/httpdocs/login/index.php"; printf '<?php // new\n' > "$s/kloxo/httpdocs/login/index.php"
+  cp "$ROOT/kloxo/bin/kloxocp" "$r/bin/kloxocp"; cp "$ROOT/kloxo/bin/kloxocp" "$s/kloxo/bin/kloxocp"
+  chmod +x "$r/bin/kloxocp" "$s/kloxo/bin/kloxocp"
+}
+web_upcp() { # $1 = name, rest = env assignments; runs upcp against that tree
+  local n="$1"; shift
+  env "$@" PATH="$FAKEBIN:$PATH" KLOXO_UPCP_REQUIRE_WEB=1 KLOXO_UPCP_SETTLE=0.2 FAKE_ACTIVE_COUNT="$T/$n/count" \
+    php "$ROOT/kloxo/bin/kloxocp" upcp --root="$T/$n/panel" --src="$T/$n/src" --snap-dir="$T/$n/snaps" --no-fetch --yes \
+    >"$T/$n/out" 2>"$T/$n/err"
+}
+HLIB="$T/hialib"; mkdir -p "$HLIB"
+
+mk_web_tree w1   # no binary anywhere
+if web_upcp w1 KLOXO_HIAWATHA_LIB_DIR="$HLIB" FAKE_ACTIVE_SEQ=active; then
+  bad "upcp with no Hiawatha binary must fail"
+else
+  ok "upcp with no Hiawatha binary fails"
+fi
+grep -q 'Hiawatha binary is missing' "$T/w1/err" && ok "upcp names the missing Hiawatha binary" || bad "upcp names the missing Hiawatha binary" "$(cat "$T/w1/err")"
+[ "$(cat "$T/w1/panel/bin/kloxoversion")" = '10.1-old' ] && ok "missing binary: upcp rolled the tree back" || bad "missing binary: upcp rolled the tree back"
+
+printf '#!/bin/sh\nexit 0\n' > "$HLIB/kloxo-hiawatha"; chmod +x "$HLIB/kloxo-hiawatha"
+mk_web_tree w2   # binary present, unit never becomes active
+if web_upcp w2 KLOXO_HIAWATHA_LIB_DIR="$HLIB" FAKE_ACTIVE_SEQ=inactive; then
+  bad "upcp with an inactive kloxo-web must fail"
+else
+  ok "upcp with an inactive kloxo-web fails"
+fi
+grep -q 'kloxo-web is not active' "$T/w2/err" && ok "upcp reports kloxo-web not active" || bad "upcp reports kloxo-web not active" "$(cat "$T/w2/err")"
+[ "$(cat "$T/w2/panel/bin/kloxoversion")" = '10.1-old' ] && ok "inactive kloxo-web: upcp rolled the tree back" || bad "inactive kloxo-web: upcp rolled the tree back"
+
+mk_web_tree w3   # active once, then crash-looping (activating)
+if web_upcp w3 KLOXO_HIAWATHA_LIB_DIR="$HLIB" FAKE_ACTIVE_SEQ=active,activating; then
+  bad "upcp with a crash-looping kloxo-web must fail"
+else
+  ok "upcp with a crash-looping kloxo-web fails (active for an instant is not enough)"
+fi
+
+mk_web_tree w4   # healthy
+if web_upcp w4 KLOXO_HIAWATHA_LIB_DIR="$HLIB" FAKE_ACTIVE_SEQ=active; then
+  ok "upcp passes with a Hiawatha binary and an active kloxo-web"
+else
+  bad "upcp passes with a Hiawatha binary and an active kloxo-web" "$(cat "$T/w4/err")"
+fi
+[ "$(cat "$T/w4/panel/bin/kloxoversion")" = '10.1-new' ] && ok "healthy upcp applied the update" || bad "healthy upcp applied the update"
+
+mk_web_tree w5   # legacy in-tree binary (pre-move install) still counts
+printf '#!/bin/sh\nexit 0\n' > "$T/w5/panel/init/kloxo-hiawatha"; chmod +x "$T/w5/panel/init/kloxo-hiawatha"
+web_upcp w5 KLOXO_HIAWATHA_LIB_DIR="$T/no-such-lib" FAKE_ACTIVE_SEQ=active \
+  && ok "upcp accepts the old init/kloxo-hiawatha until install-hiawatha moves it" || bad "upcp accepts the old init/kloxo-hiawatha" "$(cat "$T/w5/err")"
+
+mk_web_tree w6   # dangling symlink at the old path = missing
+ln -s "$T/no-such-lib/kloxo-hiawatha" "$T/w6/panel/init/kloxo-hiawatha"
+web_upcp w6 KLOXO_HIAWATHA_LIB_DIR="$T/no-such-lib" FAKE_ACTIVE_SEQ=active \
+  && bad "a dangling kloxo-hiawatha symlink must count as missing" || ok "a dangling kloxo-hiawatha symlink counts as missing"
+
+# doctor: a missing binary is a failure only when the kloxo-web unit is installed
+dj="$(KLOXO_HIAWATHA_LIB_DIR="$T/no-such-lib" "${TOOL[@]}" doctor --root="$T/w1/panel" --json 2>/dev/null || true)"
+echo "$dj" | grep -q '"hiawatha_binary"' && ok "doctor reports hiawatha_binary" || bad "doctor reports hiawatha_binary"
+
 # upcp wrapper script exists and points at kloxocp
 if grep -q 'kloxocp' "$ROOT/kloxo/pscript/upcp" && grep -q 'upcp' "$ROOT/kloxo/pscript/upcp" \
   && grep -q 'Must run as root' "$ROOT/kloxo/pscript/upcp" \

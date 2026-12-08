@@ -22,8 +22,11 @@ if [ -f ${bpath}/init/php_active ] ; then
 	mv -f ${bpath}/init/php_active ${bpath}/init/kloxo_php_active
 fi
 
-ln -sf /usr/sbin/hiawatha ${bpath}/init/kloxo-hiawatha
-ln -sf /opt/$(cat ${bpath}/init/kloxo_php_active)/custom/php-fpm.sh ${bpath}/init/kloxo-phpcgi
+# Kloxo-MR linked init/kloxo-hiawatha to /usr/sbin/hiawatha and init/kloxo-phpcgi to
+# a /opt/phpX/custom wrapper here. On Ubuntu neither target exists: `ln -sf` replaced the
+# real, host-built Hiawatha with a dangling symlink and kloxo-web then failed with
+# 203/EXEC at its next restart. The panel binary is /usr/local/lib/kloxo/kloxo-hiawatha
+# (install-hiawatha); this script must never touch it.
 
 cp -f ${spath}/default_index.php ${tpath}/index.php
 cp -f ${spath}/login_inc.php ${tpath}/inc.php

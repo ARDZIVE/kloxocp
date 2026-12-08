@@ -2,7 +2,8 @@
 # Build a pinned Hiawatha and hook it up as the Kloxo CP panel web server.
 #
 # Ubuntu 24.04 / 26.x have no hiawatha package. This script downloads v12.4 (sha256
-# pinned), builds the binary, copies it to <root>/init/kloxo-hiawatha, renders
+# pinned), builds the binary, installs it as /usr/local/lib/kloxo/kloxo-hiawatha
+# (outside the git clone; <root>/init/kloxo-hiawatha is a symlink to it), renders
 # hiawatha.conf, checks it with `hiawatha -k`, and enables kloxo-web.
 #
 # Copyright (C) 2026 Kloxo CP contributors
@@ -35,6 +36,7 @@ install-hiawatha: build Hiawatha ${HIAWATHA_VERSION} for Kloxo CP
 
   --root=DIR    program root (default: ${ROOT})
   --force       rebuild even if kloxo-hiawatha already exists
+  (binary: /usr/local/lib/kloxo/kloxo-hiawatha for /opt/kloxo; KLOXO_HIAWATHA_LIB_DIR overrides)
   --dry-run     print the plan and exit
   --no-start    install the binary and config; do not enable kloxo-web
   --help
@@ -74,13 +76,36 @@ if [[ "$ROOT" == *..* || "$ROOT" == *$'\n'* ]]; then
 fi
 
 PATCH_FILE="$ROOT/file/hiawatha/patches/$HIAWATHA_PATCH_NAME"
-PATCH_STAMP="$ROOT/init/.kloxo-hiawatha-patch"
+
+# The built binary is NOT part of the git clone: <root> is (a symlink to) a
+# git working tree, and anything untracked inside it (this 5 MB binary and its
+# stamp) is lost to a `git clean`, a `git stash -u` or a wiped tree. A running
+# Hiawatha survives that (its inode lives on) and the panel only dies at the
+# next restart (needrestart after apt, a reboot, upcp). So it lives next to the
+# other host-built binaries: /usr/local/lib/kloxo. Other roots (tests, custom
+# trees) keep it under <root>/init unless KLOXO_HIAWATHA_LIB_DIR says otherwise.
+# <root>/init/kloxo-hiawatha stays as a symlink to the real file so a loaded
+# unit that still names the old path, and old tools, keep working.
+if [[ -n "${KLOXO_HIAWATHA_LIB_DIR:-}" ]]; then
+  BIN_DIR="${KLOXO_HIAWATHA_LIB_DIR%/}"
+elif [[ "$ROOT" == /opt/kloxo ]]; then
+  BIN_DIR="/usr/local/lib/kloxo"
+else
+  BIN_DIR="$ROOT/init"
+fi
+if [[ "$BIN_DIR" != /* || "$BIN_DIR" == *..* || "$BIN_DIR" == *$'\n'* ]]; then
+  die "invalid binary directory: $BIN_DIR"
+fi
+HIA_BIN="$BIN_DIR/kloxo-hiawatha"
+LEGACY_BIN="$ROOT/init/kloxo-hiawatha"
+PATCH_STAMP="$BIN_DIR/.kloxo-hiawatha-patch"
+LEGACY_STAMP="$ROOT/init/.kloxo-hiawatha-patch"
 
 if [[ "$DRY" -eq 1 ]]; then
   cat <<EOF
 plan: install Hiawatha ${HIAWATHA_VERSION}
   root     $ROOT
-  binary   $ROOT/init/kloxo-hiawatha
+  binary   $HIA_BIN
   config   $ROOT/init/hiawatha.conf (from hiawatha.conf.base)
   ports    ${SSL} (TLS), ${NONSSL} (plain)
   source   $HIAWATHA_URL
@@ -95,10 +120,23 @@ fi
 [[ -d "$ROOT/init" && -f "$ROOT/init/hiawatha.conf.base" ]] || die "$ROOT is not a Kloxo program root"
 [[ -f "$PATCH_FILE" ]] || die "missing Hiawatha patch: $PATCH_FILE"
 
+# One-time move of a binary an older install left inside the clone: no rebuild
+# (no network, no cmake) is needed just because the location changed.
+if [[ "$BIN_DIR" != "$ROOT/init" && ! -x "$HIA_BIN" && -f "$LEGACY_BIN" && ! -L "$LEGACY_BIN" && -x "$LEGACY_BIN" ]]; then
+  install -d -m 0755 "$BIN_DIR"
+  install -m 0755 "$LEGACY_BIN" "$HIA_BIN.new"
+  mv -f "$HIA_BIN.new" "$HIA_BIN"
+  if [[ -f "$LEGACY_STAMP" ]]; then
+    install -m 0644 "$LEGACY_STAMP" "$PATCH_STAMP"
+    rm -f "$LEGACY_STAMP"
+  fi
+  log "moved kloxo-hiawatha out of the git tree: $LEGACY_BIN -> $HIA_BIN"
+fi
+
 need_build=0
 if [[ "$FORCE" -eq 1 ]]; then
   need_build=1
-elif [[ ! -x "$ROOT/init/kloxo-hiawatha" ]]; then
+elif [[ ! -x "$HIA_BIN" ]]; then
   need_build=1
 elif [[ ! -f "$PATCH_STAMP" ]] || [[ "$(cat "$PATCH_STAMP" 2>/dev/null || true)" != "$HIAWATHA_PATCH_ID" ]]; then
   log "kloxo-hiawatha missing large-upload patch stamp; rebuilding"
@@ -167,15 +205,22 @@ else
     fi
   )
   [[ -x "$BUILD_DIR/build/hiawatha" ]] || die "build produced no hiawatha binary"
-  install -m 0755 "$BUILD_DIR/build/hiawatha" "$ROOT/init/kloxo-hiawatha"
+  install -d -m 0755 "$BIN_DIR"
+  install -m 0755 "$BUILD_DIR/build/hiawatha" "$HIA_BIN.new"
+  mv -f "$HIA_BIN.new" "$HIA_BIN"
   printf '%s\n' "$HIAWATHA_PATCH_ID" > "$PATCH_STAMP"
   chmod 0644 "$PATCH_STAMP"
 fi
 
-[[ -x "$ROOT/init/kloxo-hiawatha" ]] || die "kloxo-hiawatha missing after install"
-if command -v ldd >/dev/null 2>&1 && ldd "$ROOT/init/kloxo-hiawatha" | grep -q 'not found'; then
-  ldd "$ROOT/init/kloxo-hiawatha" >&2 || true
+[[ -x "$HIA_BIN" ]] || die "kloxo-hiawatha missing after install"
+if command -v ldd >/dev/null 2>&1 && ldd "$HIA_BIN" | grep -q 'not found'; then
+  ldd "$HIA_BIN" >&2 || true
   die "kloxo-hiawatha is missing a shared library"
+fi
+
+# Compatibility link at the old in-tree path (see the note at BIN_DIR).
+if [[ "$BIN_DIR" != "$ROOT/init" ]]; then
+  ln -sfn "$HIA_BIN" "$LEGACY_BIN"
 fi
 
 if [[ -f "$ROOT/file/ssl/default.pem" && ! -f "$ROOT/etc/program.pem" ]]; then
@@ -204,14 +249,16 @@ sed -e "s/__nonssl_port__/${NONSSL}/g" -e "s/__ssl_port__/${SSL}/g" \
     "$ROOT/init/hiawatha.conf.base" > "$ROOT/init/hiawatha.conf"
 chmod 0644 "$ROOT/init/hiawatha.conf"
 
-if ! "$ROOT/init/kloxo-hiawatha" -k -c "$ROOT/init"; then
+if ! "$HIA_BIN" -k -c "$ROOT/init"; then
   die "hiawatha rejected $ROOT/init/hiawatha.conf (hiawatha -k -c $ROOT/init)"
 fi
 
 if [[ "$ROOT" == /opt/kloxo ]]; then
   install -m 0644 "$ROOT/init/kloxo-web.service" /etc/systemd/system/kloxo-web.service
+  # Always reload: a restart (upcp try-restart, needrestart) must see the unit
+  # with the new ExecStart path even when --no-start was given.
+  systemctl daemon-reload || true
   if [[ "$SKIP_START" -eq 0 ]]; then
-    systemctl daemon-reload
     systemctl enable --now kloxo-web
     systemctl --no-pager --full status kloxo-web || true
   fi
@@ -219,6 +266,6 @@ else
   log "root is not /opt/kloxo; skipped systemd unit"
 fi
 
-log "Hiawatha ${HIAWATHA_VERSION} installed as $ROOT/init/kloxo-hiawatha"
+log "Hiawatha ${HIAWATHA_VERSION} installed as $HIA_BIN"
 log "config: $ROOT/init/hiawatha.conf  ports ${SSL} (TLS) / ${NONSSL}"
 exit 0
