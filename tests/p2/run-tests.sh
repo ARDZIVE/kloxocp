@@ -180,6 +180,11 @@ if php "$HERE/test_mail_account_pages.php"; then
 else
   bad "test_mail_account_pages.php"
 fi
+if php "$HERE/test_llog_copy.php"; then
+  ok "test_llog_copy.php"
+else
+  bad "test_llog_copy.php"
+fi
 if php "$HERE/test_collapsed_addform.php"; then
   ok "test_collapsed_addform.php"
 else

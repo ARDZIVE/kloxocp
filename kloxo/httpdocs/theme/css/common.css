@@ -1833,6 +1833,12 @@ html>body #quotausagebar span.last {
 		border-color: #555;
 	}
 
+	button.kloxo-llog-refresh {
+		font-family: inherit;
+		line-height: normal;
+		cursor: pointer;
+	}
+
 	.kloxo-llog-hint,
 	.kloxo-llog-empty {
 		margin: 4px 12px 8px;

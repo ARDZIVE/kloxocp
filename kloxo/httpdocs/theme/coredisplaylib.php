@@ -1401,6 +1401,11 @@ function kloxo_print_llog_content($object)
 	if ($truncated) {
 		echo '<span class="kloxo-llog-badge kloxo-llog-badge-warn">last ' . (int) $kb . ' KB</span>';
 	}
+	$canCopy = ($err === '' && !$missing);
+	if ($canCopy) {
+		echo '<button type="button" class="kloxo-llog-refresh kloxo-llog-copy" id="kloxo-llog-copy" data-kloxo-nobusy="1"'
+			. ' title="Copy the log text shown below to the clipboard' . ($truncated ? ' (last ' . (int) $kb . ' KB)' : '') . '">Copy</button>';
+	}
 	echo '<a class="kloxo-llog-refresh" href="' . $h($refreshUrl) . '">Refresh</a>';
 	echo '</div></div>';
 
@@ -1418,6 +1423,19 @@ function kloxo_print_llog_content($object)
 	echo '<pre class="kloxo-llog-pre" id="kloxo-llog-pre">' . $h($content) . '</pre>';
 	echo '<script>(function(){var p=document.getElementById("kloxo-llog-pre");'
 		. 'if(p){p.scrollTop=p.scrollHeight;}})();</script>';
+	echo '<script>(function(){'
+		. 'var b=document.getElementById("kloxo-llog-copy"),p=document.getElementById("kloxo-llog-pre");'
+		. 'if(!b||!p){return;}'
+		. 'function say(t,k){b.textContent=t;if(window.KloxoToast&&KloxoToast.show){KloxoToast.show(k==="error"?"Could not copy the log":"Log copied to the clipboard",k,4000);}'
+		. 'setTimeout(function(){b.textContent="Copy";},2000);}'
+		. 'function legacy(txt){var a=document.createElement("textarea");a.value=txt;a.setAttribute("readonly","");'
+		. 'a.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";document.body.appendChild(a);a.select();'
+		. 'var ok=false;try{ok=document.execCommand("copy");}catch(e){ok=false;}document.body.removeChild(a);return ok;}'
+		. 'b.addEventListener("click",function(){var txt=p.textContent||"";'
+		. 'if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(function(){say("Copied","success");},'
+		. 'function(){if(legacy(txt)){say("Copied","success");}else{say("Copy failed","error");}});}'
+		. 'else if(legacy(txt)){say("Copied","success");}else{say("Copy failed","error");}});'
+		. '})();</script>';
 	echo '</div>';
 }
 
