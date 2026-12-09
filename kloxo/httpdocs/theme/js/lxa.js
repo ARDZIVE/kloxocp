@@ -52,26 +52,46 @@ function hide_a_div_box(nameid) {
 function getRandomNum(lbound, ubound) {
 	return (Math.floor(Math.random() * (ubound - lbound)) + lbound);
 }
-function getRandomChar() {
-	var numberChars = "0123456789";
-	var lowerChars = "abcdefghijklmnopqrstuvwxyz";
-	var upperChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-	var otherChars = "`~!@#%^*()-_=+[{]}\\|\",<.>/? ";
-	var charSet = "";
-	charSet += numberChars;
-	charSet += lowerChars;
-	charSet += upperChars;
-	//charSet += otherChars;
-	return charSet.charAt(getRandomNum(0, charSet.length));
+
+// Unbiased random integer in [0, n): crypto.getRandomValues with rejection sampling.
+function kloxoRandInt(n) {
+	var c = window.crypto || window.msCrypto;
+	if (!c || !c.getRandomValues || n < 1) {
+		return getRandomNum(0, n);
+	}
+	var buf = new Uint32Array(1);
+	var limit = Math.floor(4294967296 / n) * n;
+	do {
+		c.getRandomValues(buf);
+	} while (buf[0] >= limit);
+	return buf[0] % n;
 }
 
-function getRanPassword(length) {
-	var rc = "";
+function getRandomChar() {
+	var charSet = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+	return charSet.charAt(kloxoRandInt(charSet.length));
+}
 
-	for (var idx = 1; idx < length; ++idx) {
-		rc = rc + getRandomChar();
+// Letters and digits only (some back ends, e.g. database and mail passwords, dislike symbols).
+// Always has at least one upper-case letter, one lower-case letter and one digit.
+function getRanPassword(length) {
+	length = length > 3 ? length : 3;
+	var pools = ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789"];
+	var chars = [];
+	var i;
+	for (i = 0; i < pools.length; i++) {
+		chars.push(pools[i].charAt(kloxoRandInt(pools[i].length)));
 	}
-	return rc;
+	while (chars.length < length) {
+		chars.push(getRandomChar());
+	}
+	for (i = chars.length - 1; i > 0; i--) {
+		var j = kloxoRandInt(i + 1);
+		var t = chars[i];
+		chars[i] = chars[j];
+		chars[j] = t;
+	}
+	return chars.join("");
 }
 
 function keyPressHandler(e)
@@ -86,11 +106,14 @@ function keyPressHandler(e)
 function generatePass(form, variable)
 {
 	var fm = document.getElementById(form);
-	var passw = getRanPassword(12);
+	var passw = getRanPassword(16);
 
-	//alert("Generated Password: " + passw);
+	if (!fm) {
+		return;
+	}
 	setFormVariableVlue(fm, variable, passw);
 	setFormVariableVlue(fm, 'frm_confirm_password', passw);
+	window.kloxoGenPass = { form: form, variable: variable };
 	password_showbox(passw);
 }
 

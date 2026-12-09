@@ -131,7 +131,7 @@ $__keyword["add_to_favorites"] = "Add to Favorites";
 
 $__keyword["press_esc_to_close"] = "Press Esc to close";
 
-$__keyword["password_box"] = "Password Box";
+$__keyword["password_box"] = "Generated Password";
 $__keyword["error_box"] = "Error Box";
 
 $__keyword["next"] = "Next";

@@ -205,6 +205,11 @@ if php "$HERE/test_login_atlas_only.php"; then
 else
   bad "test_login_atlas_only.php"
 fi
+if php "$HERE/test_password_box.php"; then
+  ok "test_password_box.php"
+else
+  bad "test_password_box.php"
+fi
 if php "$HERE/test_quota_text.php"; then
   ok "test_quota_text.php"
 else

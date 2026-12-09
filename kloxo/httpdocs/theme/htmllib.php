@@ -9065,7 +9065,7 @@ class HtmlLib
 			<div id="showimage" class="kloxo-modal kloxo-password-box" style="visibility: hidden; display: none;">
 				<div style="background-color: #48c; border: 1px solid #ddd;">
 					<div class="kloxo-modal-bar" style="background-color:#48c; border-bottom:1px solid #ddd; color:#fff;" onmousedown="kloxoPopupDrag(event, 'showimage')">
-						<div class="kloxo-modal-title"><span style="color:#fff"><?= $pwBoxEsc ?>&nbsp;-&nbsp;<?= $pwEscEsc ?></span></div>
+						<div class="kloxo-modal-title"><span style="color:#fff"><?= $pwBoxEsc ?></span><span class="kloxo-pw-esc"><?= $pwEscEsc ?></span></div>
 						<a class="kloxo-modal-close" href="javascript:void(0)" onclick="password_hidebox('showimage'); return false;" title="Close"><span style="color:#fff; padding:2px">&#215;</span></a>
 					</div>
 					<div style="background-color: #fed; padding: 10px">
@@ -9077,7 +9077,7 @@ class HtmlLib
 			$gpForm = preg_replace('/[^A-Za-z0-9_]/', '', (string) $form) ?: 'form';
 			$gpVar = preg_replace('/[^A-Za-z0-9_]/', '', (string) $variable->name) ?: 'field';
 ?>
-			<input style="margin: 2px; border: 1px solid #aaa; background-color: #eee; width: 120px;" class=textbox type=button value="Generate Password" onclick="generatePass('<?= $gpForm ?>', '<?= $gpVar ?>');" width="10">
+			<input style="margin: 2px; border: 1px solid #aaa; background-color: #eee;" class="textbox kloxo-genpass" type=button value="Generate Password" onclick="generatePass('<?= $gpForm ?>', '<?= $gpVar ?>');" width="10">
 <?php
 		}
 

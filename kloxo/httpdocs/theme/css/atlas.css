@@ -604,7 +604,43 @@ body.atlas .kloxo-modal-body div[align="left"][style*="width:600px"], body.atlas
 body.atlas .kloxo-modal-body div[style*="width: 400px"][style*="text-align:center"] { display: none; }
 body.atlas .kloxo-modal-required .kloxo-modal-bar::before { content: ""; width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--warn); margin-right: -4px; }
 body.atlas .kloxo-modal-required .kloxo-modal-title { flex: 1 1 auto; }
-body.atlas .kloxo-password-box { width: min(420px, calc(100vw - 24px)); }
+body.atlas .kloxo-password-box { width: min(440px, calc(100vw - 24px)); }
+body.atlas .kloxo-password-box .kloxo-modal-title { display: flex; align-items: baseline; gap: 10px; }
+body.atlas .kloxo-password-box .kloxo-modal-bar::before { display: none; }
+body.atlas .kloxo-modal-title .kloxo-pw-esc { color: var(--muted) !important; font-size: 12px; font-weight: 500; letter-spacing: 0; }
+/* generated password card (divpop.js password_showbox) */
+body.atlas .kpw { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+body.atlas .kpw-label { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+body.atlas .kpw .kpw-pass {
+	display: block; width: 100%; margin: 0; padding: 18px 16px; border: 1px solid var(--line) !important; border-radius: 16px; cursor: copy;
+	background: linear-gradient(180deg, var(--surface-2), color-mix(in srgb, var(--accent) 6%, var(--surface-2))) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35);
+	font: 600 22px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; letter-spacing: .03em; text-align: center; word-break: break-all; color: var(--ink) !important;
+	transition: border-color .15s, box-shadow .15s;
+}
+body.atlas .kpw .kpw-pass:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)) !important; box-shadow: 0 0 0 4px var(--accent-soft); }
+body.atlas .kpw .kpw-pass:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+body.atlas .kpw-pass span { display: inline; margin: 0; padding: 0; background: none; letter-spacing: inherit; font: inherit; }
+body.atlas .kpw-pass .kpw-u { color: var(--ink); font-weight: 800; }
+body.atlas .kpw-pass .kpw-l { color: var(--ink); font-weight: 500; }
+body.atlas .kpw-pass .kpw-d { color: var(--accent); font-weight: 700; }
+body.atlas .kpw-pass .kpw-s { color: var(--warn); font-weight: 700; }
+body.atlas .kpw-meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+body.atlas .kpw-meter i { height: 6px; border-radius: 99px; background: var(--line); }
+body.atlas .kpw-meter.kpw-lv1 i.on { background: var(--bad); }
+body.atlas .kpw-meter.kpw-lv2 i.on { background: var(--warn); }
+body.atlas .kpw-meter.kpw-lv3 i.on, body.atlas .kpw-meter.kpw-lv4 i.on { background: var(--ok); }
+body.atlas .kpw-meta { margin-top: -4px; color: var(--muted); font-size: 13px; }
+body.atlas .kpw-meta b { color: var(--ok); font-weight: 700; }
+body.atlas .kpw-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 2px; }
+body.atlas .kpw button.kpw-btn { width: 100%; min-height: 42px; margin: 0; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
+body.atlas .kpw button.kpw-btn.kpw-copy { background: var(--btn-primary) !important; border: 1px solid var(--btn-primary) !important; color: var(--btn-primary-ink) !important; }
+body.atlas .kpw button.kpw-btn.kpw-copy:hover { background: var(--btn-primary-hover) !important; border-color: var(--btn-primary-hover) !important; }
+body.atlas .kpw button.kpw-btn.kpw-copy.kpw-done { background: var(--ok) !important; border-color: var(--ok) !important; color: #fff !important; }
+body.atlas .kpw button.kpw-btn.kpw-regen { background: transparent !important; border: 1px solid var(--line) !important; color: var(--ink) !important; }
+body.atlas .kpw button.kpw-btn.kpw-regen:hover { background: var(--accent-soft) !important; }
+body.atlas .kpw-note { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+body.atlas .kloxo-genpass { width: auto !important; min-width: 0; }
+@media (max-width: 480px) { body.atlas .kpw .kpw-pass { font-size: 18px; padding: 16px 12px; } }
 /* busy overlay: styled entirely by kloxo-busy.js (shared by every page); only the colour hooks live here */
 :root { --kb-a: var(--btn-primary); --kb-b: var(--accent); --kb-card: color-mix(in srgb, var(--surface) 97%, transparent); }
 
