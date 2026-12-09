@@ -121,6 +121,10 @@ foreach (['0' => 'sign-in', '1' => 'forgot-password'] as $flag => $label) {
 	check(!preg_match('~common\.css|admin_login\.css|<style~i', $html), "$label page loads no legacy skin and has no inline style");
 	check(substr_count($html, 'atlas-login.css') === 1 && substr_count($html, '/theme/css/atlas.css') === 1,
 		"$label page loads each Atlas stylesheet once");
+	preg_match_all('~(?:href|src)="(/theme/[^"]+\.(?:css|js))(\?[^"]*)?"~', $html, $m, PREG_SET_ORDER);
+	$unver = array_filter($m, static fn(array $x): bool => !isset($x[2]) || !preg_match('~^\?v=\d{6,}$~', $x[2]));
+	check($m !== [] && $unver === [], "$label page versions every theme css/js with the file mtime (no stale cached Atlas CSS)",
+		implode(', ', array_map(static fn(array $x): string => $x[1], $unver)));
 	if ($flag === '0') {
 		check(str_contains($html, 'name="loginform"') && !str_contains($html, 'name="sendmail"'), 'sign-in page shows the login form, not the forgot form');
 	} else {

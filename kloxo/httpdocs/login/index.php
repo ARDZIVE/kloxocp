@@ -1,6 +1,14 @@
 <?php
 	ini_set("display_errors","0");
 
+	// Asset URL with the file's mtime: Hiawatha serves css/js with a 1 week Expires, so an
+	// unversioned link kept the old Atlas login CSS (blue cube icon) in browsers after an update.
+	$loginDocroot = dirname(__DIR__);
+	$loginAsset = static function (string $url) use ($loginDocroot): string {
+		$file = $loginDocroot . $url;
+		return $url . (is_file($file) ? '?v=' . (string) filemtime($file) : '');
+	};
+
 //	if(!isset($_SESSION)) {
 	if (session_id() == "") {
 		session_start();
@@ -62,13 +70,13 @@
 	<link rel="alternate icon" href="/favicon.ico" sizes="any" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-<link rel="stylesheet" type="text/css" href="/theme/css/kloxo-toast.css"/>
-<link rel="stylesheet" type="text/css" href="/theme/css/atlas.css"/>
-<link rel="stylesheet" type="text/css" href="/theme/css/atlas-login.css"/>
-<script src="/theme/js/kloxo-dialog.js"></script>
-<script src="/theme/js/kloxo-busy.js"></script>
-<script src="/theme/js/kloxo-toast.js"></script>
-<script src="/theme/js/atlas.js"></script>
+<link rel="stylesheet" type="text/css" href="<?= $loginAsset('/theme/css/kloxo-toast.css'); ?>"/>
+<link rel="stylesheet" type="text/css" href="<?= $loginAsset('/theme/css/atlas.css'); ?>"/>
+<link rel="stylesheet" type="text/css" href="<?= $loginAsset('/theme/css/atlas-login.css'); ?>"/>
+<script src="<?= $loginAsset('/theme/js/kloxo-dialog.js'); ?>"></script>
+<script src="<?= $loginAsset('/theme/js/kloxo-busy.js'); ?>"></script>
+<script src="<?= $loginAsset('/theme/js/kloxo-toast.js'); ?>"></script>
+<script src="<?= $loginAsset('/theme/js/atlas.js'); ?>"></script>
 
 </head>
 
