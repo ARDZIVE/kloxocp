@@ -4,7 +4,7 @@
  * Built on top of the legacy Home page (never replaces its data):
  *  - the left column (Find / Information / Resource) is removed from the page; its Information
  *    and Resource tables are re-presented in a right-hand "Resource usage" panel that opens from the
- *    gauge button in the top bar (from any page; off Home the Home page is fetched on demand);
+ *    pie-chart button in the top bar (from any page; off Home the Home page is fetched on demand);
  *  - the right column tiles are regrouped into category cards with a filter box and category chips;
  *  - a status ribbon (uptime, load, last backup, login IP, last login), the Pinned strip and
  *    live CPU / memory / disk / network cards (admin only, from theme/lbin/atlas-metrics.php).

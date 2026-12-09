@@ -85,6 +85,7 @@
 		star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
 		x: '<path d="M6 6l12 12M18 6 6 18"/>',
 		gauge: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1"/>',
+		pie: '<path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5"/><path d="M13 3.2A8.5 8.5 0 0 1 20.8 11H13Z"/>',
 		check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
 		copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
 		globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
@@ -441,7 +442,7 @@
 	function actions() {
 		var a = [];
 		if (AtlasHome() && AtlasHome().openRes) {
-			a.push({ title: 'Show resource usage', sub: 'Account details, clients, domains, mail, databases and disk', icon: 'gauge', fn: function () { AtlasHome().openRes(); }, hay: 'resource usage quota limits clients domains disk traffic account information' });
+			a.push({ title: 'Show resource usage', sub: 'Account details, clients, domains, mail, databases and disk', icon: 'pie', fn: function () { AtlasHome().openRes(); }, hay: 'resource usage quota limits clients domains disk traffic account information' });
 		}
 		a.push({ title: isDark() ? 'Switch to light theme' : 'Switch to dark theme', sub: 'Appearance', icon: isDark() ? 'sun' : 'moon', fn: toggleTheme, hay: 'theme dark light appearance mode switch' });
 		if (model.help) { a.push({ title: model.help.label, sub: 'Page help and keyboard shortcuts', icon: 'help', fn: openHelp, hay: 'help shortcuts keyboard open' }); }
@@ -583,7 +584,7 @@
 		tips: [
 			'The top strip shows uptime, server load, last backup and your login IP. Press the copy button to copy an address.',
 			'Pick a category above the tools to narrow them, or type in the filter box.',
-			'Open Resource usage (the gauge in the top bar) for your account details and every quota.',
+			'Open Resource usage (the pie chart in the top bar) for your account details and every quota.',
 			'Star an item in any menu to pin it. Pinned items appear on Home and under the star in the dock.'
 		]
 	};
@@ -690,7 +691,7 @@
 
 		// The Status toast opens by itself for alerts/info (kloxo-toast.js); the header has no Status icon
 
-		var res = mkIconBtn('gauge', 'Resource usage', 'at-res-btn');
+		var res = mkIconBtn('pie', 'Resource usage', 'at-res-btn');
 		res.setAttribute('data-res', '');
 		res.addEventListener('click', function () { if (AtlasHome() && AtlasHome().openRes) { AtlasHome().openRes(); } });
 		tools.appendChild(res);
@@ -798,7 +799,7 @@
 			c.href = a.href;
 			foot.appendChild(c);
 		});
-		var rb = el('button', 'at-chip', ic('gauge') + 'Resources');
+		var rb = el('button', 'at-chip', ic('pie') + 'Resources');
 		rb.type = 'button';
 		rb.addEventListener('click', function () { closeFly(); if (AtlasHome() && AtlasHome().openRes) { AtlasHome().openRes(); } });
 		foot.appendChild(rb);
