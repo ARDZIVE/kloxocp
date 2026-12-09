@@ -134,12 +134,9 @@ if (!$threw) {
 }
 
 $incSrc = (string) file_get_contents($doc . '/login/inc.php');
-$pageSrc = (string) file_get_contents($root . '/file/pages/login_inc.php');
 if (str_contains($incSrc, 'login welcome text')
 	&& str_contains($incSrc, 'defaultLoginMessage')
-	&& str_contains($incSrc, 'catch (Throwable')
-	&& str_contains($pageSrc, 'login welcome text')
-	&& str_contains($pageSrc, 'defaultLoginMessage')) {
+	&& str_contains($incSrc, 'catch (Throwable')) {
 	ok('login/inc soft-fails welcome DB read so the form still prints');
 } else {
 	bad('login/inc soft-fails welcome DB read so the form still prints');

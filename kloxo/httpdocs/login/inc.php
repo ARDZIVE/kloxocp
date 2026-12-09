@@ -216,7 +216,7 @@ if (!$cgi_forgotpwd) {
 		</div>
 		<div class="login-text">
 		<div class="ctr"><img src="/theme/login/icon1.gif" width="64" height="64" alt="security"/></div>
-			<p>Welcome to <?php echo $sgbl->__var_program_name; ?></p>
+			<p>Welcome to Vahanak</p>
 			<p>Use a valid username and email-id to get password.</p>
 			<br/>
 			<a class=forgotpwd href="javascript:history.go(-1);"><font color="black"><u>Back to login</u></a>

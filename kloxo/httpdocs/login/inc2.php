@@ -4,8 +4,8 @@
 	$page = 'Login';
 ?>
 
-	<link href="/theme/css/common.css" rel="stylesheet" type="text/css" />
-	<link href="/theme/css/admin_login.css" rel="stylesheet" type="text/css" />
+	<!-- Styling is the Atlas sign-in card only (index.php loads the Atlas stylesheets);
+	     the old login skin is deliberately not loaded. -->
 
 	<script src="/theme/js/kloxo-dialog.js"></script>
 	<script src="/theme/js/login.js"></script>

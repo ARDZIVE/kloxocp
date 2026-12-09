@@ -56,112 +56,11 @@
 			$title = "Vahanak";
 		}
 
-		if (basename(getcwd()) === 'login') {
-
-			$selimg = './images/abstract.jpg';
-
-			$path = "../theme/background";
-
-			// MR -- trick to make random background for login
-			if ((file_exists($path)) && (!file_exists("./.norandomimage"))) {
-				try {
-					$dirs = glob("{$path}/*", GLOB_MARK);
-
-					if ($dirs) {
-						$count = count($dirs);
-						// CSPRNG (security JJ4).
-						$selnum = random_int(0, ($count - 1));
-
-						if ((isset($_SESSION['last_login_time'])) && (isset($_SESSION['num_login_fail']))) {
-							if ($_SESSION['num_login_fail'] == 5) {
-								$selimg = "{$path}/abstract_003.jpg";
-							} else {
-								$selimg = $dirs[$selnum];
-							}
-						} else {
-							$selimg = $dirs[$selnum];
-						}
-					}
-				} catch (Exception $e) { }
-			} else {
-				$c = trim(file_get_contents("./.norandomimage"));
-					
-				if ($c !== '') {
-					$selimg = "{$path}/{$c}";
-				}
-			}
-
-			$bckgrnd = "\tbackground-image: url({$selimg});\n".
-				"\tbackground-size: cover;\n".
-				"\tbackground-attachment: fixed;";
-		} else {
-			$bckgrnd = "\tbackground-image: url(./images/abstract.jpg);";
-		}
 ?>
 	<title><?= $title; ?></title>
 	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 	<link rel="alternate icon" href="/favicon.ico" sizes="any" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<style>
-body {
-	font-family: Tahoma, Verdana, Arial, Helvertica, sans-serif;
-	font-size: 8pt;
-	font-weight: 100;
-<?= $bckgrnd; ?>
-
-	background-color:#cccccc;
-	margin: 0;
-}
-a {
-	text-decoration: none;
-}
-img {
-	border: 0;
-}
-
-img.logo {
-	margin: 5px;
-	padding: 0;
-}
-
-table.header {
-	border-collapse: collapse;
-	border-spacing: 0;
-	width: 100%;
-	font-family: Tahoma, Verdana, Arial, Helvertica, sans-serif;
-	font-size: 8pt;
-	font-weight: 100;
-}
-
-table.content {
-	border-collapse: collapse;
-	border-spacing: 0;
-	width: 100%;
-	/* height: 100%; */
-	font-family: Tahoma, Verdana, Arial, Helvertica, sans-serif;
-	font-size: 8pt;
-	font-weight: 100%;
-}
-
-table.content_body td {
-	border-collapse: collapse;
-	border: 1px dashed #cccccc;
-	font-family: Tahoma, Verdana, Arial, Helvertica, sans-serif;
-	font-size: 10pt;
-	color: #444444;
-	padding:10px;
-	spacing:0;
-}
-
-table.content_title td {
-	border-collapse: collapse;
-	border: 0;
-	font-family: Tahoma, Verdana, Arial, Helvertica, sans-serif;
-	font-size: 12pt;
-	color: #336699;
-}
-
-</style>
 
 <link rel="stylesheet" type="text/css" href="/theme/css/kloxo-toast.css"/>
 <link rel="stylesheet" type="text/css" href="/theme/css/atlas.css"/>

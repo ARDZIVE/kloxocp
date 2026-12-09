@@ -891,13 +891,10 @@ $findings[] = finding('X6', 'low', 'createSslStream peer_name off without docs',
 	$x6Closed ? 'server listener; envelope auth documented' : 'still opaque verify_peer_name false');
 
 $loginInc = file_text($root, 'kloxo/httpdocs/login/inc.php');
-$loginIncTpl = file_text($root, 'kloxo/file/pages/login_inc.php');
 $x7Closed = contains($loginInc, 'random_bytes')
-	&& contains($loginIncTpl, 'random_bytes')
-	&& not_contains($loginInc, 'mt_rand()')
-	&& not_contains($loginIncTpl, 'mt_rand()');
+	&& not_contains($loginInc, 'mt_rand()');
 $findings[] = finding('X7', 'low', 'login CSRF token uses mt_rand',
-	'login/inc.php / file/pages/login_inc.php', $x7Closed,
+	'login/inc.php', $x7Closed,
 	$x7Closed ? 'bin2hex(random_bytes(16))' : 'still mt_rand()');
 
 $csrfFn = function_body($lib, 'isCSRFTokenMatch');
@@ -967,14 +964,11 @@ $findings[] = finding('Y7', 'low', 'crypt MD5 fallbacks when hash helper missing
 	$y7Closed ? 'fail closed / no crypt mint' : 'still crypt fallback');
 
 $loginIncY = file_text($root, 'kloxo/httpdocs/login/inc.php');
-$loginIncTplY = file_text($root, 'kloxo/file/pages/login_inc.php');
 $y8Closed = contains($loginIncY, 'security Y8')
 	&& contains($loginIncY, 'setRow')
-	&& contains($loginIncTplY, 'setRow')
-	&& not_contains($loginIncY, "rawQuery(\"update {\$tablename} set password")
-	&& not_contains($loginIncTplY, "rawQuery(\"update \$tablename set password");
+	&& not_contains($loginIncY, "rawQuery(\"update {\$tablename} set password");
 $findings[] = finding('Y8', 'low', 'forgot-password rawQuery string concat',
-	'login/inc.php / file/pages/login_inc.php', $y8Closed,
+	'login/inc.php', $y8Closed,
 	$y8Closed ? 'setRow + Argon2id' : 'still rawQuery with interpolated password');
 
 $licEnc = function_body($lxlibR, 'licenseEncrypt');
@@ -2337,15 +2331,11 @@ $findings[] = finding('UU3', 'low', 'upload progress / clock still assign innerH
 	$uu3Closed ? 'textContent' : 'still innerHTML');
 
 $loginUu = file_text($root, 'kloxo/httpdocs/login/inc.php');
-$loginFileUu = file_text($root, 'kloxo/file/pages/login_inc.php');
 $uu4Closed = contains($loginUu, 'security UU4')
 	&& contains($loginUu, 'countdown.textContent')
-	&& not_contains($loginUu, 'countdown.innerHTML')
-	&& contains($loginFileUu, 'security UU4')
-	&& contains($loginFileUu, 'countdown.textContent')
-	&& not_contains($loginFileUu, 'countdown.innerHTML');
+	&& not_contains($loginUu, 'countdown.innerHTML');
 $findings[] = finding('UU4', 'low', 'login countdown embeds language strings into innerHTML',
-	'login/inc.php / file/pages/login_inc.php', $uu4Closed,
+	'login/inc.php', $uu4Closed,
 	$uu4Closed ? 'json label + textContent' : 'still innerHTML interpolate');
 
 $dupUu = file_text($root, 'kloxo/bin/duplicate.php');

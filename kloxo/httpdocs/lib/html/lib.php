@@ -3201,7 +3201,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2026120814';
+	return '10.1-2026120902';
 }
 
 function getDownloadServer()
@@ -6611,9 +6611,9 @@ function setDefaultPages($nolog = null)
 		lxfile_unix_chmod("{$hdocspath}/login", "0755");
 	}
 
-	lxfile_cp(getLinkCustomfile($filepath, "default_index.php"), "{$hdocspath}/login/index.php");
-	lxfile_cp(getLinkCustomfile($filepath, "login_inc.php"), "{$hdocspath}/login/inc.php");
-	lxfile_cp(getLinkCustomfile($filepath, "login_inc2.php"), "{$hdocspath}/login/inc2.php");
+	// The panel sign-in page (login/index.php, inc.php, inc2.php) ships in the tree and
+	// is the Atlas login. It used to be overwritten here from old file/pages templates,
+	// which put the old login form back on every cleanup/upcp. Never copy over it.
 
 	lxfile_unix_chown("{$hdocspath}/login/index.php", "lxlabs:lxlabs");
 	lxfile_unix_chmod("{$hdocspath}/login/index.php", "0644");

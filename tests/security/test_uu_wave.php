@@ -58,15 +58,11 @@ expect(
 );
 
 $login = (string) file_get_contents($root . '/kloxo/httpdocs/login/inc.php');
-$loginFile = (string) file_get_contents($root . '/kloxo/file/pages/login_inc.php');
 expect(
 	str_contains($login, 'security UU4')
 	&& str_contains($login, 'countdown.textContent')
 	&& str_contains($login, 'blockedLabelJs')
-	&& !str_contains($login, 'countdown.innerHTML')
-	&& str_contains($loginFile, 'security UU4')
-	&& str_contains($loginFile, 'countdown.textContent')
-	&& !str_contains($loginFile, 'countdown.innerHTML'),
+	&& !str_contains($login, 'countdown.innerHTML'),
 	'UU4 login countdown textContent'
 );
 
