@@ -479,6 +479,9 @@ body.atlas tr:last-child > td.collist { border-bottom-color: transparent; }
 body.atlas td.collist input[type="checkbox"], body.atlas td[style*="#edc" i] input[type="checkbox"] { margin: 0; vertical-align: middle; }
 /* Select-all box (header) and the row boxes share one column: same size, no side margin, both centred. */
 body.atlas form[name^="formselectall"] input[type="checkbox"] { margin: 0; vertical-align: middle; }
+/* The select-all header cell is the only header cell with no #edc style: give it the same padding and bottom rule as the other header cells so the line runs under the checkbox column too. */
+body.atlas td:has(> form[name^="formselectall"]) { padding: 6px 10px !important; background: var(--surface-2) !important; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
+body.atlas td:has(> form[name^="formselectall"]) > form { margin: 0; padding: 0; }
 body.atlas td.collist:has(> input.ch1[type="checkbox"]) { text-align: center; }
 body.atlas td.collist .if16, body.atlas td.collist img { max-height: 18px; }
 body.atlas td[height="6"][colspan] { height: 2px !important; padding: 0 !important; }

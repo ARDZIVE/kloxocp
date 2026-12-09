@@ -33,5 +33,7 @@ check(str_contains($m, "'all_mailaccount' => 'The mailbox and the messages in it
 $css = (string) file_get_contents($root . 'theme/css/atlas.css');
 check(str_contains($css, 'body.atlas form[name^="formselectall"] input[type="checkbox"] { margin: 0;') && str_contains($css, 'td.collist:has(> input.ch1[type="checkbox"]) { text-align: center; }'), 'select-all and row checkboxes share margin 0 + centred cell (one column)');
 
+check(str_contains($css, 'body.atlas td:has(> form[name^="formselectall"]) { padding: 6px 10px !important;') && str_contains($css, 'border-bottom: 1px solid var(--line-2); vertical-align: middle; }'), 'select-all header cell has the same padding and bottom rule as the other header cells');
+
 echo "$pass passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);
