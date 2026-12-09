@@ -7,6 +7,25 @@ class Llog extends Lxclass {
 	// Data
 	static $__desc_nname = array("", "",  "server_name", "a=show");
 	static $__acdesc_show = array("", "",  "log_manager", "a=show");
+	static $__acdesc_update_retention = array("", "", "Log Retention");
+
+	// Log Retention form: one value + unit per group of logs, see KloxoLogRetention::groups().
+	static $__desc_lr_enabled = array("s", "", "Automatic Cleanup");
+	static $__desc_lr_info = array("M", "", "Log Retention");
+	static $__desc_lr_status = array("M", "", "On Disk Now");
+	static $__desc_lr_last = array("M", "", "Last Cleanup");
+	static $__desc_lr_domains_value = array("", "", "Website Logs - Keep For");
+	static $__desc_lr_domains_unit = array("s", "", "Website Logs - Unit");
+	static $__desc_lr_webserver_value = array("", "", "Web Server Logs - Keep For");
+	static $__desc_lr_webserver_unit = array("s", "", "Web Server Logs - Unit");
+	static $__desc_lr_mail_value = array("", "", "Mail Logs - Keep For");
+	static $__desc_lr_mail_unit = array("s", "", "Mail Logs - Unit");
+	static $__desc_lr_panel_value = array("", "", "Panel Logs - Keep For");
+	static $__desc_lr_panel_unit = array("s", "", "Panel Logs - Unit");
+	static $__desc_lr_system_value = array("", "", "System And Service Logs - Keep For");
+	static $__desc_lr_system_unit = array("s", "", "System And Service Logs - Unit");
+	static $__desc_lr_journal_value = array("", "", "System Journal - Keep For");
+	static $__desc_lr_journal_unit = array("s", "", "System Journal - Unit");
 
 
 	static $__desc_ffile_l = array('v', '', '', '');
@@ -30,6 +49,205 @@ class Llog extends Lxclass {
 	function createShowPropertyList(&$alist)
 	{
 		$alist['property'][] = 'a=show';
+		$alist['property'][] = 'a=updateform&sa=retention';
+	}
+
+	function isSync()
+	{
+		return false;
+	}
+
+	/** Log Retention is the administrator's. */
+	function assertAdmin()
+	{
+		global $login;
+
+		if (is_object($login) && method_exists($login, 'isAdmin') && $login->isAdmin()) {
+			return;
+		}
+		$msg = (is_object($login) && method_exists($login, 'getThrow'))
+			? $login->getThrow('only_admin_can_access') : 'only_admin_can_access';
+		throw new lxException($msg);
+	}
+
+	function syncServerName()
+	{
+		$parent = null;
+		try {
+			$parent = $this->getParentO();
+		} catch (Throwable $e) {
+			$parent = null;
+		}
+		if (is_object($parent) && isset($parent->nname) && is_string($parent->nname) && $parent->nname !== '') {
+			return $parent->nname;
+		}
+
+		return 'localhost';
+	}
+
+	function urlFor($act)
+	{
+		global $ghtml;
+
+		if (is_object($ghtml) && method_exists($ghtml, 'getFullUrl')) {
+			try {
+				$url = $ghtml->getFullUrl($act);
+				if (is_string($url) && $url !== '') {
+					return $url;
+				}
+			} catch (Throwable $e) {
+			}
+		}
+
+		return '/display.php?frm_action=updateform&frm_subaction=retention';
+	}
+
+	/**
+	 * Run a KloxoLogRetention method as root (kloxo-backend). No fallback as the panel user: it
+	 * could not delete or rotate the files anyway. php-cli (tests) runs in-process.
+	 *
+	 * @return mixed
+	 */
+	function execRetention($method, $args = array())
+	{
+		include_once dirname(__DIR__, 2) . '/lib/php/kloxo_logretention.php';
+		$euid = function_exists('posix_geteuid') ? (int) posix_geteuid() : 0;
+		$panel = function_exists('php_sapi_name') ? php_sapi_name() : 'cli';
+		if ($euid === 0 || $panel === 'cli' || !function_exists('rl_exec_get')) {
+			return call_user_func_array(array('KloxoLogRetention', $method), $args);
+		}
+		try {
+			return rl_exec_get(null, $this->syncServerName(), array('KloxoLogRetention', $method), $args, false);
+		} catch (Throwable $e) {
+			log_log('error', 'log retention ' . $method . ': ' . $e->getMessage());
+
+			return null;
+		}
+	}
+
+	/** Field value from $param (the posted form), else the raw request. */
+	function retentionField($param, $name)
+	{
+		if (is_array($param) && isset($param[$name]) && is_scalar($param[$name])) {
+			return trim((string) $param[$name]);
+		}
+		$k = 'frm_llog_c_' . $name;
+		if (isset($_REQUEST[$k]) && is_scalar($_REQUEST[$k])) {
+			return trim((string) $_REQUEST[$k]);
+		}
+
+		return '';
+	}
+
+	function updateform($subaction, $param)
+	{
+		$vlist = array();
+		if ($subaction !== 'retention') {
+			return $vlist;
+		}
+		try {
+			$this->assertAdmin();
+		} catch (Throwable $e) {
+			$vlist['lr_info'] = array('M', 'Only the administrator can change log retention.');
+			$vlist['__v_button'] = array();
+
+			return $vlist;
+		}
+		include_once dirname(__DIR__, 2) . '/lib/php/kloxo_logretention.php';
+
+		$cfg = $this->execRetention('loadConfig');
+		if (!is_array($cfg)) {
+			$cfg = KloxoLogRetention::defaults();
+		}
+		$sum = $this->execRetention('summary');
+		$last = $this->execRetention('lastRun');
+
+		$this->lr_enabled = !empty($cfg['enabled']) ? 'on' : 'off';
+		$units = array('days' => 'Days', 'weeks' => 'Weeks', 'months' => 'Months');
+		$vlist['lr_info'] = array('M', 'Old log files are deleted automatically every night, once they are older than the time you set here. '
+			. 'Only rotated copies (access.log.1, error.log-20261201.gz) and dated reports are deleted; the log a service is writing now '
+			. 'is never touched. Leave a value empty (or 0) to keep the system default for that group. '
+			. 'Panel logs are also compressed and restarted weekly so they cannot grow without limit. '
+			. 'The System Journal is trimmed with journalctl, so it keeps at most this long.');
+		$vlist['lr_enabled'] = array('A', array('on' => 'On', 'off' => 'Off'));
+		foreach (KloxoLogRetention::groups() as $id => $meta) {
+			$g = $cfg['groups'][$id] ?? array('value' => 0, 'unit' => 'days');
+			$vk = 'lr_' . $id . '_value';
+			$uk = 'lr_' . $id . '_unit';
+			$this->$vk = ((int) $g['value']) > 0 ? (string) (int) $g['value'] : '';
+			$this->$uk = isset($units[(string) $g['unit']]) ? (string) $g['unit'] : 'days';
+			$vlist[$vk] = null;
+			$vlist[$uk] = array('A', $units);
+		}
+
+		if (is_array($sum) && isset($sum['groups'])) {
+			$lines = array();
+			foreach ($sum['groups'] as $id => $row) {
+				if ($id === 'journal') {
+					continue;
+				}
+				$lines[] = (string) $row['label'] . ': ' . (int) $row['files'] . ' old file(s), ' . KloxoLogRetention::bytes((int) $row['bytes'])
+					. ((int) $row['expired'] > 0 ? ' (' . (int) $row['expired'] . ' older than the limit, '
+					. KloxoLogRetention::bytes((int) $row['expired_bytes']) . ')' : '');
+			}
+			$vlist['lr_status'] = array('M', implode('; ', $lines));
+		} else {
+			$vlist['lr_status'] = array('M', 'Not available (the panel back end did not answer).');
+		}
+		if (is_array($last) && isset($last['time'])) {
+			$del = 0;
+			$freed = 0;
+			foreach ((array) ($last['groups'] ?? array()) as $row) {
+				$del += (int) ($row['deleted'] ?? 0);
+				$freed += (int) ($row['freed'] ?? 0);
+			}
+			$vlist['lr_last'] = array('M', date('Y-m-d H:i', (int) $last['time']) . ': deleted ' . $del . ' file(s), freed '
+				. KloxoLogRetention::bytes($freed) . (!empty($last['ok']) ? '.' : '; with errors, see the cleanup log (Panel logs).'));
+		} else {
+			$vlist['lr_last'] = array('M', 'Not run yet (it runs every night at 03:27).');
+		}
+		$vlist['__v_button'] = 'Update';
+
+		return $vlist;
+	}
+
+	/** Save the retention settings; "Clean Now" is a separate button on the same form. */
+	function updateRetention($param)
+	{
+		global $gbl;
+
+		$this->assertAdmin();
+		include_once dirname(__DIR__, 2) . '/lib/php/kloxo_logretention.php';
+
+		$in = array('enabled' => $this->retentionField($param, 'lr_enabled') === 'on');
+		foreach (array_keys(KloxoLogRetention::groups()) as $id) {
+			$in[$id . '_value'] = $this->retentionField($param, 'lr_' . $id . '_value');
+			$in[$id . '_unit'] = $this->retentionField($param, 'lr_' . $id . '_unit');
+		}
+		$v = KloxoLogRetention::validate($in);
+		if (!$v['ok']) {
+			throw new lxException(implode(' ', $v['errors']));
+		}
+		$saved = $this->execRetention('saveConfig', array($v['config']));
+		if (!is_array($saved) || empty($saved['ok'])) {
+			throw new lxException('Could not save log retention: ' . (is_array($saved) ? (string) ($saved['error'] ?? '') : 'the panel back end did not answer'));
+		}
+
+		// Apply the new limits right away so the effect is visible.
+		$run = $this->execRetention('runNow');
+		$tail = '&frm_smessage=log_retention_saved';
+		if (is_array($run) && !empty($run['enabled'])) {
+			$del = 0;
+			foreach ((array) $run['groups'] as $row) {
+				$del += (int) ($row['deleted'] ?? 0);
+			}
+			$tail = '&frm_smessage=log_retention_cleaned&frm_m_smessage_data=' . rawurlencode((string) $del);
+		}
+		if (is_object($gbl)) {
+			$gbl->__this_redirect = $this->urlFor('a=updateform&sa=retention') . $tail;
+		}
+
+		return null;
 	}
 
 	function createShowAlist(&$alist, $subaction = null)
@@ -180,6 +398,7 @@ class Llog extends Lxclass {
 					'/opt/kloxo/log/php-fpm-slow.log*',
 					'/opt/kloxo/log/watchdog.log*',
 					'/opt/kloxo/log/auth-failures.log*',
+					'/opt/kloxo/log/logclean.log*',
 				),
 			),
 			'webfront' => array(

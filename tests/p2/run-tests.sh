@@ -220,6 +220,11 @@ if php "$HERE/test_ftptest.php"; then
 else
   bad "test_ftptest.php"
 fi
+if php "$HERE/test_logretention.php"; then
+  ok "test_logretention.php"
+else
+  bad "test_logretention.php"
+fi
 if php "$HERE/test_no_updateall.php"; then
   ok "test_no_updateall.php"
 else

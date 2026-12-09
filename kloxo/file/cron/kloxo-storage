@@ -1,3 +1,5 @@
 # Nightly SQLite VACUUM INTO (keep 7) and hourly stats from access logs.
 15 2 * * * root /usr/bin/php /opt/kloxo/bin/storage/kloxo-backup-sqlite >/dev/null 2>&1
 5 * * * * root /usr/bin/php /opt/kloxo/bin/storage/kloxo-stats >/dev/null 2>&1
+# Daily log retention (Log Manager > Log Retention): delete rotated logs older than the chosen age.
+27 3 * * * root /usr/bin/php /opt/kloxo/bin/storage/kloxo-logclean >/dev/null 2>&1

@@ -1,0 +1,37 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Daily log retention (cron.d/kloxo-storage, as root). Deletes rotated logs older than the age set
+ * under Log Manager > Log Retention, rotates the panel's own logs weekly, trims the journal.
+ *
+ *   kloxo-logclean [--dry-run] [--json]
+ */
+
+require_once dirname(__DIR__, 2) . '/httpdocs/lib/php/kloxo_logretention.php';
+
+$dry = in_array('--dry-run', $argv, true);
+$json = in_array('--json', $argv, true);
+$out = KloxoLogRetention::run(null, $dry);
+
+if ($json) {
+    fwrite(STDOUT, json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
+} else {
+    fwrite(STDOUT, ($dry ? "dry run (nothing changed)\n" : '') . ($out['enabled'] ? '' : "log retention is switched off\n"));
+    foreach ($out['groups'] as $id => $r) {
+        fwrite(STDOUT, sprintf(
+            "%-10s keep=%s files=%d expired=%d deleted=%d freed=%s rotated=%d%s\n",
+            $id,
+            $r['keep_days'] > 0 ? $r['keep_days'] . 'd' : '-',
+            $r['files'],
+            $r['expired'],
+            $r['deleted'],
+            KloxoLogRetention::bytes((int) $r['freed']),
+            $r['rotated'],
+            $r['errors'] !== [] ? ' ERRORS: ' . implode('; ', $r['errors']) : ''
+        ));
+    }
+}
+exit($out['ok'] ? 0 : 1);

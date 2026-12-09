@@ -56,7 +56,7 @@ KLOXO_GIT_URL="${KLOXO_GIT_URL:-https://github.com/ARDZIVE/kloxocp.git}"
 KLOXO_GIT_BRANCH="${KLOXO_GIT_BRANCH:-main}"
 KLOXO_SRC_DEFAULT="/usr/local/src/kloxo-cp"
 KLOXO_ROOT_DEFAULT="/opt/kloxo"
-KCP_VERSION="10.1-2026120927"
+KCP_VERSION="10.1-2026120929"
 
 # Default is full (Exim/Dovecot/Rspamd). Use --profile=core for a panel-only host.
 PROFILE="full"
@@ -857,6 +857,7 @@ chmod +x "$ROOT/init/php-cli.sh" "$ROOT/bin/kloxocp" \
   "$ROOT/bin/storage/kloxo-migrate" \
   "$ROOT/bin/storage/kloxo-regen" \
   "$ROOT/bin/storage/kloxo-stats" \
+  "$ROOT/bin/storage/kloxo-logclean" \
   "$ROOT/bin/storage/kloxo-backup-sqlite" || true
 
 php_ext_loaded() {

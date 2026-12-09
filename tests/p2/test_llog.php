@@ -112,10 +112,10 @@ $llog->__masterserver = null;
 $llog->__readserver = 'localhost';
 $prop = array();
 $llog->createShowPropertyList($prop);
-if (($prop['property'] ?? null) === array('a=show')) {
-	ok('Log Manager show has a single Log Manager tab');
+if (($prop['property'] ?? null) === array('a=show', 'a=updateform&sa=retention')) {
+	ok('Log Manager show has the Log Manager and Log Retention tabs');
 } else {
-	bad('Log Manager show has a single Log Manager tab');
+	bad('Log Manager show has the Log Manager and Log Retention tabs');
 }
 
 global $ghtml;

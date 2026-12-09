@@ -3,7 +3,9 @@
 /var/log/kloxo/domains/*/error.log
 {
     daily
-    rotate 14
+    # Count is only a high ceiling: how long rotated logs are kept is the age set under
+    # Log Manager > Log Retention (default 14 days), applied daily by kloxo-logclean.
+    rotate 3650
     missingok
     notifempty
     compress
