@@ -52,6 +52,7 @@ foreach (array_unique($all) as $fa) {
 }
 check($missing === [], 'every mapped icon has an SVG file' . ($missing ? ' (missing: ' . implode(', ', $missing) . ')' : ''));
 check(T::rowIconStatus('status_v_on', 'on') === ['circle-check', 'on', ''] && T::rowIconStatus('status_v_off', 'off')[1] === 'off', 'status icons carry their tone');
+check(T::rowIconStatus('cpstatus_v_off', 'off') === ['shield-halved', 'off', ''] && T::rowIconStatus('cpstatus_v_on', 'on') === ['shield-halved', '', ''], 'CPS shield is red (off tone) only when the login is disabled');
 check(T::rowIconAction('x_start')[1] === 'on' && T::rowIconAction('x_stop')[1] === 'off', 'start/stop actions are green/red');
 
 check(str_contains($src, 'kloxo-tb-off') && str_contains($src, 'aria-disabled="true"'), 'inactive toolbar buttons (Paste) are a dimmed .button, not bare text');

@@ -7620,6 +7620,10 @@ class HtmlLib
 			'file' => 'file', 'directory' => 'folder', 'dirlink' => 'link');
 		foreach ($map as $k => $v) {
 			if (strpos($property, $k) !== false) {
+				// CPS (control panel status): the shield turns red when the login is disabled.
+				if ($k === 'cpstatus' && $pname === 'off') {
+					return array($v, 'off', '');
+				}
 				return array($v, '', '');
 			}
 		}
