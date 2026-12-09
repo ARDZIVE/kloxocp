@@ -51,6 +51,7 @@ check(KloxoMetrics::lastBackup($tmp . '/bk/old.tar.gz') === null, 'a file is not
 // Endpoint source invariants
 $ep = (string) file_get_contents($doc . '/theme/lbin/atlas-metrics.php');
 check(str_contains($ep, 'isAdmin') && str_contains($ep, 'http_response_code(403)') && str_contains($ep, 'no-store'), 'endpoint is admin-only, 403 otherwise, not cacheable');
+check(str_contains($ep, "include_once 'lib/php/kloxo_backup.php'"), 'endpoint loads KloxoBackup itself (it is not autoloaded; without it Last backup always read None yet)');
 check(!preg_match('/\b(exec|shell_exec|system|passthru|proc_open|popen)\s*\(/', (string) file_get_contents($doc . '/lib/php/kloxo_metrics.php')), 'metrics class runs no processes');
 
 foreach (glob($tmp . '/bk/{,.}*', GLOB_BRACE) ?: [] as $f) { if (is_file($f)) { unlink($f); } }

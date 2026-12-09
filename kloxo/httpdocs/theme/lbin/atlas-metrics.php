@@ -12,6 +12,9 @@ declare(strict_types=1);
 chdir('../../');
 include_once 'lib/html/displayinclude.php';
 include_once 'lib/php/kloxo_metrics.php';
+// KloxoBackup is not autoloaded: without this the call below threw "class not found", the catch
+// swallowed it and Last backup always read "None yet".
+include_once 'lib/php/kloxo_backup.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
