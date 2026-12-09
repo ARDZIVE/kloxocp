@@ -4272,6 +4272,13 @@ class HtmlLib
 								/// That means that the object is dangling and has no parent.
 								throw new lxException($login->getThrow("object_found_without_proper_parent"));
 							}
+
+							// Icon links that act (CPS, S: "a=update&sa=toggle_...") must act on the row's
+							// real object; generateEntireUrl always builds a "show" URL, so clicking them
+							// opened the object's page instead of toggling it and staying on the list.
+							if (is_string($descr[$name][3]) && preg_match('/^a=update&sa=(toggle_[a-z_]+)$/', $descr[$name][3], $tm)) {
+								$url = preg_replace('/^\?frm_action=show&/', '?frm_action=update&frm_subaction=' . $tm[1] . '&', $url, 1);
+							}
 						} else {
 							$urlname = $obj->nname;
 							$url = $descr[$name][3] . "&k[class]=$class&k[nname]=$urlname";

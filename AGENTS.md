@@ -10,7 +10,7 @@ mail via Exim + Dovecot + Rspamd + MariaDB (templates done; re-run mail tests on
 rollback (`kloxocp upcp` / `update`: snapshot then auto-rollback on failure).
 
 ## Status
-10.1-2026120921. NOT safe to run. The legacy PHP does not run on PHP 8.3. Audit C1–C5 for phase 1a
+10.1-2026120923. NOT safe to run. The legacy PHP does not run on PHP 8.3. Audit C1–C5 for phase 1a
 (`process_server_input` auth, daemon bind/TLS/size, committed keys, setuid helpers, easyinstaller
 HTTP) are closed. CentOS/RHEL installer (`kloxo/install/`), yum/rpm drivers and CentOS-only pscripts are removed (Ubuntu apt/systemd only). P1 web/DNS shrink is done (Nginx + panel Hiawatha; BIND/Knot DNS; qmail, courier-imap and
 ezmlm code deleted, mail dirs under `/var/vmail`). Rails Apps UI/drivers removed (dead
@@ -58,7 +58,7 @@ print a second toast on simplicity. Unread HelpDesk tickets do not set `you_have
 text from `getTitleWithSync` (`Server » linux`); the old HTML spans were
 htmlspecialchars'd into visible markup (`tests/p2/test_title_with_sync.php`).
 The Update
-screen shows **10.1-2026120921** and note **Kloxo fork by Hampik TALATINIAN** (`kloxocp upcp` updates with auto-rollback).
+screen shows **10.1-2026120923** and note **Kloxo fork by Hampik TALATINIAN** (`kloxocp upcp` updates with auto-rollback).
 Switch Program DNS default is BIND (`pg_dns=bind`); **Knot DNS replaces PowerDNS** (all pdns code,
 templates, `install-pdns` and the MariaDB `powerdns` user are gone): `knot knot-dnsutils knot-dnssecutils` are packaged and
 prepared (`install-knot`) but the `knot` unit stays disabled until selected (apt postinst is blocked from
@@ -523,6 +523,7 @@ Administration > All Mail Accounts: every address except `postmaster@` can now b
 List checkboxes are vertically aligned: the header select-all box had a 4px right margin and a padding-less centred cell, so it sat 2px left of the row boxes; `atlas.css` now gives it margin 0 and centres the row cell (`td.collist:has(> input.ch1)`). Measured in the sandbox All Mail Accounts page (header and three rows all at x=34, 15x15); not screenshotted (the forced password modal covered the page), other skins and phone width not checked; `tests/p2/test_all_mailaccount_select.php`.
 List header bottom line under the checkbox column: the select-all header cell (`td` with `form[name^=formselectall]`, inline `#cde` only) had no padding and no bottom rule, so the line under the header stopped at the Domain column; `atlas.css` gives it the same `6px 10px` padding, surface background and `1px solid var(--line-2)` as the other header cells. Measured in the sandbox All Mail Accounts page (first four header cells: same y, height 34, border and background) and viewed in a 478px-wide screenshot with the forced password modal hidden by script; wider screens, dark mode and other skins not viewed; `tests/p2/test_all_mailaccount_select.php`.
 Row icon links (CPS, S, and the Start/Stop/Sb/State icons in lists): the `<a>` was only the 16px icon inside a 36x31 cell, so a click beside the icon did nothing. `atlas.css` makes the link fill the cell (`td.collist a.insidelist:has(> .kloxo-ri)`, negative margin cancels the cell padding), with a soft hover tint and a keyboard focus ring; the icon itself did not move. Checked in a sandbox panel with a real mouse click: on the icon (S toggled mesrob on in `panel.sqlite`), and in the empty part of the cell beside the icon (toggled bob on; the click target was the link, before it was the `td`); CPS click toggled `cpstatus`. I did NOT find a broken link in the sandbox (the hrefs and the POST flow worked before the change), so if the live server shows an error or no reaction on click, that cause is still unknown; ST and T have no link by design. `tests/p2/test_toolbar_icons.php`; dark mode, other skins, Safari/Firefox and a live server UNVERIFIED.
+Administration > All ... lists (All Clients, All Mail Accounts, other `all_*`): the CPS / S / FR / AR icon links opened the object's page instead of toggling it. `printObjectElement` (`htmllib.php`) built every action link of an `all_*` row with `generateEntireUrl`, which is always a `frm_action=show` URL; an action description `a=update&sa=toggle_*` is now turned into `frm_action=update&frm_subaction=toggle_*` on the same object path. Checked in a sandbox panel with real mouse clicks: All Clients S click set `client.status` off and stayed on All Clients, CPS click set `cpstatus` on and stayed; All Mail Accounts S click set the mailbox status off and stayed on that list; hrefs for FR/AR/CPS of a mailbox printed as update URLs (FR/AR not clicked). This supersedes the previous note's "could not find a broken link": the broken links were the `all_*` lists. Not run: other `all_*` lists (domains, FTP users, ...), a live server, backend side effects of disabling a client with real domains; `tests/p2/test_toolbar_icons.php` (source check).
 
 Next: remaining P2 runtime, Debian packaging, or P4 exim UI. See briefing
 section 7.

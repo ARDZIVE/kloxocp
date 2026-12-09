@@ -62,5 +62,7 @@ check(str_contains($css, 'body.atlas .kloxo-tbi svg') && str_contains($css, 'bod
 check(str_contains($css, '.lightandthin { white-space: nowrap'), 'toolbar labels do not wrap');
 check(str_contains($css, 'body.atlas td.collist a.insidelist:has(> .kloxo-ri) { display: flex;') && str_contains($css, 'margin: -6px -10px;'), 'row icon links fill the whole cell (not a 16px target)');
 check(str_contains($css, 'a.insidelist:has(> .kloxo-ri):hover') && str_contains($css, 'a.insidelist:has(> .kloxo-ri):focus-visible'), 'row icon links have hover and keyboard focus feedback');
+$hl = (string) file_get_contents($root . 'theme/htmllib.php');
+check(str_contains($hl, "preg_match('/^a=update&sa=(toggle_[a-z_]+)\$/', \$descr[\$name][3], \$tm)") && str_contains($hl, "'?frm_action=update&frm_subaction=' . \$tm[1]"), 'All ... lists: CPS/S/FR/AR icon links toggle the real object (were show links)');
 
 exit($fail === 0 ? 0 : 1);
