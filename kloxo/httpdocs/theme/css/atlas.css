@@ -477,6 +477,9 @@ body.atlas td[style*="#edc" i], body.atlas th[style*="#edc" i], body.atlas tr[st
 body.atlas tr.tablerow1 > td.collist, body.atlas tr.tablerow1 > td.col { background: color-mix(in srgb, var(--surface-2) 55%, transparent) !important; }
 body.atlas tr:last-child > td.collist { border-bottom-color: transparent; }
 body.atlas td.collist input[type="checkbox"], body.atlas td[style*="#edc" i] input[type="checkbox"] { margin: 0; vertical-align: middle; }
+/* Select-all box (header) and the row boxes share one column: same size, no side margin, both centred. */
+body.atlas form[name^="formselectall"] input[type="checkbox"] { margin: 0; vertical-align: middle; }
+body.atlas td.collist:has(> input.ch1[type="checkbox"]) { text-align: center; }
 body.atlas td.collist .if16, body.atlas td.collist img { max-height: 18px; }
 body.atlas td[height="6"][colspan] { height: 2px !important; padding: 0 !important; }
 body.atlas table:has(> tbody > tr > td[width="6"][style*="border: 1px solid #" i]) { border-collapse: separate; border-spacing: 3px 0; }

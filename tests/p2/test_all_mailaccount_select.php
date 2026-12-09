@@ -30,5 +30,8 @@ check(str_contains($cd, "if (\$cname === 'all_mailaccount') {") && str_contains(
 $m = (string) file_get_contents($root . 'lang/en-us/messagelib.php');
 check(str_contains($m, "'all_mailaccount' => 'The mailbox and the messages in it are deleted.'"), 'confirmation page uses the mailbox wording');
 
+$css = (string) file_get_contents($root . 'theme/css/atlas.css');
+check(str_contains($css, 'body.atlas form[name^="formselectall"] input[type="checkbox"] { margin: 0;') && str_contains($css, 'td.collist:has(> input.ch1[type="checkbox"]) { text-align: center; }'), 'select-all and row checkboxes share margin 0 + centred cell (one column)');
+
 echo "$pass passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);
