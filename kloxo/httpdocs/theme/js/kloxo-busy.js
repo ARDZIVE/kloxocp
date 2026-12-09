@@ -39,6 +39,8 @@
 	var MAX_AGE = 3 * 60 * 1000;
 	// Absolute failsafe for a hung request; hide so the UI is not stuck forever.
 	var MAX_WAIT = 3 * 60 * 1000;
+	// Backup Now / Restore run synchronously on the server and can take many minutes.
+	var LONG_WAIT = 90 * 60 * 1000;
 	var DEFAULT_TEXT = 'Please wait...';
 	// Quick pages: short delay so light navigations never flash the modal.
 	// Heavy actions use delay 0 (see isHeavy / heavyText).
@@ -66,6 +68,9 @@
 	var rotateBase = DEFAULT_TEXT;
 	var settled = false;
 	var navToken = 0;
+	// Start of the current navigation and how long the failsafe may keep the modal up.
+	var navStart = Date.now();
+	var navLimit = MAX_WAIT;
 
 	function store() {
 		try {
@@ -359,7 +364,7 @@
 				return;
 			}
 			clearBusyNow();
-		}, MAX_WAIT);
+		}, navLimit);
 	}
 
 	function overlayOn() {
@@ -376,6 +381,8 @@
 		clearSuppress();
 		settled = false;
 		navToken += 1;
+		navStart = Date.now();
+		navLimit = /restor|backup/i.test(String(text || '')) ? LONG_WAIT : MAX_WAIT;
 		flagSet(text || DEFAULT_TEXT, !!shown);
 	}
 
@@ -633,15 +640,19 @@
 		}
 	}, DELAY + 250);
 
-	// Absolute failsafe for hung/streaming responses.
-	win.setTimeout(function () {
+	// Absolute failsafe for hung/streaming responses, counted from the start of the
+	// current navigation (not from page load) and longer for Backup / Restore.
+	win.setInterval(function () {
 		if (isImmediateRefresh()) {
 			return;
 		}
-		if (overlayOn() || flagGet() || !settled) {
+		if (!overlayOn() && !flagGet() && settled) {
+			return;
+		}
+		if (Date.now() - navStart >= navLimit) {
 			clearBusyNow();
 		}
-	}, MAX_WAIT);
+	}, 5000);
 
 	// Esc dismisses a stuck overlay so the user can keep working.
 	doc.addEventListener('keydown', function (ev) {
@@ -831,8 +842,7 @@
 		armNav(own || '', href);
 	}, true);
 
-	doc.addEventListener('submit', function (ev) {
-		var f = ev.target;
+	function formNav(f) {
 		if (!f || !f.getAttribute) {
 			return;
 		}
@@ -843,7 +853,36 @@
 		var src = formSrc(f);
 		var own = f.getAttribute('data-kloxo-busy');
 		armNav(own || '', src);
+	}
+
+	doc.addEventListener('submit', function (ev) {
+		formNav(ev.target);
 	}, true);
+
+	// form.submit() fires no submit event (the Restore / tree "Next" and "Finish" buttons, many
+	// legacy onclick handlers): arm the modal there too so Restore shows "Restoring..." at once.
+	// document.open() (see run()) keeps the window but re-runs this script, so the wrapper is
+	// installed once and always calls the newest instance through win.__kloxoBusyFormNav.
+	win.__kloxoBusyFormNav = formNav;
+	(function () {
+		var proto = win.HTMLFormElement && win.HTMLFormElement.prototype;
+		var native = proto && proto.submit;
+		if (!native || native.kloxoBusy) {
+			return;
+		}
+		var wrapped = function () {
+			try {
+				if (typeof win.__kloxoBusyFormNav === 'function') {
+					win.__kloxoBusyFormNav(this);
+				}
+			} catch (e) {
+				// never block the submit
+			}
+			return native.apply(this, arguments);
+		};
+		wrapped.kloxoBusy = true;
+		proto.submit = wrapped;
+	})();
 
 	win.addEventListener('beforeunload', function () {
 		if (Date.now() < suppressUntil || isSuppressed()) {

@@ -424,5 +424,25 @@ if (count($guards) === 6 && $resetOk
 	bad('document.write after a fetched icon action first clears every script singleton guard', 'guards: ' . implode(',', $guards));
 }
 
+// Restore: the tree "Next"/"Finish" buttons call document.__treeForm.submit(), which fires no
+// submit event, so the busy modal (and "Restoring...") never appeared. form.submit() is wrapped.
+if (str_contains($js, 'proto.submit = wrapped') && str_contains($js, '__kloxoBusyFormNav')
+	&& preg_match('/function formNav\(f\)[\s\S]*?armNav\(own \|\| \'\', src\)/', $js) === 1
+	&& str_contains((string) @file_get_contents($doc . '/theme/js/lxa.js'), 'document.__treeForm.submit()')) {
+	ok('form.submit() (Restore tree Next/Finish) arms the busy modal like a submit event');
+} else {
+	bad('form.submit() arms the busy modal');
+}
+// Restore/Backup can run for many minutes: the failsafe counts from the navigation start
+// (not page load) and allows far longer than 3 minutes for them.
+if (preg_match('/LONG_WAIT\s*=\s*90 \* 60 \* 1000/', $js) === 1
+	&& str_contains($js, "navLimit = /restor|backup/i.test(String(text || '')) ? LONG_WAIT : MAX_WAIT")
+	&& str_contains($js, 'Date.now() - navStart >= navLimit')
+	&& !preg_match('/setTimeout\(function \(\) \{[^}]*clearBusyNow\(\);\s*\}\s*,\s*MAX_WAIT\)/', $js)) {
+	ok('Backup / Restore keep the modal up for up to 90 minutes; failsafe is counted from the navigation start');
+} else {
+	bad('long Backup / Restore failsafe');
+}
+
 printf("\n%d passed, %d failed\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);
