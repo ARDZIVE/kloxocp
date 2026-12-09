@@ -195,5 +195,10 @@ check(str_contains($js, 'function initTips') && str_contains($js, "td.collist a.
 	&& str_contains($js, "removeAttribute('title')") && str_contains($css, '.at-tip.on') && str_contains($css, 'pointer-events: none'),
 	'list-row icons get an instant Atlas action-name popover (title moved to data-at-tip, fallback from the link action)');
 
+$crumbSrc = (string) @file_get_contents($doc . '/lib/html/objectactionlib.php');
+$coreSrc = (string) @file_get_contents($doc . '/theme/coredisplaylib.php');
+check(str_contains($crumbSrc, 'function kloxo_crumb_icon_name') && str_contains($coreSrc, 'kloxo-crumb-ico') && str_contains($css, '.kloxo-crumb-ico'),
+	'breadcrumb icon is a Font Awesome SVG per object kind in a soft tile (old red glyph only as fallback)');
+
 printf("\n%d passed, %d failed\n", $pass, $fail);
 exit($fail > 0 ? 1 : 0);

@@ -226,6 +226,9 @@ body.atlas .verb4 .tbl_navigation td:last-child span { color: var(--muted) !impo
 body.atlas .verb4 .tbl_navigation a { color: var(--ink); }
 body.atlas .verb4 .tbl_navigation a:hover { color: var(--accent); }
 body.atlas .verb4 .if16 { font-size: 18px; }
+/* crumb icon: Font Awesome SVG for the object kind in a soft accent tile (replaces the red icon-font glyph) */
+body.atlas .verb4 .kloxo-crumb-ico { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); flex: none; }
+body.atlas .verb4 .kloxo-crumb-ico svg { width: 16px; height: 16px; display: block; fill: currentColor !important; }
 body.atlas .div_content:has(.div_home_right > *) .verb4 { border: 0; margin: 0 0 4px; }
 body.atlas .div_content:has(.div_home_right > *) .verb4 .tbl_navigation td { padding: 6px 4px 10px !important; }
 

@@ -677,6 +677,34 @@ function kloxo_navig_skip_crumb($object)
 }
 
 /**
+ * Font Awesome Free name of the breadcrumb icon for an object kind
+ * (the old crumb showed the same red icon-font glyph on every page).
+ */
+function kloxo_crumb_icon_name($ob): string
+{
+	$c = is_object($ob) && method_exists($ob, 'getClass') ? strtolower((string) $ob->getClass()) : '';
+	$map = array(
+		'client' => 'user', 'auxiliary' => 'users', 'resourceplan' => 'sliders',
+		'domain' => 'globe', 'web' => 'globe', 'subdomain' => 'globe', 'addondomain' => 'globe',
+		'pserver' => 'server', 'mmail' => 'envelope', 'mailaccount' => 'envelope',
+		'mysqldb' => 'database', 'mysqldbase' => 'database', 'lxbackup' => 'shield-halved',
+		'ticket' => 'ticket',
+	);
+
+	return isset($map[$c]) ? $map[$c] : 'sliders';
+}
+
+/** Inline SVG for the crumb icon ('' when the SVG file is missing). */
+function kloxo_crumb_icon_svg($ob): string
+{
+	if (!class_exists('HtmlLib', false) || !method_exists('HtmlLib', 'faTileIcon')) {
+		return '';
+	}
+
+	return (string) HtmlLib::faTileIcon(kloxo_crumb_icon_name($ob), 'currentColor', '', 16);
+}
+
+/**
  * Breadcrumb label for the Home of another client opened by its parent
  * (admin opening a customer): the client's name instead of the generic
  * "{Customer Home}". Null = keep the legacy label (own Home, non-client

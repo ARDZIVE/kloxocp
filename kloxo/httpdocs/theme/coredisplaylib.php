@@ -3003,7 +3003,16 @@ function print_navigation($navig)
 		if ($button_type !== 'image') {
 			$class = 'if16';
 ?>
+			<?php
+			// Atlas crumb icon: a Font Awesome Free SVG for the kind of object shown, in a soft tile.
+			// The old icon-font glyph (red, same on every page) stays only as the fallback when no SVG is found.
+			$crumbIco = kloxo_crumb_icon_svg($ob);
+			if ($crumbIco !== '') {
+			?>
+			<div style="float: left;margin-top: 0"><span class="kloxo-crumb-ico"><?= $crumbIco ?></span></div>
+			<?php } else { ?>
 			<div style="float: left;margin-top: 0">&nbsp;<span class="<?= $class ?>" style="color: #c22">&#xf009;</span>&nbsp;</div>
+			<?php } ?>
 <?php
 		} else {
 			$img_height = '20';
