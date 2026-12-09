@@ -220,6 +220,11 @@ if php "$HERE/test_no_updateall.php"; then
 else
   bad "test_no_updateall.php"
 fi
+if php "$HERE/test_all_mailaccount_select.php"; then
+  ok "test_all_mailaccount_select.php"
+else
+  bad "test_all_mailaccount_select.php"
+fi
 if php "$HERE/test_quota_text.php"; then
   ok "test_quota_text.php"
 else

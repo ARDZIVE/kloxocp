@@ -563,7 +563,9 @@ class all_mailaccount extends mailaccount
 
 	function isSelect()
 	{
-		return false;
+		// Same rule as the per-domain list: every address can be ticked except the
+		// postmaster@ one created with the domain.
+		return !csb($this->nname, "postmaster@");
 	}
 
 	static function initThisListRule($parent, $class)

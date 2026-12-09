@@ -4438,6 +4438,54 @@ function kloxo_finish_list_delete(object $parent, string $class, array $names): 
 }
 
 /**
+ * Delete mail accounts picked on Administration > All Mail Accounts.
+ *
+ * The rows of that list are `all_mailaccount` objects (a read-only view of the
+ * mailaccount table), so deleting them as such never reached the real mailbox
+ * driver. Each address is loaded as a real Mailaccount and deleted through its
+ * own mmail parent, exactly like the per-domain Mail Accounts list. The
+ * postmaster@ account created with a domain is refused, as in that list.
+ *
+ * @param list<string> $names
+ */
+function kloxo_delete_all_mailaccounts(array $names): void
+{
+	global $login;
+
+	if (!is_object($login) || !$login->isAdmin()) {
+		throw new lxException($login->getThrow('only_admin_can_access'), '', 'all_mailaccount');
+	}
+
+	$byParent = array();
+	foreach ($names as $name) {
+		$name = strtolower(trim((string) $name));
+		if ($name === '') {
+			continue;
+		}
+		if (!preg_match('/^[a-z0-9._%+\-]+@[a-z0-9.\-]+$/', $name)) {
+			throw new lxException($login->getThrow('no_object'), '', $name);
+		}
+		if (str_starts_with($name, 'postmaster@')) {
+			throw new lxException($login->getThrow('no_object'), '', $name);
+		}
+		$mail = new Mailaccount(null, 'localhost', $name);
+		$mail->get();
+		if (!$mail->parent_clname) {
+			throw new lxException($login->getThrow('no_object'), '', $name);
+		}
+		$byParent[$mail->parent_clname][] = $name;
+	}
+
+	foreach ($byParent as $parentClname => $list) {
+		[$pclass, $pname] = getParentNameAndClass($parentClname);
+		$parent = new $pclass(null, 'localhost', $pname);
+		$parent->get();
+		do_desc_delete($parent, 'mailaccount', $list);
+		kloxo_finish_list_delete($parent, 'mailaccount', $list);
+	}
+}
+
+/**
  * Delete everything owned by a client (domains, DBs, ftp, mail, cron, SSL,
  * nested clients). Called from Client::deleteSpecific before the parent row
  * goes. Each child is deleted + written; failures are logged and the rest continue.

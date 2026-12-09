@@ -1455,12 +1455,17 @@ function __ac_desc_delete($object)
 	$ll = explode(',', $ghtml->frm_accountselect);
 
 	if ($ghtml->frm_confirmed === "yes") {
-		do_desc_delete($object, $cname, $ll);
+		if ($cname === 'all_mailaccount') {
+			// Rows are a read-only view: delete the real mailboxes through their domain.
+			kloxo_delete_all_mailaccounts($ll);
+		} else {
+			do_desc_delete($object, $cname, $ll);
+		}
 		// Admin → Clients → mesrob → Domains: deletes sit on $object (mesrob),
 		// but lx_frm_inc only calls $login->was() (admin). Write the list
 		// deletes on the real parent so SQLite actually drops the rows.
 		if (function_exists('kloxo_finish_list_delete') && is_object($object)
-			&& is_string($cname) && $cname !== '' && $cname !== 'dnstemplate') {
+			&& is_string($cname) && $cname !== '' && $cname !== 'dnstemplate' && $cname !== 'all_mailaccount') {
 			try {
 				kloxo_finish_list_delete($object, $cname, $ll);
 			} catch (Throwable $e) {

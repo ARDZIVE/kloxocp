@@ -10,7 +10,7 @@ mail via Exim + Dovecot + Rspamd + MariaDB (templates done; re-run mail tests on
 rollback (`kloxocp upcp` / `update`: snapshot then auto-rollback on failure).
 
 ## Status
-10.1-2026120913. NOT safe to run. The legacy PHP does not run on PHP 8.3. Audit C1–C5 for phase 1a
+10.1-2026120915. NOT safe to run. The legacy PHP does not run on PHP 8.3. Audit C1–C5 for phase 1a
 (`process_server_input` auth, daemon bind/TLS/size, committed keys, setuid helpers, easyinstaller
 HTTP) are closed. CentOS/RHEL installer (`kloxo/install/`), yum/rpm drivers and CentOS-only pscripts are removed (Ubuntu apt/systemd only). P1 web/DNS shrink is done (Nginx + panel Hiawatha; BIND/Knot DNS; qmail, courier-imap and
 ezmlm code deleted, mail dirs under `/var/vmail`). Rails Apps UI/drivers removed (dead
@@ -58,7 +58,7 @@ print a second toast on simplicity. Unread HelpDesk tickets do not set `you_have
 text from `getTitleWithSync` (`Server » linux`); the old HTML spans were
 htmlspecialchars'd into visible markup (`tests/p2/test_title_with_sync.php`).
 The Update
-screen shows **10.1-2026120913** and note **Kloxo fork by Hampik TALATINIAN** (`kloxocp upcp` updates with auto-rollback).
+screen shows **10.1-2026120915** and note **Kloxo fork by Hampik TALATINIAN** (`kloxocp upcp` updates with auto-rollback).
 Switch Program DNS default is BIND (`pg_dns=bind`); **Knot DNS replaces PowerDNS** (all pdns code,
 templates, `install-pdns` and the MariaDB `powerdns` user are gone): `knot knot-dnsutils knot-dnssecutils` are packaged and
 prepared (`install-knot`) but the `knot` unit stays disabled until selected (apt postinst is blocked from
@@ -519,6 +519,7 @@ Clients list CPS column: the shield icon turns red (`kloxo-ri-off`, `rowIconStat
 
 Password form (own Password page and the forced Change Password modal, `lxclient.php` `updateform('password')`) has **Update only**: the Updateall button and its "Click Here to Update all objects" line are gone (it would have set one password on every object in the Switch To Another list). Other forms keep Updateall. Checked against a sandbox panel over HTTP (first-login page and the `updateform&frm_subaction=password` page: no `updateall` text, one Update button) and `tests/p2/test_password_form_update_only.php`; not looked at in a browser, live UNVERIFIED.
 Updateall is gone from every form (not only Password): `coredisplaylib.php` no longer builds the `updateall` button (the `__v_updateall_button` entries in the form lists are inert) and the Update handler no longer honours `frm_change=updateall` (it looped one form over every object in Switch To Another; a hand-made request is now a plain update). Checked in a sandbox panel over HTTP on 81 admin `updateform` pages from Home (old code: 135 `updateall` mentions, new: 0; the DNS Template Pool page itself needs a client and was not opened) and `tests/p2/test_no_updateall.php`; the ajax `frm_change` JS in `htmllib.php` is untouched and unreachable; live UNVERIFIED.
+Administration > All Mail Accounts: every address except `postmaster@` can now be ticked and deleted (all rows were disabled: `all_mailaccount::isSelect()` returned false). Delete cannot act on the read-only `all_mailaccount` rows, so `kloxo_delete_all_mailaccounts` (`lxlib.php`, admin only, validates names, refuses `postmaster@`) loads each address as a real Mailaccount, takes its mmail parent and deletes through `do_desc_delete`/`kloxo_finish_list_delete` like the per-domain list; the confirmation says the mailbox and its messages are deleted. Checked in a sandbox panel in the browser (postmaster@ box disabled, info@/sales@ enabled; Delete -> confirm -> both rows gone from `panel.sqlite`, postmaster@ kept, success toast) and `tests/p2/test_all_mailaccount_select.php` (source checks). NOT verified: that `Mailaccount__Exim::dbactionDelete` / `kloxo-mail mailbox:del` actually ran (no kloxo-backend in the sandbox, same as the per-domain path), client-owned domains, other All ... lists (still not selectable).
 
 Next: remaining P2 runtime, Debian packaging, or P4 exim UI. See briefing
 section 7.

@@ -1029,6 +1029,7 @@ $__information['general_delete_scope'] = array(
 	'ddatabase' => 'The database and its data are deleted. The database user is removed.',
 	'ftpuser' => 'Only the FTP user is deleted. Its files stay on disk.',
 	'mailaccount' => 'The mailbox and the messages in it are deleted.',
+	'all_mailaccount' => 'The mailbox and the messages in it are deleted.',
 	'cron' => 'Only the scheduled task is deleted.',
 );
 
