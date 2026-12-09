@@ -180,6 +180,13 @@ foreach (array_unique($m[1]) as $lp) {
 }
 check($missing === [], 'every Log Manager log file pattern belongs to a retention group', implode(', ', $missing));
 
+// --- per-age data for the page's live preview (dry run only)
+check(isset($dry['groups']['domains']['ages']) && !isset($r['groups']['domains']['ages']), 'dry run reports file counts and bytes per day of age; a real run does not');
+$ag = $dry['groups']['system']['ages'] ?? [];
+check(($ag['40'][0] ?? 0) === 1 && ($ag['40'][1] ?? 0) === 60 && ($ag['20'][0] ?? 0) === 1, 'ages are whole days with count and bytes', json_encode($ag));
+$sumFiles = array_sum(array_column($dry['groups']['system']['ages'], 0));
+check($sumFiles === $dry['groups']['system']['files'], 'age buckets add up to the group file count');
+
 // --- wiring (source checks)
 $kr = dirname(__DIR__, 2) . '/kloxo';
 check(str_contains((string) file_get_contents("$kr/httpdocs/lib/html/include.php"), 'kloxo_logretention.php'), 'include.php loads KloxoLogRetention');
@@ -194,6 +201,11 @@ check(str_contains($ll, "array('KloxoLogRetention', \$method), \$args, false"), 
 foreach (array_keys(KloxoLogRetention::groups()) as $g) {
 	check(str_contains($ll, '__desc_lr_' . $g . '_value') && str_contains($ll, '__desc_lr_' . $g . '_unit'), "form fields exist for group $g");
 }
+$js = (string) file_get_contents("$kr/httpdocs/theme/js/kloxo-logretention.js");
+check(str_contains((string) file_get_contents("$kr/httpdocs/theme/htmllib.php"), 'kloxo-logretention.js') && str_contains($ll, "'LRJSON:'"), 'the dashboard script is loaded and the data row is emitted');
+check(str_contains($js, 'LRJSON:') && substr_count($js, 'innerHTML') === 0, 'dashboard script reads the data row and never uses innerHTML');
+check(str_contains($js, "b.type = 'button'") && str_contains($js, "sw.type = 'button'"), 'preset chips and the switch are type=button (never submit the form)');
+check(str_contains($js, 'appendChild(inp.v)') && str_contains($js, 'appendChild(inp.u)') && str_contains($js, 'hiddenSel.appendChild(enabled)'), 'real form fields are moved into the cards, not copied');
 $ml = (string) file_get_contents("$kr/httpdocs/lang/en-us/messagelib.php");
 check(str_contains($ml, "__emessage['log_retention_saved']") && str_contains($ml, "__emessage['log_retention_cleaned']"), 'toast messages defined');
 check(is_executable("$kr/bin/storage/kloxo-logclean") && str_contains((string) file_get_contents("$kr/bin/storage/kloxo-logclean"), 'strict_types=1'), 'kloxo-logclean is an executable strict_types script');

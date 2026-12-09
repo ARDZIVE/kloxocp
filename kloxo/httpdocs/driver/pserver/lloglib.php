@@ -12,6 +12,7 @@ class Llog extends Lxclass {
 	// Log Retention form: one value + unit per group of logs, see KloxoLogRetention::groups().
 	static $__desc_lr_enabled = array("s", "", "Automatic Cleanup");
 	static $__desc_lr_info = array("M", "", "Log Retention");
+	static $__desc_lr_data = array("M", "", "Retention Data");
 	static $__desc_lr_status = array("M", "", "On Disk Now");
 	static $__desc_lr_last = array("M", "", "Last Cleanup");
 	static $__desc_lr_domains_value = array("", "", "Website Logs - Keep For");
@@ -206,6 +207,31 @@ class Llog extends Lxclass {
 		} else {
 			$vlist['lr_last'] = array('M', 'Not run yet (it runs every night at 03:27).');
 		}
+		// Data for the dashboard drawn over this form by theme/js/kloxo-logretention.js (the plain
+		// form underneath still works without it).
+		$data = array('now' => time(), 'enabled' => !empty($cfg['enabled']), 'available' => is_array($sum),
+			'last' => null, 'groups' => array());
+		if (is_array($last) && isset($last['time'])) {
+			$del = 0;
+			$freed = 0;
+			foreach ((array) ($last['groups'] ?? array()) as $row) {
+				$del += (int) ($row['deleted'] ?? 0);
+				$freed += (int) ($row['freed'] ?? 0);
+			}
+			$data['last'] = array('time' => (int) $last['time'], 'deleted' => $del, 'freed' => $freed, 'ok' => !empty($last['ok']));
+		}
+		foreach (KloxoLogRetention::groups() as $id => $meta) {
+			$row = (is_array($sum) && isset($sum['groups'][$id])) ? $sum['groups'][$id] : array();
+			$data['groups'][$id] = array(
+				'label' => (string) $meta['label'],
+				'hint' => (string) $meta['hint'],
+				'files' => (int) ($row['files'] ?? 0),
+				'bytes' => (int) ($row['bytes'] ?? 0),
+				'ages' => isset($row['ages']) && is_array($row['ages']) ? $row['ages'] : new stdClass(),
+				'default' => (int) $meta['default'],
+			);
+		}
+		$vlist['lr_data'] = array('M', 'LRJSON:' . json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 		$vlist['__v_button'] = 'Update';
 
 		return $vlist;

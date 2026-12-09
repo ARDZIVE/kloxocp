@@ -297,6 +297,13 @@ final class KloxoLogRetention
                     }
                     $row['files']++;
                     $row['bytes'] += (int) $st['size'];
+                    if ($dry) {
+                        // File count and bytes per whole day of age: the Log Retention page uses this to
+                        // show what any limit would delete before it is saved.
+                        $d = (string) max(0, intdiv($now - (int) $st['mtime'], 86400));
+                        $row['ages'][$d][0] = ($row['ages'][$d][0] ?? 0) + 1;
+                        $row['ages'][$d][1] = ($row['ages'][$d][1] ?? 0) + (int) $st['size'];
+                    }
                     if ($keep > 0 && (int) $st['mtime'] < $now - $keep * 86400) {
                         $row['expired']++;
                         $row['expired_bytes'] += (int) $st['size'];
