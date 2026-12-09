@@ -960,6 +960,11 @@ body.atlas .kloxo-ri-warn { color: var(--warn); }
 body.atlas .kloxo-ri-info { color: var(--info); }
 body.atlas .kloxo-ri-dull { color: var(--idle); }
 body.atlas a:hover > .kloxo-ri-on, body.atlas a:hover > .kloxo-ri-off, body.atlas a:hover > .kloxo-ri-warn, body.atlas a:hover > .kloxo-ri-info { filter: brightness(.85); }
+/* Row icon links (CPS, S, Start/Stop ...) were a 16px target inside a 36x31 cell: a click next to the icon hit nothing.
+   The link now fills the whole cell (cell padding is cancelled by the negative margin) and shows a soft hover tint. */
+body.atlas td.collist a.insidelist:has(> .kloxo-ri) { display: flex; align-items: center; justify-content: flex-start; margin: -6px -10px; padding: 6px 10px; min-height: 30px; border-radius: 8px; cursor: pointer; }
+body.atlas td.collist a.insidelist:has(> .kloxo-ri):hover { background: color-mix(in srgb, var(--btn-primary) 9%, transparent); }
+body.atlas td.collist a.insidelist:has(> .kloxo-ri):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* Action-name popover for list-row icons (atlas.js initTips): instant, above the icon, flips below at the top edge. */
 .at-tip {
