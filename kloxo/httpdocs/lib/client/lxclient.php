@@ -999,7 +999,8 @@ abstract class Lxclient extends Lxdb
 				}
 				
 				$vlist['password'] = "";
-				$vlist['__v_updateall_button'] = array();
+				// Update only: Updateall would set this one password on every object in the
+				// Switch To Another list.
 				
 				return $vlist;
 		}

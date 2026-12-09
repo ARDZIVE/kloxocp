@@ -210,6 +210,11 @@ if php "$HERE/test_password_box.php"; then
 else
   bad "test_password_box.php"
 fi
+if php "$HERE/test_password_form_update_only.php"; then
+  ok "test_password_form_update_only.php"
+else
+  bad "test_password_form_update_only.php"
+fi
 if php "$HERE/test_quota_text.php"; then
   ok "test_quota_text.php"
 else
