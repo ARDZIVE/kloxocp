@@ -1828,13 +1828,8 @@ function __ac_desc_Update($object)
 		$list = explode(",", $ghtml->frm_accountselect);
 	}
 
-	if (strtolower($ghtml->frm_change) === 'updateall') {
-		$selflist = $object->getSelfList();
-
-		foreach ($selflist as $l) {
-			$ret = do_update($l, $subaction, null);
-		}
-	}
+	// frm_change=updateall (update every object in Switch To Another) is no longer honoured:
+	// the form has no such button and a hand-made request is treated as a plain update.
 
 	if (!$class) {
 		$ret = do_update($object, $subaction, $list);
@@ -2852,9 +2847,9 @@ function create_xml($object, $stuff, $ret)
 		$string[] = $ghtml->object_variable_button($button);
 	}
 
-	if (isset($vlist['__v_updateall_button'])) {
-		$string[] = $ghtml->object_variable_button('updateall');
-	}
+	// No Updateall button: a form updates the object on screen only (the button applied the
+	// same values to every object in Switch To Another). `__v_updateall_button` entries in the
+	// form lists are inert.
 
 	return $string;
 }

@@ -10,7 +10,7 @@ mail via Exim + Dovecot + Rspamd + MariaDB (templates done; re-run mail tests on
 rollback (`kloxocp upcp` / `update`: snapshot then auto-rollback on failure).
 
 ## Status
-10.1-2026120911. NOT safe to run. The legacy PHP does not run on PHP 8.3. Audit C1–C5 for phase 1a
+10.1-2026120913. NOT safe to run. The legacy PHP does not run on PHP 8.3. Audit C1–C5 for phase 1a
 (`process_server_input` auth, daemon bind/TLS/size, committed keys, setuid helpers, easyinstaller
 HTTP) are closed. CentOS/RHEL installer (`kloxo/install/`), yum/rpm drivers and CentOS-only pscripts are removed (Ubuntu apt/systemd only). P1 web/DNS shrink is done (Nginx + panel Hiawatha; BIND/Knot DNS; qmail, courier-imap and
 ezmlm code deleted, mail dirs under `/var/vmail`). Rails Apps UI/drivers removed (dead
@@ -58,7 +58,7 @@ print a second toast on simplicity. Unread HelpDesk tickets do not set `you_have
 text from `getTitleWithSync` (`Server » linux`); the old HTML spans were
 htmlspecialchars'd into visible markup (`tests/p2/test_title_with_sync.php`).
 The Update
-screen shows **10.1-2026120911** and note **Kloxo fork by Hampik TALATINIAN** (`kloxocp upcp` updates with auto-rollback).
+screen shows **10.1-2026120913** and note **Kloxo fork by Hampik TALATINIAN** (`kloxocp upcp` updates with auto-rollback).
 Switch Program DNS default is BIND (`pg_dns=bind`); **Knot DNS replaces PowerDNS** (all pdns code,
 templates, `install-pdns` and the MariaDB `powerdns` user are gone): `knot knot-dnsutils knot-dnssecutils` are packaged and
 prepared (`install-knot`) but the `knot` unit stays disabled until selected (apt postinst is blocked from
@@ -518,6 +518,7 @@ Generate Password box (the button on every password form; `generatePass` in `lxa
 Clients list CPS column: the shield icon turns red (`kloxo-ri-off`, `rowIconStatus` in `htmllib.php`) when the client's control-panel login is disabled (`cpstatus` off); enabled keeps the neutral shield. Checked by `tests/p2/test_toolbar_icons.php` (icon name and tone only); not viewed in a browser, so the red colour on a real row is UNVERIFIED (it reuses the same class as the red S column icon).
 
 Password form (own Password page and the forced Change Password modal, `lxclient.php` `updateform('password')`) has **Update only**: the Updateall button and its "Click Here to Update all objects" line are gone (it would have set one password on every object in the Switch To Another list). Other forms keep Updateall. Checked against a sandbox panel over HTTP (first-login page and the `updateform&frm_subaction=password` page: no `updateall` text, one Update button) and `tests/p2/test_password_form_update_only.php`; not looked at in a browser, live UNVERIFIED.
+Updateall is gone from every form (not only Password): `coredisplaylib.php` no longer builds the `updateall` button (the `__v_updateall_button` entries in the form lists are inert) and the Update handler no longer honours `frm_change=updateall` (it looped one form over every object in Switch To Another; a hand-made request is now a plain update). Checked in a sandbox panel over HTTP on 81 admin `updateform` pages from Home (old code: 135 `updateall` mentions, new: 0; the DNS Template Pool page itself needs a client and was not opened) and `tests/p2/test_no_updateall.php`; the ajax `frm_change` JS in `htmllib.php` is untouched and unreachable; live UNVERIFIED.
 
 Next: remaining P2 runtime, Debian packaging, or P4 exim UI. See briefing
 section 7.

@@ -215,6 +215,11 @@ if php "$HERE/test_password_form_update_only.php"; then
 else
   bad "test_password_form_update_only.php"
 fi
+if php "$HERE/test_no_updateall.php"; then
+  ok "test_no_updateall.php"
+else
+  bad "test_no_updateall.php"
+fi
 if php "$HERE/test_quota_text.php"; then
   ok "test_quota_text.php"
 else
