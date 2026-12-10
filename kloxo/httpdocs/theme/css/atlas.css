@@ -1045,3 +1045,4 @@ body.atlas input.kloxo-switch:focus-visible { outline: none; box-shadow: var(--f
 body.atlas input.kloxo-switch:disabled { opacity: .5; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { body.atlas input.kloxo-switch, body.atlas input.kloxo-switch::before { transition: none; } }
 
+body.atlas .kloxo-extra-btn { margin-left: 10px; }

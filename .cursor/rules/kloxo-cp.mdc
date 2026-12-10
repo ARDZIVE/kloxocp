@@ -22,3 +22,25 @@ Before any work, read `docs/HANDOFF_BRIEFING.md` and `AGENTS.md`.
   flush Dovecot auth cache on account changes.
 - Prefer deleting dead code (Lighttpd, Varnish, Squid, ATS, qmail, ezmlm, billing) over porting it.
 - Never claim a thing works without running it; state what was and was not tested.
+- Commit messages: really short, one line, direct to the point (they become the Release Notes text). No long bodies.
+When generating Git commit messages, STRICTLY follow these rules:
+
+* Maximum 10 words.
+* Maximum 60 characters.
+* ONE short line only.
+* No paragraphs.
+* No bullet points.
+* No detailed explanations.
+* No file-by-file summaries.
+* Describe only the main purpose of the changes.
+* Use clear, professional, action-oriented wording.
+
+Examples:
+GOOD: Improve release notes navigation
+GOOD: Fix update validation
+GOOD: Add release pagination
+GOOD: Optimize database performance
+
+BAD: Long descriptions explaining every modification.
+
+IMPORTANT: Never generate a long commit message. Conciseness is mandatory.

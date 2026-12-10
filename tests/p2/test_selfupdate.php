@@ -230,6 +230,11 @@ check(str_contains(file_get_contents($repo . '/kloxo/init/kloxo-selfupdate.servi
 	&& str_contains(file_get_contents($repo . '/kloxo/init/kloxo-selfupdate.timer'), 'OnCalendar=*-*-* 03:30:00'), 'systemd service + nightly timer shipped');
 check(str_contains(file_get_contents($repo . '/install.sh'), 'install_selfupdate_timer'), 'install.sh installs the timer');
 
+$ul = file_get_contents($repo . '/kloxo/httpdocs/driver/pserver/lxupdatelib.php');
+check(str_contains($ul, '"Check For Update"') && !str_contains($ul, 'Check Now') && str_contains($ul, "'label' => 'Update Now', 'disabled' => !\$st['available']"), 'Update page: Check For Update button + Update Now disabled until an update is available');
+check(str_contains($ul, '$__desc_installnow') && str_contains(file_get_contents($repo . '/kloxo/httpdocs/theme/coredisplaylib.php'), '__v_extra_buttons'), 'Update Now is a declared form variable (security_check allows it)');
+check(str_contains($ul, "selfUpdateCall('check')") && str_contains($ul, "selfUpdateCall('start', array('manual'))"), 'Check only checks; Update Now starts');
+
 // cleanup
 sh(['rm', '-rf', $tmp]);
 echo $fail === 0 ? "PASS\n" : "FAILED: $fail\n";

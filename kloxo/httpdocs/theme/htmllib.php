@@ -10461,6 +10461,21 @@ function uploadAbort(e) { // upload abort
 
 					<input <?= $blackstyle ?> class="submitbutton" type="<?= $type ?>" <?= $onclick ?> id="<?= $btnName ?>" name="<?= $btnName ?>" value="&nbsp;&nbsp;<?= $btnVal ?>&nbsp;&nbsp;">
 <?php
+				// Extra submit buttons beside the main one (name posts as a normal form field; a
+				// disabled one is not sent). Each: array('name' => ..., 'label' => ..., 'disabled' => bool).
+				if (is_array($variable->extras)) {
+					foreach ($variable->extras as $xb) {
+						if (!is_array($xb) || !isset($xb['name'], $xb['label'])) {
+							continue;
+						}
+						$xName = htmlspecialchars((string) $xb['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+						$xLabel = htmlspecialchars((string) $xb['label'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+						$xDis = !empty($xb['disabled']) ? ' disabled aria-disabled="true"' : '';
+?>
+					<input <?= $blackstyle ?> class="submitbutton kloxo-extra-btn" type="submit" id="<?= $xName ?>" name="<?= $xName ?>" value="&nbsp;&nbsp;<?= $xLabel ?>&nbsp;&nbsp;"<?= $xDis ?>>
+<?php
+					}
+				}
 
 				break;
 		}

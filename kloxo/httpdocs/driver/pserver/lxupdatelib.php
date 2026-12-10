@@ -16,6 +16,8 @@ class Lxupdate extends lxClass
 	static $__desc_lastchecked_f = array("", "",  "last_checked");
 	static $__desc_updatestate_f = array("", "",  "update_status");
 	static $__desc_autoupdate = array("f", "",  "automatic_updates");
+	// Posted by the Update Now button (a settable variable, or the form is refused).
+	static $__desc_installnow = array("", "",  "update_now");
 
 	static $__desc_buglist_f = array("T", "",  "bugs_in_this_version");
 
@@ -95,10 +97,12 @@ class Lxupdate extends lxClass
 
 				if ($st['job']['state'] === 'running') {
 					$vlist['__v_button'] = array();
-				} elseif ($st['available']) {
-					$vlist['__v_button'] = "Update Now";
 				} else {
-					$vlist['__v_button'] = "Check Now";
+					$vlist['__v_button'] = "Check For Update";
+					// Update Now is only enabled once a check has found a newer version.
+					$vlist['__v_extra_buttons'] = array(
+						array('name' => 'frm_lxupdate_c_installnow', 'label' => 'Update Now', 'disabled' => !$st['available']),
+					);
 				}
 
 				return $vlist;
@@ -161,18 +165,54 @@ class Lxupdate extends lxClass
 			throw new lxException((string) ($r['error'] ?? 'could not save'), '', 'kloxocp update');
 		}
 
-		$r = self::selfUpdateCall('check');
-		if (!empty($r['check_error'])) {
-			throw new lxException('Could not check the repository: ' . $r['check_error'], '', 'kloxocp update');
-		}
-		if (!empty($r['available']) && ($r['job']['state'] ?? '') !== 'running') {
+		$install = is_array($param) && isset($param['installnow']) && $param['installnow'] !== '';
+
+		if ($install) {
+			// Update Now: start `kloxocp upcp` in the background (start() checks the repository again).
 			$r = self::selfUpdateCall('start', array('manual'));
 			if (empty($r['ok'])) {
 				throw new lxException((string) ($r['error'] ?? 'could not start the update'), '', 'kloxocp update');
 			}
+			$this->redirectBack('update_started', $r['from'] . ' to ' . $r['to']);
+
+			return null;
+		}
+
+		// Check For Update: refresh Latest Version / Last Checked; nothing is installed.
+		$r = self::selfUpdateCall('check');
+		if (!empty($r['check_error'])) {
+			throw new lxException('Could not check the repository: ' . $r['check_error'], '', 'kloxocp update');
+		}
+		if (!empty($r['available'])) {
+			$this->redirectBack('update_available', (string) $r['latest']);
+		} else {
+			$this->redirectBack('update_uptodate', (string) ($r['installed'] ?? ''));
 		}
 
 		return null;
+	}
+
+	/** Back to the Update page with a Status toast (message key from lang messagelib). */
+	function redirectBack($msgKey, $data = '')
+	{
+		global $gbl, $ghtml;
+
+		if (!is_object($gbl) || !is_object($ghtml) || !method_exists($ghtml, 'getFullUrl')) {
+			return;
+		}
+		try {
+			$url = $ghtml->getFullUrl('a=show');
+		} catch (Throwable $e) {
+			return;
+		}
+		if (!is_string($url) || $url === '') {
+			return;
+		}
+		$tail = '&frm_smessage=' . preg_replace('/[^a-z0-9_]/', '', strtolower((string) $msgKey));
+		if ((string) $data !== '') {
+			$tail .= '&frm_m_smessage_data=' . rawurlencode(htmlspecialchars((string) $data, ENT_QUOTES));
+		}
+		$gbl->__this_redirect = $url . $tail;
 	}
 
 	static function execUpdate()
@@ -187,7 +227,7 @@ class Lxupdate extends lxClass
 			$upversion = getInstalledVersion();
 		}
 
-		return ($upversion !== '') ? $upversion : '10.1-2026121008';
+		return ($upversion !== '') ? $upversion : '10.1-2026121009';
 	}
 
 	static function initThisObject($parent, $class, $name = null)

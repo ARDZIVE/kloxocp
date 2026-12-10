@@ -113,6 +113,8 @@ check($ship !== [] && count($ship) > 10, 'file/release-notes.json is shipped wit
 check($ship !== [] && $ship[0]['version'] === $ver, 'newest release in the shipped file is the current kloxoversion (' . $ver . ')');
 check(str_contains(file_get_contents($repo . '/kloxo/httpdocs/driver/pserver/releasenotelib.php'), 'KloxoReleaseNotes::load'), 'Release Notes page reads the shipped file');
 check(preg_match('/static function perPage\(\) \{ return 20; \}/', file_get_contents($repo . '/kloxo/httpdocs/driver/pserver/releasenotelib.php')) === 1, 'Release Notes list is paged (20 per page)');
+$rnl = file_get_contents($repo . '/kloxo/httpdocs/driver/pserver/releasenotelib.php');
+check(preg_match('/\\$alist\[\] = "a=show";\s*\\$alist\[\] = "a=list&c=\\$class";/', $rnl) === 1, 'Release Notes list page has the two tabs Update / Release Notes');
 check(str_contains(file_get_contents($repo . '/kloxo/httpdocs/lib/html/include.php'), 'kloxo_releasenotes.php'), 'class is included by the panel');
 
 echo $fail === 0 ? "PASS\n" : "FAILED: $fail\n";

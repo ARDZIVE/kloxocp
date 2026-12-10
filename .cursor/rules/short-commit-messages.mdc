@@ -1,0 +1,34 @@
+---
+description: Commit messages must be one short line (max 10 words, 60 characters)
+alwaysApply: true
+---
+
+# Short Commit Messages
+
+When generating Git commit messages, STRICTLY follow these rules:
+
+- Maximum 10 words.
+- Maximum 60 characters.
+- ONE short line only.
+- No paragraphs, no body.
+- No bullet points.
+- No detailed explanations.
+- No file-by-file summaries.
+- Describe only the main purpose of the changes.
+- Use clear, professional, action-oriented wording (Add, Fix, Improve, Optimize, Remove).
+
+IMPORTANT: Never generate a long commit message. Conciseness is mandatory.
+
+## Examples
+
+GOOD:
+
+- Improve release notes navigation
+- Fix update validation
+- Add release pagination
+- Optimize database performance
+
+BAD:
+
+- Long descriptions explaining every modification.
+- Update and Release Notes features. The Release Notes page now includes pagination...

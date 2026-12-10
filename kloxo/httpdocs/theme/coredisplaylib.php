@@ -1911,6 +1911,16 @@ function security_check($oldvlist, $param)
 		$tmpvlist[$k] = 'newval';
 	}
 
+	// A submit button the form declares in __v_extra_buttons (e.g. Update Now) posts its own variable.
+	if (is_array($oldvlist) && isset($oldvlist['__v_extra_buttons']) && is_array($oldvlist['__v_extra_buttons'])) {
+		foreach ($oldvlist['__v_extra_buttons'] as $xb) {
+			if (is_array($xb) && isset($xb['name']) && is_string($xb['name'])
+				&& preg_match('/^frm_[a-z0-9_]+?_c_([a-z0-9_]+)$/i', $xb['name'], $xm) === 1) {
+				$tmpvlist[$xm[1]] = 'newval';
+			}
+		}
+	}
+
 	unset($param['_accountselect']);
 
 	foreach ((array)$param as $k => $v) {
@@ -2849,7 +2859,11 @@ function create_xml($object, $stuff, $ret)
 	$string[] = $ghtml->object_variable_hidden("frm_change", $button);
 
 	if ($button) {
-		$string[] = $ghtml->object_variable_button($button);
+		$btnVar = $ghtml->object_variable_button($button);
+		if (isset($vlist['__v_extra_buttons']) && is_array($vlist['__v_extra_buttons'])) {
+			$btnVar->extras = $vlist['__v_extra_buttons'];
+		}
+		$string[] = $btnVar;
 	}
 
 	// No Updateall button: a form updates the object on screen only (the button applied the
