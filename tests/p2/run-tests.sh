@@ -396,6 +396,11 @@ if php "$HERE/test_mailpolicy.php"; then
 else
   bad "test_mailpolicy.php"
 fi
+if php "$HERE/test_commandcenter_timeout.php"; then
+  ok "test_commandcenter_timeout.php"
+else
+  bad "test_commandcenter_timeout.php"
+fi
 if php "$HERE/test_switchprogram.php"; then
   ok "test_switchprogram.php"
 else

@@ -3668,6 +3668,24 @@ function kloxo_is_switchprogram_update(): bool
 }
 
 /**
+ * Command Center (`update` + `commandcenter`): Fix - ALL / Fix - Web and friends
+ * run for tens of seconds; the 5s local read window made them fail with
+ * "No socket connect to server" while the backend was still working.
+ * The panel FPM kills a request at 600s, so stay just under it.
+ */
+function kloxo_is_commandcenter_update(): bool
+{
+	global $ghtml;
+	if (!is_object($ghtml)) {
+		return false;
+	}
+	$action = strtolower((string) ($ghtml->frm_action ?? ''));
+	$sub = strtolower((string) ($ghtml->frm_subaction ?? ''));
+
+	return $action === 'update' && $sub === 'commandcenter';
+}
+
+/**
  * Connect and read timeouts (seconds) for kloxo-backend / slave RPC.
  * Normal page loads must not wait a day when the backend is wedged.
  *
@@ -3695,6 +3713,10 @@ function kloxo_backend_io_timeouts(string $raddress = 'localhost'): array
 	// read window; the UI then toasted a timeout while the backend still finished.
 	if (function_exists('kloxo_is_switchprogram_update') && kloxo_is_switchprogram_update()) {
 		return array($local ? 10 : 30, $local ? 300 : 600);
+	}
+
+	if (kloxo_is_commandcenter_update()) {
+		return array($local ? 10 : 30, 540);
 	}
 
 	// Keep short: a wedged sync must not leave the busy modal up after

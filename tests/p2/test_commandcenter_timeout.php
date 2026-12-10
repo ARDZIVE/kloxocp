@@ -1,0 +1,45 @@
+<?php
+/**
+ * Command Center (Fix - ALL etc.) gets a long kloxo-backend read window.
+ * Evaluates the real timeout functions from lxlib.php with stubs. php-cli only.
+ * NOT covered: a real kloxo-backend, a real /script/fix-all run.
+ */
+declare(strict_types=1);
+
+$pass = 0;
+$fail = 0;
+function check(bool $c, string $d): void
+{
+	global $pass, $fail;
+	if ($c) { $pass++; printf("  ok   %s\n", $d); } else { $fail++; printf("  FAIL %s\n", $d); }
+}
+
+$src = file_get_contents(dirname(__DIR__, 2) . '/kloxo/httpdocs/lib/php/lxlib.php');
+foreach (array('kloxo_request_object_class', 'kloxo_is_long_backend_update', 'kloxo_is_switchprogram_update',
+	'kloxo_is_commandcenter_update', 'kloxo_backend_io_timeouts') as $fn) {
+	if (!preg_match('/^function ' . $fn . '\(.*?^\}$/ms', $src, $m)) {
+		check(false, "found $fn in lxlib.php");
+		continue;
+	}
+	eval($m[0]);
+}
+
+$gbl = null;
+$ghtml = new stdClass();
+$ghtml->frm_action = 'update';
+$ghtml->frm_subaction = 'commandcenter';
+check(kloxo_is_commandcenter_update(), 'update + commandcenter is recognised');
+check(kloxo_backend_io_timeouts('localhost') === array(10, 540), 'Command Center local read window is 540s (under the 600s FPM limit)');
+check(kloxo_backend_io_timeouts('203.0.113.9')[1] === 540, 'Command Center remote read window is 540s');
+
+$ghtml->frm_subaction = 'switchprogram';
+check(!kloxo_is_commandcenter_update(), 'switchprogram is not Command Center');
+check(kloxo_backend_io_timeouts('localhost') === array(10, 300), 'Switch Program window unchanged');
+
+$ghtml->frm_action = 'updateform';
+$ghtml->frm_subaction = 'commandcenter';
+check(!kloxo_is_commandcenter_update(), 'opening the form (updateform) keeps the short window');
+check(kloxo_backend_io_timeouts('localhost') === array(2, 5), 'ordinary page read window stays 5s');
+
+printf("\n%d passed, %d failed\n", $pass, $fail);
+exit($fail === 0 ? 0 : 1);
