@@ -3995,8 +3995,53 @@ function exit_if_under_maintenance()
 	$gen = $login->getObject('general')->generalmisc_b;
 
 	if ($gen->isOn("maintenance_flag")) {
-		display_die($g->text_maintenance_message);
+		kloxo_print_maintenance_page((string) $g->text_maintenance_message);
 	}
+}
+
+/**
+ * The page a non-admin login gets while the panel is under maintenance: an illustration, a title, the
+ * admin's message (escaped, line breaks kept) and two actions. Pure markup + CSS classes (kloxo-maint*),
+ * no external image; ends the request like display_die().
+ */
+function kloxo_print_maintenance_page($message)
+{
+	$h = static function ($v) {
+		return htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	};
+	$message = trim((string) $message);
+	if ($message === '') {
+		$message = 'We are carrying out scheduled maintenance. Please check back shortly.';
+	}
+
+	$svg = '<svg class="kloxo-maint-art" viewBox="0 0 240 150" role="img" aria-label="Maintenance in progress" xmlns="http://www.w3.org/2000/svg">'
+		. '<ellipse class="km-ground" cx="120" cy="136" rx="86" ry="8"/>'
+		. '<circle class="km-halo" cx="120" cy="70" r="62"/>'
+		. '<g transform="translate(100 76)"><g class="km-gear">'
+		. '<circle class="km-teeth" r="38" fill="none" stroke-width="12" stroke-dasharray="9.9 9.9"/>'
+		. '<circle class="km-body" r="33"/><circle class="km-hole" r="13"/>'
+		. '<circle class="km-spoke" r="23" fill="none" stroke-width="4" stroke-dasharray="3 10" stroke-linecap="round"/></g></g>'
+		. '<g transform="translate(160 36)"><g class="km-gear km-gear-small">'
+		. '<circle class="km-teeth km-teeth-b" r="21" fill="none" stroke-width="8" stroke-dasharray="6.6 6.6"/>'
+		. '<circle class="km-body km-body-b" r="18"/><circle class="km-hole" r="7"/></g></g>'
+		. '<g transform="translate(146 100) rotate(-38)">'
+		. '<rect class="km-wrench-bar" x="-4.5" y="6" width="9" height="46" rx="4.5"/>'
+		. '<path class="km-wrench-head" d="M-5 -14.1 A15 15 0 1 0 5 -14.1 L5 -4 L-5 -4 Z"/></g>'
+		. '<g class="km-spark"><path d="M44 36l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M200 96l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>'
+		. '</svg>';
+
+	echo '<div class="kloxo-maint" role="status">'
+		. '<div class="kloxo-maint-card">'
+		. '<div class="kloxo-maint-hero">' . $svg . '</div>'
+		. '<div class="kloxo-maint-body">'
+		. '<span class="kloxo-maint-chip">Under maintenance</span>'
+		. '<h1 class="kloxo-maint-title">We&rsquo;ll be right back</h1>'
+		. '<p class="kloxo-maint-msg">' . nl2br($h($message), false) . '</p>'
+		. '<div class="kloxo-maint-actions">'
+		. '<a class="kloxo-maint-btn kloxo-maint-btn-primary" href="/display.php?frm_action=show">Try again</a>'
+		. '<a class="kloxo-maint-btn" href="/lib/php/logout.php">Sign out</a>'
+		. '</div></div></div></div>';
+	exit(0);
 }
 
 function display_exec()

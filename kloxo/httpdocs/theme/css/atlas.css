@@ -991,3 +991,43 @@ body.atlas .div_display_die { width: auto; max-width: 560px; box-sizing: border-
 	background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
 	font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 body.atlas .div_display_die a { color: var(--accent); }
+
+/* Under Maintenance page (kloxo_print_maintenance_page): illustration, chip, title, the admin's message, two actions. */
+body.atlas .kloxo-maint { display: flex; justify-content: center; padding: 88px 16px 120px; }
+body.atlas .kloxo-maint-card { width: 100%; max-width: 560px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px;
+	box-shadow: var(--shadow); overflow: hidden; text-align: center; }
+body.atlas .kloxo-maint-hero { padding: 28px 24px 8px; background: radial-gradient(120% 90% at 50% 0%, var(--accent-soft), transparent 70%); }
+body.atlas .kloxo-maint-art { display: block; width: 100%; max-width: 280px; height: auto; margin: 0 auto; }
+body.atlas .kloxo-maint-body { padding: 8px 32px 32px; }
+body.atlas .kloxo-maint-chip { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--warn-soft); color: var(--warn);
+	font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+body.atlas .kloxo-maint-title { margin: 14px 0 8px; font-size: 26px; line-height: 1.2; font-weight: 800; color: var(--ink); letter-spacing: -.01em; }
+body.atlas .kloxo-maint-msg { margin: 0 auto; max-width: 440px; font-size: 15px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+body.atlas .kloxo-maint-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+body.atlas .kloxo-maint a.kloxo-maint-btn { display: inline-block; padding: 10px 20px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-2);
+	color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+body.atlas .kloxo-maint a.kloxo-maint-btn:hover { background: var(--accent-soft); border-color: var(--accent); text-decoration: none; }
+body.atlas .kloxo-maint a.kloxo-maint-btn.kloxo-maint-btn-primary { background: var(--btn-primary); border-color: var(--btn-primary); color: var(--btn-primary-ink); }
+body.atlas .kloxo-maint a.kloxo-maint-btn.kloxo-maint-btn-primary:hover { background: var(--btn-primary-hover); border-color: var(--btn-primary-hover); color: var(--btn-primary-ink); }
+body.atlas .km-ground { fill: var(--line); opacity: .7; }
+body.atlas .km-halo { fill: var(--surface-2); stroke: var(--line); stroke-width: 1; }
+body.atlas .km-teeth { stroke: var(--accent); }
+body.atlas .km-teeth-b { stroke: var(--warn); }
+body.atlas .km-body { fill: var(--accent); }
+body.atlas .km-body-b { fill: var(--warn); }
+body.atlas .km-hole { fill: var(--surface); }
+body.atlas .km-spoke { stroke: var(--accent-ink); opacity: .5; }
+body.atlas .km-wrench-bar, body.atlas .km-wrench-head { fill: var(--ink); }
+body.atlas .km-wrench-head { stroke: var(--surface); stroke-width: 2; }
+body.atlas .km-spark path { fill: var(--accent); opacity: .7; }
+@media (prefers-reduced-motion: no-preference) {
+	body.atlas .km-gear { animation: km-spin 14s linear infinite; }
+	body.atlas .km-gear-small { animation-duration: 9s; animation-direction: reverse; }
+	body.atlas .km-spark path { animation: km-twinkle 2.6s ease-in-out infinite; }
+	body.atlas .km-spark path + path { animation-delay: 1.3s; }
+}
+body.atlas .km-gear { transform-box: fill-box; transform-origin: center; }
+@keyframes km-spin { to { transform: rotate(360deg); } }
+@keyframes km-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: .9; } }
+@media (max-width: 520px) { body.atlas .kloxo-maint { padding-top: 72px; } body.atlas .kloxo-maint-body { padding: 8px 20px 26px; } body.atlas .kloxo-maint-title { font-size: 22px; } }
+
