@@ -190,6 +190,11 @@ if php "$HERE/test_die_notice.php"; then
 else
   bad "test_die_notice.php"
 fi
+if php "$HERE/test_switch_field.php"; then
+  ok "test_switch_field.php"
+else
+  bad "test_switch_field.php"
+fi
 if php "$HERE/test_collapsed_addform.php"; then
   ok "test_collapsed_addform.php"
 else

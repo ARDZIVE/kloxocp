@@ -9294,8 +9294,8 @@ class HtmlLib
 				$cbName = htmlspecialchars((string) $variable->name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 				$cbVal = htmlspecialchars((string) $variable->value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
-					<input style="border: 1px solid #aaa;" <?= $filteropacitystring ?> <?= $blackstyle ?> type=checkbox name="<?= $cbName ?>" <?= $checkv ?> value="<?= $cbVal ?>">
-					<?= $variable_description ?> <?= $filteropacitystringspanend ?>
+					<label class="kloxo-switch-row"><input class="kloxo-switch" role="switch" style="border: 1px solid #aaa;" <?= $filteropacitystring ?> <?= $blackstyle ?> type=checkbox name="<?= $cbName ?>" <?= $checkv ?> value="<?= $cbVal ?>">
+					<span class="kloxo-switch-text"><?= $variable_description ?></span></label> <?= $filteropacitystringspanend ?>
 <?php
 
 				break;
