@@ -17,6 +17,8 @@ class ReleaseNote extends Lxlclass
 
 	static function createListAlist($parent, $class)
 	{
+		// Same two tabs as the Update page: Update / Release Notes.
+		$alist[] = "a=show";
 		$alist[] = "a=list&c=$class";
 
 		return $alist;
@@ -35,7 +37,7 @@ class ReleaseNote extends Lxlclass
 
 	static function defaultSortDir() { return "desc"; }
 
-	static function perPage() { return 500; }
+	static function perPage() { return 20; }
 
 	function isSelect()
 	{

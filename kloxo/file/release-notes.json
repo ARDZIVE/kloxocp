@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121008",
+        "date": "2026-12-10",
+        "items": [
+            {
+                "subject": "Implement Release Notes Pagination and Update Related Tests",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121007",
         "date": "2026-12-10",
         "items": [
