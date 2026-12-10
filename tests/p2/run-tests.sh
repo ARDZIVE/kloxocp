@@ -185,6 +185,11 @@ if php "$HERE/test_llog_copy.php"; then
 else
   bad "test_llog_copy.php"
 fi
+if php "$HERE/test_die_notice.php"; then
+  ok "test_die_notice.php"
+else
+  bad "test_die_notice.php"
+fi
 if php "$HERE/test_collapsed_addform.php"; then
   ok "test_collapsed_addform.php"
 else

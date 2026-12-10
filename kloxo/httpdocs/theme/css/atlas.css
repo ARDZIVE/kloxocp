@@ -984,3 +984,10 @@ body.atlas td.collist a.insidelist:has(> .kloxo-ri):focus-visible { outline: 2px
 .at-tip.below::after { bottom: auto; top: -4px; border-radius: 2px 0 0 0; }
 :root[data-theme="dark"] .at-tip { background: #e8edf7; color: #0d1626; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .at-tip { background: #e8edf7; color: #0d1626; } }
+
+/* Fatal / maintenance notice (display_die, the Under Maintenance message a client sees): a plain white box with the
+   theme's light text was unreadable in dark mode. */
+body.atlas .div_display_die { width: auto; max-width: 560px; box-sizing: border-box; margin: 96px auto 24px !important; padding: 18px 22px;
+	background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+	font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+body.atlas .div_display_die a { color: var(--accent); }
