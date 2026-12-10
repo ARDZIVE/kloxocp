@@ -25,9 +25,9 @@ class ReleaseNote extends Lxlclass
 	static function createListNlist($parent, $view)
 	{
 	//	$nlist['over_r'] = '5%';
-		$nlist['version'] = '10%';
+		$nlist['version'] = '16%';
 	//	$nlist['ttype'] = '5%';
-		$nlist['description'] = '90%';
+		$nlist['description'] = '84%';
 		return $nlist;
 	}
 
@@ -47,62 +47,22 @@ class ReleaseNote extends Lxlclass
 		return null;
 	}
 
+	/** Notes shipped in file/release-notes.json (generated from the git history on every commit). */
 	static function parseReleaseNote()
 	{
-		global $gbl, $sgbl, $login, $ghtml;
+		global $sgbl;
 
-		// argv + capture (security II4).
-		$out1 = array();
-		if (function_exists('lxshell_output')) {
-			$line = trim((string) lxshell_output('sh', '/script/version', '--vertype=full'));
-			if ($line !== '') {
-				$out1[] = $line;
-			}
+		$root = (is_object($sgbl) && isset($sgbl->__path_program_root) && $sgbl->__path_program_root !== '')
+			? (string) $sgbl->__path_program_root
+			: dirname(__DIR__, 3);
+
+		$rows = KloxoReleaseNotes::rows(KloxoReleaseNotes::load($root));
+		if ($rows === array()) {
+			$rows[] = array('nname' => '00001', 'version' => getInstalledVersion(), 'over_r' => 'on', 'ttype' => 'feature',
+				'description' => 'Release notes file (file/release-notes.json) is missing; see the git history of the repository.');
 		}
 
-		$ver = isset($out1[0]) ? $out1[0] : '';
-
-		$out2 = array("Kloxo CP release notes are in the git repository (CHANGELOG / commits); RPM changelogs are not used on Ubuntu.");
-
-		$result = array();
-
-		$x = implode("\n", $out2);
-
-		$y = explode("* ", $x);
-
-		$ol = strlen(sizeof($y));
-
-		$m = str_repeat('0', $ol);
-
-		$c = 0;
-
-		foreach ($y as $k => $v) {
-			if ($v === '') { continue; }
-
-			$c++;
-
-			$e = abs($c - count($y));
-			$b = strlen($e);
-			$d = substr_replace($m, $e, -$b);
-
-		//	$newvar['version'] = $ver;
-			$newvar['version'] = $d;
-
-			$newvar['over_r'] = 'on';
-
-			$newvar['ttype'] = $d;
-			$newvar['nname'] = $c;
-
-			$v = str_replace("\n\n", "\n", $v);
-
-			$v = str_replace(".mr", ".mr ----------", $v);
-
-			$newvar['description'] = "---------- * " . str_replace("\n", "<br />", $v);
-
-			$result[] = $newvar;
-		}
-
-		return $result;
+		return $rows;
 	}
 
 	static function initThisList($parent, $class)
@@ -110,10 +70,6 @@ class ReleaseNote extends Lxlclass
 
 		global $gbl, $sgbl, $login, $ghtml;
 
-		$list = getFullVersionList();
-
-		$result = self::parseReleaseNote($list);
-
-		return $result;
+		return self::parseReleaseNote();
 	}
 }

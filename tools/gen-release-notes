@@ -1,0 +1,49 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Regenerate kloxo/file/release-notes.json (Release Notes page) from the git history.
+ *
+ * Usage:
+ *   php tools/gen-release-notes                      # from the commits so far
+ *   php tools/gen-release-notes --msg=FILE           # plus the commit being made (commit-msg hook)
+ *   php tools/gen-release-notes --check              # exit 1 when the file is not current (no write)
+ *
+ * Needs the FULL history (a server's depth-1 clone cannot): the hook runs it on every commit.
+ */
+
+$root = dirname(__DIR__);
+require_once $root . '/kloxo/httpdocs/lib/php/kloxo_releasenotes.php';
+
+$msgFile = null;
+$check = false;
+foreach (array_slice($argv, 1) as $a) {
+    if (str_starts_with($a, '--msg=')) {
+        $msgFile = substr($a, 6);
+    } elseif ($a === '--check') {
+        $check = true;
+    } else {
+        fwrite(STDERR, "usage: gen-release-notes [--msg=FILE] [--check]\n");
+        exit(2);
+    }
+}
+$msg = $msgFile !== null && is_file($msgFile) ? (string) file_get_contents($msgFile) : null;
+$ver = trim((string) @file_get_contents($root . '/kloxo/bin/kloxoversion'));
+
+$rel = KloxoReleaseNotes::fromGit($root, $msg, $ver !== '' ? $ver : null);
+if ($rel === []) {
+    fwrite(STDERR, "gen-release-notes: no history found (is this a full clone?)\n");
+    exit(1);
+}
+$json = json_encode($rel, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n";
+$path = KloxoReleaseNotes::path($root . '/kloxo');
+if ($check) {
+    exit(is_file($path) && file_get_contents($path) === $json ? 0 : 1);
+}
+if (!is_dir(dirname($path))) {
+    mkdir(dirname($path), 0755, true);
+}
+file_put_contents($path, $json);
+echo 'release notes: ' . count($rel) . ' versions, newest ' . $rel[0]['version'] . "\n";

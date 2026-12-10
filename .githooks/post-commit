@@ -1,0 +1,21 @@
+#!/bin/bash
+# Keep the Release Notes page current: put this commit in kloxo/file/release-notes.json.
+# The file is generated from the git history (a server's shallow clone cannot do it), and the
+# message of a commit is only final after it exists, so the file is regenerated here and folded
+# into the same commit with an amend (no new version bump, no hooks re-run).
+# Opt out: SKIP_RELEASE_NOTES=1 git commit ...
+set -uo pipefail
+[[ "${SKIP_RELEASE_NOTES:-}" == "1" || "${KLOXO_NOTES_AMEND:-}" == "1" ]] && exit 0
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+if [[ -d "$ROOT/.git/rebase-merge" || -d "$ROOT/.git/rebase-apply" || -f "$ROOT/.git/MERGE_HEAD" || -f "$ROOT/.git/CHERRY_PICK_HEAD" ]]; then
+  exit 0
+fi
+# Never fail or loop because of notes.
+php "$ROOT/tools/gen-release-notes" >/dev/null 2>&1 || exit 0
+if ! git diff --quiet -- kloxo/file/release-notes.json 2>/dev/null \
+   || [[ -n "$(git ls-files --others --exclude-standard -- kloxo/file/release-notes.json)" ]]; then
+  git add kloxo/file/release-notes.json
+  KLOXO_NOTES_AMEND=1 SKIP_VERSION_BUMP=1 git commit --amend --no-edit --no-verify -q >/dev/null 2>&1 || true
+fi
+exit 0

@@ -125,6 +125,7 @@ $gl_class_array['logwatch'] = "driver/pserver/logwatchlib.php";
 $gl_class_array['kloxologwatch'] = "lib/php/kloxo_logwatch.php";
 $gl_class_array['kloxoufw'] = "lib/php/kloxo_ufw.php";
 $gl_class_array['kloxoselfupdate'] = "lib/php/kloxo_selfupdate.php";
+$gl_class_array['kloxoreleasenotes'] = "lib/php/kloxo_releasenotes.php";
 $gl_class_array['kloxossl'] = "lib/php/kloxo_ssl.php";
 $gl_class_array['kloxophpver'] = "lib/php/kloxo_phpver.php";
 $gl_class_array['kloxophpfpm'] = "lib/php/kloxo_phpfpm.php";
