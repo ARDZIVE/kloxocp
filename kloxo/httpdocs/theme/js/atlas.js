@@ -1100,6 +1100,113 @@
 		});
 	}
 
+	/* Backup / Restore show page: the legacy page prints three stacked forms (Backup Now, Restore From File, Restore From
+	   FTP). Rebuild the page around them: a hero with the state of the account's backups and a three-step ribbon, then
+	   the forms as cards in a grid (own icon/colour, the long note folded into a details box, status rows as pills).
+	   The forms themselves (fields, names, handlers, tokens) are moved, not rewritten, so posting is unchanged. */
+	var BK_ICON = {
+		shield: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>',
+		backup: '<path d="M12 16V4"/><path d="M8 8l4-4 4 4"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/>',
+		file: '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="M9.5 14.5L12 17l2.5-2.5"/>',
+		ftp: '<rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/><path d="M8 7h.01M8 17h.01"/><path d="M12 10v4"/>',
+		info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+		arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+	};
+	function bkSvg(name, cls) {
+		return '<svg class="' + (cls || 'bk-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + BK_ICON[name] + '</svg>';
+	}
+	function bkRows(form) {
+		var out = {};
+		Array.prototype.forEach.call(form.querySelectorAll('div[align="left"][style*="padding:10px"]'), function (row) {
+			var n = row.firstChild, label = '';
+			while (n && !label) { if (n.nodeType === 3) { label = clean(n.nodeValue); } n = n.nextSibling; }
+			if (label) { out[label] = row; }
+		});
+		return out;
+	}
+	function bkValue(row) {
+		var box = row ? row.querySelector(':scope > div') : null;
+		return box ? clean(box.textContent) : '';
+	}
+	function buildBackupPage() {
+		if (doc.querySelector('.bk')) { return; }
+		var fb = doc.querySelector('.div_content form[name^="backup_now"]');
+		if (!fb || !fb.parentNode) { return; }
+		var ff = doc.querySelector('.div_content form[name^="restore_from_file"]');
+		var fp = doc.querySelector('.div_content form[name^="restore_from_ftp"]');
+		var specs = [
+			{ f: fb, cls: 'bk-backup', icon: 'backup', hint: 'Make an archive of this account now' },
+			{ f: ff, cls: 'bk-file', icon: 'file', hint: 'Put a saved archive back' },
+			{ f: fp, cls: 'bk-ftp', icon: 'ftp', hint: 'Fetch the archive from your FTP server' }
+		].filter(function (s) { return s.f; });
+
+		var rb = bkRows(fb), rf = ff ? bkRows(ff) : {};
+		var ftp = bkValue(rb['Upload Files To Remote Server']);
+		var lastB = bkValue(rb['Last Backup Status']);
+		var lastR = bkValue(rf['Last Restore Status']);
+		var scope = clean((fb.querySelector('span') || {}).textContent || '').replace(/^.*\sfor\s+/, '');
+
+		var host = fb.parentNode;
+		host.classList.add('bk-host');
+		var page = el('section', 'bk');
+		var chips = [];
+		chips.push(['bk-chip' + (/not set/i.test(ftp) || !ftp ? '' : ' bk-on'), 'Remote copy', /not set/i.test(ftp) || !ftp ? 'This server only' : 'FTP upload on']);
+		chips.push(['bk-chip', 'Last backup', lastB || 'None yet']);
+		chips.push(['bk-chip', 'Last restore', lastR || 'None yet']);
+		var hero = el('div', 'bk-hero',
+			'<div class="bk-hero-top"><div class="bk-hero-badge">' + bkSvg('shield', 'bk-ic') + '</div>' +
+			'<div class="bk-hero-txt"><h2>Backup &amp; Restore</h2>' +
+			'<p>Keep a safe copy of ' + (scope ? '<b>' + esc(scope) + '</b>' : 'this account') + ': panel records, websites, mail, databases and certificates.</p></div></div>' +
+			'<ol class="bk-flow"><li><span>1</span>Back up</li><li class="bk-sep">' + bkSvg('arrow', 'bk-ic') + '</li>' +
+			'<li><span>2</span>Keep the archive</li><li class="bk-sep">' + bkSvg('arrow', 'bk-ic') + '</li>' +
+			'<li><span>3</span>Restore anywhere</li></ol>' +
+			'<div class="bk-chips">' + chips.map(function (c) {
+				return '<div class="' + c[0] + '"><em>' + esc(c[1]) + '</em><b>' + esc(c[2]) + '</b></div>';
+			}).join('') + '</div>');
+		page.appendChild(hero);
+
+		var grid = el('div', 'bk-grid');
+		page.appendChild(grid);
+		host.insertBefore(page, specs[0].f);
+
+		specs.forEach(function (s) {
+			var f = s.f, title = f.querySelector(':scope > div[style*="width: 400px"], :scope > div[style*="width:400px"]');
+			var t = title ? clean(title.textContent) : '';
+			var m = /^(.*?)\s+for\s+(.+)$/.exec(t);
+			var name = m ? m[1] : (t || 'Backup');
+			var card = el('div', 'bk-card ' + s.cls);
+			var head = el('div', 'bk-head',
+				'<div class="bk-badge">' + bkSvg(s.icon, 'bk-ic') + '</div>' +
+				'<div class="bk-htxt"><h3>' + esc(name) + '</h3><span>' + esc(s.hint) + '</span></div>');
+			if (title && title.parentNode) { title.parentNode.removeChild(title); }
+			f.insertBefore(head, f.firstChild);
+			Array.prototype.forEach.call(f.querySelectorAll('div[align="left"][style*="padding:10px"]'), function (row) {
+				var n = row.firstChild, label = '';
+				while (n && !label) { if (n.nodeType === 3) { label = clean(n.nodeValue); } n = n.nextSibling; }
+				var box = row.querySelector(':scope > div');
+				if (/^(Before You Backup|After You Restore)$/i.test(label) && box) {
+					var d = el('details', 'bk-note');
+					var sm = el('summary', null, bkSvg('info', 'bk-ic') + '<span>' + esc(label) + '</span>');
+					d.appendChild(sm);
+					var body = el('div', 'bk-note-body');
+					body.textContent = box.textContent.replace(/\s+/g, ' ').trim();
+					d.appendChild(body);
+					row.parentNode.replaceChild(d, row);
+				} else if (/Status$/i.test(label) && box) {
+					row.classList.add('bk-status');
+					if (!clean(box.textContent)) { box.textContent = 'Nothing yet'; box.classList.add('bk-none'); }
+				} else if (box && !row.querySelector('input, select, textarea')) {
+					row.classList.add('bk-status');
+				}
+			});
+			f.classList.add('bk-form');
+			f.parentNode.insertBefore(card, f);
+			card.appendChild(f);
+			grid.appendChild(card);
+		});
+		root.classList.add('at-bk');
+	}
+
 	function api() {
 		return {
 			doc: doc, win: win, layer: function () { return layer; }, model: function () { return model; },
@@ -1215,6 +1322,7 @@
 		try { wrapTables(); } catch (e) { /* cosmetic */ }
 		try { moveTabs(); } catch (e) { root.classList.add('at-tabs-ready'); }
 		try { moveSwitch(); } catch (e) { var sw0 = doc.querySelector('.div_select_switch'); if (sw0) { sw0.classList.add('at-switch-keep'); } }
+		try { buildBackupPage(); } catch (e) { root.setAttribute('data-at-error-bk', String(e && e.message)); }
 		try { setTitle(); } catch (e) { /* cosmetic */ }
 		if (layer && win.AtlasHome && win.AtlasHome.init) {
 			try { win.AtlasHome.init(api()); } catch (err) {
