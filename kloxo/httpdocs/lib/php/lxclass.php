@@ -5804,14 +5804,14 @@ abstract class Lxclass
 				$ccenterArgv = array(array('sh', '/script/fixtraffic', '--day=1', '--server=all'));
 				$this->ccenter_command = 'sh /script/fixtraffic --day=1 --server=all';
 			} elseif ($this->ccenter_standard === 'List - Fix') {
-				$ccenterArgv = array(array('find', '/script', '-maxdepth', '1', '-type', 'f', '-name', 'fix*'));
-				$this->ccenter_command = 'find /script -maxdepth 1 -type f -name fix*';
+				$ccenterArgv = array(array('find', '/script/', '-maxdepth', '1', '-type', 'f', '-name', 'fix*'));
+				$this->ccenter_command = 'find /script/ -maxdepth 1 -type f -name fix*';
 			} elseif ($this->ccenter_standard === 'List - Restart') {
-				$ccenterArgv = array(array('find', '/script', '-maxdepth', '1', '-type', 'f', '-name', 'restart*'));
-				$this->ccenter_command = 'find /script -maxdepth 1 -type f -name restart*';
+				$ccenterArgv = array(array('find', '/script/', '-maxdepth', '1', '-type', 'f', '-name', 'restart*'));
+				$this->ccenter_command = 'find /script/ -maxdepth 1 -type f -name restart*';
 			} elseif ($this->ccenter_standard === 'List - ALL') {
-				$ccenterArgv = array(array('find', '/script', '-maxdepth', '1', '-type', 'f'));
-				$this->ccenter_command = 'find /script -maxdepth 1 -type f';
+				$ccenterArgv = array(array('find', '/script/', '-maxdepth', '1', '-type', 'f'));
+				$this->ccenter_command = 'find /script/ -maxdepth 1 -type f';
 			}
 		}
 

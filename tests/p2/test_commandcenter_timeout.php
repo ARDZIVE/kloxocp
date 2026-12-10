@@ -44,5 +44,17 @@ $_SERVER['REQUEST_METHOD'] = 'GET';
 check(!kloxo_is_commandcenter_update(), 'opening the form (GET) keeps the short window');
 check(kloxo_backend_io_timeouts('localhost') === array(2, 5), 'ordinary page read window stays 5s');
 
+$cc = file_get_contents(dirname(__DIR__, 2) . '/kloxo/httpdocs/lib/php/lxclass.php');
+check(substr_count($cc, "array('find', '/script/', '-maxdepth'") === 3 && !str_contains($cc, "array('find', '/script', "),
+	"List presets use find /script/ (trailing slash: /script is a symlink, find skips it without)");
+$t = sys_get_temp_dir() . '/kcc-' . getmypid();
+mkdir($t . '/real', 0700, true);
+touch($t . '/real/fixdns');
+symlink($t . '/real', $t . '/script');
+$with = trim((string) shell_exec('find ' . escapeshellarg($t . '/script/') . " -maxdepth 1 -type f -name 'fix*'"));
+$without = trim((string) shell_exec('find ' . escapeshellarg($t . '/script') . " -maxdepth 1 -type f -name 'fix*'"));
+check($with !== '' && $without === '', 'find on a symlinked dir: empty without the slash, lists with it');
+unlink($t . '/script'); unlink($t . '/real/fixdns'); rmdir($t . '/real'); rmdir($t);
+
 printf("\n%d passed, %d failed\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);

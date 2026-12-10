@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121013",
+        "date": "2026-12-10",
+        "items": [
+            {
+                "subject": "Fix Command Center List Output by Adjusting Symlink Handling in Find Commands",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121012",
         "date": "2026-12-10",
         "items": [
