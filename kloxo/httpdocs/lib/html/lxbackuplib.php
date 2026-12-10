@@ -503,14 +503,11 @@ class lxbackup extends Lxdb
 
 	static function backupPropertyTabs()
 	{
-		// Exactly five beige tabs (Kloxo-MR Backup / Restore page).
-		// Schedule is always listed (privilege gates the Schedule Backup select, not the tab).
+		// One tab: Backup / Restore. Backup Now, the archive list with upload, the schedule and
+		// the FTP settings are all on that page (Atlas shows them as two views). File Manager and
+		// Upload remain reachable by link as the advanced pages; on them this tab is the way back.
 		return array(
 			'a=show',
-			'a=updateform&sa=ftp_conf',
-			'a=updateform&sa=schedule_conf',
-			'a=show&l[class]=ffile&l[nname]=/',
-			'l[class]=ffile&l[nname]=/&a=updateform&sa=upload',
 		);
 	}
 
@@ -538,6 +535,10 @@ class lxbackup extends Lxdb
 		$uflist['backup'] = null;
 		$uflist['restore_from_file'] = null;
 		$uflist['restore_from_ftp'] = null;
+		// Settings live on the same page now (atlas.js shows them as the Settings view);
+		// the separate FTP Configuration / Schedule Configuration tabs are gone.
+		$uflist['schedule_conf'] = null;
+		$uflist['ftp_conf'] = null;
 
 		return $uflist;
 	}

@@ -57,7 +57,7 @@ try {
 }
 
 global $login;
-if (!is_object($login) || !method_exists($login, 'nname')) {
+if (!is_object($login) || !isset($login->nname)) {
 	kloxo_backup_upload_json([
 		'ok' => false,
 		'error' => 'forbidden',

@@ -2540,11 +2540,7 @@ $bakCore = (string) file_get_contents($doc . '/theme/coredisplaylib.php');
 $bakProp = $bakTabs['property'] ?? array();
 $bakFfProp = $bakFfTabs['property'] ?? array();
 $bakFfHas = is_array($bakFfProp)
-	&& in_array('goback=1&a=show', $bakFfProp, true)
-	&& in_array('goback=1&a=updateform&sa=ftp_conf', $bakFfProp, true)
-	&& in_array('goback=1&a=updateform&sa=schedule_conf', $bakFfProp, true)
-	&& in_array('goback=1&a=show&l[class]=ffile&l[nname]=/', $bakFfProp, true)
-	&& in_array('goback=1&l[class]=ffile&l[nname]=/&a=updateform&sa=upload', $bakFfProp, true);
+	&& $bakFfProp === array('goback=1&a=show');
 $bakFfBlist = array();
 $bakFfBlistErr = '';
 try {
@@ -2586,6 +2582,8 @@ $bakFormOk = is_array($bakForms['backup'] ?? null)
 	&& array_key_exists('backup', $bakShowForms)
 	&& array_key_exists('restore_from_file', $bakShowForms)
 	&& array_key_exists('restore_from_ftp', $bakShowForms)
+	&& array_key_exists('schedule_conf', $bakShowForms)
+	&& array_key_exists('ftp_conf', $bakShowForms)
 	&& is_array($bakUploadMulti)
 	&& $bakUploadMulti === array('upload_s', 'download_from_http', 'download_from_ftp')
 	&& $bakUpFormsOk
@@ -2594,11 +2592,8 @@ $bakSchedForm = $bakForms['schedule_conf'] ?? null;
 $bakSchedType = is_array($bakSchedForm) ? ($bakSchedForm['backupschedule_type'] ?? null) : null;
 $bakSchedTime = is_array($bakSchedForm) ? ($bakSchedForm['backupschedule_time'] ?? null) : null;
 if (($bakProp[0] ?? '') === 'a=show'
-	&& ($bakProp[1] ?? '') === 'a=updateform&sa=ftp_conf'
-	&& ($bakProp[2] ?? '') === 'a=updateform&sa=schedule_conf'
-	&& ($bakProp[3] ?? '') === 'a=show&l[class]=ffile&l[nname]=/'
-	&& ($bakProp[4] ?? '') === 'l[class]=ffile&l[nname]=/&a=updateform&sa=upload'
-	&& $bakTabCount === 5
+	&& $bakProp === array('a=show')
+	&& $bakTabCount === 1
 	&& $bakForced === $bakProp
 	&& $bakShow === 'Backup / Restore'
 	&& $bakHomeBare === 'Backup / Restore'
@@ -2751,11 +2746,10 @@ try {
 } catch (Throwable $e) {
 	$bakRenderErr = $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine();
 }
+// One merged tab now; FTP / Schedule / File Manager / Upload are reached from the page itself.
 $bakFive = str_contains($bakTabHtml, 'Backup / Restore')
-	&& str_contains($bakTabHtml, 'FTP Configuration')
-	&& str_contains($bakTabHtml, 'Schedule Configuration')
-	&& str_contains($bakTabHtml, 'File Manager')
-	&& str_contains($bakTabHtml, 'Upload');
+	&& !str_contains($bakTabHtml, 'FTP Configuration')
+	&& !str_contains($bakTabHtml, 'Schedule Configuration');
 $bakShowOk = str_contains($bakShowHtml, 'Backup Now')
 	&& str_contains($bakShowHtml, 'frm_lxbackup_c_backup_to_file_f')
 	&& str_contains($bakShowHtml, 'Restore From File')

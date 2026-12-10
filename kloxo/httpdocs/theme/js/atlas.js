@@ -1100,27 +1100,44 @@
 		});
 	}
 
-	/* Backup / Restore show page: the legacy page prints three stacked forms (Backup Now, Restore From File, Restore From
-	   FTP). Rebuild the page around them: a hero with the state of the account's backups and a three-step ribbon, then
-	   the forms as cards in a grid (own icon/colour, the long note folded into a details box, status rows as pills).
-	   The forms themselves (fields, names, handlers, tokens) are moved, not rewritten, so posting is unchanged. */
+	/* Backup / Restore page. The legacy page printed the forms for Backup Now, Restore From File, Restore From FTP,
+	   Schedule Configuration and FTP Configuration one under the other (plus separate File Manager / Upload tabs).
+	   This rebuilds it as one page with two views:
+	     Backup & Restore: a Backup Now card, and "Your backups": the archives on this server (restore, download, delete),
+	                        drag-and-drop upload, and Restore From FTP when an FTP server is set;
+	     Settings:          automatic backups (schedule) and the FTP copy.
+	   The legacy forms are moved, not rewritten (same fields, tokens and handlers); Restore fills the hidden Restore From
+	   File form and submits it, so the confirm step and the server-side restore are unchanged. Archives, download and
+	   delete come from theme/lbin/backup-archives.php, uploads go to theme/lbin/backup-upload.php. */
 	var BK_ICON = {
 		shield: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>',
 		backup: '<path d="M12 16V4"/><path d="M8 8l4-4 4 4"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/>',
-		file: '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="M9.5 14.5L12 17l2.5-2.5"/>',
+		box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>',
 		ftp: '<rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/><path d="M8 7h.01M8 17h.01"/><path d="M12 10v4"/>',
+		clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 		info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
-		arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+		file: '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/>',
+		down: '<path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 20h14"/>',
+		trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>',
+		undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
+		gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
+		arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+		cloud: '<path d="M7 18a4 4 0 01-.5-8A6 6 0 0118 9.5 4.3 4.3 0 0117 18H7z"/><path d="M12 12v5M9.5 14.5L12 12l2.5 2.5"/>'
 	};
 	function bkSvg(name, cls) {
 		return '<svg class="' + (cls || 'bk-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + BK_ICON[name] + '</svg>';
 	}
+	function bkLabelOf(row) {
+		var n = row.firstChild;
+		while (n) { if (n.nodeType === 3 && clean(n.nodeValue)) { return n; } n = n.nextSibling; }
+		return null;
+	}
 	function bkRows(form) {
 		var out = {};
+		if (!form) { return out; }
 		Array.prototype.forEach.call(form.querySelectorAll('div[align="left"][style*="padding:10px"]'), function (row) {
-			var n = row.firstChild, label = '';
-			while (n && !label) { if (n.nodeType === 3) { label = clean(n.nodeValue); } n = n.nextSibling; }
-			if (label) { out[label] = row; }
+			var t = bkLabelOf(row);
+			if (t) { out[clean(t.nodeValue)] = row; }
 		});
 		return out;
 	}
@@ -1128,83 +1145,417 @@
 		var box = row ? row.querySelector(':scope > div') : null;
 		return box ? clean(box.textContent) : '';
 	}
+	function bkRelabel(rows, from, to) {
+		var r = rows[from];
+		var t = r ? bkLabelOf(r) : null;
+		if (t) { t.nodeValue = to + ' '; }
+	}
+	function bkSize(n) {
+		if (!(n > 0)) { return '0 B'; }
+		var u = ['B', 'KB', 'MB', 'GB', 'TB'], i = Math.min(u.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
+		var v = n / Math.pow(1024, i);
+		return (v >= 100 || i === 0 ? Math.round(v) : v.toFixed(1)) + ' ' + u[i];
+	}
+	function bkAgo(ts, now) {
+		var d = Math.max(0, (now || Math.floor(Date.now() / 1000)) - ts);
+		if (d < 60) { return 'just now'; }
+		if (d < 3600) { return Math.floor(d / 60) + ' min ago'; }
+		if (d < 86400) { var h = Math.floor(d / 3600); return h + (h === 1 ? ' hour ago' : ' hours ago'); }
+		if (d < 86400 * 30) { var dd = Math.floor(d / 86400); return dd + (dd === 1 ? ' day ago' : ' days ago'); }
+		return new Date(ts * 1000).toISOString().slice(0, 10);
+	}
+	function bkTitleOf(form) {
+		var t = form.querySelector(':scope > div[style*="width: 400px"], :scope > div[style*="width:400px"]');
+		if (t && t.parentNode) { t.parentNode.removeChild(t); }
+		return t;
+	}
+	function bkCard(cls, icon, title, hint, extra) {
+		var card = el('div', 'bk-card ' + cls);
+		card.appendChild(el('div', 'bk-head',
+			'<div class="bk-badge">' + bkSvg(icon, 'bk-ic') + '</div>' +
+			'<div class="bk-htxt"><h3>' + esc(title) + '</h3><span>' + esc(hint) + '</span></div>' + (extra || '')));
+		return card;
+	}
+	/* Fold the long note row of a legacy form into a details box. */
+	function bkFoldNote(form) {
+		var rows = bkRows(form), key = rows['Before You Backup'] ? 'Before You Backup' : 'After You Restore', row = rows[key];
+		if (!row) { return null; }
+		var box = row.querySelector(':scope > div');
+		var d = el('details', 'bk-note');
+		d.appendChild(el('summary', null, bkSvg('info', 'bk-ic') + '<span>' + esc(key === 'Before You Backup' ? 'Before you back up' : 'After you restore') + '</span>'));
+		var body = el('div', 'bk-note-body');
+		body.textContent = box ? box.textContent.replace(/\s+/g, ' ').trim() : '';
+		d.appendChild(body);
+		row.parentNode.removeChild(row);
+		return d;
+	}
+	function bkPlainRows(form) {
+		Array.prototype.forEach.call(form.querySelectorAll('div[align="left"][style*="padding:10px"]'), function (row) {
+			if (row.querySelector('input, select, textarea')) { return; }
+			var box = row.querySelector(':scope > div');
+			if (box && !clean(box.textContent)) { box.textContent = 'Nothing yet'; box.classList.add('bk-none'); }
+			row.classList.add('bk-status');
+		});
+		form.classList.add('bk-form');
+	}
+	/* The Schedule select as a row of pills (the select stays, hidden, and is what is posted). */
+	function bkPills(select) {
+		if (!select || select.dataset.bkPills) { return; }
+		select.dataset.bkPills = '1';
+		var wrap = el('div', 'bk-pills');
+		Array.prototype.forEach.call(select.options, function (o) {
+			var b = el('button', 'bk-pill');
+			b.type = 'button';
+			b.textContent = o.value === 'disabled' ? 'Off' : o.text.charAt(0).toUpperCase() + o.text.slice(1);
+			b.setAttribute('data-v', o.value);
+			b.addEventListener('click', function () {
+				select.value = o.value;
+				sync();
+				select.dispatchEvent(new win.Event('change', { bubbles: true }));
+			});
+			wrap.appendChild(b);
+		});
+		function sync() {
+			Array.prototype.forEach.call(wrap.children, function (b) {
+				var on = b.getAttribute('data-v') === select.value;
+				b.classList.toggle('bk-pill-on', on);
+				b.setAttribute('aria-pressed', on ? 'true' : 'false');
+			});
+			var row = select.closest('div[align="left"]');
+			if (row) { row.classList.toggle('bk-sched-off', select.value === 'disabled'); }
+		}
+		select.style.display = 'none';
+		select.parentNode.insertBefore(wrap, select);
+		sync();
+	}
+
 	function buildBackupPage() {
 		if (doc.querySelector('.bk')) { return; }
-		var fb = doc.querySelector('.div_content form[name^="backup_now"]');
+		var C = '.div_content ';
+		var fb = doc.querySelector(C + 'form[name^="backup_now"]');
 		if (!fb || !fb.parentNode) { return; }
-		var ff = doc.querySelector('.div_content form[name^="restore_from_file"]');
-		var fp = doc.querySelector('.div_content form[name^="restore_from_ftp"]');
-		var specs = [
-			{ f: fb, cls: 'bk-backup', icon: 'backup', hint: 'Make an archive of this account now' },
-			{ f: ff, cls: 'bk-file', icon: 'file', hint: 'Put a saved archive back' },
-			{ f: fp, cls: 'bk-ftp', icon: 'ftp', hint: 'Fetch the archive from your FTP server' }
-		].filter(function (s) { return s.f; });
+		var fr = doc.querySelector(C + 'form[name^="restore_from_file"]');
+		var fp = doc.querySelector(C + 'form[name^="restore_from_ftp"]');
+		var fs = doc.querySelector(C + 'form[name^="schedule_configuration"]');
+		var ff = doc.querySelector(C + 'form[name^="ftp_configuration"]');
+		if (!fr) { return; }
 
-		var rb = bkRows(fb), rf = ff ? bkRows(ff) : {};
-		var ftp = bkValue(rb['Upload Files To Remote Server']);
-		var lastB = bkValue(rb['Last Backup Status']);
-		var lastR = bkValue(rf['Last Restore Status']);
+		var acctIn = fb.querySelector('input[name="frm_o_o[0][nname]"]');
+		var account = acctIn ? acctIn.value : '';
+		var tokIn = fb.querySelector('input[name="frm_token"]');
+		var token = tokIn ? tokIn.value : '';
+		var oo = ['frm_o_o[0][class]=client', 'frm_o_o[0][nname]=' + encodeURIComponent(account),
+			'frm_o_o[1][class]=lxbackup', 'frm_o_o[1][nname]=' + encodeURIComponent((fb.querySelector('input[name="frm_o_o[1][nname]"]') || {}).value || account)].join('&');
+		var rb = bkRows(fb), rr = bkRows(fr), rs = bkRows(fs), rp = bkRows(fp);
 		var scope = clean((fb.querySelector('span') || {}).textContent || '').replace(/^.*\sfor\s+/, '');
+		var ftpSet = !!ff && !/not set/i.test(bkValue(rb['Upload Files To Remote Server'])) && bkValue(rb['Upload Files To Remote Server']) !== '';
+		var ftpForRestore = fp && !/not set/i.test(bkValue(rp['FTP Server']));
+		var lastB = bkValue(rb['Last Backup Status']);
+		var lastR = bkValue(rr['Last Restore Status']);
 
 		var host = fb.parentNode;
 		host.classList.add('bk-host');
 		var page = el('section', 'bk');
-		var chips = [];
-		chips.push(['bk-chip' + (/not set/i.test(ftp) || !ftp ? '' : ' bk-on'), 'Remote copy', /not set/i.test(ftp) || !ftp ? 'This server only' : 'FTP upload on']);
-		chips.push(['bk-chip', 'Last backup', lastB || 'None yet']);
-		chips.push(['bk-chip', 'Last restore', lastR || 'None yet']);
+		var legacy = el('div', 'bk-legacy');         // forms kept in the page but not shown
+		legacy.hidden = true;
+
+		/* ---- hero */
 		var hero = el('div', 'bk-hero',
 			'<div class="bk-hero-top"><div class="bk-hero-badge">' + bkSvg('shield', 'bk-ic') + '</div>' +
 			'<div class="bk-hero-txt"><h2>Backup &amp; Restore</h2>' +
-			'<p>Keep a safe copy of ' + (scope ? '<b>' + esc(scope) + '</b>' : 'this account') + ': panel records, websites, mail, databases and certificates.</p></div></div>' +
-			'<ol class="bk-flow"><li><span>1</span>Back up</li><li class="bk-sep">' + bkSvg('arrow', 'bk-ic') + '</li>' +
-			'<li><span>2</span>Keep the archive</li><li class="bk-sep">' + bkSvg('arrow', 'bk-ic') + '</li>' +
-			'<li><span>3</span>Restore anywhere</li></ol>' +
-			'<div class="bk-chips">' + chips.map(function (c) {
-				return '<div class="' + c[0] + '"><em>' + esc(c[1]) + '</em><b>' + esc(c[2]) + '</b></div>';
-			}).join('') + '</div>');
+			'<p>Keep a safe copy of ' + (scope ? '<b>' + esc(scope) + '</b>' : 'this account') + ': panel records, websites, mail, databases and certificates.</p></div>' +
+			'<div class="bk-seg" role="tablist"><button type="button" role="tab" data-view="main">' + bkSvg('box', 'bk-ic') + 'Backups</button>' +
+			(fs || ff ? '<button type="button" role="tab" data-view="settings">' + bkSvg('gear', 'bk-ic') + 'Settings</button>' : '') + '</div></div>' +
+			'<div class="bk-chips"></div>');
 		page.appendChild(hero);
+		var chipBox = hero.querySelector('.bk-chips');
+		function chip(id, label, value, on) {
+			var c = chipBox.querySelector('[data-chip="' + id + '"]');
+			if (!c) { c = el('div', 'bk-chip'); c.setAttribute('data-chip', id); c.appendChild(el('em')); c.appendChild(el('b')); chipBox.appendChild(c); }
+			c.firstChild.textContent = label;
+			c.lastChild.textContent = value;
+			c.classList.toggle('bk-on', !!on);
+		}
+		var schedSel = fs ? fs.querySelector('select[name$="backupschedule_type"]') : null;
+		var timeSel = fs ? fs.querySelector('select[name$="backupschedule_time"]') : null;
+		function schedText() {
+			if (!schedSel) { return ''; }
+			var v = schedSel.value || 'disabled';
+			if (v === 'disabled') { return 'Off'; }
+			var t = timeSel ? timeSel.value : '';
+			return v.charAt(0).toUpperCase() + v.slice(1) + (t !== '' ? ' at ' + ('0' + t).slice(-2) + ':00' : '');
+		}
+		function chips() {
+			chip('archives', 'On this server', 'Counting\u2026');
+			if (schedSel) { chip('sched', 'Automatic backups', schedText(), schedSel.value && schedSel.value !== 'disabled'); }
+			chip('ftp', 'FTP copy', ftpSet ? 'On' : 'Off', ftpSet);
+			chip('lastb', 'Last backup', lastB || 'None yet');
+			chip('lastr', 'Last restore', lastR || 'None yet');
+		}
+		chips();
 
-		var grid = el('div', 'bk-grid');
-		page.appendChild(grid);
-		host.insertBefore(page, specs[0].f);
+		/* ---- view 1: backups */
+		var main = el('div', 'bk-view bk-view-main');
+		var mgrid = el('div', 'bk-main');
+		main.appendChild(mgrid);
 
-		specs.forEach(function (s) {
-			var f = s.f, title = f.querySelector(':scope > div[style*="width: 400px"], :scope > div[style*="width:400px"]');
-			var t = title ? clean(title.textContent) : '';
-			var m = /^(.*?)\s+for\s+(.+)$/.exec(t);
-			var name = m ? m[1] : (t || 'Backup');
-			var card = el('div', 'bk-card ' + s.cls);
-			var head = el('div', 'bk-head',
-				'<div class="bk-badge">' + bkSvg(s.icon, 'bk-ic') + '</div>' +
-				'<div class="bk-htxt"><h3>' + esc(name) + '</h3><span>' + esc(s.hint) + '</span></div>');
-			if (title && title.parentNode) { title.parentNode.removeChild(title); }
-			f.insertBefore(head, f.firstChild);
-			Array.prototype.forEach.call(f.querySelectorAll('div[align="left"][style*="padding:10px"]'), function (row) {
-				var n = row.firstChild, label = '';
-				while (n && !label) { if (n.nodeType === 3) { label = clean(n.nodeValue); } n = n.nextSibling; }
-				var box = row.querySelector(':scope > div');
-				if (/^(Before You Backup|After You Restore)$/i.test(label) && box) {
-					var d = el('details', 'bk-note');
-					var sm = el('summary', null, bkSvg('info', 'bk-ic') + '<span>' + esc(label) + '</span>');
-					d.appendChild(sm);
-					var body = el('div', 'bk-note-body');
-					body.textContent = box.textContent.replace(/\s+/g, ' ').trim();
-					d.appendChild(body);
-					row.parentNode.replaceChild(d, row);
-				} else if (/Status$/i.test(label) && box) {
-					row.classList.add('bk-status');
-					if (!clean(box.textContent)) { box.textContent = 'Nothing yet'; box.classList.add('bk-none'); }
-				} else if (box && !row.querySelector('input, select, textarea')) {
-					row.classList.add('bk-status');
-				}
-			});
-			f.classList.add('bk-form');
-			f.parentNode.insertBefore(card, f);
-			card.appendChild(f);
-			grid.appendChild(card);
-		});
+		// Backup Now
+		bkTitleOf(fb);
+		var cB = bkCard('bk-backup', 'backup', 'Back up now', 'Make a new archive of this account');
+		var noteB = bkFoldNote(fb);
+		['Last Backup Status', 'Upload Files To Remote Server'].forEach(function (k) { if (rb[k] && rb[k].parentNode) { rb[k].classList.add('bk-hide'); } });
+		bkRelabel(rb, 'Backup File Initial String', 'Name for this backup');
+		var nameIn = fb.querySelector('input[name$="backup_to_file_f"]');
+		if (nameIn && !nameIn.value) { nameIn.value = 'kloxo-' + (account || 'backup'); }
+		if (nameIn) { nameIn.setAttribute('autocomplete', 'off'); nameIn.placeholder = 'kloxo-' + (account || 'backup'); }
+		bkPlainRows(fb);
+		if (noteB) { fb.insertBefore(noteB, fb.querySelector(':scope > div[align="center"]')); }
+		cB.appendChild(fb);
+		mgrid.appendChild(cB);
+
+		// Your backups
+		var noteR = bkFoldNote(fr);
+		bkTitleOf(fr);
+		legacy.appendChild(fr);
+		var upUrl = '/display.php?frm_action=updateform&frm_subaction=upload&' + oo + '&frm_o_o[2][class]=ffile&frm_o_o[2][nname]=%2F';
+		var fmUrl = '/display.php?frm_action=show&' + oo + '&frm_o_o[2][class]=ffile&frm_o_o[2][nname]=%2F';
+		var cA = bkCard('bk-archives', 'box', 'Your backups', 'Saved on this server \u2014 restore, download or delete');
+		var body = el('div', 'bk-abody');
+		if (noteR) { body.appendChild(noteR); }
+		var drop = el('label', 'bk-drop',
+			bkSvg('cloud', 'bk-ic') + '<span class="bk-drop-t"><b>Drop a backup file here</b> or <u>browse</u></span>' +
+			'<span class="bk-drop-s">Bring in an archive from another server, then restore it below</span>' +
+			'<input type="file" multiple hidden>');
+		body.appendChild(drop);
+		var list = el('ul', 'bk-files');
+		body.appendChild(list);
+		var empty = el('div', 'bk-empty', bkSvg('box', 'bk-ic') + '<b>No backups yet</b><span>Press Back up now, or drop an archive above.</span>');
+		body.appendChild(empty);
+		body.appendChild(el('div', 'bk-more',
+			'<a href="' + esc(upUrl) + '">Add from a link or FTP</a><span>\u00b7</span><a href="' + esc(fmUrl) + '">Open file manager</a>'));
+		cA.appendChild(body);
+		mgrid.appendChild(cA);
+
+		// Restore From FTP
+		var cP = null;
+		if (fp) {
+			bkTitleOf(fp);
+			if (ftpForRestore) {
+				cP = bkCard('bk-ftp', 'ftp', 'Restore from FTP', 'Fetch an archive from your FTP server');
+				var noteP = bkFoldNote(fp);
+				bkPlainRows(fp);
+				if (noteP) { fp.insertBefore(noteP, fp.querySelector(':scope > div[align="center"]')); }
+				cP.appendChild(fp);
+			} else {
+				legacy.appendChild(fp);
+				cP = bkCard('bk-ftp bk-ftp-off', 'ftp', 'Restore from FTP', 'Not set up yet');
+				var go = el('div', 'bk-abody', '<p class="bk-p">Keep your archives on a remote FTP server and fetch them back here in one step.</p>');
+				var gb = el('button', 'bk-btn');
+				gb.type = 'button';
+				gb.textContent = 'Set up FTP';
+				gb.addEventListener('click', function () { show('settings'); });
+				go.appendChild(gb);
+				cP.appendChild(go);
+			}
+			mgrid.appendChild(cP);
+		}
+		page.appendChild(main);
+
+		/* ---- view 2: settings */
+		var set = el('div', 'bk-view bk-view-settings');
+		set.hidden = true;
+		var sgrid = el('div', 'bk-grid');
+		if (fs) {
+			bkTitleOf(fs);
+			var cS = bkCard('bk-sched', 'clock', 'Automatic backups', 'Let the panel back this account up for you');
+			bkRelabel(rs, 'Schedule Backup', 'How often');
+			bkRelabel(rs, 'Time To Backup', 'Time of day (server time)');
+			bkRelabel(rs, 'Keep This Many Backups On The Server', 'Keep this many backups');
+			bkPlainRows(fs);
+			bkPills(schedSel);
+			cS.appendChild(fs);
+			sgrid.appendChild(cS);
+			if (schedSel) { schedSel.addEventListener('change', function () { chip('sched', 'Automatic backups', schedText(), schedSel.value !== 'disabled'); }); }
+			if (timeSel) { timeSel.addEventListener('change', function () { chip('sched', 'Automatic backups', schedText(), schedSel.value !== 'disabled'); }); }
+		}
+		if (ff) {
+			bkTitleOf(ff);
+			var cF = bkCard('bk-ftpset', 'ftp', 'Copy backups to FTP', 'Send every new backup to another server');
+			var rf2 = bkRows(ff);
+			if (rf2['Upload Type']) { rf2['Upload Type'].classList.add('bk-hide'); }
+			bkPlainRows(ff);
+			cF.appendChild(ff);
+			sgrid.appendChild(cF);
+		}
+		set.appendChild(sgrid);
+		page.appendChild(set);
+
+		host.insertBefore(page, host.firstChild);
+		page.appendChild(legacy);
 		root.classList.add('at-bk');
+
+		/* ---- views */
+		var segBtns = hero.querySelectorAll('.bk-seg button');
+		function show(v) {
+			if (v === 'settings' && !(fs || ff)) { v = 'main'; }
+			main.hidden = v !== 'main';
+			set.hidden = v !== 'settings';
+			Array.prototype.forEach.call(segBtns, function (b) {
+				var on = b.getAttribute('data-view') === v;
+				b.classList.toggle('bk-seg-on', on);
+				b.setAttribute('aria-selected', on ? 'true' : 'false');
+			});
+			try { win.history.replaceState(null, '', v === 'settings' ? '#settings' : win.location.pathname + win.location.search); } catch (e) { /* ignore */ }
+		}
+		Array.prototype.forEach.call(segBtns, function (b) { b.addEventListener('click', function () { show(b.getAttribute('data-view')); }); });
+		var start = 'main';
+		try { if (win.sessionStorage.getItem('bk-view') === 'settings') { start = 'settings'; } win.sessionStorage.removeItem('bk-view'); } catch (e) { /* ignore */ }
+		if (win.location.hash === '#settings') { start = 'settings'; }
+		show(start);
+		[fs, ff].forEach(function (f) {
+			if (f) { f.addEventListener('submit', function () { try { win.sessionStorage.setItem('bk-view', 'settings'); } catch (e) { /* ignore */ } }); }
+		});
+
+		/* ---- archives */
+		var api2 = '/theme/lbin/backup-archives.php?account=' + encodeURIComponent(account);
+		function setCount(n, total) {
+			chip('archives', 'On this server', n ? n + (n === 1 ? ' backup \u00b7 ' : ' backups \u00b7 ') + bkSize(total) : 'No backups yet', n > 0);
+			empty.hidden = n > 0;
+			list.hidden = n === 0;
+		}
+		function restore(name) {
+			var inp = fr.querySelector('input[name$="backup_from_file_f"]');
+			var btn = fr.querySelector('input[type="submit"]');
+			if (!inp || !btn) { toast('Restore is not available on this page.', 'error'); return; }
+			inp.value = name;
+			btn.click();
+		}
+		function render(data) {
+			list.textContent = '';
+			var now = data.now || 0;
+			data.items.forEach(function (it) {
+				var li = el('li', 'bk-file');
+				li.setAttribute('data-name', it.name);
+				li.appendChild(el('span', 'bk-fi', bkSvg('file', 'bk-ic')));
+				var fn = el('div', 'bk-fn');
+				var nm = el('b'); nm.textContent = it.name; nm.title = it.name;
+				var sm = el('small'); sm.textContent = bkSize(it.size) + ' \u00b7 ' + bkAgo(it.mtime, now);
+				fn.appendChild(nm); fn.appendChild(sm);
+				li.appendChild(fn);
+				var act = el('div', 'bk-fa');
+				var rb2 = el('button', 'bk-btn bk-btn-main', bkSvg('undo', 'bk-ic') + '<span>Restore</span>');
+				rb2.type = 'button';
+				var rArmed = 0;
+				rb2.addEventListener('click', function () {
+					if (!rArmed) {
+						rArmed = win.setTimeout(function () { rArmed = 0; rb2.classList.remove('bk-armed'); rb2.innerHTML = bkSvg('undo', 'bk-ic') + '<span>Restore</span>'; }, 4000);
+						rb2.classList.add('bk-armed');
+						rb2.innerHTML = bkSvg('undo', 'bk-ic') + '<span>Overwrite data?</span>';
+						return;
+					}
+					win.clearTimeout(rArmed); rArmed = 0;
+					restore(it.name);
+				});
+				var dl = el('a', 'bk-ib', bkSvg('down', 'bk-ic'));
+				dl.href = api2 + '&download=' + encodeURIComponent(it.name);
+				dl.title = 'Download';
+				dl.setAttribute('aria-label', 'Download ' + it.name);
+				dl.setAttribute('data-kloxo-nobusy', '1');
+				var del = el('button', 'bk-ib bk-danger', bkSvg('trash', 'bk-ic'));
+				del.type = 'button'; del.title = 'Delete'; del.setAttribute('aria-label', 'Delete ' + it.name);
+				var armed = 0;
+				del.addEventListener('click', function () {
+					if (!armed) {
+						armed = win.setTimeout(function () { armed = 0; del.classList.remove('bk-armed'); del.innerHTML = bkSvg('trash', 'bk-ic'); }, 3500);
+						del.classList.add('bk-armed');
+						del.innerHTML = bkSvg('trash', 'bk-ic') + '<span>Delete?</span>';
+						return;
+					}
+					win.clearTimeout(armed); armed = 0;
+					del.disabled = true;
+					var fd = new win.FormData();
+					fd.append('action', 'delete'); fd.append('account', account); fd.append('name', it.name); fd.append('frm_token', token);
+					win.fetch('/theme/lbin/backup-archives.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+						.then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+						.then(function (j) {
+							if (j && j.ok) { toast('Deleted ' + it.name, 'success'); load(); }
+							else { del.disabled = false; toast('Could not delete ' + it.name + (j && j.error ? ' (' + j.error + ')' : ''), 'error'); }
+						})
+						.catch(function () { del.disabled = false; toast('Could not delete ' + it.name, 'error'); });
+				});
+				act.appendChild(rb2); act.appendChild(dl); act.appendChild(del);
+				li.appendChild(act);
+				list.appendChild(li);
+			});
+			setCount(data.items.length, data.total || 0);
+		}
+		function load() {
+			win.fetch(api2, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+				.then(function (r) { return r.json(); })
+				.then(function (j) {
+					if (!j || !j.ok) { throw new Error((j && j.error) || 'failed'); }
+					render(j);
+				})
+				.catch(function () { chip('archives', 'On this server', 'Could not read', false); empty.hidden = true; });
+		}
+		load();
+
+		/* ---- upload (drag and drop or browse) */
+		var queue = [], busy = false;
+		var fileIn = drop.querySelector('input[type="file"]');
+		function upNext() {
+			if (busy || !queue.length) { return; }
+			busy = true;
+			var f = queue.shift();
+			var li = el('li', 'bk-file bk-up');
+			li.appendChild(el('span', 'bk-fi', bkSvg('file', 'bk-ic')));
+			var fn = el('div', 'bk-fn');
+			var nm = el('b'); nm.textContent = f.name;
+			var sm = el('small'); sm.textContent = 'Uploading\u2026 0%';
+			var bar = el('div', 'bk-bar', '<i></i>');
+			fn.appendChild(nm); fn.appendChild(sm); fn.appendChild(bar);
+			li.appendChild(fn);
+			list.hidden = false; empty.hidden = true;
+			list.insertBefore(li, list.firstChild);
+			function done(ok, msg) {
+				busy = false;
+				if (ok) { toast('Uploaded ' + f.name, 'success'); load(); }
+				else { sm.textContent = msg; li.classList.add('bk-up-err'); toast(msg, 'error'); win.setTimeout(function () { if (li.parentNode) { li.parentNode.removeChild(li); } if (!list.children.length) { load(); } }, 6000); }
+				upNext();
+			}
+			var x = new win.XMLHttpRequest();
+			x.open('POST', '/theme/lbin/backup-upload.php?account=' + encodeURIComponent(account) + '&file=' + encodeURIComponent(f.name) +
+				'&bytes=' + encodeURIComponent(String(f.size)) + '&token=' + encodeURIComponent(token));
+			x.setRequestHeader('Content-Type', 'application/octet-stream');
+			x.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+			x.upload.addEventListener('progress', function (e) {
+				if (!e.lengthComputable) { return; }
+				var p = Math.round(e.loaded * 100 / e.total);
+				bar.firstChild.style.width = p + '%';
+				sm.textContent = p < 100 ? 'Uploading\u2026 ' + p + '% \u00b7 ' + bkSize(e.loaded) + ' of ' + bkSize(e.total) : 'Saving on the server\u2026';
+			});
+			x.addEventListener('load', function () {
+				var j = null;
+				try { j = JSON.parse(x.responseText || '{}'); } catch (e) { j = null; }
+				if (x.status >= 200 && x.status < 300 && j && j.ok) { done(true, ''); }
+				else { done(false, (j && j.message) || ('Upload failed (' + x.status + ').')); }
+			});
+			x.addEventListener('error', function () { done(false, 'Upload failed: the connection dropped.'); });
+			x.timeout = 0;
+			x.send(f);
+		}
+		function addFiles(files) {
+			Array.prototype.forEach.call(files || [], function (f) { if (f && f.size > 0) { queue.push(f); } });
+			upNext();
+		}
+		fileIn.addEventListener('change', function () { addFiles(fileIn.files); fileIn.value = ''; });
+		['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('bk-drop-on'); }); });
+		['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('bk-drop-on'); }); });
+		drop.addEventListener('drop', function (e) { if (e.dataTransfer) { addFiles(e.dataTransfer.files); } });
+
+		/* the single-tab strip adds nothing on this page */
+		var strip = doc.querySelector('.div_mmm_simplicity .div_tab_block');
+		if (strip) { strip.classList.add('bk-notabs'); }
 	}
 
 	function api() {
