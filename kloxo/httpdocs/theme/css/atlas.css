@@ -96,7 +96,15 @@ body.atlas a:focus-visible, body.atlas button:focus-visible, body.atlas input:fo
 body.atlas select:focus-visible, body.atlas textarea:focus-visible { outline: 2px solid var(--btn-primary); outline-offset: 2px; }
 body.atlas hr { border: 0; border-top: 1px solid var(--line); }
 body.atlas img { max-width: 100%; }
-body.atlas ::selection { background: var(--accent-soft); }
+body.atlas ::selection { background: rgb(58 75 255 / .24); color: inherit; }
+body.atlas ::-moz-selection { background: rgb(58 75 255 / .24); color: inherit; }
+/* Dark: the 14% accent tint was invisible on the dark surfaces; use a solid indigo with white text. */
+:root[data-theme="dark"] body.atlas ::selection { background: #5b60c8; color: #ffffff; }
+:root[data-theme="dark"] body.atlas ::-moz-selection { background: #5b60c8; color: #ffffff; }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) body.atlas ::selection { background: #5b60c8; color: #ffffff; }
+	:root:not([data-theme="light"]) body.atlas ::-moz-selection { background: #5b60c8; color: #ffffff; }
+}
 body.atlas tt, body.atlas pre, body.atlas code, body.atlas .code { font-family: var(--mono); }
 body.atlas pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 body.atlas sup { line-height: 0; }

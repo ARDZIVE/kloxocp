@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121010",
+        "date": "2026-12-10",
+        "items": [
+            {
+                "subject": "Improve Dark Mode Text Selection Visibility in Atlas CSS",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121009",
         "date": "2026-12-10",
         "items": [

@@ -44,6 +44,7 @@ $rec = $read('lib/php/kloxo_recovery_page.php');
 $toast = $read('theme/js/kloxo-toast.js');
 
 check($css !== '' && $login !== '' && $js !== '', 'atlas.css, atlas-login.css and atlas.js exist');
+check(preg_match('/data-theme="dark"\] body\.atlas ::selection \{ background: #[0-9a-f]{6}; color: #ffffff;/i', $css) === 1 && str_contains($css, ':root:not([data-theme="light"]) body.atlas ::selection'), 'dark theme text selection is a solid indigo with white text (explicit and auto dark)');
 check(str_contains($css, '--accent') && str_contains($css, 'prefers-color-scheme: dark') && str_contains($css, '[data-theme="dark"]'), 'tokens: light, dark and auto');
 check(str_contains($css, '@media (max-width: 767px)') || str_contains($css, '@media (max-width:767px)'), 'phone breakpoint present');
 check(str_contains($css, 'prefers-reduced-motion'), 'reduced motion honoured');
