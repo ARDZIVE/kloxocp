@@ -6188,6 +6188,10 @@ class HtmlLib
 		$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-sitephp.js")));
 		$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-ftptest.js")));
 		$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-logretention.js")));
+		// Update notice: progress banner and the acknowledge-me result of the background kloxocp upcp (admin only).
+		if (is_object($login) && method_exists($login, 'isAdmin') && $login->isAdmin()) {
+			$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-update-notice.js")));
+		}
 
 		if (!$login->getSpecialObject('sp_specialplay')->isOn('enable_ajax') && ($header !== 'left_panel')) {
 			//

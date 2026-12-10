@@ -1,0 +1,101 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+/**
+ * kloxo-selfupdate: look for a newer Kloxo CP in the repository and update with `kloxocp upcp`.
+ * Standalone (no panel code, no database). Root only. See httpdocs/lib/php/kloxo_selfupdate.php.
+ *
+ * Copyright (C) 2026 Kloxo CP contributors
+ * GNU Affero General Public License v3 or later. See LICENSE.txt.
+ *
+ * Usage: kloxo-selfupdate check|auto|start|run|status|ack|auto-on|auto-off [--root=DIR] [--json]
+ */
+
+$root = dirname(__DIR__);
+$json = false;
+$cmd = '';
+foreach (array_slice($argv, 1) as $a) {
+    if ($a === '--help' || $a === '-h' || $a === 'help') {
+        echo "kloxo-selfupdate <command> [--root=DIR] [--json]\n"
+            . "  check      git fetch and report the newest version (no change)\n"
+            . "  auto       check; start the update in the background when one is available and automatic updates are on (timer)\n"
+            . "  start      check; start the update in the background when one is available\n"
+            . "  run        run `kloxocp upcp` now, in this process (used by the background job)\n"
+            . "  status     print the stored state\n"
+            . "  ack        mark the last update result as read\n"
+            . "  auto-on|auto-off  switch automatic updates (etc/conf/selfupdate.json)\n";
+        exit(0);
+    }
+    if ($a === '--json') {
+        $json = true;
+    } elseif (str_starts_with($a, '--root=')) {
+        $root = rtrim(substr($a, 7), '/');
+    } elseif ($cmd === '' && $a !== '' && $a[0] !== '-') {
+        $cmd = $a;
+    } else {
+        fwrite(STDERR, "unknown argument: $a\n");
+        exit(2);
+    }
+}
+if (!is_dir($root . '/httpdocs')) {
+    fwrite(STDERR, "not a program root: $root\n");
+    exit(2);
+}
+putenv('KLOXO_ROOT=' . $root);
+require_once $root . '/httpdocs/lib/php/kloxo_selfupdate.php';
+KloxoSelfUpdate::$rootOverride = $root;
+
+$out = static function (array $r) use ($json): void {
+    if ($json) {
+        echo json_encode($r, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . "\n";
+        return;
+    }
+    $job = $r['job'] ?? [];
+    echo 'installed ' . ($r['installed'] ?? '?') . ', latest ' . (($r['latest'] ?? '') ?: '?')
+        . (!empty($r['available']) ? ' (update available)' : '') . "\n";
+    if (!empty($r['action'])) {
+        echo $r['action'] . "\n";
+    }
+    if (!empty($r['check_error'])) {
+        echo 'check error: ' . $r['check_error'] . "\n";
+    }
+    if (!empty($job['state']) && $job['state'] !== 'idle') {
+        echo 'job: ' . $job['state'] . ' ' . ($job['from'] ?? '') . ' -> ' . ($job['to'] ?? '')
+            . ($job['state'] === 'done' ? ($job['ok'] ? ' ok' : ' FAILED: ' . ($job['error'] ?? '') . (!empty($job['rolled_back']) ? ' (rolled back)' : '')) : '') . "\n";
+    }
+    if (isset($r['error']) && $r['error'] !== '' && empty($r['action'])) {
+        fwrite(STDERR, 'error: ' . $r['error'] . "\n");
+    }
+};
+
+switch ($cmd) {
+    case 'check':
+        $r = KloxoSelfUpdate::check();
+        $out($r);
+        exit(($r['ok'] ?? false) ? 0 : 1);
+    case 'auto':
+        $r = KloxoSelfUpdate::auto();
+        $out($r);
+        exit(($r['ok'] ?? false) ? 0 : 1);
+    case 'start':
+        $r = KloxoSelfUpdate::start('manual');
+        $out($r);
+        exit(($r['ok'] ?? false) ? 0 : 1);
+    case 'run':
+        exit(KloxoSelfUpdate::runJob());
+    case 'status':
+        $out(KloxoSelfUpdate::status());
+        exit(0);
+    case 'ack':
+        $out(KloxoSelfUpdate::ack());
+        exit(0);
+    case 'auto-on':
+    case 'auto-off':
+        $r = KloxoSelfUpdate::setAuto($cmd === 'auto-on');
+        $out($r + KloxoSelfUpdate::status());
+        exit($r['ok'] ? 0 : 1);
+    default:
+        fwrite(STDERR, "usage: kloxo-selfupdate check|auto|start|run|status|ack|auto-on|auto-off\n");
+        exit(2);
+}

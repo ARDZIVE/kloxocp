@@ -98,7 +98,7 @@ if (is_array($upForm)
 	&& ($upForm['note_f'][1] ?? '') === 'Kloxo fork by Hampik TALATINIAN'
 	&& ($upForm['detected_version_f'][1] ?? '') === $expectVer
 	&& ($upForm['installed_rpm_version_f'][1] ?? '') === $expectVer
-	&& ($upForm['latest_rpm_version_f'][1] ?? '') === $expectVer) {
+	&& in_array($upForm['latest_rpm_version_f'][1] ?? '', array($expectVer, 'not checked yet'), true)) {
 	ok('Update page shows current kloxoversion and Hampik TALATINIAN note');
 } else {
 	bad('Update page shows current kloxoversion and Hampik TALATINIAN note',

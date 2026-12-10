@@ -621,6 +621,11 @@ $__description["schedule_updation_later"] = array(" Schedule Updation Later");
 $__description["detected_version"] = array("Detected Version");
 $__description["installed_rpm_version"] = array("Installed RPM Version");
 $__description["latest_rpm_version"] = array("Latest RPM Version");
+$__description["installed_version"] = array("Installed Version");
+$__description["latest_version_in_repository"] = array("Latest Version In Repository");
+$__description["last_checked"] = array("Last Checked");
+$__description["update_status"] = array("Update Status");
+$__description["automatic_updates"] = array("Nightly Automatic Updates (Minor Only)");
 
 //ReleaseNotes tab
 $__description["bugs_in_this_version"] = array("Bugs In This Version");

@@ -10,7 +10,7 @@ mail via Exim + Dovecot + Rspamd + MariaDB (templates done; re-run mail tests on
 rollback (`kloxocp upcp` / `update`: snapshot then auto-rollback on failure).
 
 ## Status
-10.1-2026121005. NOT safe to run. The legacy PHP does not run on PHP 8.3. Audit C1–C5 for phase 1a
+10.1-2026121006. NOT safe to run. The legacy PHP does not run on PHP 8.3. Audit C1–C5 for phase 1a
 (`process_server_input` auth, daemon bind/TLS/size, committed keys, setuid helpers, easyinstaller
 HTTP) are closed. CentOS/RHEL installer (`kloxo/install/`), yum/rpm drivers and CentOS-only pscripts are removed (Ubuntu apt/systemd only). P1 web/DNS shrink is done (Nginx + panel Hiawatha; BIND/Knot DNS; qmail, courier-imap and
 ezmlm code deleted, mail dirs under `/var/vmail`). Rails Apps UI/drivers removed (dead
@@ -58,7 +58,7 @@ print a second toast on simplicity. Unread HelpDesk tickets do not set `you_have
 text from `getTitleWithSync` (`Server » linux`); the old HTML spans were
 htmlspecialchars'd into visible markup (`tests/p2/test_title_with_sync.php`).
 The Update
-screen shows **10.1-2026121005** and note **Kloxo fork by Hampik TALATINIAN** (`kloxocp upcp` updates with auto-rollback).
+screen shows **10.1-2026121006** and note **Kloxo fork by Hampik TALATINIAN** (`kloxocp upcp` updates with auto-rollback).
 Switch Program DNS default is BIND (`pg_dns=bind`); **Knot DNS replaces PowerDNS** (all pdns code,
 templates, `install-pdns` and the MariaDB `powerdns` user are gone): `knot knot-dnsutils knot-dnssecutils` are packaged and
 prepared (`install-knot`) but the `knot` unit stays disabled until selected (apt postinst is blocked from
@@ -596,3 +596,5 @@ php kloxo/bin/storage/kloxo-backup-sqlite  # VACUUM INTO, keep 7
 - New code: PHP 8.3, `declare(strict_types=1)`, prepared statements, no shell strings, validated input, tests.
 - Service config changes: render, validate with the service's own checker, atomic install, roll back on failure.
 - Say exactly what you tested and what you did not. Update `docs/` as you go.
+
+Self-update (Update page, `KloxoSelfUpdate` in `lib/php/kloxo_selfupdate.php`, `bin/kloxo-selfupdate`, `init/kloxo-selfupdate.service|timer`, installed by `install.sh install_selfupdate_timer` and, on existing installs, by `kloxocp upcp` `refreshHostLinks` only when the timer unit is not installed yet): every night (03:30 + up to 45 min random, `Persistent=true`) root runs `kloxo-selfupdate auto`: `git fetch origin main`, reads `origin/main:kloxo/bin/kloxoversion`, and when the **Nightly Automatic Updates (Minor Only)** switch on the Update page is on (`etc/conf/selfupdate.json`, default on) and the newer version has the same dotted release (10.1-2026121006 -> 10.1-2026121006 = minor) it starts `kloxocp upcp --yes --json` detached with `systemd-run --no-block --collect` (survives the kloxo-php/backend restarts upcp causes). A change of the dotted release (10.1 -> 10.2 / 11.0) is a major update: never started by the timer, shown on the Update page as "Major update X is available (manual only: press Update Now)"; Update Now starts any update. A target that failed or was rolled back is not retried automatically (a newer target is); an unacknowledged failure also blocks the next automatic run. State is `var/update/state.json` (0644, written by root only; `var/update/job.lock` is held for the whole job, a "running" job with no lock held and no news for 3 h is reported failed). When a job ends the panel shows a modal on every admin page (`theme/js/kloxo-update-notice.js`, data from admin-only `theme/lbin/update-status.php`) with the from/to versions and the result (updated / failed and rolled back / failed); it can only be closed with **Acknowledge** (POST + CSRF, written through kloxo-backend, no local fallback), and while running a slim banner shows. Update page: Installed / Latest Version In Repository / Last Checked / Update Status, the switch, **Update Now** or **Check Now** (saves the switch, checks, starts when an update is available). Tested: `tests/p2/test_selfupdate.php` (49 checks: a REAL temp git origin/clone for the check, FAKE systemd-run/kloxocp runner for the job, minor/major, failure/rollback, ack, auto on/off, stale job, source invariants); in the sandbox panel the modal (success, rolled back, ack failing without a backend), the running banner and the Update page were viewed in headless Chrome. NOT run: a real `kloxocp upcp` through the job, real systemd-run/timer on Ubuntu, a real nightly firing, the Update Now/ack round trip through kloxo-backend (the sandbox has no backend), the switch being saved, other skins, phone width. Live UNVERIFIED.

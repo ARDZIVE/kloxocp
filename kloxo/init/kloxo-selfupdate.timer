@@ -1,0 +1,11 @@
+[Unit]
+Description=Kloxo CP nightly update check (minor updates install by themselves, major updates stay manual)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=45min
+Persistent=true
+Unit=kloxo-selfupdate.service
+
+[Install]
+WantedBy=timers.target

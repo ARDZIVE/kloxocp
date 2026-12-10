@@ -56,7 +56,7 @@ KLOXO_GIT_URL="${KLOXO_GIT_URL:-https://github.com/ARDZIVE/kloxocp.git}"
 KLOXO_GIT_BRANCH="${KLOXO_GIT_BRANCH:-main}"
 KLOXO_SRC_DEFAULT="/usr/local/src/kloxo-cp"
 KLOXO_ROOT_DEFAULT="/opt/kloxo"
-KCP_VERSION="10.1-2026121005"
+KCP_VERSION="10.1-2026121006"
 
 # Default is full (Exim/Dovecot/Rspamd). Use --profile=core for a panel-only host.
 PROFILE="full"
@@ -1133,6 +1133,19 @@ install_stats_timer() {
     || log "warn: initial kloxo-stats run deferred"
 }
 
+# Update check: every night look at the repository; a newer MINOR version (same release, e.g.
+# 10.1-...) is installed with `kloxocp upcp` in the background, a major one waits for the admin
+# (switch: Update > Automatic Updates).
+install_selfupdate_timer() {
+  chmod 0755 "$ROOT/bin/kloxo-selfupdate" || true
+  install -d -m 0755 "$ROOT/var/update"
+  install -m 0644 "$ROOT/init/kloxo-selfupdate.service" /etc/systemd/system/kloxo-selfupdate.service
+  install -m 0644 "$ROOT/init/kloxo-selfupdate.timer" /etc/systemd/system/kloxo-selfupdate.timer
+  systemctl daemon-reload
+  systemctl enable --now kloxo-selfupdate.timer >/dev/null 2>&1 \
+    || log "warn: kloxo-selfupdate.timer not enabled"
+}
+
 if [[ "$INSTALL_TYPE" == "slave" ]]; then
   slave_pw="${SLAVE_PASSWORD:-${KLOXO_SLAVE_PASSWORD:-}}"
   if [[ -z "$slave_pw" ]]; then
@@ -1154,6 +1167,7 @@ if [[ "$INSTALL_TYPE" == "slave" ]]; then
   install_backend
   install_watchdog
   install_stats_timer
+  install_selfupdate_timer
   prepare_fail2ban
   prepare_logwatch
   host="$(hostname -f 2>/dev/null || hostname)"
@@ -1350,6 +1364,7 @@ run_panel_php "$ROOT/bin/kloxocp" doctor --root="$ROOT" >/dev/null || true
 install_backend
 install_watchdog
 install_stats_timer
+install_selfupdate_timer
 prepare_fail2ban
 prepare_logwatch
 

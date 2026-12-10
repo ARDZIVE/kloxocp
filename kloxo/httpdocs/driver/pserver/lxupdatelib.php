@@ -11,8 +11,11 @@ class Lxupdate extends lxClass
 	static $__desc_schedule = array("n", "",  "_schedule_update_later", "a=show");
 
 	static $__desc_detected_version_f = array("", "",  "detected_version");
-	static $__desc_installed_rpm_version_f = array("", "",  "installed_rpm_version");
-	static $__desc_latest_rpm_version_f = array("", "",  "latest_rpm_version");
+	static $__desc_installed_rpm_version_f = array("", "",  "installed_version");
+	static $__desc_latest_rpm_version_f = array("", "",  "latest_version_in_repository");
+	static $__desc_lastchecked_f = array("", "",  "last_checked");
+	static $__desc_updatestate_f = array("", "",  "update_status");
+	static $__desc_autoupdate = array("f", "",  "automatic_updates");
 
 	static $__desc_buglist_f = array("T", "",  "bugs_in_this_version");
 
@@ -28,6 +31,8 @@ class Lxupdate extends lxClass
 	static $__acdesc_update_bugs = array("", "",  "bugs");
 
 	static $__desc_releasenote_l = array("", "",  "");
+
+	public $autoupdate = 'on';
 
 	function get(){}
 	function write(){}
@@ -65,18 +70,35 @@ class Lxupdate extends lxClass
 
 		switch($subaction) {
 			case "lxupdateinfo":
+				$st = Lxupdate::selfUpdateStatus();
+
 				$vlist['name_f'] = array('M', $sgbl->__ver_name);
 				$vlist['note_f'] = array('M', $sgbl->__ver_note);
 
 				$vlist['detected_version_f'] = array('M', $sgbl->__ver_full);
-				$vlist['installed_rpm_version_f'] = array('M', getInstalledVersion());
-				$vlist['latest_rpm_version_f'] = array('M', getLatestVersion());
-
-				if ($vlist['installed_rpm_version_f'] === $vlist['latest_rpm_version_f']) {
-					$vlist['__v_button'] = array();
+				$vlist['installed_rpm_version_f'] = array('M', $st['installed'] !== '' ? $st['installed'] : getInstalledVersion());
+				$vlist['latest_rpm_version_f'] = array('M', $st['latest'] !== '' ? $st['latest'] : 'not checked yet');
+				$vlist['lastchecked_f'] = array('M', $st['checked_at'] > 0 ? date('Y-m-d H:i:s', (int) $st['checked_at']) : 'never');
+				if ($st['check_error'] !== '') {
+					$vlist['updatestate_f'] = array('M', 'Could not check the repository: ' . $st['check_error']);
+				} elseif ($st['job']['state'] === 'running') {
+					$vlist['updatestate_f'] = array('M', 'Updating ' . $st['job']['from'] . ' to ' . $st['job']['to'] . ' in the background...');
+				} elseif ($st['available'] && !empty($st['major'])) {
+					$vlist['updatestate_f'] = array('M', 'Major update ' . $st['latest'] . ' is available (manual only: press Update Now)');
+				} elseif ($st['available']) {
+					$vlist['updatestate_f'] = array('M', 'A new version is available: ' . $st['latest'] . ' (installed automatically tonight, or press Update Now)');
 				} else {
-					$vlist['updatewarning_f'] = array('W', $login->getKeywordUc('panel_update_warning'));
+					$vlist['updatestate_f'] = array('M', 'Up to date');
+				}
+				$this->autoupdate = $st['auto'] ? 'on' : 'off';
+				$vlist['autoupdate'] = null;
+
+				if ($st['job']['state'] === 'running') {
+					$vlist['__v_button'] = array();
+				} elseif ($st['available']) {
 					$vlist['__v_button'] = "Update Now";
+				} else {
+					$vlist['__v_button'] = "Check Now";
 				}
 
 				return $vlist;
@@ -95,11 +117,62 @@ class Lxupdate extends lxClass
 		}
 	}
 
-	function updateLxupdateInfo()
+	/**
+	 * Read-only view of var/update/state.json (written by kloxo-selfupdate, as root).
+	 *
+	 * @return array{installed:string,latest:string,available:bool,checked_at:int,check_error:string,auto:bool,job:array}
+	 */
+	static function selfUpdateStatus()
+	{
+		$st = is_callable(array('KloxoSelfUpdate', 'status')) ? KloxoSelfUpdate::status() : array();
+		$job = isset($st['job']) && is_array($st['job']) ? $st['job'] : array('state' => 'idle', 'from' => '', 'to' => '');
+
+		return array(
+			'installed' => isset($st['installed']) ? (string) $st['installed'] : '',
+			'latest' => isset($st['latest']) ? (string) $st['latest'] : '',
+			'available' => !empty($st['available']),
+			'major' => !empty($st['major']),
+			'checked_at' => isset($st['checked_at']) ? (int) $st['checked_at'] : 0,
+			'check_error' => isset($st['check_error']) ? (string) $st['check_error'] : '',
+			'auto' => !array_key_exists('auto', $st) || !empty($st['auto']),
+			'job' => $job,
+		);
+	}
+
+	/** Backend call as root; never falls back to running as the panel user. */
+	static function selfUpdateCall($method, $args = array())
+	{
+		$got = rl_exec_get(null, 'localhost', array('KloxoSelfUpdate', $method), $args, false);
+
+		return is_array($got) ? $got : array('ok' => false, 'error' => 'kloxo-backend did not answer (is the kloxo-backend service running?)');
+	}
+
+	function updateLxupdateInfo($param)
 	{
 		global $login;
 
-		throw new lxException($login->getThrow("update_not_available"), '', 'kloxocp update');
+		if (!is_object($login) || !method_exists($login, 'isAdmin') || !$login->isAdmin()) {
+			throw new lxException($login->getThrow('not_admin'), '', 'kloxocp update');
+		}
+
+		$auto = is_array($param) && isset($param['autoupdate']) && $param['autoupdate'] === 'on';
+		$r = self::selfUpdateCall('setAuto', array($auto));
+		if (empty($r['ok'])) {
+			throw new lxException((string) ($r['error'] ?? 'could not save'), '', 'kloxocp update');
+		}
+
+		$r = self::selfUpdateCall('check');
+		if (!empty($r['check_error'])) {
+			throw new lxException('Could not check the repository: ' . $r['check_error'], '', 'kloxocp update');
+		}
+		if (!empty($r['available']) && ($r['job']['state'] ?? '') !== 'running') {
+			$r = self::selfUpdateCall('start', array('manual'));
+			if (empty($r['ok'])) {
+				throw new lxException((string) ($r['error'] ?? 'could not start the update'), '', 'kloxocp update');
+			}
+		}
+
+		return null;
 	}
 
 	static function execUpdate()
@@ -114,7 +187,7 @@ class Lxupdate extends lxClass
 			$upversion = getInstalledVersion();
 		}
 
-		return ($upversion !== '') ? $upversion : '10.1-2026121005';
+		return ($upversion !== '') ? $upversion : '10.1-2026121006';
 	}
 
 	static function initThisObject($parent, $class, $name = null)

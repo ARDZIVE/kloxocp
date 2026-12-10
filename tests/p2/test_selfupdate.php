@@ -1,0 +1,236 @@
+<?php
+/**
+ * Panel self-update (KloxoSelfUpdate, bin/kloxo-selfupdate): version compare, repository check against a REAL
+ * temporary git repo, background job state machine with a FAKE runner (no systemd-run, no kloxocp upcp run),
+ * acknowledge, automatic mode (on/off, failed target is not retried), stale job detection, source invariants.
+ */
+declare(strict_types=1);
+
+$repo = dirname(__DIR__, 2);
+require $repo . '/kloxo/httpdocs/lib/php/kloxo_selfupdate.php';
+
+$fail = 0;
+function check(bool $c, string $d): void
+{
+	global $fail;
+	printf("  %s %s\n", $c ? 'ok  ' : 'FAIL', $d);
+	if (!$c) {
+		$fail++;
+	}
+}
+
+function sh(array $argv, ?string $cwd = null): void
+{
+	$p = proc_open($argv, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $cwd);
+	stream_get_contents($pipes[1]);
+	stream_get_contents($pipes[2]);
+	proc_close($p);
+}
+
+// ---- version compare
+check(KloxoSelfUpdate::isNewer('10.1-2026121101', '10.1-2026121005'), 'newer stamp is newer');
+check(!KloxoSelfUpdate::isNewer('10.1-2026121005', '10.1-2026121005'), 'equal is not newer');
+check(!KloxoSelfUpdate::isNewer('10.1-2026121004', '10.1-2026121005'), 'older is not newer');
+check(KloxoSelfUpdate::isNewer('10.2-2026010101', '10.1-2026121005'), 'higher release wins over stamp');
+check(!KloxoSelfUpdate::isNewer('garbage', '10.1-2026121005'), 'garbage remote is never newer');
+check(!KloxoSelfUpdate::isNewer('10.1-2026121005; rm -rf /', '10.1-2026121005'), 'injection in the version is rejected');
+
+check(!KloxoSelfUpdate::isMajorChange('10.1-2026121005', '10.1-2026121101'), 'same release, newer stamp = minor');
+check(KloxoSelfUpdate::isMajorChange('10.1-2026121005', '10.2-2026121101'), 'release 10.1 -> 10.2 = major');
+check(KloxoSelfUpdate::isMajorChange('10.1-2026121005', '11.0-2027010101'), 'release 10.1 -> 11.0 = major');
+
+// ---- sandbox: program root + a git "origin" and a clone
+$tmp = sys_get_temp_dir() . '/kcp-su-' . getmypid();
+@mkdir($tmp . '/prog/bin', 0755, true);
+@mkdir($tmp . '/prog/httpdocs', 0755, true);
+file_put_contents($tmp . '/prog/bin/kloxoversion', "10.1-2026121005\n");
+$origin = $tmp . '/origin';
+$clone = $tmp . '/clone';
+@mkdir($origin . '/kloxo/bin', 0755, true);
+file_put_contents($origin . '/kloxo/bin/kloxoversion', "10.1-2026121005\n");
+file_put_contents($origin . '/kloxo/bin/kloxocp', "#!/bin/sh\n");
+$g = ['git', '-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false'];
+sh(['git', 'init', '-q', '-b', 'main'], $origin);
+sh(array_merge($g, ['add', '.']), $origin);
+sh(array_merge($g, ['commit', '-q', '-m', 'one']), $origin);
+sh(['git', 'clone', '-q', $origin, $clone]);
+
+KloxoSelfUpdate::$rootOverride = $tmp . '/prog';
+KloxoSelfUpdate::$srcOverride = $clone;
+KloxoSelfUpdate::$rootUserOverride = true;
+KloxoSelfUpdate::$now = 1000000;
+
+$r = KloxoSelfUpdate::check();
+check($r['ok'] === true && $r['latest'] === '10.1-2026121005' && $r['available'] === false, 'check (real git): same version -> no update');
+check(is_file($tmp . '/prog/var/update/state.json') && (fileperms($tmp . '/prog/var/update/state.json') & 0777) === 0644, 'state.json written 0644');
+
+file_put_contents($origin . '/kloxo/bin/kloxoversion', "10.1-2026121101\n");
+sh(array_merge($g, ['commit', '-q', '-am', 'two']), $origin);
+$r = KloxoSelfUpdate::check();
+check($r['ok'] === true && $r['latest'] === '10.1-2026121101' && $r['available'] === true, 'check (real git): newer version on origin/main is found');
+check(trim((string) file_get_contents($tmp . '/prog/bin/kloxoversion')) === '10.1-2026121005', 'check does not change the installed tree');
+
+KloxoSelfUpdate::$srcOverride = $tmp . '/nope';
+$r = KloxoSelfUpdate::check();
+check($r['ok'] === false && $r['check_error'] !== '', 'no checkout -> clear error reported');
+KloxoSelfUpdate::$srcOverride = $clone;
+
+// ---- start / job with a fake runner
+$calls = [];
+$mode = 'ok';
+KloxoSelfUpdate::$runner = static function (array $argv, int $t) use (&$calls, &$mode, $tmp): array {
+	$calls[] = $argv;
+	if (str_ends_with($argv[0], 'systemd-run')) {
+		return ['code' => 0, 'out' => 'Running as unit: x', 'err' => ''];
+	}
+	if (str_contains(implode(' ', $argv), 'kloxocp') && in_array('upcp', $argv, true)) {
+		if ($mode === 'ok') {
+			file_put_contents($tmp . '/prog/bin/kloxoversion', "10.1-2026121101\n");
+			return ['code' => 0, 'out' => json_encode(['ok' => true, 'rolled_back' => false, 'from_version' => '10.1-2026121005', 'to_version' => '10.1-2026121101']), 'err' => ''];
+		}
+		if ($mode === 'rollback') {
+			return ['code' => 1, 'out' => json_encode(['ok' => false, 'rolled_back' => true, 'error' => 'kloxo-web is not active after the restart']), 'err' => ''];
+		}
+		return ['code' => 1, 'out' => '', 'err' => "error: update failed: disk full\n"];
+	}
+	// git: use the real thing
+	$p = proc_open($argv, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+	$o = stream_get_contents($pipes[1]);
+	$e = stream_get_contents($pipes[2]);
+	return ['code' => proc_close($p), 'out' => (string) $o, 'err' => (string) $e];
+};
+
+$r = KloxoSelfUpdate::start('manual');
+check($r['ok'] === true && $r['from'] === '10.1-2026121005' && $r['to'] === '10.1-2026121101', 'start returns from/to');
+$sd = null;
+foreach ($calls as $c) {
+	if (str_ends_with($c[0], 'systemd-run')) {
+		$sd = $c;
+	}
+}
+check($sd !== null && in_array('--no-block', $sd, true) && in_array('--collect', $sd, true) && in_array('run', $sd, true)
+	&& in_array($tmp . '/prog/bin/kloxo-selfupdate', $sd, true), 'job is launched detached through systemd-run (argv array)');
+$s = KloxoSelfUpdate::status();
+check($s['job']['state'] === 'running' && $s['job']['acked'] === false, 'state is running right after start');
+check(KloxoSelfUpdate::start()['ok'] === false, 'a second start while running is refused');
+
+// The detached job itself
+file_put_contents($tmp . '/prog/var/update/job.lock', '');
+$h = fopen($tmp . '/prog/var/update/job.lock', 'c');
+flock($h, LOCK_EX | LOCK_NB);
+$s = KloxoSelfUpdate::status();
+check($s['job']['state'] === 'running' && $s['needs_ack'] === false, 'lock held -> still running, nothing to acknowledge');
+flock($h, LOCK_UN);
+fclose($h);
+KloxoSelfUpdate::$now = 1000000 + 5000; // lock free and old -> the process died
+$s = KloxoSelfUpdate::status();
+check($s['job']['state'] === 'done' && $s['job']['ok'] === false && $s['needs_ack'] === true, 'dead job (no lock, old) is reported as failed, needs ack');
+KloxoSelfUpdate::$now = 1000000;
+
+$code = KloxoSelfUpdate::runJob();
+$s = KloxoSelfUpdate::status();
+check($code === 0 && $s['job']['state'] === 'done' && $s['job']['ok'] === true, 'runJob success -> done/ok');
+check($s['job']['from'] === '10.1-2026121005' && $s['job']['to'] === '10.1-2026121101' && $s['installed'] === '10.1-2026121101', 'from/to recorded, installed version updated');
+check($s['needs_ack'] === true && $s['available'] === false, 'result waits for acknowledgement; no longer "available"');
+$upcp = null;
+foreach ($calls as $c) {
+	if (in_array('upcp', $c, true)) {
+		$upcp = $c;
+	}
+}
+check($upcp !== null && in_array('--yes', $upcp, true) && in_array('--json', $upcp, true), 'runs kloxocp upcp --yes --json');
+
+$r = KloxoSelfUpdate::ack();
+$s = KloxoSelfUpdate::status();
+check($r['ok'] === true && $s['needs_ack'] === false && $s['job']['acked'] === true && $s['job']['to'] === '10.1-2026121101', 'ack clears the notice, keeps the result');
+KloxoSelfUpdate::$rootUserOverride = false;
+check(KloxoSelfUpdate::ack()['ok'] === false && KloxoSelfUpdate::start()['ok'] === false && KloxoSelfUpdate::check()['ok'] === false, 'non-root cannot ack/start/check');
+KloxoSelfUpdate::$rootUserOverride = true;
+
+// ---- failure with rollback; automatic mode
+file_put_contents($tmp . '/prog/bin/kloxoversion', "10.1-2026121005\n");
+file_put_contents($origin . '/kloxo/bin/kloxoversion', "10.1-2026121201\n");
+sh(array_merge($g, ['commit', '-q', '-am', 'three']), $origin);
+$mode = 'rollback';
+KloxoSelfUpdate::setAuto(true);
+$r = KloxoSelfUpdate::auto();
+check(($r['action'] ?? '') === 'started', 'auto: update available + auto on -> started');
+KloxoSelfUpdate::runJob();
+$s = KloxoSelfUpdate::status();
+check($s['job']['ok'] === false && $s['job']['rolled_back'] === true && $s['job']['to'] === '10.1-2026121201'
+	&& str_contains($s['job']['error'], 'kloxo-web'), 'rollback recorded with the error and the version that was tried');
+check(trim((string) file_get_contents($tmp . '/prog/bin/kloxoversion')) === '10.1-2026121005' && $s['installed'] === '10.1-2026121005', 'installed version stays the old one');
+KloxoSelfUpdate::ack();
+$n = count($calls);
+$r = KloxoSelfUpdate::auto();
+check(str_contains((string) ($r['action'] ?? ''), 'already failed'), 'auto does not retry a target that failed');
+$started = 0;
+foreach (array_slice($calls, $n) as $c) {
+	if (str_ends_with($c[0], 'systemd-run')) {
+		$started++;
+	}
+}
+check($started === 0, 'no job was started by that auto run');
+file_put_contents($origin . '/kloxo/bin/kloxoversion', "10.1-2026121202\n");
+sh(array_merge($g, ['commit', '-q', '-am', 'four']), $origin);
+$mode = 'fail';
+$r = KloxoSelfUpdate::auto();
+check(($r['action'] ?? '') === 'started', 'a newer target than the failed one is tried');
+KloxoSelfUpdate::runJob();
+$s = KloxoSelfUpdate::status();
+check($s['job']['ok'] === false && $s['job']['rolled_back'] === false && str_contains($s['job']['error'], 'disk full'), 'failure without rollback keeps the stderr text');
+check(($r = KloxoSelfUpdate::auto()) && str_starts_with((string) $r['action'], 'skipped'), 'auto skips while that failure is unacknowledged / failed');
+KloxoSelfUpdate::ack();
+
+KloxoSelfUpdate::setAuto(false);
+file_put_contents($origin . '/kloxo/bin/kloxoversion', "10.1-2026121203\n");
+sh(array_merge($g, ['commit', '-q', '-am', 'five']), $origin);
+$r = KloxoSelfUpdate::auto();
+check(str_contains((string) ($r['action'] ?? ''), 'check only') && $r['available'] === true && $r['job']['state'] !== 'running', 'auto off: checks, never starts');
+check(KloxoSelfUpdate::status()['auto'] === false, 'status reports automatic updates off');
+
+// major update: never started by the nightly run, still allowed by hand
+KloxoSelfUpdate::setAuto(true);
+file_put_contents($tmp . '/prog/bin/kloxoversion', "10.1-2026121203\n");
+file_put_contents($origin . '/kloxo/bin/kloxoversion', "10.2-2027010101\n");
+sh(array_merge($g, ['commit', '-q', '-am', 'six']), $origin);
+$n = count($calls);
+$r = KloxoSelfUpdate::auto();
+check(str_contains((string) ($r['action'] ?? ''), 'major update') && $r['available'] === true && $r['major'] === true, 'auto on + major update: reported as major, not started');
+$started = 0;
+foreach (array_slice($calls, $n) as $c) {
+	if (str_ends_with($c[0], 'systemd-run')) {
+		$started++;
+	}
+}
+check($started === 0 && KloxoSelfUpdate::status()['job']['state'] !== 'running', 'no job for a major update');
+check(KloxoSelfUpdate::status()['major'] === true, 'status carries major=true for the Update page');
+$mode = 'ok';
+$r = KloxoSelfUpdate::start('manual');
+check($r['ok'] === true && $r['to'] === '10.2-2027010101', 'Update Now (manual) does start the major update');
+KloxoSelfUpdate::runJob();
+KloxoSelfUpdate::ack();
+
+// up to date -> start refuses
+file_put_contents($tmp . '/prog/bin/kloxoversion', "10.2-2027010101\n");
+$r = KloxoSelfUpdate::start();
+check($r['ok'] === false && !empty($r['uptodate']), 'start when up to date says so');
+
+// ---- source invariants
+$src = file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_selfupdate.php');
+check(!preg_match('/\b(shell_exec|exec|system|passthru|popen)\s*\(/', $src), 'no shell string helpers in KloxoSelfUpdate');
+check(str_contains($src, "'--no-block'") && str_contains($src, "'--collect'"), 'job is detached (systemd-run --no-block --collect)');
+$ep = file_get_contents($repo . '/kloxo/httpdocs/theme/lbin/update-status.php');
+check(str_contains($ep, 'isAdmin()') && str_contains($ep, 'isCSRFTokenMatch()') && str_contains($ep, "[KloxoSelfUpdate', 'ack']") || str_contains($ep, "'KloxoSelfUpdate', 'ack'"), 'endpoint: admin only, CSRF on ack, ack goes through the backend');
+check(str_contains($ep, ', false)'), 'endpoint: no local fallback for the backend call');
+$js = file_get_contents($repo . '/kloxo/httpdocs/theme/js/kloxo-update-notice.js');
+check(!str_contains($js, 'innerHTML') && str_contains($js, 'Acknowledge') && !str_contains($js, "'Escape'"), 'JS: textContent only, Acknowledge, no Esc close');
+check(str_contains(file_get_contents($repo . '/kloxo/httpdocs/theme/htmllib.php'), 'kloxo-update-notice.js'), 'JS is printed on panel pages');
+check(str_contains(file_get_contents($repo . '/kloxo/init/kloxo-selfupdate.service'), 'kloxo-selfupdate auto')
+	&& str_contains(file_get_contents($repo . '/kloxo/init/kloxo-selfupdate.timer'), 'OnCalendar=*-*-* 03:30:00'), 'systemd service + nightly timer shipped');
+check(str_contains(file_get_contents($repo . '/install.sh'), 'install_selfupdate_timer'), 'install.sh installs the timer');
+
+// cleanup
+sh(['rm', '-rf', $tmp]);
+echo $fail === 0 ? "PASS\n" : "FAILED: $fail\n";
+exit($fail === 0 ? 0 : 1);

@@ -15,6 +15,7 @@ include_once "$dir/lib/html/lib.php";
 include_once "$dir/lib/php/lxlib.php" ;
 include_once "$dir/lib/php/kloxo_pma.php";
 include_once "$dir/lib/php/kloxo_ufw.php";
+include_once "$dir/lib/php/kloxo_selfupdate.php";
 include_once "$dir/lib/php/kloxo_fail2ban.php";
 include_once "$dir/lib/php/kloxo_ssl.php";
 include_once "$dir/lib/php/kloxo_stats.php";

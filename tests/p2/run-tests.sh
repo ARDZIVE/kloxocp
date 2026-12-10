@@ -155,6 +155,12 @@ if php "$HERE/test_crumb_client.php"; then
 else
   bad "test_crumb_client.php"
 fi
+if php "$HERE/test_selfupdate.php"; then
+  ok "test_selfupdate.php"
+else
+  bad "test_selfupdate.php"
+fi
+
 if php "$HERE/test_timezone.php"; then
   ok "test_timezone.php"
 else

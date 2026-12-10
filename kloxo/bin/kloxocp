@@ -73,7 +73,7 @@ declare(strict_types=1);
 	}
 })();
 
-const KCP_VERSION = '10.1-2026121005';
+const KCP_VERSION = '10.1-2026121006';
 
 /** Paths copied by snapshot / rollback, relative to the program root. */
 const KCP_SNAP_PATHS = [
@@ -1816,6 +1816,33 @@ TXT;
             $p = $pscript . '/' . $name;
             if (is_file($p)) {
                 @chmod($p, 0755);
+            }
+        }
+
+        // Update-check timer (first update after it was added, or a repaired install). Only
+        // enabled when the unit file is not installed yet, so an admin who turned it off stays off.
+        $selfBin = $this->root . '/bin/kloxo-selfupdate';
+        $selfSvc = $this->root . '/init/kloxo-selfupdate.service';
+        $selfTmr = $this->root . '/init/kloxo-selfupdate.timer';
+        if (is_file($selfBin) && is_file($selfSvc) && is_file($selfTmr) && Proc::exists('systemctl')) {
+            @chmod($selfBin, 0755);
+            $fresh = !is_file('/etc/systemd/system/kloxo-selfupdate.timer');
+            $changed = false;
+            foreach ([[$selfSvc, '/etc/systemd/system/kloxo-selfupdate.service'], [$selfTmr, '/etc/systemd/system/kloxo-selfupdate.timer']] as [$from, $to]) {
+                if (!is_file($to) || @file_get_contents($to) !== @file_get_contents($from)) {
+                    if (@copy($from, $to)) {
+                        @chmod($to, 0644);
+                        $changed = true;
+                    }
+                }
+            }
+            if ($changed) {
+                Proc::run(['systemctl', 'daemon-reload']);
+                $done[] = 'kloxo-selfupdate units';
+            }
+            if ($fresh) {
+                Proc::run(['systemctl', 'enable', '--now', 'kloxo-selfupdate.timer']);
+                $done[] = 'kloxo-selfupdate.timer enabled';
             }
         }
 

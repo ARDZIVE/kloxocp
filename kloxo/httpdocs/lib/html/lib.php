@@ -3188,8 +3188,15 @@ function checkIfLatest()
 
 function getLatestVersion()
 {
-	// No yum / remote version file. kloxocp update is not built; latest is
-	// the version this tree already has.
+	// Newest version seen by the last repository check (var/update/state.json);
+	// the installed version until a check has run.
+	if (class_exists('KloxoSelfUpdate')) {
+		$st = KloxoSelfUpdate::status();
+		if (!empty($st['latest'])) {
+			return (string) $st['latest'];
+		}
+	}
+
 	return getInstalledVersion();
 }
 
@@ -3201,7 +3208,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2026121005';
+	return '10.1-2026121006';
 }
 
 function getDownloadServer()
