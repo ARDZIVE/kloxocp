@@ -3668,7 +3668,7 @@ function kloxo_is_switchprogram_update(): bool
 }
 
 /**
- * Command Center (`update` + `commandcenter`): Fix - ALL / Fix - Web and friends
+ * Command Center (POST of `commandcenter`): Fix - ALL / Fix - Web and friends
  * run for tens of seconds; the 5s local read window made them fail with
  * "No socket connect to server" while the backend was still working.
  * The panel FPM kills a request at 600s, so stay just under it.
@@ -3682,7 +3682,13 @@ function kloxo_is_commandcenter_update(): bool
 	$action = strtolower((string) ($ghtml->frm_action ?? ''));
 	$sub = strtolower((string) ($ghtml->frm_subaction ?? ''));
 
-	return $action === 'update' && $sub === 'commandcenter';
+	// The Execute button posts frm_action=updateform (not update); a plain GET
+	// of the form must keep the short window.
+	if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+		return false;
+	}
+
+	return in_array($action, array('update', 'updateform'), true) && $sub === 'commandcenter';
 }
 
 /**

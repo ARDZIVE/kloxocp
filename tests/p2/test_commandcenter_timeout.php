@@ -25,10 +25,11 @@ foreach (array('kloxo_request_object_class', 'kloxo_is_long_backend_update', 'kl
 }
 
 $gbl = null;
+$_SERVER['REQUEST_METHOD'] = 'POST';
 $ghtml = new stdClass();
 $ghtml->frm_action = 'update';
 $ghtml->frm_subaction = 'commandcenter';
-check(kloxo_is_commandcenter_update(), 'update + commandcenter is recognised');
+check(kloxo_is_commandcenter_update(), 'POST update + commandcenter is recognised');
 check(kloxo_backend_io_timeouts('localhost') === array(10, 540), 'Command Center local read window is 540s (under the 600s FPM limit)');
 check(kloxo_backend_io_timeouts('203.0.113.9')[1] === 540, 'Command Center remote read window is 540s');
 
@@ -38,7 +39,9 @@ check(kloxo_backend_io_timeouts('localhost') === array(10, 300), 'Switch Program
 
 $ghtml->frm_action = 'updateform';
 $ghtml->frm_subaction = 'commandcenter';
-check(!kloxo_is_commandcenter_update(), 'opening the form (updateform) keeps the short window');
+check(kloxo_is_commandcenter_update(), 'Execute posts frm_action=updateform: recognised (the real browser POST, seen in the sandbox)');
+$_SERVER['REQUEST_METHOD'] = 'GET';
+check(!kloxo_is_commandcenter_update(), 'opening the form (GET) keeps the short window');
 check(kloxo_backend_io_timeouts('localhost') === array(2, 5), 'ordinary page read window stays 5s');
 
 printf("\n%d passed, %d failed\n", $pass, $fail);
