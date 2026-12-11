@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121108",
+        "date": "2026-12-11",
+        "items": [
+            {
+                "subject": "Implement Live Password Rules and Strength Indicator for Client, FTP User, and Database Addition Forms, Enhancing User Guidance and Input Validation Consistency Across the Application",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121107",
         "date": "2026-12-11",
         "items": [

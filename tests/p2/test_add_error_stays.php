@@ -28,4 +28,12 @@ check(preg_match('/function validate_password\(.*?getThrow\(\'invalid_password\'
 check(str_contains($lang, '$__throw["invalid_password"] = "Password must be 8 to 64 characters'),
 	'the weak password message states the rule');
 
+$js = (string) file_get_contents($root . '/theme/js/kloxo-pwrules.js');
+check(str_contains($js, 'frm_(client|ftpuser|mysqldb)_c_(password|dbpassword)') && str_contains($js, 'data-pw-rule="len"')
+	&& str_contains($js, 'b.disabled = !r.valid') && str_contains($js, "addEventListener('submit'") && str_contains($js, 'setInterval(update'),
+	'live password rules: checklist + strength bar, submit buttons disabled until every rule and the confirm field are met, Enter blocked too');
+check(str_contains($html, 'kloxo-pwrules.js'), 'the rules script is included on every panel page');
+check(preg_match('/function validate_password\(.*?\[A-Za-z\].*?\[0-9\]/s', $lib) === 1,
+	'the server requires at least one letter and one digit, matching the browser rules');
+
 exit($fail === 0 ? 0 : 1);

@@ -6173,6 +6173,8 @@ class HtmlLib
 
 		// Modal replacement for alert()/confirm()/validation bubbles: loaded before any handler runs.
 		$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-dialog.js")));
+		// Live password rules + strength bar on Add Client / FTP User / Database (server repeats the check).
+		$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-pwrules.js")));
 		$this->print_jscript_source($lxa_path);
 		$this->print_jscript_source($helptext_path);
 		$this->print_jscript_source($preop_path);

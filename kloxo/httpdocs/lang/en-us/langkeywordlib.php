@@ -224,7 +224,7 @@ $__throw["replace_failed"] = "Replace failed";
 
 $__throw["invalid_client_name"] = "Invalid client name";
 $__throw["invalid_database_name"] = "Invalid database name";
-$__throw["invalid_password"] = "Password must be 8 to 64 characters: letters, digits, the ampersand and ! @ # \$ % * ? _ - . only";
+$__throw["invalid_password"] = "Password must be 8 to 64 characters with at least one letter and one digit; letters, digits, the ampersand and ! @ # \$ % * ? _ - . only";
 
 $__throw["invalid_plan_name"] = "Invalid plan name";
 

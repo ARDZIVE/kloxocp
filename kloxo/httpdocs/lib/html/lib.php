@@ -855,7 +855,9 @@ function validate_password($name)
 {
 	global $login;
 
-	if (!preg_match('/^([a-zA-Z0-9\!\@\#\$\%\&\*\?\_\-\.]){8,64}$/', $name)) {
+	// Same rules as theme/js/kloxo-pwrules.js: 8-64 allowed characters, at least one letter and one digit.
+	if (!preg_match('/^([a-zA-Z0-9\!\@\#\$\%\&\*\?\_\-\.]){8,64}$/', $name)
+		|| !preg_match('/[A-Za-z]/', $name) || !preg_match('/[0-9]/', $name)) {
 		// Never pass the password as the value: it is echoed into the redirect URL (history, logs).
 		throw new lxException($login->getThrow('invalid_password'), '', '');
 	}
@@ -3209,7 +3211,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2026121107';
+	return '10.1-2026121108';
 }
 
 function getDownloadServer()
