@@ -1224,3 +1224,37 @@ body.atlas .bk-more a { color: var(--accent) !important; font-size: 12.5px !impo
 @media (prefers-reduced-motion: reduce) { body.atlas .bk-card, body.atlas .bk-bar i { transition: none; } }
 
 body.atlas .bk-btn.bk-armed { background: var(--bad-soft) !important; color: var(--bad) !important; border-color: color-mix(in srgb, var(--bad) 45%, transparent) !important; }
+
+/* --- Self Backup Configure (atlas.js buildSelfBackupPage): reuses the .bk hero / card / form look */
+body.atlas .bk-single { max-width: 760px; margin: 0 auto; }
+body.atlas .bk-single .bk-card { margin-top: 16px; }
+body.atlas .bk-single .bk-chip b { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.atlas .bk-form div.sb-switchrow { padding: 12px 18px 14px !important; }
+body.atlas .bk-form div.sb-switchrow label.kloxo-switch-row { font-size: 14px; font-weight: 600; color: var(--ink); }
+body.atlas .bk-form div.sb-row { position: relative; }
+body.atlas .bk-form .sb-hint { display: block; margin-top: 4px; font-size: 12px !important; font-weight: 400 !important; color: var(--muted) !important; }
+body.atlas .bk-form div.sb-row > .sb-eye {
+	position: absolute; right: 24px; top: 29px; width: 30px; height: 30px; min-height: 0 !important; padding: 0 !important; display: grid; place-items: center;
+	border: 0 !important; border-radius: 8px !important; background: transparent !important; color: var(--muted) !important; cursor: pointer;
+}
+body.atlas .bk-form div.sb-row > .sb-eye:hover { color: var(--ink) !important; background: var(--btn-ghost-hover) !important; }
+body.atlas .bk-form div.sb-row > .sb-eye.sb-eye-on { color: var(--accent) !important; }
+body.atlas .bk-form div.sb-row > .sb-eye .bk-ic { width: 17px; height: 17px; }
+body.atlas .bk-form div.sb-row:has(> .sb-eye) > input[type="password"], body.atlas .bk-form div.sb-row:has(> .sb-eye) > input[type="text"] { padding-right: 40px !important; }
+body.atlas .bk-card.sb-off div.sb-row { opacity: .5; transition: opacity .2s; }
+body.atlas .bk-card.sb-off div.sb-row:focus-within, body.atlas .bk-card.sb-off div.sb-row:hover { opacity: 1; }
+@media (min-width: 720px) {
+	body.atlas .bk-single .bk-form > div[align="center"] > div[align="left"] { display: grid; grid-template-columns: 1fr 1fr; }
+	body.atlas .bk-single .bk-form .sb-switchrow, body.atlas .bk-single .bk-form div[style*="background:#eee" i] { grid-column: 1 / -1; }
+}
+body.atlas .bk-single .bk-form div[style*="background:#eee" i] { align-items: center; }
+body.atlas .bk-single .bk-form div[style*="background:#eee" i] > input.submitbutton { flex: 0 0 auto; min-width: 140px; }
+body.atlas .bk-single .bk-form .kloxo-ftptest-btn { margin-left: 0; }
+body.atlas .bk-single .bk-form .kloxo-ftptest-opt { margin-left: auto; }
+body.atlas .bk-form .kloxo-ftptest-box { box-sizing: border-box; flex: 1 1 100%; width: 100%; min-width: 0; max-width: none; margin: 4px 0 0; font-size: 13px !important; font-weight: 400 !important; overflow-wrap: anywhere; }
+body.atlas .bk-form .kloxo-ftptest-box, body.atlas .bk-form .kloxo-ftptest-box div { white-space: normal !important; overflow-wrap: anywhere; }
+body.atlas .bk-form .kloxo-ftptest-box div { font-size: 13px; font-weight: 400; }
+body.atlas .bk-form .kloxo-ftptest-box .kloxo-ftptest-title { font-size: 14px; font-weight: 700; }
+body.atlas .bk-form .kloxo-ftptest-box .kloxo-ftptest-type { font-size: 11px; font-weight: 600; }
+body.atlas .bk-form .kloxo-ftptest-box li { font-size: 12.5px; font-weight: 400; }
+body.atlas .bk-single .bk-form .kloxo-ftptest-opt { font-size: 12.5px; color: var(--muted); }

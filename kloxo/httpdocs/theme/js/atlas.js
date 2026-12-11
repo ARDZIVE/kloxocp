@@ -1122,6 +1122,7 @@
 		undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
 		gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
 		arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+		eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
 		cloud: '<path d="M7 18a4 4 0 01-.5-8A6 6 0 0118 9.5 4.3 4.3 0 0117 18H7z"/><path d="M12 12v5M9.5 14.5L12 12l2.5 2.5"/>'
 	};
 	function bkSvg(name, cls) {
@@ -1227,6 +1228,112 @@
 		select.style.display = 'none';
 		select.parentNode.insertBefore(wrap, select);
 		sync();
+	}
+
+	/* Self Backup Configure (general, sa=selfbackupconfig): the panel's own data copied to a remote FTP server. */
+	function buildSelfBackupPage() {
+		if (doc.querySelector('.bk')) { return; }
+		var f = doc.querySelector('.div_content form[name^="self_backup_configure"]');
+		if (!f || !f.parentNode) { return; }
+		var rows = bkRows(f);
+		var sw = f.querySelector('input.kloxo-switch');
+		var srv = f.querySelector('input[name$="selfbackupparam_b-ftp_server"]');
+		var dir = f.querySelector('input[name$="selfbackupparam_b-rm_directory"]');
+		var usr = f.querySelector('input[name$="selfbackupparam_b-rm_username"]');
+		var pwd = f.querySelector('input[name$="selfbackupparam_b-rm_password"]');
+		var submit = f.querySelector('input[type="submit"]');
+		if (!sw || !srv || !usr || !pwd || !submit) { return; }
+
+		var host = f.parentNode;
+		host.classList.add('bk-host');
+		var page = el('section', 'bk bk-single');
+		var hero = el('div', 'bk-hero',
+			'<div class="bk-hero-top"><div class="bk-hero-badge">' + bkSvg('cloud', 'bk-ic') + '</div>' +
+			'<div class="bk-hero-txt"><h2>Self Backup</h2>' +
+			'<p>Keep a copy of the <b>panel\u2019s own data</b> on another server, sent over FTP.</p></div></div>' +
+			'<div class="bk-chips"></div>');
+		page.appendChild(hero);
+		var chipBox = hero.querySelector('.bk-chips');
+		function chip(id, label, value, on) {
+			var c = chipBox.querySelector('[data-chip="' + id + '"]');
+			if (!c) { c = el('div', 'bk-chip'); c.setAttribute('data-chip', id); c.appendChild(el('em')); c.appendChild(el('b')); chipBox.appendChild(c); }
+			c.firstChild.textContent = label;
+			c.lastChild.textContent = value;
+			c.classList.toggle('bk-on', !!on);
+		}
+
+		bkTitleOf(f);
+		bkRelabel(rows, 'FTP Server', 'FTP server');
+		bkRelabel(rows, 'Directory', 'Folder on that server (optional)');
+		var hints = {
+			'FTP server': ['Host name or IP address, for example ftp.example.com', srv, 'ftp.example.com'],
+			'Folder on that server (optional)': ['Leave empty to use the folder you land in after logging in', dir, '/backups/panel'],
+			'Username': ['An account that may write files to that folder', usr, 'backup-user'],
+			'Password': ['Stored by the panel and used for the upload', pwd, '']
+		};
+		Object.keys(hints).forEach(function (k) {
+			var row = rows[k] || rows[k === 'FTP server' ? 'FTP Server' : k === 'Folder on that server (optional)' ? 'Directory' : k];
+			var h = hints[k];
+			if (!row) { return; }
+			row.classList.add('sb-row');
+			if (h[2]) { h[1].placeholder = h[2]; }
+			row.appendChild(el('small', 'sb-hint', esc(h[0])));
+		});
+		[srv, dir, usr].forEach(function (i) { if (i) { i.setAttribute('autocomplete', 'off'); i.setAttribute('spellcheck', 'false'); } });
+		srv.setAttribute('autocapitalize', 'off');
+		pwd.type = 'password';
+		pwd.setAttribute('autocomplete', 'new-password');
+		var eye = el('button', 'sb-eye', bkSvg('eye', 'bk-ic'));
+		eye.type = 'button'; eye.title = 'Show password'; eye.setAttribute('aria-label', 'Show password'); eye.setAttribute('data-kloxo-nobusy', '1');
+		eye.addEventListener('click', function () {
+			var show = pwd.type === 'password';
+			pwd.type = show ? 'text' : 'password';
+			eye.title = show ? 'Hide password' : 'Show password';
+			eye.setAttribute('aria-label', eye.title);
+			eye.classList.toggle('sb-eye-on', show);
+		});
+		if (rows.Password) { rows.Password.appendChild(eye); }
+		submit.value = 'Save settings';
+
+		// Saving "off" must not demand a server, user and password.
+		var need = {};
+		var needAll = win.global_need_list || null;
+		if (needAll) {
+			[srv, usr, pwd].forEach(function (i) { if (typeof needAll[i.name] !== 'undefined') { need[i.name] = needAll[i.name]; } });
+		}
+
+		var card = bkCard('bk-ftp', 'ftp', 'Remote FTP copy', 'Where the panel\u2019s backup is sent');
+		var swRow = sw.closest('div[align="left"]');
+		if (swRow) { swRow.classList.add('sb-switchrow'); }
+		var swText = f.querySelector('.kloxo-switch-text');
+		if (swText) { swText.textContent = 'Send the panel backup to this FTP server'; }
+		bkPlainRows(f);
+		card.appendChild(f);
+		page.appendChild(card);
+
+		function sync() {
+			var on = !!sw.checked;
+			card.classList.toggle('sb-off', !on);
+			if (needAll) {
+				Object.keys(need).forEach(function (k) {
+					if (on) { needAll[k] = need[k]; } else { delete needAll[k]; }
+				});
+			}
+			chip('state', 'Remote copy', on ? 'On' : 'Off', on);
+			chip('server', 'FTP server', srv.value.trim() || 'Not set', !!srv.value.trim());
+			chip('dir', 'Folder', dir && dir.value.trim() ? dir.value.trim() : 'Login folder');
+			chip('user', 'Username', usr.value.trim() || 'Not set', !!usr.value.trim());
+		}
+		[sw, srv, dir, usr].forEach(function (i) {
+			if (!i) { return; }
+			i.addEventListener('input', sync);
+			i.addEventListener('change', sync);
+		});
+		sync();
+
+		host.insertBefore(page, host.firstChild);
+		var t = doc.querySelector('.div_content .td_top_align > .div_tab_block, .div_tab_block');
+		if (t) { t.classList.add('bk-notabs'); }
 	}
 
 	function buildBackupPage() {
@@ -1674,6 +1781,7 @@
 		try { moveTabs(); } catch (e) { root.classList.add('at-tabs-ready'); }
 		try { moveSwitch(); } catch (e) { var sw0 = doc.querySelector('.div_select_switch'); if (sw0) { sw0.classList.add('at-switch-keep'); } }
 		try { buildBackupPage(); } catch (e) { root.setAttribute('data-at-error-bk', String(e && e.message)); }
+		try { buildSelfBackupPage(); } catch (e) { root.setAttribute('data-at-error-sb', String(e && e.message)); }
 		try { setTitle(); } catch (e) { /* cosmetic */ }
 		if (layer && win.AtlasHome && win.AtlasHome.init) {
 			try { win.AtlasHome.init(api()); } catch (err) {
