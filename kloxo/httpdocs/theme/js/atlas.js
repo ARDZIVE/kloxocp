@@ -1122,6 +1122,7 @@
 		undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
 		gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
 		arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+		user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
 		eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
 		cloud: '<path d="M7 18a4 4 0 01-.5-8A6 6 0 0118 9.5 4.3 4.3 0 0117 18H7z"/><path d="M12 12v5M9.5 14.5L12 12l2.5 2.5"/>'
 	};
@@ -1228,6 +1229,103 @@
 		select.style.display = 'none';
 		select.parentNode.insertBefore(wrap, select);
 		sync();
+	}
+
+	/* Information (client, sa=information): profile hero + contact card; the legacy form is moved, not rewritten. */
+	function buildProfilePage() {
+		if (doc.querySelector('.bk')) { return; }
+		var f = doc.querySelector('.div_content form[name^="information"]');
+		if (!f || !f.parentNode) { return; }
+		var rows = bkRows(f);
+		var rowKeys = Object.keys(rows);
+		if (!rows['Client Name']) { return; }
+		var sw = f.querySelector('input.kloxo-switch');
+		var submit = f.querySelector('input[type="submit"]');
+		var mail = f.querySelector('input[name$="_contactemail"]');
+		var real = f.querySelector('input[name$="_realname"]');
+		if (!submit || !mail) { return; }
+
+		var host = f.parentNode;
+		host.classList.add('bk-host');
+		var page = el('section', 'bk bk-single bk-profile');
+		var nameVal = bkValue(rows['Client Name']);
+		var typeSel = rows['Client Type'] ? rows['Client Type'].querySelector('select') : null;
+		var typeVal = typeSel ? clean(typeSel.options[typeSel.selectedIndex] ? typeSel.options[typeSel.selectedIndex].text : '') : bkValue(rows['Client Type']);
+		var sinceVal = bkValue(rows['Date Of Registration']);
+		var hero = el('div', 'bk-hero',
+			'<div class="bk-hero-top"><div class="bk-avatar" aria-hidden="true"></div>' +
+			'<div class="bk-hero-txt"><h2></h2><p></p></div></div><div class="bk-chips"></div>');
+		page.appendChild(hero);
+		var av = hero.querySelector('.bk-avatar'), h2 = hero.querySelector('h2'), sub = hero.querySelector('p');
+		var chipBox = hero.querySelector('.bk-chips');
+		function chip(id, label, value, on, warn) {
+			var c = chipBox.querySelector('[data-chip="' + id + '"]');
+			if (!c) { c = el('div', 'bk-chip'); c.setAttribute('data-chip', id); c.appendChild(el('em')); c.appendChild(el('b')); chipBox.appendChild(c); }
+			c.firstChild.textContent = label;
+			c.lastChild.textContent = value;
+			c.classList.toggle('bk-on', !!on);
+			c.classList.toggle('bk-warn', !!warn);
+		}
+		function initials(t) {
+			var w = clean(t).split(/[\s._-]+/).filter(Boolean);
+			if (!w.length) { return '?'; }
+			return (w.length > 1 ? w[0].charAt(0) + w[1].charAt(0) : w[0].slice(0, 2)).toUpperCase();
+		}
+		function hue(t) { var h = 0, i; for (i = 0; i < t.length; i++) { h = (h * 31 + t.charCodeAt(i)) % 360; } return h; }
+		function refresh() {
+			var rn = real ? real.value.trim() : '';
+			var shown = rn || nameVal;
+			av.textContent = initials(shown);
+			av.style.setProperty('--av-h', String(hue(nameVal)));
+			h2.textContent = shown;
+			sub.textContent = (typeVal ? typeVal.charAt(0).toUpperCase() + typeVal.slice(1) + ' account' : 'Account') + (rn ? ' \u00b7 sign-in name ' + nameVal : '') + (sinceVal ? ' \u00b7 member since ' + sinceVal : '');
+			chip('type', 'Account type', typeVal || 'client');
+			if (sw) { chip('login', 'Sign-in', sw.checked ? 'Disabled' : 'Allowed', !sw.checked, sw.checked); }
+			chip('mail', 'Email', mail.value.trim() || 'Not set', !!mail.value.trim(), !mail.value.trim());
+		}
+
+		bkTitleOf(f);
+		// read-only rows live in the hero now
+		rowKeys.forEach(function (k) {
+			var r = rows[k];
+			if (!r.querySelector('input:not([type="hidden"]), select, textarea') && r.querySelector(':scope > div')) { r.classList.add('bk-hide'); }
+		});
+		var hints = { 'Email Address': 'Notifications and alerts from the panel are sent here', 'Real Name': 'Shown in the panel instead of the sign-in name' };
+		rowKeys.forEach(function (k) {
+			var r = rows[k];
+			if (r.classList.contains('bk-hide') || r.contains(sw)) { return; }
+			var fld = r.querySelector('input[type="text"], input[type="password"], textarea, select');
+			if (!fld) { return; }
+			r.classList.add('sb-row');
+			if (hints[k]) { r.appendChild(el('small', 'sb-hint', esc(hints[k]))); }
+			if (fld.tagName === 'TEXTAREA' || fld.tagName === 'SELECT' || k === 'Address' || k === 'Comments' || /comment/i.test(k)) { r.classList.add('bk-span'); }
+			if (k === 'Email Address') { fld.placeholder = 'you@example.com'; fld.setAttribute('autocomplete', 'email'); fld.setAttribute('inputmode', 'email'); }
+			if (k === 'Real Name') { fld.placeholder = 'Your full name'; fld.setAttribute('autocomplete', 'name'); }
+			if (k === 'Telephone No' || k === 'Fax') { fld.setAttribute('autocomplete', 'tel'); fld.setAttribute('inputmode', 'tel'); }
+			if (k === 'Telephone No') { fld.placeholder = '+33 1 23 45 67 89'; }
+		});
+		if (rows['Real Name'] && rows['Email Address'] && rows['Email Address'].parentNode) { rows['Email Address'].parentNode.insertBefore(rows['Real Name'], rows['Email Address']); }
+		var footer = f.querySelector('div[style*="background:#eee"]');
+		if (sw) {
+			var swRow = sw.closest('div[align="left"]');
+			if (swRow) {
+				swRow.classList.add('sb-switchrow', 'bk-danger-row');
+				var st = f.querySelector('.kloxo-switch-text');
+				if (st) { st.textContent = 'Disable this admin login'; }
+				swRow.appendChild(el('small', 'sb-hint', 'Blocks sign-in for this account. Turn it on only after another login exists (Auxiliary Login).'));
+				if (footer && footer.parentNode) { footer.parentNode.insertBefore(swRow, footer); }
+			}
+		}
+		submit.value = 'Save changes';
+		bkPlainRows(f);
+		var card = bkCard('bk-profile-card', 'user', 'Contact details', 'Shown to you and to your hosting provider');
+		card.appendChild(f);
+		page.appendChild(card);
+		[mail, real, sw, typeSel].forEach(function (i) { if (i) { i.addEventListener('input', refresh); i.addEventListener('change', refresh); } });
+		refresh();
+		host.insertBefore(page, host.firstChild);
+		var t = doc.querySelector('.div_tab_block');
+		if (t) { t.classList.add('bk-notabs'); }
 	}
 
 	/* Self Backup Configure (general, sa=selfbackupconfig): the panel's own data copied to a remote FTP server. */
@@ -1781,6 +1879,7 @@
 		try { moveTabs(); } catch (e) { root.classList.add('at-tabs-ready'); }
 		try { moveSwitch(); } catch (e) { var sw0 = doc.querySelector('.div_select_switch'); if (sw0) { sw0.classList.add('at-switch-keep'); } }
 		try { buildBackupPage(); } catch (e) { root.setAttribute('data-at-error-bk', String(e && e.message)); }
+		try { buildProfilePage(); } catch (e) { root.setAttribute('data-at-error-pf', String(e && e.message)); }
 		try { buildSelfBackupPage(); } catch (e) { root.setAttribute('data-at-error-sb', String(e && e.message)); }
 		try { setTitle(); } catch (e) { /* cosmetic */ }
 		if (layer && win.AtlasHome && win.AtlasHome.init) {
