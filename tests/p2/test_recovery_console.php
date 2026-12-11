@@ -97,7 +97,7 @@ check(str_contains($core, "viaBackend('revealDetails'") && str_contains($rec, "'
 check(str_contains($disp, '$k === "reveal_password_f"'), 'the password box is a masked password input');
 check(str_contains($html, "'_nolink_f'"), 'the address is shown as text, not turned into a Click Here link');
 check(str_contains($cl, "frm_subaction === 'recoveryconsole'") && str_contains($cl, '"a=updateform&sa=recoveryconsole";'), 'page declares a single tab (no Home/Domains/Subdomains/Mail Accounts strip)');
-check(str_contains($icons, '"Emergency Recovery Console":'), 'Atlas has a Recovery Console icon');
+check(str_contains($icons, '"Recovery Console":'), 'Atlas has a Recovery Console icon');
 
 echo $fail === 0 ? "\nall passed\n" : "\n$fail failed\n";
 exec('rm -rf ' . escapeshellarg($tmp));
