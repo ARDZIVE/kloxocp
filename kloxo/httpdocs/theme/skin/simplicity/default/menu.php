@@ -1239,8 +1239,7 @@ if (strpos($loginas, "@") !== false) {
 <?php
 		}
 
-		// The admin menu keeps only All Clients; that page carries the Clients / Add Reseller / Add Customer
-		// tabs. Resellers (no All Clients entry) keep their own Clients / Add Customer entries.
+		// The admin has All Clients instead of the Clients list (still a tab on that page); resellers keep Clients.
 		if (!$login->isAdmin()) {
 		if ($clientquery === "") {
 ?>
@@ -1255,6 +1254,7 @@ if (strpos($loginas, "@") !== false) {
 
 <?php
 		}
+		}
 
 		if ($login->isAdmin()) {
 			if (check_if_many_server()) {
@@ -1268,9 +1268,6 @@ if (strpos($loginas, "@") !== false) {
 		}
 ?>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=addform&frm_dttype[var]=cttype&frm_dttype[val]=customer&frm_o_cname=client"><?=kloxo_menu_title("a=addform&dta[var]=cttype&dta[val]=customer&c=client");?></a><br/>
-<?php
-		}
-?>
 					</div>
 <?php
 	}

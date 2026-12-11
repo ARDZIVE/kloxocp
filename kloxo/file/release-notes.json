@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121114",
+        "date": "2026-12-11",
+        "items": [
+            {
+                "subject": "Update Admin Menu to Include All Clients, Add Reseller, and Add Customer Links; Adjust Tests for Menu Structure Validation",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121113",
         "date": "2026-12-11",
         "items": [
