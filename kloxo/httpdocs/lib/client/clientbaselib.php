@@ -54,6 +54,7 @@ class ClientBase extends ClientCore
 	// Objects
 	static $__acdesc_update_information = array("", "", "information");
 	static $__acdesc_update_business = array("", "", "business_information");
+	static $__acdesc_update_recoveryconsole = array("", "", "recovery_console");
 	static $__acdesc_update_wall = array("", "", "email_all");
 	static $__acdesc_update_message = array("", "", "email");
 	static $__acdesc_update_collectmodinfo = array("", "", "reload_module_info");

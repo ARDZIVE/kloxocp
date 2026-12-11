@@ -841,6 +841,97 @@ final class KloxoRecovery
         return ['ok' => $r['rc'] === 0, 'text' => substr($text, -12000), 'euid' => $euid];
     }
 
+    // ------------------------------------------------------------- saved password
+
+    /** Where install.sh keeps the plain recovery password (root only, 0600). */
+    public static function savedPasswordPath(): string
+    {
+        if (defined('KLOXO_RECOVERY_SAVED_FILE') && is_string(KLOXO_RECOVERY_SAVED_FILE)
+            && KLOXO_RECOVERY_SAVED_FILE !== '') {
+            return KLOXO_RECOVERY_SAVED_FILE;
+        }
+
+        return '/root/kloxo-recovery-password';
+    }
+
+    /**
+     * Address of the console for the host the admin is using right now.
+     * $httpHost is the Host header: it is validated, never echoed raw.
+     */
+    public static function consoleUrl(string $httpHost, bool $https): string
+    {
+        $port = 7777;
+        $host = '';
+        if (preg_match('/^(\[[0-9A-Fa-f:.]{2,45}\]|[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?)(?::([0-9]{1,5}))?$/', $httpHost, $m) === 1) {
+            $host = $m[1];
+            if ($https && isset($m[2]) && $m[2] !== '' && (int) $m[2] >= 1 && (int) $m[2] <= 65535) {
+                $port = (int) $m[2];
+            }
+        }
+        if ($host === '') {
+            $host = '<server>';
+        }
+
+        return 'https://' . $host . ':' . $port . '/recovery/';
+    }
+
+    /**
+     * Root side of the "Recovery Console" page: the plain password saved at install time.
+     * Only the saved file is read (no path argument, so the panel user cannot point this at
+     * another file). The password is returned only while it still matches the current
+     * recovery credential; otherwise the saved copy is stale and is not shown.
+     *
+     * @return array{ok:bool,status:string,password:string,file:string,euid:int}
+     */
+    public static function revealDetails(): array
+    {
+        $euid = function_exists('posix_geteuid') ? (int) posix_geteuid() : -1;
+        $file = self::savedPasswordPath();
+        $res = ['ok' => false, 'status' => 'missing', 'password' => '', 'file' => $file, 'euid' => $euid];
+
+        if (!self::hasCredential()) {
+            $res['status'] = 'no_credential';
+
+            return $res;
+        }
+        if (is_link($file) || !is_file($file)) {
+            return $res;
+        }
+        if ($euid === 0 && function_exists('fileowner') && (int) @fileowner($file) !== 0) {
+            $res['status'] = 'unsafe';
+
+            return $res;
+        }
+        $perms = (int) @fileperms($file) & 0077;
+        if ($perms !== 0) {
+            $res['status'] = 'unsafe';
+
+            return $res;
+        }
+        $size = (int) @filesize($file);
+        if ($size < 1 || $size > 512) {
+            $res['status'] = 'unreadable';
+
+            return $res;
+        }
+        $plain = trim((string) @file_get_contents($file));
+        if ($plain === '' || preg_match('/^[\x21-\x7e]{1,256}$/', $plain) !== 1) {
+            $res['status'] = 'unreadable';
+
+            return $res;
+        }
+        if (!self::verifyCredential($plain)) {
+            $res['status'] = 'stale';
+
+            return $res;
+        }
+        $res['ok'] = true;
+        $res['status'] = 'ok';
+        $res['password'] = $plain;
+
+        return $res;
+    }
+
     // ------------------------------------------------------------------- client
 
     /**
@@ -852,7 +943,7 @@ final class KloxoRecovery
      */
     public static function viaBackend(string $method, array $args): ?array
     {
-        if (!in_array($method, ['serverControl', 'serverJournal'], true)) {
+        if (!in_array($method, ['serverControl', 'serverJournal', 'revealDetails'], true)) {
             return null;
         }
         $euid = function_exists('posix_geteuid') ? (int) posix_geteuid() : -1;

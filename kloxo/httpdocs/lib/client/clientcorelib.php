@@ -5,6 +5,14 @@ abstract class ClientCore extends Resourcecore
 
 	static $__desc_ddate = array("", "",  "date:date_of_registration");
 
+	// Administration > Recovery Console (admin only; re-enter the admin password to see it).
+	static $__desc_reveal_password_f = array("n", "", "your_admin_password");
+	static $__desc_recovery_intro_f = array("", "", "recovery_console");
+	static $__desc_recovery_url_nolink_f = array("", "", "recovery_console_address");
+	static $__desc_recovery_pass_f = array("", "", "recovery_console_password");
+	static $__desc_recovery_file_f = array("", "", "recovery_console_saved_in");
+	static $__desc_recovery_note_f = array("", "", "recovery_console_status");
+
 	static $__desc_lic_client_num_f = array("","",  "number_of_clients");
 	static $__desc_lic_pserver_num_f = array("","",  "number_of_servers");
 	static $__desc_lic_domain_num_f = array("","",  "number_of_domains");
@@ -587,6 +595,9 @@ abstract class ClientCore extends Resourcecore
 
 				return $vlist;
 
+			case "recoveryconsole":
+				return $this->recoveryConsoleForm();
+
 			case "business":
 				// Business Information: legal details for professional use; every field is optional.
 				$vlist['nname'] = array('M', $this->nname);
@@ -690,6 +701,175 @@ abstract class ClientCore extends Resourcecore
 		}
 
 		return parent::updateform($subaction, $param);
+	}
+
+	// ------------------------------------------------------------ Recovery Console page
+
+	/** Seconds the "password was re-entered" grant stays valid. */
+	const RECOVERY_REVEAL_TTL = 60;
+	const RECOVERY_MAX_FAILS = 5;
+	const RECOVERY_FAIL_WINDOW = 900;
+
+	/** Only the real admin account, signed in as itself (not Login As, not an auxiliary login). */
+	function recoveryConsoleGuard()
+	{
+		global $login;
+
+		$aux = false;
+		try {
+			$aux = is_object($login) && method_exists($login, 'isAuxiliary') && $login->isAuxiliary();
+		} catch (Throwable $e) {
+			$aux = false;
+		}
+		if (!is_object($login) || !$this->isAdmin() || !$this->isLogin() || $aux
+			|| (isset($login->nname) && (string) $login->nname !== 'admin')) {
+			throw new lxException($login->getThrow('recovery_console_admin_only'), '');
+		}
+	}
+
+	/**
+	 * One-shot: details are produced only when the admin has just re-entered the password
+	 * (grant set by updateRecoveryconsole). The grant is consumed on first use; the result is
+	 * kept for the rest of this request because the form builder may call updateform twice.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	static function recoveryRevealOnce()
+	{
+		global $gbl, $ghtml;
+		static $cached = false;
+
+		if ($cached !== false) {
+			return $cached;
+		}
+		$ts = (is_object($gbl) && method_exists($gbl, 'getSessionV')) ? (int) $gbl->getSessionV('__recovery_reveal') : 0;
+		if ($ts <= 0 || (time() - $ts) > self::RECOVERY_REVEAL_TTL || $ts > time() + 5) {
+			return $cached = null;
+		}
+		$gbl->setSessionV('__recovery_reveal', 0);
+		try {
+			if (isset($gbl->c_session) && is_object($gbl->c_session)) {
+				$gbl->c_session->write();
+			}
+		} catch (Throwable $e) {
+		}
+
+		include_once dirname(__DIR__) . '/php/kloxo_recovery.php';
+		$det = KloxoRecovery::viaBackend('revealDetails', array());
+		if (!is_array($det)) {
+			$det = array('ok' => false, 'status' => 'backend', 'password' => '', 'file' => KloxoRecovery::savedPasswordPath());
+		}
+		$https = !empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off';
+		$det['url'] = KloxoRecovery::consoleUrl(isset($_SERVER['HTTP_HOST']) ? (string) $_SERVER['HTTP_HOST'] : '', $https);
+
+		// Never let the browser or a proxy keep this page.
+		if (!headers_sent()) {
+			header('Cache-Control: no-store, no-cache, must-revalidate, private');
+			header('Pragma: no-cache');
+		}
+
+		return $cached = $det;
+	}
+
+	function recoveryConsoleForm()
+	{
+		$this->recoveryConsoleGuard();
+
+		$det = self::recoveryRevealOnce();
+		if ($det === null) {
+			// Locked: the console details stay hidden until the admin password is typed again.
+			$vlist['recovery_intro_f'] = array('M', "The address and password of the Recovery Console are hidden. "
+				. "Type your admin password to show them once; reloading or leaving this page hides them again.");
+			$vlist['reveal_password_f'] = "";
+			$vlist['__v_button'] = 'Show';
+
+			return $vlist;
+		}
+
+		$vlist['recovery_intro_f'] = array('M', "Recovery console (works with MariaDB/Nginx down). "
+			. "Shown once: reload or leave this page to hide it again.");
+		$vlist['recovery_url_nolink_f'] = array('M', (string) $det['url']);
+
+		$status = isset($det['status']) ? (string) $det['status'] : 'missing';
+		$file = isset($det['file']) ? (string) $det['file'] : '/root/kloxo-recovery-password';
+		if (!empty($det['ok']) && isset($det['password']) && is_string($det['password']) && $det['password'] !== '') {
+			$vlist['recovery_pass_f'] = array('M', str_replace('&', '&amp;', $det['password']));
+			$vlist['recovery_file_f'] = array('M', $file . " (root only, 0600)");
+		} else {
+			$msgs = array(
+				'no_credential' => "No recovery password is set yet. On the server, as root, run: php /opt/kloxo/bin/kloxocp recovery-password --generate",
+				'missing' => "The saved copy " . $file . " does not exist, so the password cannot be shown. "
+					. "On the server, as root, run: php /opt/kloxo/bin/kloxocp recovery-password --generate",
+				'stale' => "The password was changed after install, so the saved copy in " . $file . " is out of date and is not shown. "
+					. "On the server, as root, run: php /opt/kloxo/bin/kloxocp recovery-password --generate",
+				'unsafe' => "The saved copy " . $file . " is not owned by root with mode 0600, so it is not shown.",
+				'unreadable' => "The saved copy " . $file . " could not be read.",
+				'backend' => "The panel back end (kloxo-backend) did not answer, so the root-only file could not be read. Try again.",
+			);
+			$vlist['recovery_note_f'] = array('M', isset($msgs[$status]) ? $msgs[$status] : $msgs['missing']);
+		}
+		$vlist['__v_button'] = array();
+
+		return $vlist;
+	}
+
+	/**
+	 * Re-authentication for the Recovery Console page: the admin password must be typed again.
+	 * Success only records a short-lived grant in the session and goes back to the page;
+	 * the details themselves never travel in a URL or a redirect message.
+	 */
+	function updateRecoveryconsole($param)
+	{
+		global $gbl, $login, $ghtml;
+
+		$this->recoveryConsoleGuard();
+
+		$now = time();
+		$fails = $gbl->getSessionV('__recovery_reveal_fail');
+		if (!is_array($fails) || !isset($fails[0], $fails[1]) || ($now - (int) $fails[1]) > self::RECOVERY_FAIL_WINDOW) {
+			$fails = array(0, $now);
+		}
+		if ((int) $fails[0] >= self::RECOVERY_MAX_FAILS) {
+			throw new lxException($login->getThrow('too_many_wrong_passwords_try_later'), 'reveal_password_f');
+		}
+
+		$typed = isset($param['reveal_password_f']) ? $param['reveal_password_f'] : '';
+		if (!is_string($typed) || !check_password($typed, (string) $this->password)) {
+			$fails[0] = (int) $fails[0] + 1;
+			$gbl->setSessionV('__recovery_reveal_fail', $fails);
+			try {
+				include_once dirname(__DIR__) . '/php/kloxo_authlog.php';
+				if (class_exists('KloxoAuthLog', false) && isset($_SERVER['REMOTE_ADDR'])) {
+					KloxoAuthLog::failed('kloxo-panel', 'admin', (string) $_SERVER['REMOTE_ADDR'], kloxo_program_root());
+				}
+			} catch (Throwable $e) {
+			}
+			throw new lxException($login->getThrow('wrong_password'), 'reveal_password_f');
+		}
+
+		$gbl->setSessionV('__recovery_reveal_fail', array(0, $now));
+		$gbl->setSessionV('__recovery_reveal', $now);
+		try {
+			if (isset($gbl->c_session) && is_object($gbl->c_session)) {
+				$gbl->c_session->write();
+			}
+		} catch (Throwable $e) {
+		}
+
+		$url = '/display.php?frm_action=updateform&frm_subaction=recoveryconsole';
+		if (is_object($ghtml) && method_exists($ghtml, 'getFullUrl')) {
+			try {
+				$got = $ghtml->getFullUrl('a=updateform&sa=recoveryconsole');
+				if (is_string($got) && $got !== '') {
+					$url = $got;
+				}
+			} catch (Throwable $e) {
+			}
+		}
+		$gbl->__this_redirect = $url;
+
+		// The typed password must not reach a property or the database.
+		return array();
 	}
 
 	/** @return list<string> Business Information columns, in form order. */

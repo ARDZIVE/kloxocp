@@ -1286,7 +1286,8 @@ abstract class Lxclient extends Lxdb
 		// Other updates keep the normal metadbaction so was() can sync shell/quota/etc.
 		$isPassword = ($this->subaction === 'password');
 		$isMailsetup = ($this->subaction === 'mailsetup');
-		if ($isPassword || $isMailsetup) {
+		$isRecovery = ($this->subaction === 'recoveryconsole');
+		if ($isPassword || $isMailsetup || $isRecovery) {
 			$this->metadbaction = 'writeonly';
 		}
 		$this->write();

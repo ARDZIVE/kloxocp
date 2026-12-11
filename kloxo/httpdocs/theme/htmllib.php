@@ -9371,6 +9371,10 @@ class HtmlLib
 				$value = $variable->value;
 				$value = self::fix_lt_gt($value);
 
+				// Fields named *_nolink_f show an address as text (the Recovery Console URL must be readable).
+				if (strpos((string) $variable->name, '_nolink_f') !== false) {
+					$value = htmlspecialchars(html_entity_decode((string) $value, ENT_QUOTES, 'UTF-8'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+				} else {
 			//	if ($sgbl->isLxlabsClient()) {
 					// Escaped https auto-link (security CCC1).
 					$clickHere = htmlspecialchars((string) $login->getKeywordUc('click_here'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -9389,6 +9393,7 @@ class HtmlLib
 						(string) $value
 					);
 			//	}
+				}
 
 				if ($value !== "") {
 					$value = str_replace("\n", "\n<br />", trim($value, "\n"));

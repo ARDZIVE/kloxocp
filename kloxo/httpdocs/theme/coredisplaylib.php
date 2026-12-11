@@ -2608,8 +2608,8 @@ function create_xml($object, $stuff, $ret)
 			lxclass::resolve_class_differences($class, $k, $dclass, $dk);
 		}
 
-		if ($k === "old_password_f") {
-			$string[] = $ghtml->object_variable_oldpassword($dclass, "old_password_f", $descr);
+		if ($k === "old_password_f" || $k === "reveal_password_f") {
+			$string[] = $ghtml->object_variable_oldpassword($dclass, $k, $descr);
 
 			continue;
 		}

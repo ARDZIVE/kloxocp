@@ -472,6 +472,12 @@ class Client extends ClientBase
 			}
 		}
 
+		// Recovery Console address + password: real admin only, hidden until the password is typed again.
+		if ($this->isAdmin() && $this->isLogin()
+			&& !(method_exists($login, 'isAuxiliary') && $login->isAuxiliary())) {
+			$alist['__v_dialog_recovery'] = "a=updateform&sa=recoveryconsole";
+		}
+
 		if ($this->isAdmin()) {
 			$alist[] = "a=list&c=custombutton";
 		}
