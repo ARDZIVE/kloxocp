@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121111",
+        "date": "2026-12-11",
+        "items": [
+            {
+                "subject": "Implement Single-Tab Strip Visibility Logic to Enhance UI Clarity, Hiding Redundant Breadcrumbs for Improved User Experience",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121110",
         "date": "2026-12-11",
         "items": [

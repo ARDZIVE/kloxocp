@@ -1421,3 +1421,6 @@ body.atlas a > img[alt="Select Folder"] {
 	transition: background-color .15s;
 }
 body.atlas a:hover > img[alt="Select Folder"] { background: var(--accent); }
+
+/* One-tab strips repeat the breadcrumb (marked by atlas.js moveTabs): hidden. */
+body.atlas .div_tab_block.at-tab-single { display: none !important; }

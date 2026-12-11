@@ -1062,6 +1062,11 @@
 		if (tabs && crumb && crumb.parentNode) {
 			crumb.parentNode.insertBefore(tabs, crumb.nextSibling);
 		}
+		/* A strip with a single tab only repeats the last breadcrumb part: hide it. */
+		var strips = doc.querySelectorAll('.div_tab_block');
+		Array.prototype.forEach.call(strips, function (t) {
+			if (t.querySelectorAll(':scope > .verb, :scope > .verb3').length <= 1) { t.classList.add('at-tab-single'); }
+		});
 		root.classList.add('at-tabs-ready');
 	}
 

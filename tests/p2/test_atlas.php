@@ -216,5 +216,8 @@ check(str_contains($phpIniSrc, 'array_merge($this->getLocalList(), $this->getExt
 	&& !str_contains($phpIniSrc, "'a=updateform&sa=extraedit',"),
 	'phpini updateform returns basic + advanced fields for every subaction and the tab list has one entry');
 
+check(str_contains($js, "at-tab-single") && str_contains($js, ':scope > .verb, :scope > .verb3') && str_contains($css, '.div_tab_block.at-tab-single { display: none !important; }'),
+	'a beige tab strip with a single tab is hidden (it repeats the breadcrumb); strips with two or more tabs are kept');
+
 printf("\n%d passed, %d failed\n", $pass, $fail);
 exit($fail > 0 ? 1 : 0);
