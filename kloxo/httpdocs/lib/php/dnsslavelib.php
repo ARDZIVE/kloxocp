@@ -119,17 +119,44 @@ class DnsSlave extends Lxdb
 		return $ret;
 	}
 
+	/**
+	 * Servers the slave zone can be synced to: every server for the admin, the DNS servers in the
+	 * account's server pool otherwise. An empty list (a customer whose pool is blank, which left an
+	 * empty Syncserver drop-down) falls back to this server, `localhost`.
+	 *
+	 * @return list<string>
+	 */
 	static function getServerList()
 	{
 		global $login;
 
-		$plist = $login->getList('pserver');
+		$ret = array();
 
-		foreach($plist as $s) {
-			$ret[] = $s->nname;
+		try {
+			if (is_object($login) && $login->isAdmin()) {
+				foreach ($login->getList('pserver') as $s) {
+					$ret[] = (string) $s->nname;
+				}
+			} elseif (is_object($login)) {
+				$pool = $login->getServerList('dns');
+				if (is_array($pool)) {
+					foreach ($pool as $name) {
+						$ret[] = (string) $name;
+					}
+				}
+			}
+		} catch (Throwable $e) {
+			$ret = array();
+		}
+
+		$ret = array_values(array_unique(array_filter($ret, static function ($n) {
+			return $n !== '';
+		})));
+
+		if ($ret === array()) {
+			$ret[] = 'localhost';
 		}
 
 		return $ret;
 	}
 }
-

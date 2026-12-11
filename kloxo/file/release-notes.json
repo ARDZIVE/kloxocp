@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121118",
+        "date": "2026-12-11",
+        "items": [
+            {
+                "subject": "Fix Syncserver Drop-down for DNS Slave Configuration by Ensuring Proper Server List Retrieval; Update Tests to Validate New Functionality",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121117",
         "date": "2026-12-11",
         "items": [
