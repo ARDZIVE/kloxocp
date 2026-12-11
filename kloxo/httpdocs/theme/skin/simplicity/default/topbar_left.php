@@ -20,8 +20,9 @@
 				: ($ticketWhere . " AND state = 'open'");
 
 			$total_message_received = db_get_count("smessage", $msgRecvWhere);
-			$total_message_readby = db_get_count("smessage", $msgReadWhere);
-			$total_message_unreadby = $total_message_received - $total_message_readby;
+			// Unread = sent to me and not read by me. (received - readby went wrong whenever the two counts
+			// did not describe the same rows, and a NULL read list must count as unread.)
+			$total_message_unreadby = db_get_count("smessage", '(' . $msgRecvWhere . ') AND (text_readby_cmlist IS NULL OR NOT (' . $msgReadWhere . '))');
 
 			$message_text = $login->getKeywordUc('message') . ": {$total_message_unreadby}/{$total_message_received}";
 

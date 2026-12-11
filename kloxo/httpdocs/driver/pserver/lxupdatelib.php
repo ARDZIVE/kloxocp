@@ -227,7 +227,7 @@ class Lxupdate extends lxClass
 			$upversion = getInstalledVersion();
 		}
 
-		return ($upversion !== '') ? $upversion : '10.1-2026121118';
+		return ($upversion !== '') ? $upversion : '10.1-2026121119';
 	}
 
 	static function initThisObject($parent, $class, $name = null)

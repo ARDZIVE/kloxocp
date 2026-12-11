@@ -713,7 +713,7 @@ abstract class Lxclient extends Lxdb
 		$cl = $this->getClName();
 		$res = $sql->getRowsWhere(
 			kloxo_sql_like('text_sent_to_cmlist', $cl, 'csv')
-			. ' AND NOT (' . kloxo_sql_like('text_readby_cmlist', $cl, 'csv') . ')'
+			. ' AND (text_readby_cmlist IS NULL OR NOT (' . kloxo_sql_like('text_readby_cmlist', $cl, 'csv') . '))'
 		);
 
 		return kcount($res);

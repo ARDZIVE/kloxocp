@@ -212,6 +212,12 @@ else
   bad "test_dnsslave_servers.php"
 fi
 
+if php "$HERE/test_sql_like.php"; then
+  ok "test_sql_like.php"
+else
+  bad "test_sql_like.php"
+fi
+
 if php "$HERE/test_client_info.php"; then
   ok "test_client_info.php"
 else

@@ -2589,25 +2589,35 @@ function kloxo_sql_and_eq(array $pairs): string
 /**
  * LIKE clause with quoted value (security SS5 / SS1).
  * $mode: contains → %v%, csv → %,v,%, prefix → v%, suffix → %v
+ *
+ * `%` and `_` in the value are literal. They are escaped with `!` and the clause says `ESCAPE '!'`:
+ * a backslash escape only works in MariaDB, SQLite ignores it without an ESCAPE clause, so a name such
+ * as `client-jo_e` never matched (no unread message/ticket indicator, empty search results).
  */
 function kloxo_sql_like($field, $value, string $mode = 'contains'): string
 {
 	if (!kloxo_sql_ident((string) $field)) {
 		return '0 = 1';
 	}
-	$raw = str_replace(array('\\', '%', '_'), array('\\\\', '\\%', '\\_'), (string) $value);
+	$raw = str_replace(array('!', '%', '_'), array('!!', '!%', '!_'), (string) $value);
 	$q = kloxo_sql_quote($raw);
 	switch ($mode) {
 		case 'csv':
-			return $field . " LIKE '%," . $q . ",%'";
+			$like = "LIKE '%," . $q . ",%'";
+			break;
 		case 'prefix':
-			return $field . " LIKE '" . $q . "%'";
+			$like = "LIKE '" . $q . "%'";
+			break;
 		case 'suffix':
-			return $field . " LIKE '%" . $q . "'";
+			$like = "LIKE '%" . $q . "'";
+			break;
 		case 'contains':
 		default:
-			return $field . " LIKE '%" . $q . "%'";
+			$like = "LIKE '%" . $q . "%'";
+			break;
 	}
+
+	return $field . ' ' . $like . " ESCAPE '!'";
 }
 
 /**
