@@ -856,7 +856,8 @@ function validate_password($name)
 	global $login;
 
 	if (!preg_match('/^([a-zA-Z0-9\!\@\#\$\%\&\*\?\_\-\.]){8,64}$/', $name)) {
-		throw new lxException($login->getThrow('invalid_password'), '', $name);
+		// Never pass the password as the value: it is echoed into the redirect URL (history, logs).
+		throw new lxException($login->getThrow('invalid_password'), '', '');
 	}
 }
 
@@ -3208,7 +3209,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2026121106';
+	return '10.1-2026121107';
 }
 
 function getDownloadServer()

@@ -6359,7 +6359,11 @@ class HtmlLib
 		// Backup/Restore: return to the panel show page with a Status toast.
 		// Huge frm_m_emessage_data used to blank the next page; detail is capped
 		// and also stored in Last Restore/Backup Status.
+		// Only for the long Backup/Restore update: every other deferred add/update POST
+		// (Add Client with a weak password, ...) must return to the form it came from,
+		// not to the backup show URL / Home.
 		if (is_object($gbl) && !empty($gbl->__kloxo_defer_chrome)
+			&& function_exists('kloxo_is_long_backend_update') && kloxo_is_long_backend_update()
 			&& function_exists('kloxo_backup_panel_redirect')
 			&& function_exists('kloxo_backup_result_url')) {
 			$key = is_string($message) ? $message : 'restore_failed';
