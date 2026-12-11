@@ -66,6 +66,21 @@ ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `used_q_totalinode_flag` VARCHAR(2
 ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `priv_q_frontpage_flag` VARCHAR(255) DEFAULT NULL AFTER `priv_q_totalinode_flag`;
 ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `used_q_frontpage_flag` VARCHAR(255) DEFAULT NULL AFTER `used_q_totalinode_flag`;
 
+-- Client Information: Domain Name (personal) and the Business Information tab (all optional).
+ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `add_domain` VARCHAR(255) NULL DEFAULT NULL AFTER `add_fax`;
+ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `biz_company` VARCHAR(255) NULL DEFAULT NULL AFTER `add_domain`;
+ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `biz_legal_form` VARCHAR(255) NULL DEFAULT NULL AFTER `biz_company`;
+ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `biz_reg_number` VARCHAR(255) NULL DEFAULT NULL AFTER `biz_legal_form`;
+ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `biz_vat_number` VARCHAR(255) NULL DEFAULT NULL AFTER `biz_reg_number`;
+ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `biz_capital` VARCHAR(255) NULL DEFAULT NULL AFTER `biz_vat_number`;
+ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `biz_representative` VARCHAR(255) NULL DEFAULT NULL AFTER `biz_capital`;
+ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `biz_address` VARCHAR(255) NULL DEFAULT NULL AFTER `biz_representative`;
+ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `biz_postcode` VARCHAR(255) NULL DEFAULT NULL AFTER `biz_address`;
+ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `biz_city` VARCHAR(255) NULL DEFAULT NULL AFTER `biz_postcode`;
+ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `biz_country` VARCHAR(255) NULL DEFAULT NULL AFTER `biz_city`;
+ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `biz_telephone` VARCHAR(255) NULL DEFAULT NULL AFTER `biz_country`;
+ALTER TABLE `client` ADD COLUMN IF NOT EXISTS `biz_email` VARCHAR(255) NULL DEFAULT NULL AFTER `biz_telephone`;
+
 ALTER TABLE `dns` ADD COLUMN IF NOT EXISTS `hostmaster` VARCHAR(255) NULL DEFAULT NULL AFTER `soanameserver`;
 
 ALTER TABLE `mmail` ADD COLUMN IF NOT EXISTS `spf_protocol` VARCHAR(255) NULL DEFAULT NULL AFTER `text_spf_ip`;

@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121117",
+        "date": "2026-12-11",
+        "items": [
+            {
+                "subject": "Implement Business Information Tab and Domain Name Field in Client Information; Update Database Structure and Validation Logic for New Fields",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121116",
         "date": "2026-12-11",
         "items": [

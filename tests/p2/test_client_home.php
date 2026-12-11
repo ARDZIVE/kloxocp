@@ -40,9 +40,9 @@ check(
 $core = (string) file_get_contents(dirname(__DIR__, 2) . '/kloxo/httpdocs/lib/client/clientcorelib.php');
 $info = (string) substr($core, (int) strpos($core, 'case "information":'), 3000);
 check(
-	strpos($info, "\$vlist['add_fax']") !== false
-	&& strpos($info, "\$vlist['text_comment']") > strpos($info, "\$vlist['add_fax']"),
-	'Information form: Comments is the last field (after Fax)'
+	strpos($info, "\$vlist['add_domain']") !== false
+	&& strpos($info, "\$vlist['text_comment']") > strpos($info, "\$vlist['add_domain']"),
+	'Information form: Comments is the last field (after Domain Name)'
 );
 
 exit($fail === 0 ? 0 : 1);

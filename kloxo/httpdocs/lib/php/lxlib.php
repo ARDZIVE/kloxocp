@@ -6341,6 +6341,12 @@ function kloxo_content_tab_label($str, $url = '')
 	if ($sa === 'switchprogram') {
 		return 'Switch Program';
 	}
+	if ($sa === 'information') {
+		return 'Personal Information';
+	}
+	if ($sa === 'business') {
+		return 'Business Information';
+	}
 	if ($sa === 'reboot') {
 		return 'Reboot';
 	}

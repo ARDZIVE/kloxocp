@@ -577,11 +577,21 @@ abstract class ClientCore extends Resourcecore
 				$vlist['add_city'] = "";
 				$vlist['add_country'] = "";
 				$vlist['add_telephone'] = "";
-				$vlist['add_fax'] = "";
+				// Domain Name replaced Fax (the add_fax column is kept, unused).
+				$vlist['add_domain'] = "";
 
 				// Comments is the last field of the form.
 				if (!$this->isLogin()) {
 					$vlist['text_comment'] = null;
+				}
+
+				return $vlist;
+
+			case "business":
+				// Business Information: legal details for professional use; every field is optional.
+				$vlist['nname'] = array('M', $this->nname);
+				foreach (self::businessFields() as $f) {
+					$vlist[$f] = "";
 				}
 
 				return $vlist;
@@ -682,9 +692,60 @@ abstract class ClientCore extends Resourcecore
 		return parent::updateform($subaction, $param);
 	}
 
+	/** @return list<string> Business Information columns, in form order. */
+	static function businessFields()
+	{
+		return array(
+			'biz_company', 'biz_legal_form', 'biz_reg_number', 'biz_vat_number', 'biz_capital',
+			'biz_representative', 'biz_address', 'biz_postcode', 'biz_city', 'biz_country',
+			'biz_telephone', 'biz_email',
+		);
+	}
+
+	/**
+	 * Trim a free-text field: no control characters, at most 255 characters.
+	 */
+	static function cleanInfoText($v)
+	{
+		$v = trim((string) $v);
+		$v = preg_replace('/[\x00-\x1F\x7F]+/', ' ', $v) ?? '';
+		$v = trim($v);
+		if (function_exists('mb_substr')) {
+			return mb_substr($v, 0, 255, 'UTF-8');
+		}
+
+		return substr($v, 0, 255);
+	}
+
+	function updateBusiness($param)
+	{
+		global $login;
+
+		$out = array();
+		foreach (self::businessFields() as $f) {
+			$out[$f] = self::cleanInfoText($param[$f] ?? '');
+		}
+
+		if ($out['biz_email'] !== '' && !validate_email($out['biz_email'])) {
+			throw new lxException($login->getThrow('business_email_is_not_valid'), 'biz_email', $out['biz_email']);
+		}
+
+		// Keep everything else (nname, etc.) as posted; only the Business columns are cleaned.
+		return array_merge($param, $out);
+	}
+
 	function updateInformation($param)
 	{
 		global $gbl, $sgbl, $login, $ghtml;
+
+		if (array_key_exists('add_domain', $param)) {
+			$dom = strtolower(self::cleanInfoText($param['add_domain']));
+			$dom = rtrim($dom, '.');
+			if ($dom !== '' && preg_match('/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/', $dom) !== 1) {
+				throw new lxException($login->getThrow('information_domain_name_is_not_valid'), 'add_domain', $dom);
+			}
+			$param['add_domain'] = $dom;
+		}
 
 		if (isset($param['cttype'])) {
 			if (!$this->isAdmin()) {

@@ -206,6 +206,12 @@ if php "$HERE/test_switch_field.php"; then
 else
   bad "test_switch_field.php"
 fi
+if php "$HERE/test_client_info.php"; then
+  ok "test_client_info.php"
+else
+  bad "test_client_info.php"
+fi
+
 if php "$HERE/test_add_error_stays.php"; then
   ok "test_add_error_stays.php"
 else

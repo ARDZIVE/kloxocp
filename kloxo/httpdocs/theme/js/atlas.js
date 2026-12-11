@@ -1538,8 +1538,115 @@
 		[mail, real, sw, typeSel].forEach(function (i) { if (i) { i.addEventListener('input', refresh); i.addEventListener('change', refresh); } });
 		refresh();
 		host.insertBefore(page, host.firstChild);
-		var t = doc.querySelector('.div_tab_block');
-		if (t) { t.classList.add('bk-notabs'); }
+		markInfoTab('information');
+	}
+
+	/* The Personal / Business Information tabs: the server's URL comparison misses the bare form URL, so the
+	   current tab is marked here from the page being built. */
+	function markInfoTab(sa) {
+		var strip = doc.querySelector('.div_tab_block');
+		if (!strip) { return; }
+		var re = new RegExp('[?&]frm_subaction=' + sa + '(&|$)');
+		Array.prototype.forEach.call(strip.querySelectorAll(':scope > .verb, :scope > .verb3'), function (v) {
+			var a = v.querySelector('a');
+			var on = !!(a && re.test(a.getAttribute('href') || ''));
+			v.className = on ? 'verb3' : 'verb';
+		});
+	}
+
+	/* Business Information (client, sa=business): legal details for professional use, all optional. */
+	function buildBusinessPage() {
+		if (doc.querySelector('.bk')) { return; }
+		var f = doc.querySelector('.div_content form[name^="business"]');
+		if (!f || !f.parentNode) { return; }
+		var rows = bkRows(f);
+		var submit = f.querySelector('input[type="submit"]');
+		var company = f.querySelector('input[name$="_biz_company"]');
+		if (!submit || !company) { return; }
+
+		var host = f.parentNode;
+		host.classList.add('bk-host');
+		var page = el('section', 'bk bk-single bk-profile bk-business');
+		var hero = el('div', 'bk-hero',
+			'<div class="bk-hero-top"><div class="bk-avatar" aria-hidden="true"></div>' +
+			'<div class="bk-hero-txt"><h2></h2><p>Legal details of your company, for professional use. Every field is optional.</p></div></div><div class="bk-chips"></div>');
+		page.appendChild(hero);
+		var av = hero.querySelector('.bk-avatar'), h2 = hero.querySelector('h2');
+		var chipBox = hero.querySelector('.bk-chips');
+		function chip(id, label, value, on) {
+			var c = chipBox.querySelector('[data-chip="' + id + '"]');
+			if (!c) { c = el('div', 'bk-chip'); c.setAttribute('data-chip', id); c.appendChild(el('em')); c.appendChild(el('b')); chipBox.appendChild(c); }
+			c.firstChild.textContent = label;
+			c.lastChild.textContent = value;
+			c.classList.toggle('bk-on', !!on);
+		}
+		var inputs = Array.prototype.slice.call(f.querySelectorAll('input[name*="_biz_"]'));
+		function val(suffix) {
+			var i = f.querySelector('input[name$="_' + suffix + '"]');
+			return i ? i.value.trim() : '';
+		}
+		function initials(t) {
+			var w = clean(t).split(/[\s._-]+/).filter(Boolean);
+			if (!w.length) { return 'B'; }
+			return (w.length > 1 ? w[0].charAt(0) + w[1].charAt(0) : w[0].slice(0, 2)).toUpperCase();
+		}
+		function hue(t) { var h = 0, i; for (i = 0; i < t.length; i++) { h = (h * 31 + t.charCodeAt(i)) % 360; } return h; }
+		function refresh() {
+			var name = val('biz_company');
+			av.textContent = initials(name);
+			av.style.setProperty('--av-h', String(hue(name || 'business')));
+			h2.textContent = name || 'Business information';
+			var filled = inputs.filter(function (i) { return i.value.trim() !== ''; }).length;
+			chip('company', 'Company', name || 'Not set', !!name);
+			chip('reg', 'Registration no.', val('biz_reg_number') || 'Not set', !!val('biz_reg_number'));
+			chip('vat', 'VAT / Tax no.', val('biz_vat_number') || 'Not set', !!val('biz_vat_number'));
+			chip('done', 'Completed', filled + ' of ' + inputs.length, filled === inputs.length);
+		}
+
+		bkTitleOf(f);
+		Object.keys(rows).forEach(function (k) {
+			var r = rows[k];
+			var fld = r.querySelector('input[type="text"], textarea, select');
+			if (!fld) { r.classList.add('bk-hide'); return; }   // read-only Client Name
+			r.classList.add('sb-row');
+		});
+		var spec = {
+			biz_company: ['organization', 'Registered company name', 'text'],
+			biz_legal_form: ['', 'SARL, LLC, GmbH, Ltd, sole trader ...', 'text'],
+			biz_reg_number: ['', 'SIRET, company number, trade register no.', 'text'],
+			biz_vat_number: ['', 'For example FR12345678901', 'text'],
+			biz_capital: ['', 'For example 10 000 EUR', 'text'],
+			biz_representative: ['name', 'Person legally responsible', 'text'],
+			biz_address: ['street-address', 'Street and number', 'text'],
+			biz_postcode: ['postal-code', '', 'text'],
+			biz_city: ['address-level2', '', 'text'],
+			biz_country: ['country-name', '', 'text'],
+			biz_telephone: ['tel', '', 'tel'],
+			biz_email: ['email', 'billing@company.com', 'email']
+		};
+		Object.keys(spec).forEach(function (k) {
+			var i = f.querySelector('input[name$="_' + k + '"]');
+			if (!i) { return; }
+			if (spec[k][0]) { i.setAttribute('autocomplete', spec[k][0]); }
+			if (spec[k][1]) { i.placeholder = spec[k][1]; }
+			if (spec[k][2] === 'tel') { i.setAttribute('inputmode', 'tel'); }
+			if (spec[k][2] === 'email') { i.setAttribute('inputmode', 'email'); }
+			i.setAttribute('maxlength', '255');
+		});
+		['biz_address', 'biz_email'].forEach(function (k) {
+			var i = f.querySelector('input[name$="_' + k + '"]');
+			var r = i ? i.closest('div[align="left"]') : null;
+			if (r) { r.classList.add('bk-span'); }
+		});
+		submit.value = 'Save changes';
+		bkPlainRows(f);
+		var card = bkCard('bk-profile-card', 'file', 'Company details', 'Optional. Used for invoices and legal notices');
+		card.appendChild(f);
+		page.appendChild(card);
+		inputs.forEach(function (i) { i.addEventListener('input', refresh); });
+		refresh();
+		host.insertBefore(page, host.firstChild);
+		markInfoTab('business');
 	}
 
 	/* Self Backup Configure (general, sa=selfbackupconfig): the panel's own data copied to a remote FTP server. */
@@ -2095,6 +2202,7 @@
 		try { buildBackupPage(); } catch (e) { root.setAttribute('data-at-error-bk', String(e && e.message)); }
 		try { buildPhpPage(); } catch (e) { root.setAttribute('data-at-error-php', String(e && e.message)); }
 		try { buildProfilePage(); } catch (e) { root.setAttribute('data-at-error-pf', String(e && e.message)); }
+		try { buildBusinessPage(); } catch (e) { root.setAttribute('data-at-error-biz', String(e && e.message)); }
 		try { buildSelfBackupPage(); } catch (e) { root.setAttribute('data-at-error-sb', String(e && e.message)); }
 		try { setTitle(); } catch (e) { /* cosmetic */ }
 		if (layer && win.AtlasHome && win.AtlasHome.init) {

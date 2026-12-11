@@ -29,6 +29,20 @@ class Client extends ClientBase
 	static $__desc_mailinglist_l = array("", "", "");
 	static $__desc_domaindefault_o = array("db", "", "");
 	static $__desc_domain_name = array("", "", "domain_name");
+	// Information form: Domain Name (replaces Fax) and the Business Information tab; all optional text columns.
+	static $__desc_add_domain = array("", "", "domain_name");
+	static $__desc_biz_company = array("", "", "company_name");
+	static $__desc_biz_legal_form = array("", "", "legal_form");
+	static $__desc_biz_reg_number = array("", "", "company_registration_number");
+	static $__desc_biz_vat_number = array("", "", "vat_tax_number");
+	static $__desc_biz_capital = array("", "", "share_capital");
+	static $__desc_biz_representative = array("", "", "legal_representative");
+	static $__desc_biz_address = array("", "", "business_address");
+	static $__desc_biz_postcode = array("", "", "postal_code");
+	static $__desc_biz_city = array("", "", "city");
+	static $__desc_biz_country = array("", "", "country");
+	static $__desc_biz_telephone = array("", "", "telephone_no");
+	static $__desc_biz_email = array("", "", "business_email");
 	static $__desc_dnstemplate_name = array("", "", "dnstemplate");
 	static $__acdesc_show_resource = array("", "", "resources");
 	static $__desc_clientdisk_usage = array("D", "", "cdisk:client_disk_usage");
@@ -162,8 +176,10 @@ class Client extends ClientBase
 			$alist['property'][] = "a=updateform&sa=password";
 		} elseif ($ghtml->frm_subaction === 'mailsetup') {
 			$alist['property'][] = "a=updateform&sa=mailsetup";
-		} elseif ($ghtml->frm_subaction === 'information') {
+		} elseif ($ghtml->frm_subaction === 'information' || $ghtml->frm_subaction === 'business') {
+			// Two tabs: Personal Information / Business Information (labels in kloxo_content_tab_label).
 			$alist['property'][] = "a=updateform&sa=information";
+			$alist['property'][] = "a=updateform&sa=business";
 		} elseif (($ghtml->frm_subaction === 'update') && ($ghtml->frm_o_o['0']['class'] === 'domaindefault')) {
 			$alist['property'][] = "a=updateform&sa=update&n=domaindefault";
 		} elseif ($ghtml->frm_subaction === 'shell_access') {
