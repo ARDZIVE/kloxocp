@@ -405,20 +405,7 @@ if (strpos($loginas, "@") !== false) {
 <?php
 	}
 
-	if ($login->isAdmin()) {
-		if ($clientquery === "") {
-?>
-						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$clientquery;?>frm_o_cname=all_auxiliary"><?=kloxo_menu_title("a=list&c=all_auxiliary");?></a><br/>
-<?php
-		} else {
-?>
-						&#x00bb;&nbsp;<?=kloxo_menu_title("a=list&c=all_auxiliary");?>
-
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=all_auxiliary"><?=$loginasEsc;?></a>
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$clientquery;?>frm_o_cname=all_auxiliary"><?=$clientidEsc;?></a><br/>
-<?php
-		}
-	}
+	// All Auxiliaries is merged into the Auxiliary Logins page (admin sees every auxiliary login there).
 ?>
 					</div>
 

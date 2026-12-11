@@ -1672,6 +1672,15 @@ function __ac_desc_list($object, $cname = null)
 		$cname = $ghtml->frm_o_cname;
 	}
 
+	// Auxiliary Logins and All Auxiliaries are one page: for the admin the add form and tab are the
+	// `auxiliary` class and the table lists every auxiliary login (`all_auxiliary`, with a Parent column).
+	$listClass = $cname;
+	if (($cname === 'auxiliary' || $cname === 'all_auxiliary') && is_object($object)
+		&& method_exists($object, 'isAdmin') && $object->isAdmin()) {
+		$cname = 'auxiliary';
+		$listClass = 'all_auxiliary';
+	}
+
 	$rclass = $cname;
 
 	$selflist = null;
@@ -1686,6 +1695,9 @@ function __ac_desc_list($object, $cname = null)
 
 	if ($refresh === 'yes') {
 		$object->clearList($cname);
+		if ($listClass !== $cname) {
+			$object->clearList($listClass);
+		}
 	}
 
 	$alist = exec_class_method($rclass, "createListAlist", $object, $cname);
@@ -1756,9 +1768,9 @@ function __ac_desc_list($object, $cname = null)
 		log_log("error", "addListForm $cname: " . $e->getMessage());
 	}
 
-	do_search($object, $cname);
+	do_search($object, $listClass);
 
-	do_list_class($object, $cname);
+	do_list_class($object, $listClass);
 
 	$ghtml->print_content_end();
 }

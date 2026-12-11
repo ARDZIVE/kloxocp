@@ -49,12 +49,9 @@ class auxiliary extends Lxclient
 
 	static function createListAlist($parent, $class)
 	{
+		// One page: the admin's list already shows every auxiliary login (own and customers', with a Parent
+		// column; see __ac_desc_list), so the old "All Auxiliaries" tab is gone.
 		$alist[] = "a=list&c=auxiliary";
-	//	$alist['__v_dialog_add'] = "a=addform&c=auxiliary";
-
-		if ($parent->isAdmin()) {
-			$alist[] = "a=list&c=all_auxiliary";
-		}
 
 		return $alist;
 	}

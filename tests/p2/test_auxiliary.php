@@ -204,5 +204,21 @@ if (str_contains($srcLx, 'isAuxiliary()') && str_contains($srcLx, "cpstatus")) {
 	bad('disabled auxiliary cpstatus is checked even when acting as admin');
 }
 
+// One merged Auxiliary Logins page (All Auxiliaries tab removed).
+$root = dirname(__DIR__, 2) . '/kloxo/httpdocs/';
+$auxSrc = (string) file_get_contents($root . 'lib/client/auxiliarylib.php');
+$dispSrc = (string) file_get_contents($root . 'theme/coredisplaylib.php');
+$menuSrc = (string) file_get_contents($root . 'theme/skin/simplicity/default/menu.php');
+$descSrc = (string) file_get_contents($root . 'lang/en-us/desclib.php');
+$checks = [
+	'createListAlist has only the Auxiliary Logins tab' => !str_contains($auxSrc, '$alist[] = "a=list&c=all_auxiliary"'),
+	'admin list page lists every auxiliary (all_auxiliary rows)' => str_contains($dispSrc, "\$listClass = 'all_auxiliary'") && str_contains($dispSrc, 'do_list_class($object, $listClass)'),
+	'menu has no All Auxiliaries entry' => !str_contains($menuSrc, 'kloxo_menu_title("a=list&c=all_auxiliary")'),
+	'rows are titled Auxiliary Login(s)' => str_contains($descSrc, '$__description["all_auxiliary"] = array("Auxiliary Login");'),
+];
+foreach ($checks as $d => $c) {
+	$c ? ok($d) : bad($d);
+}
+
 echo "$pass passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

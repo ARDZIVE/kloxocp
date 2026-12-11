@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121112",
+        "date": "2026-12-11",
+        "items": [
+            {
+                "subject": "Consolidate Auxiliary Logins into a Single Page, Removing Redundant \"All Auxiliaries\" Tab and Updating Related Descriptions and UI Elements for Improved Clarity and Usability",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121111",
         "date": "2026-12-11",
         "items": [
