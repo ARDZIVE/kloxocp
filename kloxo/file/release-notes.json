@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121116",
+        "date": "2026-12-11",
+        "items": [
+            {
+                "subject": "Enhance Client/Doman Home UI by Increasing Tool Icon Sizes for Improved Visibility; Update Tests to Validate New Icon Dimensions",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121115",
         "date": "2026-12-11",
         "items": [

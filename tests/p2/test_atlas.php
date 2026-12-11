@@ -222,5 +222,9 @@ check(str_contains($js, "at-tab-single") && str_contains($js, ':scope > .verb, :
 check(str_contains($js, 'scopes: scopes.length > 1 ? scopes : []') && str_contains($js, 'if (lab === \'\' || seen[lab]) { return; }'),
 	'menu scope chips are de-duplicated by label and dropped when fewer than two remain (no "admin admin" / "localhost localhost")');
 
+$dashCss = (string) @file_get_contents($doc . '/theme/css/atlas-dash.css');
+check(str_contains($dashCss, 'html.at-home-nav body.atlas .at-dash .tool-ic { width: 44px; height: 44px;') && str_contains($dashCss, 'html.at-home-nav body.atlas .at-dash .tool-svg { width: 26px; height: 26px; }'),
+	'client / domain Home tool icons are larger (html.at-home-nav only; the admin Home keeps the compact tiles)');
+
 printf("\n%d passed, %d failed\n", $pass, $fail);
 exit($fail > 0 ? 1 : 0);
