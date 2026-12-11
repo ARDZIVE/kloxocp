@@ -174,6 +174,9 @@ class Client extends ClientBase
 
 		if ($ghtml->frm_subaction === 'password') {
 			$alist['property'][] = "a=updateform&sa=password";
+		} elseif ($ghtml->frm_subaction === 'recoveryconsole') {
+			// One tab only (hidden by the single-tab rule), not the Home/Domains/... strip.
+			$alist['property'][] = "a=updateform&sa=recoveryconsole";
 		} elseif ($ghtml->frm_subaction === 'mailsetup') {
 			$alist['property'][] = "a=updateform&sa=mailsetup";
 		} elseif ($ghtml->frm_subaction === 'information' || $ghtml->frm_subaction === 'business') {

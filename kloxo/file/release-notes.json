@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121122",
+        "date": "2026-12-11",
+        "items": [
+            {
+                "subject": "Update Recovery Console Terminology and UI; Introduce Single Tab for Recovery Console Access and Enhance Icon Representation",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121121",
         "date": "2026-12-11",
         "items": [
