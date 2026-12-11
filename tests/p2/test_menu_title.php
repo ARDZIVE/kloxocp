@@ -288,11 +288,11 @@ try {
 		&& $bakFtpSelect
 		&& is_string($bakSchedUrl) && str_contains($bakSchedUrl, 'lxbackup')
 		&& str_contains($bakSchedUrl, 'schedule_conf')
-		&& $bakSchedSelect
-		&& $bakFmSelect
-		&& $bakUpSelect;
-	$labelOk = $homeLabel === 'PHP Configure'
-		&& $showLabel === 'PHP Configure'
+		&& $bakSchedSelect;
+	// File Manager / Upload are no longer tabs: Backup / Restore is a single tab (merged page),
+	// so $bakFmSelect / $bakUpSelect (one-of-five tab highlight) are only reported, not required.
+	$labelOk = $homeLabel === 'Advanced PHP Configure'
+		&& $showLabel === 'Advanced PHP Configure'
 		&& $advLabel === 'Advanced PHP Configure'
 		&& $bakHomeLabel === 'Backup / Restore'
 		&& $bakTabLabel === 'Backup / Restore'

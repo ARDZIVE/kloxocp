@@ -626,15 +626,15 @@ else
   bad "Lxupdate defines initThisObject"
 fi
 if grep -q 'initialValuesBasic()' "$ROOT/kloxo/httpdocs/driver/pserver/phpinilib.php" && grep -q 'function initPhpIni' "$ROOT/kloxo/httpdocs/driver/pserver/phpinilib.php" \
-  && grep -q "a=updateform&sa=extraedit" "$ROOT/kloxo/httpdocs/driver/pserver/phpinilib.php" \
+  && grep -q "array_merge(\$this->getLocalList(), \$this->getExtraList())" "$ROOT/kloxo/httpdocs/driver/pserver/phpinilib.php" \
   && grep -q 'phpiniCanReadPanelDb' "$ROOT/kloxo/httpdocs/driver/pserver/phpinilib.php" \
   && grep -q 'function kloxo_url_has_phpini' "$ROOT/kloxo/httpdocs/lib/php/lxlib.php" \
   && grep -q 'function phpiniPropertyTabsForParent' "$ROOT/kloxo/httpdocs/driver/pserver/phpinilib.php" \
   && grep -q 'phpini::phpiniPropertyTabs()' "$ROOT/kloxo/httpdocs/theme/coredisplaylib.php" \
   && grep -q 'phpiniPropertyTabsForParent' "$ROOT/kloxo/httpdocs/theme/coredisplaylib.php"; then
-  ok "phpini forms apply initialValuesBasic and keep PHP Configure / Advanced tabs"
+  ok "phpini forms apply initialValuesBasic and merge into one Advanced PHP Configure tab"
 else
-  bad "phpini forms apply initialValuesBasic and keep PHP Configure / Advanced tabs"
+  bad "phpini forms apply initialValuesBasic and merge into one Advanced PHP Configure tab"
 fi
 if grep -q 'function lxguardPropertyTabs' "$ROOT/kloxo/httpdocs/driver/pserver/lxguardlib.php" \
   && grep -q 'function kloxo_url_has_lxguard' "$ROOT/kloxo/httpdocs/lib/php/lxlib.php" \

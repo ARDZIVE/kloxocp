@@ -6298,11 +6298,9 @@ function kloxo_content_tab_label($str, $url = '')
 		return 'LxGuard';
 	}
 	if (kloxo_url_has_phpini($urlStr) && !$isFfile) {
-		if ($sa === 'extraedit') {
-			return 'Advanced PHP Configure';
-		}
-		// show / edit / Home / plain updateform: never leave a parent "Home" label
-		return 'PHP Configure';
+		// One merged page now (PHP Configure + Advanced PHP Configure): every phpini URL has this name.
+		// show / edit / extraedit / Home / plain updateform: never leave a parent "Home" label
+		return 'Advanced PHP Configure';
 	}
 	if (kloxo_url_has_ufwfirewall($urlStr) && !$isFfile) {
 		$ufwTab = kloxo_ufw_action_label($sa);
@@ -6360,7 +6358,7 @@ function kloxo_content_tab_label($str, $url = '')
 	}
 	if (!is_string($str) || $str === '') {
 		if ($sa === 'edit') {
-			return 'PHP Configure';
+			return 'Advanced PHP Configure';
 		}
 
 		return $sa !== '' ? ucfirst($sa) : '';
@@ -6502,7 +6500,7 @@ function kloxo_content_tab_label($str, $url = '')
 	}
 	if ($str === 'PHP_config' || $str === 'php_configuration' || $str === 'php_config'
 		|| $str === 'PHP_configuration' || $str === 'configure_php' || $str === 'PHP Configure') {
-		return 'PHP Configure';
+		return 'Advanced PHP Configure';
 	}
 	if ($str === 'advanced_PHP_config' || $str === 'Extraedit' || $str === 'extraedit'
 		|| $str === 'Update_extraedit' || $str === 'Update _extraedit'
@@ -6518,7 +6516,7 @@ function kloxo_content_tab_label($str, $url = '')
 		try {
 			$cur = strtolower((string) $GLOBALS['gbl']->__c_object->getClass());
 			if ($cur === 'phpini') {
-				return 'PHP Configure';
+				return 'Advanced PHP Configure';
 			}
 			if ($cur === 'lxbackup') {
 				return 'Backup / Restore';

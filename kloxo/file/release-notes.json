@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121106",
+        "date": "2026-12-11",
+        "items": [
+            {
+                "subject": "Merge PHP Configure and Advanced PHP Configure into a single unified page, enhancing user experience with a new layout, sections, search functionality, and presets for easier configuration management.",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121105",
         "date": "2026-12-11",
         "items": [

@@ -208,5 +208,13 @@ $coreSrc = (string) @file_get_contents($doc . '/theme/coredisplaylib.php');
 check(str_contains($crumbSrc, 'function kloxo_crumb_icon_name') && str_contains($coreSrc, 'kloxo-crumb-ico') && str_contains($css, '.kloxo-crumb-ico'),
 	'breadcrumb icon is a Font Awesome SVG per object kind in a soft tile (old red glyph only as fallback)');
 
+check(str_contains($js, 'function buildPhpPage') && str_contains($js, 'form[name*="php_configure"]') && str_contains($js, "buildPhpPage(); }")
+	&& str_contains($js, 'bk-presets') && str_contains($js, 'bk-dirty') && str_contains($css, '.bk-phpgrid') && str_contains($css, '.bk-phpbar'),
+	'Advanced PHP Configure (merged phpini form) is regrouped by atlas.js into section cards with search, presets and an edited counter; the legacy form is moved, not rewritten');
+$phpIniSrc = (string) @file_get_contents($doc . '/driver/pserver/phpinilib.php');
+check(str_contains($phpIniSrc, 'array_merge($this->getLocalList(), $this->getExtraList())')
+	&& !str_contains($phpIniSrc, "'a=updateform&sa=extraedit',"),
+	'phpini updateform returns basic + advanced fields for every subaction and the tab list has one entry');
+
 printf("\n%d passed, %d failed\n", $pass, $fail);
 exit($fail > 0 ? 1 : 0);

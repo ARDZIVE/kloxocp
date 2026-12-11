@@ -586,23 +586,23 @@ if (!isset($gbl) || !is_object($gbl)) {
 $gbl->__c_object = new phpini(null, 'localhost', 'client-admin');
 $phpHomeViaObj = kloxo_content_tab_label('Home', 'display.php?frm_action=show');
 $gbl = $prevGblPhp;
-if (is_array($phpShowTitle) && ($phpShowTitle[2] ?? '') === 'PHP Configure'
-	&& is_array($phpEditTitle) && ($phpEditTitle[2] ?? '') === 'PHP Configure'
+if (is_array($phpShowTitle) && ($phpShowTitle[2] ?? '') === 'Advanced PHP Configure'
+	&& is_array($phpEditTitle) && ($phpEditTitle[2] ?? '') === 'Advanced PHP Configure'
 	&& is_array($phpExtraTitle) && ($phpExtraTitle[2] ?? '') === 'Advanced PHP Configure'
 	&& $phpExtraOnly === 'Advanced PHP Configure'
-	&& $phpShowUrl === 'PHP Configure'
+	&& $phpShowUrl === 'Advanced PHP Configure'
 	&& $phpExtraUrl === 'Advanced PHP Configure'
-	&& $phpHomeViaObj === 'PHP Configure'
+	&& $phpHomeViaObj === 'Advanced PHP Configure'
 	&& function_exists('kloxo_url_has_phpini') && kloxo_url_has_phpini('a=show&o=phpini')
 	&& str_contains($phpTabSrc, 'kloxo_content_tab_label')
-	&& str_contains($lxlibSrc, "return 'PHP Configure'")
+	&& !str_contains($lxlibSrc, "return 'PHP Configure'")
 	&& str_contains($lxlibSrc, "return 'Advanced PHP Configure'")
 	&& str_contains($lxlibSrc, 'Do not assign $ghtml->frm_o_o')
 	&& str_contains($phpDescSrc, '$__description["PHP Configure"]')
 	&& str_contains($phpDescSrc, '$__description["Advanced PHP Configure"]')) {
-	ok('PHP Configure page tabs are labelled PHP Configure and Advanced PHP Configure');
+	ok('PHP Configure and Advanced PHP Configure are one page named Advanced PHP Configure');
 } else {
-	bad('PHP Configure page tabs are labelled PHP Configure and Advanced PHP Configure',
+	bad('PHP Configure and Advanced PHP Configure are one page named Advanced PHP Configure',
 		'showTitle=' . (is_array($phpShowTitle) ? (string) ($phpShowTitle[2] ?? '') : 'none')
 			. ' extraTitle=' . (is_array($phpExtraTitle) ? (string) ($phpExtraTitle[2] ?? '') : 'none')
 			. ' extraOnly=' . (string) $phpExtraOnly
@@ -3842,16 +3842,14 @@ $phpAdvHome = kloxo_content_tab_label('Home',
 	'display.php?frm_action=updateform&frm_subaction=extraedit&frm_o_o[1][class]=phpini');
 $ufSrcPhp = (string) file_get_contents($doc . '/theme/coredisplaylib.php');
 $tabOk = is_array($tabs['property'] ?? null)
-	&& count($tabs['property']) === 2
+	&& count($tabs['property']) === 1
 	&& ($tabs['property'][0] ?? '') === 'a=show'
-	&& ($tabs['property'][1] ?? '') === 'a=updateform&sa=extraedit'
 	&& is_array($tabRet) && ($tabRet['property'] ?? null) === $tabs['property']
-	&& is_array($sharedTabs) && count($sharedTabs) === 2
+	&& is_array($sharedTabs) && count($sharedTabs) === 1
 	&& $sharedTabs === $tabs['property']
-	&& is_array($parentTabs) && count($parentTabs) === 2
+	&& is_array($parentTabs) && count($parentTabs) === 1
 	&& ($parentTabs[0] ?? '') === 'a=show&o=phpini'
-	&& ($parentTabs[1] ?? '') === 'a=updateform&sa=extraedit&o=phpini'
-	&& $phpHomeTab === 'PHP Configure'
+	&& $phpHomeTab === 'Advanced PHP Configure'
 	&& $phpAdvHome === 'Advanced PHP Configure'
 	&& str_contains($ufSrcPhp, 'phpiniPropertyTabsForParent')
 	&& str_contains($ufSrcPhp, 'kloxo_url_has_phpini')
@@ -3923,12 +3921,13 @@ if ($tabOk && $editOk && $extraOk
 	&& $sessionPath === '/home/kloxo/client/admin/session'
 	&& is_array($tz) && $tz !== array()
 	&& is_array($fpm) && in_array('static', $fpm, true)
-	&& is_array($extra) && !array_key_exists('phpini_flag_b-display_error_flag', $extra)
+	&& is_array($extra) && array_key_exists('phpini_flag_b-display_error_flag', $extra)
+	&& array_keys($extra) === array_keys($edit)
 	&& $phpId === 'client-admin'
 	&& $phpRule === 'client-admin'
 	&& $phpParent === ''
 	&& is_array($phpAdminList)) {
-	ok('PHP Configure and Advanced PHP Configure share tabs and Kloxo-MR fields');
+	ok('Advanced PHP Configure is one tab with every Kloxo-MR field, whichever URL opens it');
 } else {
 	$detail = $editErr !== '' ? $editErr : ($extraErr !== '' ? $extraErr
 		: ($flagDescErr !== '' ? $flagDescErr
@@ -3937,7 +3936,7 @@ if ($tabOk && $editOk && $extraOk
 			. ' flag0=' . (is_array($flagDesc) && isset($flagDesc[0]) ? (string) $flagDesc[0] : 'none')
 			. ' edit=' . implode(',', is_array($edit) ? array_keys($edit) : array())
 			. ' extra=' . implode(',', is_array($extra) ? array_keys($extra) : array()))));
-	bad('PHP Configure and Advanced PHP Configure share tabs and Kloxo-MR fields', $detail);
+	bad('Advanced PHP Configure is one tab with every Kloxo-MR field, whichever URL opens it', $detail);
 }
 
 $syncSrc = (string) file_get_contents($doc . '/driver/pserver/phpini__synclib.php');

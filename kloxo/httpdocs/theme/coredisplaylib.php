@@ -860,7 +860,7 @@ function kloxo_print_object_property_tabs($object)
 	$phpiniUrl = $urlHint !== '' && function_exists('kloxo_url_has_phpini')
 		&& kloxo_url_has_phpini($urlHint);
 	$phpiniSa = ($sa === 'extraedit' || $sa === 'edit');
-	// PHP Configure / Advanced PHP Configure: exactly two tabs on both pages.
+	// PHP Configure and Advanced PHP Configure are one page now: exactly one tab.
 	if ($class === 'phpini' && class_exists('phpini') && is_callable(array('phpini', 'phpiniPropertyTabs'))) {
 		$prlist['property'] = phpini::phpiniPropertyTabs();
 	} elseif (($phpiniUrl || $phpiniSa) && ($class === 'pserver' || $class === 'client')

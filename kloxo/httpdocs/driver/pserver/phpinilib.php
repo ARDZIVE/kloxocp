@@ -55,9 +55,9 @@ class phpini extends lxdb
 	static $__desc_register_global_flag = array("f", "", "register_globals");
 	static $__desc_display_error_flag = array("f", "", "display_errors");
 	static $__desc_php_manage_flag = array("", "", "manage_php_configuration");
-	static $__acdesc_update_edit = array("", "", "PHP Configure");
+	static $__acdesc_update_edit = array("", "", "Advanced PHP Configure");
 	static $__acdesc_update_extraedit = array("", "", "Advanced PHP Configure");
-	static $__acdesc_show = array("", "", "PHP Configure");
+	static $__acdesc_show = array("", "", "Advanced PHP Configure");
 
 	static function initThisObjectRule($parent, $class, $name = null)
 	{
@@ -252,11 +252,11 @@ class phpini extends lxdb
 		$this->__var_webdriver = $driverapp;
 	}
 
+	/** One page: PHP Configure and Advanced PHP Configure were merged (the old extraedit URL shows the same form). */
 	static function phpiniPropertyTabs()
 	{
 		return array(
 			'a=show',
-			'a=updateform&sa=extraedit',
 		);
 	}
 
@@ -265,13 +265,12 @@ class phpini extends lxdb
 	{
 		return array(
 			'a=show&o=phpini',
-			'a=updateform&sa=extraedit&o=phpini',
 		);
 	}
 
 	function createShowPropertyList(&$alist)
 	{
-		// Exactly two tabs: never merge parent Home / Domain / etc.
+		// Exactly one tab: never merge parent Home / Domain / etc.
 		$alist['property'] = self::phpiniPropertyTabs();
 
 		return $alist;
@@ -356,11 +355,8 @@ class phpini extends lxdb
 		$parentClass = $this->phpiniParentClass();
 		$vlist = array();
 
-		if ($subaction === 'extraedit') {
-			$totallist = $this->getExtraList();
-		} else {
-			$totallist = $this->getLocalList();
-		}
+		// Merged page: basic and advanced settings are one form, whichever URL opened it.
+		$totallist = array_values(array_unique(array_merge($this->getLocalList(), $this->getExtraList())));
 
 		$inheritedlist = $this->getInheritedList();
 		$adminList = $this->getAdminList();
@@ -373,25 +369,23 @@ class phpini extends lxdb
 			}
 		}
 
-		if ($subaction !== 'extraedit') {
-			$this->initialValue('date_timezone_flag', 'Europe/London');
-			$tz = function_exists('getTimeZoneList') ? getTimeZoneList() : array('UTC');
-			if (!is_array($tz) || $tz === array()) {
-				$tz = array('UTC');
-			}
-			$vlist["phpini_flag_b-date_timezone_flag"] = array('s', $tz);
+		$this->initialValue('date_timezone_flag', 'Europe/London');
+		$tz = function_exists('getTimeZoneList') ? getTimeZoneList() : array('UTC');
+		if (!is_array($tz) || $tz === array()) {
+			$tz = array('UTC');
+		}
+		$vlist["phpini_flag_b-date_timezone_flag"] = array('s', $tz);
 
-			$isAdmin = isset($login) && is_object($login) && method_exists($login, 'isAdmin') && $login->isAdmin();
-			if ($isAdmin) {
-				$this->initialValue('phpfpm_type_flag', 'static');
-				$vlist["phpini_flag_b-phpfpm_type_flag"] = array('s', self::getPhpfpmTypeList());
-			} else {
-				$cur = (isset($this->phpini_flag_b) && is_object($this->phpini_flag_b)
-					&& isset($this->phpini_flag_b->phpfpm_type_flag)
-					&& $this->phpini_flag_b->phpfpm_type_flag !== '')
-					? $this->phpini_flag_b->phpfpm_type_flag : 'static';
-				$vlist["phpini_flag_b-phpfpm_type_flag"] = array('s', array($cur));
-			}
+		$isAdmin = isset($login) && is_object($login) && method_exists($login, 'isAdmin') && $login->isAdmin();
+		if ($isAdmin) {
+			$this->initialValue('phpfpm_type_flag', 'static');
+			$vlist["phpini_flag_b-phpfpm_type_flag"] = array('s', self::getPhpfpmTypeList());
+		} else {
+			$cur = (isset($this->phpini_flag_b) && is_object($this->phpini_flag_b)
+				&& isset($this->phpini_flag_b->phpfpm_type_flag)
+				&& $this->phpini_flag_b->phpfpm_type_flag !== '')
+				? $this->phpini_flag_b->phpfpm_type_flag : 'static';
+			$vlist["phpini_flag_b-phpfpm_type_flag"] = array('s', array($cur));
 		}
 
 		if ($parentClass === 'pserver') {

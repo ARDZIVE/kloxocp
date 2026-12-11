@@ -1122,6 +1122,7 @@
 		undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
 		gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
 		arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+		shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>',
 		user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
 		eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
 		cloud: '<path d="M7 18a4 4 0 01-.5-8A6 6 0 0118 9.5 4.3 4.3 0 0117 18H7z"/><path d="M12 12v5M9.5 14.5L12 12l2.5 2.5"/>'
@@ -1229,6 +1230,181 @@
 		select.style.display = 'none';
 		select.parentNode.insertBefore(wrap, select);
 		sync();
+	}
+
+	/* Advanced PHP Configure (phpini): the old PHP Configure and Advanced PHP Configure forms are one legacy form now;
+	   this groups its rows into sections, adds search, presets and an edited-fields counter. Rows are moved, not rewritten. */
+	function buildPhpPage() {
+		if (doc.querySelector('.bk')) { return; }
+		var f = doc.querySelector('.div_content form[name*="php_configure"]');
+		if (!f || !f.parentNode || !f.querySelector('[name$="phpini_flag_b-memory_limit_flag"]')) { return; }
+		var host = f.parentNode;
+		var wrap = f.querySelector(':scope > div[align="center"]');
+		var submit = f.querySelector('input[type="submit"]');
+		if (!wrap || !submit) { return; }
+		host.classList.add('bk-host');
+		var page = el('section', 'bk bk-php');
+
+		var SECTIONS = [
+			{ id: 'runtime', icon: 'gear', title: 'Runtime', hint: 'How PHP runs for this account', keys: ['Timezone', 'PHP-fpm Type', 'PHP-fpm Limit Extensions', 'Session Save Path'] },
+			{ id: 'output', icon: 'info', title: 'Errors and output', hint: 'What visitors and logs see', keys: ['Display Errors', 'Log Errors', 'Output Compression', 'Output Buffering'] },
+			{ id: 'limits', icon: 'clock', title: 'Resource limits', hint: 'Memory and time a script may use', keys: ['Memory Limit', 'Max Execution Time', 'Max Input Time', 'Max Input Vars'] },
+			{ id: 'uploads', icon: 'cloud', title: 'Uploads and mail', hint: 'File uploads and the sender address', keys: ['File Uploads', 'Upload File Max Size', 'Post Max Size', 'Sendmail From'] },
+			{ id: 'security', icon: 'shield', title: 'Security and compatibility', hint: 'Turn these on only when a site needs them', keys: [] }
+		];
+		var items = [];
+		Array.prototype.forEach.call(wrap.querySelectorAll('div[align="left"][style*="padding:10px"]'), function (row) {
+			if (row.querySelector('input[type="submit"]')) { return; }
+			var st = row.querySelector('.kloxo-switch-text');
+			var t = bkLabelOf(row);
+			var label = clean(st ? st.textContent : (t ? t.nodeValue : ''));
+			if (!label) { return; }
+			var inp = row.querySelector('input:not([type="hidden"]), select, textarea');
+			items.push({ row: row, label: label, input: inp, flag: !!st });
+		});
+		function sectionOf(label) {
+			var i, j;
+			for (i = 0; i < SECTIONS.length; i++) {
+				for (j = 0; j < SECTIONS[i].keys.length; j++) { if (label.indexOf(SECTIONS[i].keys[j]) === 0) { return SECTIONS[i]; } }
+			}
+			return SECTIONS[SECTIONS.length - 1];
+		}
+		function nameOf(it) { return it.input ? it.input.name.replace(/^.*phpini_flag_b-/, '').replace(/_aaa_checked$/, '') : ''; }
+		function byName(n) { var k; for (k = 0; k < items.length; k++) { if (nameOf(items[k]) === n) { return items[k]; } } return null; }
+		function val(n) { var it = byName(n); if (!it || !it.input) { return ''; } return it.input.type === 'checkbox' ? (it.input.checked ? 'on' : 'off') : String(it.input.value || '').trim(); }
+
+		/* hero */
+		var scope = clean((f.querySelector('span') || {}).textContent || '').replace(/^.*\sfor\s+/, '').replace(/^client-/, '');
+		var hero = el('div', 'bk-hero',
+			'<div class="bk-hero-top"><div class="bk-hero-badge">' + bkSvg('gear', 'bk-ic') + '</div>' +
+			'<div class="bk-hero-txt"><h2>Advanced PHP Configure</h2>' +
+			'<p>Every PHP setting for ' + (scope ? '<b>' + esc(scope) + '</b>' : 'this account') + ' on one page: runtime, limits, uploads and security.</p></div>' +
+			'<button type="button" class="bk-btn bk-btn-main bk-save"><span>Save changes</span></button></div>' +
+			'<div class="bk-chips"></div>');
+		page.appendChild(hero);
+		var chipBox = hero.querySelector('.bk-chips');
+		function chip(id, label, value, on, warn) {
+			var c = chipBox.querySelector('[data-chip="' + id + '"]');
+			if (!c) { c = el('div', 'bk-chip'); c.setAttribute('data-chip', id); c.appendChild(el('em')); c.appendChild(el('b')); chipBox.appendChild(c); }
+			c.firstChild.textContent = label;
+			c.lastChild.textContent = value;
+			c.classList.toggle('bk-on', !!on);
+			c.classList.toggle('bk-warn', !!warn);
+		}
+		function chips() {
+			chip('mem', 'Memory limit', val('memory_limit_flag') || '\u2014');
+			chip('exec', 'Max execution', val('max_execution_time_flag') ? val('max_execution_time_flag') + ' s' : '\u2014');
+			chip('up', 'Upload / POST', (val('upload_max_filesize') || '\u2014') + ' / ' + (val('post_max_size_flag') || '\u2014'));
+			chip('fpm', 'PHP-FPM', val('phpfpm_type_flag') || '\u2014');
+			var de = val('display_error_flag');
+			chip('err', 'Errors on screen', de === 'on' ? 'Shown' : 'Hidden', de !== 'on', de === 'on');
+		}
+
+		/* toolbar: search + presets */
+		var bar = el('div', 'bk-phpbar');
+		var search = el('label', 'bk-search', bkSvg('arrow', 'bk-ic') + '<input type="search" placeholder="Find a setting\u2026" autocomplete="off" spellcheck="false" aria-label="Find a setting">');
+		var presets = el('div', 'bk-presets', '<span>Fill with</span>');
+		var PRESETS = [
+			{ name: 'Standard', hint: '256M memory, 64M uploads', v: { memory_limit_flag: '256M', max_execution_time_flag: '60', max_input_time_flag: '60', post_max_size_flag: '64M', upload_max_filesize: '64M', max_input_vars_flag: '3000' } },
+			{ name: 'Heavy apps', hint: '512M memory, 256M uploads, long scripts', v: { memory_limit_flag: '512M', max_execution_time_flag: '300', max_input_time_flag: '300', post_max_size_flag: '256M', upload_max_filesize: '256M', max_input_vars_flag: '5000' } },
+			{ name: 'Strict', hint: '128M memory, 16M uploads, remote includes off', v: { memory_limit_flag: '128M', max_execution_time_flag: '30', max_input_time_flag: '30', post_max_size_flag: '16M', upload_max_filesize: '16M', max_input_vars_flag: '1000', allow_url_include_flag: 'off', allow_url_fopen_flag: 'off', enable_dl_flag: 'off' } }
+		];
+		PRESETS.forEach(function (pr) {
+			var b = el('button', 'bk-chipbtn');
+			b.type = 'button'; b.textContent = pr.name; b.title = pr.hint + ' \u2014 fills the fields, nothing is saved until you press Save';
+			b.addEventListener('click', function () {
+				Object.keys(pr.v).forEach(function (n) {
+					var it = byName(n);
+					if (!it || !it.input || it.input.disabled || it.input.readOnly) { return; }
+					if (it.input.type === 'checkbox') { it.input.checked = pr.v[n] === 'on'; } else { it.input.value = pr.v[n]; }
+					it.input.dispatchEvent(new win.Event('input', { bubbles: true }));
+					it.input.dispatchEvent(new win.Event('change', { bubbles: true }));
+				});
+				toast(pr.name + ' values filled in. Review them, then press Save changes.', 'info');
+			});
+			presets.appendChild(b);
+		});
+		bar.appendChild(search); bar.appendChild(presets);
+		page.appendChild(bar);
+
+		/* sections */
+		bkTitleOf(f);
+		var cards = {};
+		var holder = el('div', 'bk-phpgrid');
+		SECTIONS.forEach(function (sc) {
+			var card = bkCard('bk-php-card', sc.icon, sc.title, sc.hint);
+			var body = el('div', 'bk-phpbody');
+			card.appendChild(body);
+			card.__body = body;
+			cards[sc.id] = card;
+		});
+		items.forEach(function (it) {
+			var sc = sectionOf(it.label);
+			it.row.classList.add('sb-row');
+			if (it.input && it.input.tagName === 'TEXTAREA') { it.row.classList.add('bk-span'); }
+			if (it.flag) { it.row.classList.add('bk-flagrow'); }
+			if (!it.input) { it.row.classList.add('bk-ro'); }
+			it.section = sc;
+			cards[sc.id].__body.appendChild(it.row);
+		});
+		var hints = { 'Allow URL Include': 'Lets scripts include code from other servers. Keep it off unless you trust the source.', 'Disable Functions': 'Comma-separated PHP functions that scripts may not call.', 'Memory Limit': 'For example 256M', 'Upload File Max Size': 'Should not be larger than Post Max Size' };
+		items.forEach(function (it) {
+			Object.keys(hints).forEach(function (k) { if (it.label.indexOf(k) === 0) { it.row.appendChild(el('small', 'sb-hint', esc(hints[k]))); } });
+			if (it.row.classList.contains('bk-ro')) {
+				var box = it.row.querySelector(':scope > div');
+				if (box) { box.classList.add('bk-rovalue'); }
+				it.row.appendChild(el('small', 'sb-hint', 'Set by the server administrator'));
+			}
+		});
+		SECTIONS.forEach(function (sc) {
+			/* wide rows (textarea) last, so the two-column rows above stay paired */
+			Array.prototype.slice.call(cards[sc.id].__body.children).forEach(function (r) { if (r.classList.contains('bk-span')) { cards[sc.id].__body.appendChild(r); } });
+			if (cards[sc.id].__body.children.length) { holder.appendChild(cards[sc.id]); }
+		});
+		f.classList.add('bk-form', 'bk-phpform');
+		wrap.classList.add('bk-legacy-wrap');
+		wrap.hidden = true;
+		f.insertBefore(holder, wrap);
+		var footer = f.querySelector('div[style*="background:#eee"]') || (submit.parentNode !== f ? submit.parentNode : null);
+		if (footer) { footer.classList.add('bk-phpfoot'); f.appendChild(footer); }
+		submit.value = 'Save changes';
+		page.appendChild(f);
+
+		/* edited counter, chips, search */
+		var saveBtn = hero.querySelector('.bk-save');
+		var initial = {};
+		items.forEach(function (it) { if (it.input) { initial[it.input.name] = it.input.type === 'checkbox' ? it.input.checked : it.input.value; } });
+		function dirty() {
+			var n = 0;
+			items.forEach(function (it) {
+				if (!it.input) { return; }
+				var now = it.input.type === 'checkbox' ? it.input.checked : it.input.value;
+				var d = now !== initial[it.input.name];
+				it.row.classList.toggle('bk-dirty', d);
+				if (d) { n++; }
+			});
+			saveBtn.firstChild.textContent = n ? 'Save changes (' + n + ')' : 'Save changes';
+			saveBtn.classList.toggle('bk-pending', n > 0);
+			chips();
+		}
+		f.addEventListener('input', dirty);
+		f.addEventListener('change', dirty);
+		saveBtn.addEventListener('click', function () { submit.click(); });
+		var q = search.querySelector('input');
+		q.addEventListener('input', function () {
+			var term = q.value.trim().toLowerCase();
+			items.forEach(function (it) { it.row.hidden = !!term && it.label.toLowerCase().indexOf(term) < 0; });
+			SECTIONS.forEach(function (sc) {
+				var c = cards[sc.id];
+				if (!c.parentNode) { return; }
+				var any = Array.prototype.some.call(c.__body.children, function (r) { return !r.hidden; });
+				c.hidden = !any;
+			});
+		});
+		dirty();
+		host.insertBefore(page, host.firstChild);
+		var t = doc.querySelector('.div_tab_block');
+		if (t) { t.classList.add('bk-notabs'); }
 	}
 
 	/* Information (client, sa=information): profile hero + contact card; the legacy form is moved, not rewritten. */
@@ -1900,6 +2076,7 @@
 		try { moveTabs(); } catch (e) { root.classList.add('at-tabs-ready'); }
 		try { moveSwitch(); } catch (e) { var sw0 = doc.querySelector('.div_select_switch'); if (sw0) { sw0.classList.add('at-switch-keep'); } }
 		try { buildBackupPage(); } catch (e) { root.setAttribute('data-at-error-bk', String(e && e.message)); }
+		try { buildPhpPage(); } catch (e) { root.setAttribute('data-at-error-php', String(e && e.message)); }
 		try { buildProfilePage(); } catch (e) { root.setAttribute('data-at-error-pf', String(e && e.message)); }
 		try { buildSelfBackupPage(); } catch (e) { root.setAttribute('data-at-error-sb', String(e && e.message)); }
 		try { setTitle(); } catch (e) { /* cosmetic */ }

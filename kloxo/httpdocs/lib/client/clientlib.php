@@ -153,7 +153,6 @@ class Client extends ClientBase
 				? phpini::phpiniPropertyTabsForParent()
 				: array(
 					'a=show&o=phpini',
-					'a=updateform&sa=extraedit&o=phpini',
 				);
 
 			return $alist;
@@ -515,7 +514,6 @@ class Client extends ClientBase
 
 
 		$alist[] = "a=show&o=phpini";
-		$alist[] = "a=updateform&sa=extraedit&o=phpini";
 
 		$alist[] = "a=updateform&sa=update&o=domaindefault";
 		$alist[] = "a=list&c=auxiliary";
