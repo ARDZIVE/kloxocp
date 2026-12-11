@@ -1290,7 +1290,7 @@
 			var r = rows[k];
 			if (!r.querySelector('input:not([type="hidden"]), select, textarea') && r.querySelector(':scope > div')) { r.classList.add('bk-hide'); }
 		});
-		var hints = { 'Email Address': 'Notifications and alerts from the panel are sent here', 'Real Name': 'Shown in the panel instead of the sign-in name' };
+		var hints = { 'Email Address': 'Notifications and alerts from the panel are sent here' };
 		rowKeys.forEach(function (k) {
 			var r = rows[k];
 			if (r.classList.contains('bk-hide') || r.contains(sw)) { return; }
@@ -1300,9 +1300,8 @@
 			if (hints[k]) { r.appendChild(el('small', 'sb-hint', esc(hints[k]))); }
 			if (fld.tagName === 'TEXTAREA' || fld.tagName === 'SELECT' || k === 'Address' || k === 'Comments' || /comment/i.test(k)) { r.classList.add('bk-span'); }
 			if (k === 'Email Address') { fld.placeholder = 'you@example.com'; fld.setAttribute('autocomplete', 'email'); fld.setAttribute('inputmode', 'email'); }
-			if (k === 'Real Name') { fld.placeholder = 'Your full name'; fld.setAttribute('autocomplete', 'name'); }
+			if (k === 'Real Name') { fld.setAttribute('autocomplete', 'name'); }
 			if (k === 'Telephone No' || k === 'Fax') { fld.setAttribute('autocomplete', 'tel'); fld.setAttribute('inputmode', 'tel'); }
-			if (k === 'Telephone No') { fld.placeholder = '+33 1 23 45 67 89'; }
 		});
 		if (rows['Real Name'] && rows['Email Address'] && rows['Email Address'].parentNode) { rows['Email Address'].parentNode.insertBefore(rows['Real Name'], rows['Email Address']); }
 		var footer = f.querySelector('div[style*="background:#eee"]');
@@ -1388,8 +1387,8 @@
 		var hints = {
 			'FTP server': ['Host name or IP address, for example ftp.example.com', srv, 'ftp.example.com'],
 			'Folder on that server (optional)': ['Leave empty to use the folder you land in after logging in', dir, '/backups/panel'],
-			'Username': ['An account that may write files to that folder', usr, 'backup-user'],
-			'Password': ['Stored by the panel and used for the upload', pwd, '']
+			'Username': ['', usr, ''],
+			'Password': ['', pwd, '']
 		};
 		Object.keys(hints).forEach(function (k) {
 			var row = rows[k] || rows[k === 'FTP server' ? 'FTP Server' : k === 'Folder on that server (optional)' ? 'Directory' : k];
@@ -1397,7 +1396,7 @@
 			if (!row) { return; }
 			row.classList.add('sb-row');
 			if (h[2]) { h[1].placeholder = h[2]; }
-			row.appendChild(el('small', 'sb-hint', esc(h[0])));
+			if (h[0]) { row.appendChild(el('small', 'sb-hint', esc(h[0]))); }
 		});
 		[srv, dir, usr].forEach(function (i) { if (i) { i.setAttribute('autocomplete', 'off'); i.setAttribute('spellcheck', 'false'); } });
 		srv.setAttribute('autocapitalize', 'off');
