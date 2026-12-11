@@ -693,6 +693,15 @@ class mysqldb extends databasecore
 
 		if ($lastErr !== '' || !is_file($outfile) || (int) filesize($outfile) < 1) {
 			$this->cleanupMysqldbDumpDir($dir);
+			// MariaDB error 1049: the panel lists the database but the server does not have it (created
+			// outside the panel, dropped by hand, or a failed Add). Say that instead of "could not connect".
+			if (preg_match('/\b1049\b|Unknown database/i', $lastErr) === 1) {
+				throw new lxException(
+					is_object($login) ? $login->getThrow('database_missing_on_server') : 'database_missing_on_server',
+					'',
+					''
+				);
+			}
 			throw new lxException(
 				is_object($login) ? $login->getThrow('could_not_connect_to_db') : 'could_not_connect_to_db',
 				'',

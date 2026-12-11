@@ -1989,6 +1989,11 @@ function kloxo_toast_plain($message, $value = '', int $max = 0): string
 	if ($val !== '') {
 		$val = preg_replace('/\s+/', ' ', $val) ?? $val;
 		$val = preg_replace('/<[^>]+>/', '', $val) ?? $val;
+		// The redirect carries the value HTML-escaped (HtmlLib::redirectQueryValue), so a tool's own quotes
+		// showed up as &quot; / &#039;. Decode once, then drop angle brackets: the result is plain text
+		// that every consumer escapes or JSON-encodes, and no tag can be rebuilt from an entity.
+		$val = html_entity_decode($val, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		$val = str_replace(array('<', '>'), '', $val);
 		$val = trim($val);
 		if (str_contains($text, '[%s]') || str_contains($text, '[%cs]')) {
 			$text = str_replace(array('[%s]', '[%cs]'), $val, $text);

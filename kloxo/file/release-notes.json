@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121120",
+        "date": "2026-12-11",
+        "items": [
+            {
+                "subject": "Enhance Database Backup Error Handling by Mapping MariaDB Error 1049 to a Specific Exception; Update Toast Message Display Logic to Decode HTML Entities for Improved User Feedback",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121119",
         "date": "2026-12-11",
         "items": [
