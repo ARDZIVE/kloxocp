@@ -1401,3 +1401,23 @@ html body.atlas .bk-phpfoot { margin-top: 16px !important; border: 1px solid var
 	html body.atlas .bk-phpgrid { grid-template-columns: 1fr; }
 	html body.atlas .bk-phpgrid .bk-php-card:last-child:nth-child(odd) .bk-phpbody { grid-template-columns: 1fr; }
 }
+
+/* Folder chooser (Virtual Directory, Backup From File, ...): a small bordered icon button like the other form
+   buttons, with the Font Awesome folder-open glyph in the muted ink colour (light and dark; accent on hover).
+   The legacy yellow GIF stays in the markup, shifted out of its box and masked. */
+body.atlas a:has(> img[alt="Select Folder"]) {
+	display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 32px; height: 32px;
+	margin-left: 6px; vertical-align: middle; border: 1px solid var(--btn-border, var(--line)); border-radius: 8px;
+	background: var(--surface); text-decoration: none; transition: border-color .15s, background-color .15s;
+}
+body.atlas a:has(> img[alt="Select Folder"]):hover { border-color: var(--accent); background: var(--btn-ghost-hover, var(--surface-2)); }
+body.atlas a:has(> img[alt="Select Folder"]):focus-visible { outline: 2px solid var(--btn-primary, var(--accent)); outline-offset: 1px; }
+body.atlas a > img[alt="Select Folder"] {
+	box-sizing: border-box; width: 18px !important; height: 18px !important; padding: 0; margin: 0; border: 0; vertical-align: middle;
+	object-fit: none; object-position: 300% 300%;
+	background: var(--muted);
+	-webkit-mask: url("../fontawesome/svgs/solid/folder-open.svg") center / 16px 16px no-repeat;
+	mask: url("../fontawesome/svgs/solid/folder-open.svg") center / 16px 16px no-repeat;
+	transition: background-color .15s;
+}
+body.atlas a:hover > img[alt="Select Folder"] { background: var(--accent); }

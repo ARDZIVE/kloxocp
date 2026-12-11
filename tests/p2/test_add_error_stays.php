@@ -35,6 +35,11 @@ check(str_contains($js, 'frm_(client|ftpuser|mysqldb)_c_(password|dbpassword)') 
 check(str_contains($js, 'function addEye(') && str_contains($js, 'kloxo-pw-eye') && str_contains($js, "input.type = show ? 'text' : 'password'")
 	&& str_contains($js, 'addEye(pwInput), addEye(confirmInput)'),
 	'both password fields get an eye button that toggles password/text and keeps the value');
+check(str_contains($js, "row.classList.add('kloxo-pw-relrow')") && !str_contains($js, 'row.style.'),
+	'the eye never touches row.style (it rewrote the style attribute and the Atlas row rules, dark mode and all, stopped matching)');
+$atlasCss = (string) file_get_contents($root . '/theme/css/atlas.css');
+check(str_contains($atlasCss, 'body.atlas a > img[alt="Select Folder"]') && str_contains($atlasCss, 'fontawesome/svgs/solid/folder-open.svg'),
+	'the folder chooser icon is the Font Awesome glyph in the theme ink colour');
 check(str_contains($html, 'kloxo-pwrules.js'), 'the rules script is included on every panel page');
 check(preg_match('/function validate_password\(.*?\[A-Za-z\].*?\[0-9\]/s', $lib) === 1,
 	'the server requires at least one letter and one digit, matching the browser rules');

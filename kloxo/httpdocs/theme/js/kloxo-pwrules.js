@@ -36,7 +36,8 @@
 			'.kloxo-pw li.bad{color:var(--bad,#f04438)}' +
 			'.kloxo-pw li.bad::before{border-color:var(--bad,#f04438)}' +
 			'.kloxo-pw li code{padding:0 4px;border-radius:4px;background:var(--line,#dde2ec);font-size:12px;color:inherit}' +
-			'html body button.kloxo-pw-eye{position:absolute;z-index:2;box-sizing:border-box;width:30px!important;height:30px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;display:inline-flex!important;align-items:center;justify-content:center;border:0!important;border-radius:7px!important;background:transparent!important;color:var(--muted,#667085)!important;cursor:pointer;box-shadow:none!important;font-size:0!important}' +
+			'html body .kloxo-pw-relrow{position:relative!important}' +
+						'html body button.kloxo-pw-eye[type=button]{border-width:0!important;border-style:none!important;} html body.atlas form button.kloxo-pw-eye[type=button]{border-width:0!important;border-style:none!important;} html body button.kloxo-pw-eye{position:absolute;z-index:2;box-sizing:border-box;width:30px!important;height:30px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;display:inline-flex!important;align-items:center;justify-content:center;border:0!important;border-radius:7px!important;background:transparent!important;color:var(--muted,#667085)!important;cursor:pointer;box-shadow:none!important;font-size:0!important}' +
 			'html body button.kloxo-pw-eye:hover{color:var(--ink,#1a2233)!important;background:var(--line,#dde2ec)!important}' +
 			'html body button.kloxo-pw-eye:focus-visible{outline:2px solid var(--btn-primary,#5b5fa8);outline-offset:1px}' +
 			'html body button.kloxo-pw-eye svg{flex:none;width:18px!important;height:18px!important;display:block;pointer-events:none}' +
@@ -75,7 +76,9 @@
 		if (input.getAttribute('data-kloxo-eye') === '1' || !input.parentNode) { return null; }
 		input.setAttribute('data-kloxo-eye', '1');
 		var row = input.parentNode;
-		if (win.getComputedStyle(row).position === 'static') { row.style.position = 'relative'; }
+		// A class, not row.style: touching .style rewrites the style attribute, and the Atlas rules that match
+		// the legacy row markup ([style*="padding:10px"]) then stop matching (light row in dark mode).
+		row.classList.add('kloxo-pw-relrow');
 		input.classList.add('kloxo-pw-hasEye');
 		var btn = doc.createElement('button');
 		btn.type = 'button';
