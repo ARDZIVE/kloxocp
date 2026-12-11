@@ -216,6 +216,11 @@ $checks = [
 	'menu has no All Auxiliaries entry' => !str_contains($menuSrc, 'kloxo_menu_title("a=list&c=all_auxiliary")'),
 	'rows are titled Auxiliary Login(s)' => str_contains($descSrc, '$__description["all_auxiliary"] = array("Auxiliary Login");'),
 ];
+// Admin menu: Client section keeps only All Clients (Clients / Add Reseller / Add Customer stay as tabs).
+$checks['admin Client menu section keeps only All Clients'] = str_contains($menuSrc, 'if (!$login->isAdmin()) {
+		if ($clientquery === "") {
+?>
+						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=client">');
 foreach ($checks as $d => $c) {
 	$c ? ok($d) : bad($d);
 }

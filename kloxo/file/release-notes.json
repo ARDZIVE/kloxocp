@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121113",
+        "date": "2026-12-11",
+        "items": [
+            {
+                "subject": "Refactor Admin Menu to Display Only All Clients for Enhanced Clarity, Retaining Client Management Tabs for Resellers; Update Tests to Validate Menu Structure",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121112",
         "date": "2026-12-11",
         "items": [
