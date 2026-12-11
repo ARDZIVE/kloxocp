@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121115",
+        "date": "2026-12-11",
+        "items": [
+            {
+                "subject": "Refactor Menu Scope Chips to Eliminate Duplicates and Enhance Clarity; Update Tests to Validate New Logic for Displaying Unique Labels",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121114",
         "date": "2026-12-11",
         "items": [

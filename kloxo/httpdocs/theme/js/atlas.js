@@ -151,7 +151,19 @@
 				});
 				return;
 			}
-			group.items.push({ label: loose, a: links[0], scopes: links.map(function (a) { return { label: clean(a.textContent), a: a }; }) });
+			// The legacy menu prints one link per target (the logged-in account, the client being viewed, the
+			// local server, the synced server). When those are the same name (own Home: "admin admin";
+			// single server: "localhost localhost") the chips are duplicates, so keep one per label and drop
+			// the chip altogether when nothing is left to choose between (the item itself opens the first link).
+			var seen = {};
+			var scopes = [];
+			links.forEach(function (a) {
+				var lab = clean(a.textContent);
+				if (lab === '' || seen[lab]) { return; }
+				seen[lab] = true;
+				scopes.push({ label: lab, a: a });
+			});
+			group.items.push({ label: loose, a: links[0], scopes: scopes.length > 1 ? scopes : [] });
 		}
 		function walk(parent) {
 			Array.prototype.forEach.call(parent.childNodes, function (n) {

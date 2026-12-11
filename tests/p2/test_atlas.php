@@ -219,5 +219,8 @@ check(str_contains($phpIniSrc, 'array_merge($this->getLocalList(), $this->getExt
 check(str_contains($js, "at-tab-single") && str_contains($js, ':scope > .verb, :scope > .verb3') && str_contains($css, '.div_tab_block.at-tab-single { display: none !important; }'),
 	'a beige tab strip with a single tab is hidden (it repeats the breadcrumb); strips with two or more tabs are kept');
 
+check(str_contains($js, 'scopes: scopes.length > 1 ? scopes : []') && str_contains($js, 'if (lab === \'\' || seen[lab]) { return; }'),
+	'menu scope chips are de-duplicated by label and dropped when fewer than two remain (no "admin admin" / "localhost localhost")');
+
 printf("\n%d passed, %d failed\n", $pass, $fail);
 exit($fail > 0 ? 1 : 0);
