@@ -36,6 +36,12 @@
 			'.kloxo-pw li.bad{color:var(--bad,#f04438)}' +
 			'.kloxo-pw li.bad::before{border-color:var(--bad,#f04438)}' +
 			'.kloxo-pw li code{padding:0 4px;border-radius:4px;background:var(--line,#dde2ec);font-size:12px;color:inherit}' +
+			'html body button.kloxo-pw-eye{position:absolute;z-index:2;box-sizing:border-box;width:30px!important;height:30px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;display:inline-flex!important;align-items:center;justify-content:center;border:0!important;border-radius:7px!important;background:transparent!important;color:var(--muted,#667085)!important;cursor:pointer;box-shadow:none!important;font-size:0!important}' +
+			'html body button.kloxo-pw-eye:hover{color:var(--ink,#1a2233)!important;background:var(--line,#dde2ec)!important}' +
+			'html body button.kloxo-pw-eye:focus-visible{outline:2px solid var(--btn-primary,#5b5fa8);outline-offset:1px}' +
+			'html body button.kloxo-pw-eye svg{flex:none;width:18px!important;height:18px!important;display:block;pointer-events:none}' +
+			'html body button.kloxo-pw-eye[aria-pressed=true]{color:var(--btn-primary,#5b5fa8)!important}' +
+			'input.kloxo-pw-hasEye{padding-right:38px!important}' +
 			'form input[type=submit][data-kloxo-pwlock][disabled],form button[data-kloxo-pwlock][disabled]{opacity:.45;cursor:not-allowed}';
 		(doc.head || doc.documentElement).appendChild(st);
 	}
@@ -59,6 +65,46 @@
 		r.valid = r.len && r.chars && r.mix && r.match;
 		r.required = r.len && r.chars && r.mix;
 		return r;
+	}
+
+	var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+	var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.2A9.8 9.8 0 0112 6c6.4 0 10 6 10 6a17 17 0 01-3.2 3.9M6.5 7.6C3.9 9.3 2 12 2 12s3.6 6 10 6c1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/></svg>';
+
+	/* Eye button inside the right edge of a password input (the input keeps its place and style). */
+	function addEye(input) {
+		if (input.getAttribute('data-kloxo-eye') === '1' || !input.parentNode) { return null; }
+		input.setAttribute('data-kloxo-eye', '1');
+		var row = input.parentNode;
+		if (win.getComputedStyle(row).position === 'static') { row.style.position = 'relative'; }
+		input.classList.add('kloxo-pw-hasEye');
+		var btn = doc.createElement('button');
+		btn.type = 'button';
+		btn.className = 'kloxo-pw-eye';
+		btn.setAttribute('aria-pressed', 'false');
+		btn.setAttribute('aria-label', 'Show password');
+		btn.title = 'Show password';
+		btn.innerHTML = EYE;
+		btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+		btn.addEventListener('click', function (e) {
+			e.preventDefault();
+			var show = input.type === 'password';
+			input.type = show ? 'text' : 'password';
+			btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+			var t = show ? 'Hide password' : 'Show password';
+			btn.setAttribute('aria-label', t);
+			btn.title = t;
+			btn.innerHTML = show ? EYE_OFF : EYE;
+			input.focus();
+		});
+		input.parentNode.insertBefore(btn, input.nextSibling);
+		function place() {
+			if (!input.offsetWidth) { btn.style.display = 'none'; return; }
+			btn.style.display = '';
+			btn.style.left = (input.offsetLeft + input.offsetWidth - btn.offsetWidth - 4) + 'px';
+			btn.style.top = (input.offsetTop + Math.round((input.offsetHeight - btn.offsetHeight) / 2)) + 'px';
+		}
+		place();
+		return place;
 	}
 
 	function build(pwInput) {
@@ -96,8 +142,14 @@
 		var locks = form.querySelectorAll('input[type="submit"], button[type="submit"], button:not([type])');
 		Array.prototype.forEach.call(locks, function (b) { b.setAttribute('data-kloxo-pwlock', '1'); });
 
+		var places = [addEye(pwInput), addEye(confirmInput)].filter(Boolean);
+		function place() { places.forEach(function (f) { f(); }); }
+		win.addEventListener('resize', place);
+		win.addEventListener('load', place);
+
 		var last = null;
 		function update() {
+			place();
 			var pw = pwInput.value, cf = confirmInput.value;
 			var key = pw + '\u0000' + cf;
 			if (key === last) { return; }

@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121109",
+        "date": "2026-12-11",
+        "items": [
+            {
+                "subject": "Add Eye Toggle Feature for Password Fields in Client, FTP User, and Database Forms, Enhancing Usability and Visual Feedback for Password Entry",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121108",
         "date": "2026-12-11",
         "items": [
