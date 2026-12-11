@@ -24,6 +24,7 @@ abstract class ClientCore extends Resourcecore
 	static $__desc_openvzostemplate_list = array("", "",  "openvz_template_list");
 	static $__desc_xenostemplate_list = array("", "",  "xen_template_list");
 	static $__desc_disable_admin = array("f", "",  "disable_admin_login");
+	static $__desc_aux_count = array("", "",  "auxiliary_logins");
 	static $__desc_dnssyncserver_list = array("","",  "dns_servers");
 	static $__desc_cron_mailto = array("", "",  "mail_to");
 	static $__desc_disable_system_flag = array("f", "",  "completely_disable_system_access_to_this_user");
@@ -527,6 +528,13 @@ abstract class ClientCore extends Resourcecore
 					$gen = $login->getObject('general');
 					$this->disable_admin = $gen->disable_admin;
 					$vlist['disable_admin'] = null;
+					// Read by the page script: Disable Admin Login can only be switched on with an auxiliary login.
+					try {
+						$this->aux_count = (string) kcount($login->getList('auxiliary'));
+					} catch (Throwable $e) {
+						$this->aux_count = '0';
+					}
+					$vlist['aux_count'] = array('M', $this->aux_count);
 				}
 
 				if ($this->isLogin()) {

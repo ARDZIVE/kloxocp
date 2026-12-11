@@ -1274,3 +1274,6 @@ body.atlas .bk-profile .bk-form div.bk-danger-row label.kloxo-switch-row { color
 @media (min-width: 720px) {
 	body.atlas .bk-profile .bk-form div.bk-danger-row { grid-column: 1 / -1; }
 }
+body.atlas .bk-form .sb-hint a.bk-auxlink { color: var(--accent) !important; font-weight: 600 !important; font-size: 12px !important; white-space: nowrap; text-decoration: none; }
+body.atlas .bk-form .sb-hint a.bk-auxlink:hover { text-decoration: underline; }
+body.atlas .bk-profile .bk-form div.bk-danger-row.bk-locked label.kloxo-switch-row { opacity: .6; cursor: not-allowed; }

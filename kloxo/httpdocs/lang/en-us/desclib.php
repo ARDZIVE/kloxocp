@@ -1338,6 +1338,7 @@ $__description["orphaned_VM_to_delete"] = array("Orphaned VM To Delete");
 $__description["dnstemplate"] = array("DNStemplate");
 $__description["mysql_server"] = array("MySQL Server");
 $__description["disable_admin_login"] = array("Disable Admin Login");
+$__description["auxiliary_logins"] = array("Auxiliary Logins");
 $__description["dns_servers"] = array("DNS Servers");
 $__description["completely_disable_system_access_to_this_user"] = array("Completely Disable System Access To This User");
 $__description["disable_url"] = array("Disable URL");

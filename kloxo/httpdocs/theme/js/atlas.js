@@ -1312,7 +1312,29 @@
 				swRow.classList.add('sb-switchrow', 'bk-danger-row');
 				var st = f.querySelector('.kloxo-switch-text');
 				if (st) { st.textContent = 'Disable this admin login'; }
-				swRow.appendChild(el('small', 'sb-hint', 'Blocks sign-in for this account. Turn it on only after another login exists (Auxiliary Login).'));
+				var auxN = rows['Auxiliary Logins'] ? parseInt(bkValue(rows['Auxiliary Logins']), 10) : NaN;
+				var acct = (f.querySelector('input[name="frm_o_o[0][nname]"]') || {}).value || 'admin';
+				var auxUrl = '/display.php?frm_action=list&frm_o_o[0][class]=client&frm_o_o[0][nname]=' + encodeURIComponent(acct) + '&frm_o_cname=auxiliary';
+				var hint = el('small', 'sb-hint');
+				swRow.appendChild(hint);
+				var link = el('a', 'bk-auxlink');
+				link.href = auxUrl;
+				function auxSync() {
+					var none = auxN === 0;
+					sw.disabled = none && !sw.checked;      // an already-on switch can always be turned off
+					swRow.classList.toggle('bk-locked', sw.disabled);
+					hint.textContent = '';
+					if (none) {
+						hint.appendChild(doc.createTextNode('Needs at least one Auxiliary Login, so you can still sign in once the admin login is off. '));
+						link.textContent = 'Add an Auxiliary Login \u2192';
+					} else {
+						hint.appendChild(doc.createTextNode('Blocks sign-in for the admin account. ' + (isNaN(auxN) ? '' : auxN + (auxN === 1 ? ' Auxiliary Login is' : ' Auxiliary Logins are') + ' available to sign in instead. ')));
+						link.textContent = 'Manage Auxiliary Logins \u2192';
+					}
+					hint.appendChild(link);
+				}
+				auxSync();
+				sw.addEventListener('change', auxSync);
 				if (footer && footer.parentNode) { footer.parentNode.insertBefore(swRow, footer); }
 			}
 		}
