@@ -389,7 +389,7 @@ if (strpos($loginas, "@") !== false) {
 		<li data-at="resource"><a href="javascript://" class="arrow"><?=kloxo_menu_kw('resource');?></a>
 			<div class="drop2 decor2_2" style="width:<?=$genwidth;?>px">
 				<div class='left rightborder'>
-					<b><?=kloxo_menu_kw('auxiliary');?></b>
+					<b><?=kloxo_menu_kw('general');?></b>
 					<div class="dropmenu">
 <?php
 	if ($clientquery === "") {
@@ -409,7 +409,6 @@ if (strpos($loginas, "@") !== false) {
 ?>
 					</div>
 
-					<b><?=kloxo_menu_kw('ssl');?></b>
 <?php
 	if ($clientquery === '') {
 		if ($domainquery === '') {
@@ -441,7 +440,6 @@ if (strpos($loginas, "@") !== false) {
 		}
 	}
 ?>
-					<b><a href="/display.php?frm_action=list&frm_o_cname=ipaddress"><?=kloxo_menu_title("a=list&c=ipaddress");?></a></b>
 					<div class="dropmenu">
 <?php
 
@@ -466,7 +464,6 @@ if (strpos($loginas, "@") !== false) {
 
 	if ($login->isAdmin()) {
 ?>
-					<b><a href="/display.php?frm_action=list&frm_o_cname=dnstemplate"><?=kloxo_menu_kw('dnstemplate');?></a></b>
 					<div class="dropmenu">
 						&#x00bb;&nbsp;<a href="/display.php?frm_action=list&frm_o_cname=dnstemplate"><?=kloxo_menu_title("a=list&c=dnstemplate");?></a><br/>
 
