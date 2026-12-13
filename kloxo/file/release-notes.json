@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121314",
+        "date": "2026-12-13",
+        "items": [
+            {
+                "subject": "Enhance Atlas Clients selection with row-click toggling, Shift+click range selection, Select All / Clear actions, and expanded hit areas",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121313",
         "date": "2026-12-13",
         "items": [

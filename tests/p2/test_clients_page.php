@@ -38,7 +38,6 @@ check(preg_match('/el\([^)]*\+\s*c\.(id|email|plan)\b/', $js) !== 1, 'client fie
 check(strpos($js, 'nm.textContent = id;') !== false && strpos($js, "c.email || 'No email address'") !== false, 'name and email reach the page via textContent');
 check(strpos($js, "getAttribute('href')") !== false && strpos($js, 'insidelist') !== false, 'row links are the legacy hrefs');
 check(strpos($js, 'link.click()') !== false && strpos($js, 'win.confirm(') !== false, 'switches click the legacy toggle link after a confirm');
-check(strpos($js, 'row.cb.checked = cb.checked') !== false, 'selection is mirrored to the legacy checkbox (Message/Delete use it)');
 check(strpos($js, "'data-at-error-cl'") !== false, 'failures are recorded on <html>');
 check(strpos($js, 'if (!order.length && all.length) { return; }') !== false, 'no legacy rows: the legacy page is left alone');
 check(strpos($busy, "'AtlasClients'") !== false, 'kloxo-busy.js resets window.AtlasClients before document.open');
@@ -50,6 +49,13 @@ check(strpos($css, '@container (min-width: 940px)') !== false && strpos($css, 'c
 check(strpos($css, '.cl-hide') !== false, 'legacy parts are hidden with .cl-hide, not removed');
 
 /* ---- syntax ---- */
+check(strpos($js, "el0.addEventListener('click'") !== false && strpos($js, 'function interactive(') !== false
+	&& strpos($js, "closest('a, button, input, select, textarea, label, [role=\"switch\"]')") !== false, 'a click on empty row space toggles the selection; links, buttons and switches keep their own job');
+check(strpos($js, 'ev.shiftKey') !== false && strpos($js, 'lastPick') !== false, 'Shift+click selects the visible rows between two picks');
+check(strpos($js, "'<span>Select all</span>'") !== false && strpos($js, 'setChecked(cd, true)') !== false, 'the selection bar has Select all (visible rows) and Clear');
+check(strpos($js, 'rowsById[cd._id].cb.checked = on;') !== false, 'every selection change is mirrored to the legacy checkbox that Delete and Message submit');
+check(preg_match('/\.cl-sel \{[^}]*width: 40px; min-height: 48px/', $css) === 1 && strpos($css, 'body.atlas .cl-card { cursor: pointer; }') !== false, 'the tick has a 40x48 hit area and the row shows a pointer');
+
 $node = trim((string) shell_exec('command -v node 2>/dev/null'));
 if ($node !== '') {
 	exec(escapeshellarg($node) . ' --check ' . escapeshellarg($root . 'theme/js/atlas-clients.js') . ' 2>&1', $out, $rc);

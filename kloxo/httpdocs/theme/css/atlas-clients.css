@@ -71,9 +71,14 @@ body.atlas .cl-card.cl-off .cl-head, body.atlas .cl-card.cl-off .cl-ms { opacity
 body.atlas .cl-card:hover { border-color: color-mix(in srgb, var(--btn-primary) 38%, var(--line)); box-shadow: var(--shadow); }
 body.atlas .cl-card.cl-checked { border-color: var(--btn-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--btn-primary) 25%, transparent); }
 body.atlas .cl-head { grid-area: head; display: flex; align-items: center; gap: 10px; min-width: 0; }
-body.atlas .cl-sel { position: relative; flex: none; display: grid; place-items: center; width: 22px; cursor: pointer; margin: 0 !important; }
+body.atlas .cl-sel { position: relative; flex: none; display: grid; place-items: center; width: 40px; min-height: 48px; margin: 0 -4px 0 -10px !important; cursor: pointer; border-radius: 10px; }
+body.atlas .cl-sel:hover .cl-tick { border-color: var(--btn-primary); }
+body.atlas .cl-card { cursor: pointer; }
+body.atlas .cl-card .cl-mail { cursor: text; }
+body.atlas .cl-card:not(.cl-checked):hover { background: color-mix(in srgb, var(--btn-primary) 4%, var(--surface)); }
+body.atlas .cl-card.cl-checked { background: color-mix(in srgb, var(--btn-primary) 7%, var(--surface)); }
 body.atlas .cl-sel input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0 !important; min-height: 0 !important; width: 100%; height: 100%; }
-body.atlas .cl-tick { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--btn-border); background: var(--field-bg); color: transparent; transition: all .12s; }
+body.atlas .cl-tick { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--btn-border); background: var(--field-bg); color: transparent; transition: all .12s; }
 body.atlas .cl-tick .cl-ic { width: 13px; height: 13px; stroke-width: 2.6; }
 body.atlas .cl-sel input:checked + .cl-tick { background: var(--btn-primary); border-color: var(--btn-primary); color: var(--btn-primary-ink); }
 body.atlas .cl-sel input:focus-visible + .cl-tick { outline: 2px solid var(--accent); outline-offset: 2px; }

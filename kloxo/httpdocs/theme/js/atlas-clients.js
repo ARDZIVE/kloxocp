@@ -277,6 +277,9 @@
 			bd.addEventListener('click', function () { delLink.click(); });
 			selbar.appendChild(bd);
 		}
+		var ba = el('button', 'cl-tool', svg('check') + '<span>Select all</span>');
+		ba.type = 'button';
+		selbar.appendChild(ba);
 		var bc = el('button', 'cl-tool', svg('x') + '<span>Clear</span>');
 		bc.type = 'button';
 		selbar.appendChild(bc);
@@ -330,6 +333,15 @@
 		}
 
 		var cardEls = [];
+		var lastPick = null;
+		function interactive(t) {
+			return !!(t && t.closest && t.closest('a, button, input, select, textarea, label, [role="switch"]'));
+		}
+		function setChecked(cd, on) {
+			cd._cb.checked = on;
+			cd.classList.toggle('cl-checked', on);
+			rowsById[cd._id].cb.checked = on;
+		}
 		function card(id) {
 			var c = byId[id];
 			var row = rowsById[id];
@@ -346,7 +358,7 @@
 			cb.setAttribute('aria-label', 'Select ' + id);
 			lab.appendChild(cb);
 			lab.appendChild(el('span', 'cl-tick', svg('check')));
-			cb.addEventListener('change', function () { row.cb.checked = cb.checked; el0.classList.toggle('cl-checked', cb.checked); updateSel(); });
+			cb.addEventListener('change', function () { setChecked(el0, cb.checked); updateSel(); lastPick = el0; });
 			head.appendChild(lab);
 			var av = txt('span', 'cl-av', initials(id));
 			av.style.setProperty('--av-h', String(hue(id)));
@@ -401,6 +413,31 @@
 			});
 			foot.appendChild(acts);
 			el0.appendChild(foot);
+
+			/* The whole row is the click target: a click on empty space toggles the selection,
+			   Shift+click selects every visible row between this one and the last one picked.
+			   Links, buttons, switches and fields keep doing their own job. */
+			el0.addEventListener('mousedown', function (ev) {
+				if (ev.shiftKey && !interactive(ev.target)) { ev.preventDefault(); }
+			});
+			el0.addEventListener('click', function (ev) {
+				if (ev.defaultPrevented || ev.button !== 0 || interactive(ev.target)) { return; }
+				var s = win.getSelection && win.getSelection();
+				if (s && !s.isCollapsed && String(s).length > 0) { return; }
+				var want = !cb.checked;
+				if (ev.shiftKey && lastPick && lastPick !== el0 && !lastPick.hidden) {
+					var vis = Array.prototype.filter.call(grid.children, function (n) { return n._cb && !n.hidden; });
+					var a = vis.indexOf(lastPick), b = vis.indexOf(el0);
+					if (a >= 0 && b >= 0) {
+						vis.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(function (n) { setChecked(n, lastPick._cb.checked); });
+						updateSel();
+						return;
+					}
+				}
+				setChecked(el0, want);
+				lastPick = el0;
+				updateSel();
+			});
 
 			el0._id = id;
 			el0._cb = cb;
@@ -465,7 +502,12 @@
 			selN.textContent = plural(n, 'client', 'clients') + ' selected';
 		}
 		bc.addEventListener('click', function () {
-			cardEls.forEach(function (cd) { cd._cb.checked = false; cd.classList.remove('cl-checked'); rowsById[cd._id].cb.checked = false; });
+			cardEls.forEach(function (cd) { setChecked(cd, false); });
+			lastPick = null;
+			updateSel();
+		});
+		ba.addEventListener('click', function () {
+			cardEls.forEach(function (cd) { if (!cd.hidden) { setChecked(cd, true); } });
 			updateSel();
 		});
 
