@@ -1036,6 +1036,7 @@ $__information['general_delete_scope'] = array(
 	'mailaccount' => 'The mailbox and the messages in it are deleted.',
 	'all_mailaccount' => 'The mailbox and the messages in it are deleted.',
 	'cron' => 'Only the scheduled task is deleted.',
+	'ticket' => 'Only the ticket and its replies are deleted, for everyone who can see it.',
 	'smessage' => 'Only the message is deleted, for you and for everyone it was sent to.',
 );
 

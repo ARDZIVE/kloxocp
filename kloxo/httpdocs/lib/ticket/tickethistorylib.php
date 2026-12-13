@@ -96,6 +96,76 @@ class TicketHistory extends Lxdb
 		callInBackground('lx_mail', array($from, $contactemail, $subject, $mail, $extra));
 	}
 
+	/**
+	 * Plain data for the Atlas Help Desk conversation view: the ticket and all of its messages,
+	 * oldest first (entry N___0 is the original request).
+	 */
+	static function threadData($ticket)
+	{
+		global $login;
+
+		$me = is_object($login) && method_exists($login, 'getClName') ? (string) $login->getClName() : '';
+		$msgs = array();
+		$list = $ticket->getList('tickethistory');
+		if (is_array($list)) {
+			foreach ($list as $h) {
+				if (!is_object($h)) {
+					continue;
+				}
+				try {
+					$k = (string) $h->nname;
+					$idx = strpos($k, '___') !== false ? (int) substr($k, strrpos($k, '_') + 1) : 0;
+					$msgs[] = array(
+						'n' => $idx,
+						'from' => (string) $h->getParentName('made_by'),
+						'mine' => ((string) $h->made_by === $me),
+						'state' => (string) $h->state,
+						'text' => (string) $h->text_reason,
+						'ts' => (int) $h->ddate,
+					);
+				} catch (Throwable $e) {
+					continue;
+				}
+			}
+		}
+		usort($msgs, static function (array $a, array $b): int {
+			return [$a['ts'], $a['n']] <=> [$b['ts'], $b['n']];
+		});
+
+		return array(
+			'ticket' => array(
+				'id' => (string) $ticket->nname,
+				'subject' => (string) $ticket->subject,
+				'state' => (string) $ticket->state,
+				'priority' => (string) $ticket->priority,
+				'category' => (string) $ticket->category,
+				'from' => (string) $ticket->getParentName('made_by'),
+				'to' => (string) $ticket->getParentName('sent_to'),
+				'mine' => ((string) $ticket->made_by === $me),
+				'escalated' => ((string) $ticket->escalate === 'on'),
+				'created' => (int) $ticket->ddate,
+				'ts' => (int) ($ticket->date_modified ?: $ticket->ddate),
+				'replies' => (int) $ticket->history_num,
+			),
+			'me' => $me,
+			'msgs' => $msgs,
+		);
+	}
+
+	static function printListExtra($ticket)
+	{
+		if (!is_object($ticket) || !($ticket instanceof Ticket)) {
+			return;
+		}
+		$json = json_encode(
+			self::threadData($ticket),
+			JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+		);
+		if (is_string($json)) {
+			echo '<script type="application/json" id="kloxo-ticket-thread">' . $json . '</script>';
+		}
+	}
+
 	static function createListAlist($parent, $class)
 	{
 		return null;

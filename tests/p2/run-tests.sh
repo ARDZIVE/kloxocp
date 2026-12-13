@@ -222,6 +222,11 @@ if php "$HERE/test_messages_page.php"; then
 else
   bad "test_messages_page.php"
 fi
+if php "$HERE/test_helpdesk_page.php"; then
+  ok "test_helpdesk_page.php"
+else
+  bad "test_helpdesk_page.php"
+fi
 
 if php "$HERE/test_toast_value.php"; then
   ok "test_toast_value.php"

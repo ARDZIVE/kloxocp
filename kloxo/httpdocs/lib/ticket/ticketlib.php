@@ -163,6 +163,101 @@ class Ticket extends Lxclient
 		return $out;
 	}
 
+	/**
+	 * Plain data for the Atlas Help Desk board (see theme/js/atlas-helpdesk.js): one entry per ticket
+	 * of the list parent, newest activity first. Text is plain (no HTML); the caller JSON-encodes it.
+	 */
+	static function boardData($parent, $max = 300)
+	{
+		global $login;
+
+		$out = array();
+		$list = is_object($parent) && method_exists($parent, 'getList') ? $parent->getList('ticket') : array();
+		if (!is_array($list)) {
+			return $out;
+		}
+		$me = is_object($login) && method_exists($login, 'getClName') ? (string) $login->getClName() : '';
+
+		$rows = array();
+		foreach ($list as $t) {
+			if (!is_object($t) || !isset($t->nname)) {
+				continue;
+			}
+			$rows[] = $t;
+		}
+		usort($rows, static function ($a, $b): int {
+			return [(int) $b->date_modified, (int) $b->nname] <=> [(int) $a->date_modified, (int) $a->nname];
+		});
+		$rows = array_slice($rows, 0, (int) $max);
+
+		// First message of every ticket (history row N___0) for the card snippet: one query.
+		$first = array();
+		$ids = array();
+		foreach ($rows as $t) {
+			if (preg_match('/^[0-9]{1,12}$/', (string) $t->nname) === 1) {
+				$ids[] = "'" . $t->nname . "___0'";
+			}
+		}
+		if ($ids !== array()) {
+			try {
+				$sq = new Sqlite(null, 'tickethistory');
+				$got = $sq->getRowsWhere('nname IN (' . implode(',', $ids) . ')');
+				if (is_array($got)) {
+					foreach ($got as $r) {
+						if (is_array($r) && isset($r['nname'])) {
+							$first[(string) $r['nname']] = (string) ($r['text_reason'] ?? '');
+						}
+					}
+				}
+			} catch (Throwable $e) {
+				$first = array();
+			}
+		}
+
+		foreach ($rows as $t) {
+			try {
+				$text = trim((string) preg_replace('/\s+/u', ' ', strip_tags($first[$t->nname . '___0'] ?? '')));
+				$text = function_exists('mb_substr') ? mb_substr($text, 0, 200, 'UTF-8') : substr($text, 0, 200);
+				$out[] = array(
+					'id' => (string) $t->nname,
+					'subject' => (string) $t->subject,
+					'snippet' => $text,
+					'state' => (string) $t->state,
+					'priority' => (string) $t->priority,
+					'category' => (string) $t->category,
+					'from' => (string) $t->getParentName('made_by'),
+					'to' => (string) $t->getParentName('sent_to'),
+					'mine' => ((string) $t->made_by === $me),
+					'escalated' => ((string) $t->escalate === 'on'),
+					'unread' => ((string) $t->unread_flag === 'on' && (string) $t->sent_to === $me),
+					'replies' => (int) $t->history_num,
+					'created' => (int) $t->ddate,
+					'ts' => (int) ($t->date_modified ?: $t->ddate),
+				);
+			} catch (Throwable $e) {
+				continue;
+			}
+		}
+
+		return $out;
+	}
+
+	static function printListExtra($parent)
+	{
+		global $login;
+
+		$json = json_encode(
+			array(
+				'admin' => (is_object($login) && method_exists($login, 'isAdmin') && $login->isAdmin()),
+				'items' => self::boardData($parent),
+			),
+			JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+		);
+		if (is_string($json)) {
+			echo '<script type="application/json" id="kloxo-ticket-board">' . $json . '</script>';
+		}
+	}
+
 	static function defaultSort() { return "ddate"; }
 	
 	static function defaultSortDir() { return "desc"; }

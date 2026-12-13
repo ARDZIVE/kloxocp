@@ -185,6 +185,8 @@ html body.atlas .ms-r-edit .ms-form div[align="left"] { padding: 8px 0 !importan
 html body.atlas .ms-r-edit textarea.ms-c-body { min-height: 160px; }
 
 @media (max-width: 680px) {
+	body.atlas .ms-hero .bk-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	body.atlas .ms-hero .bk-chip { min-width: 0; }
 	body.atlas .ms-search { max-width: none; margin-left: 0; flex-basis: 100%; }
 	body.atlas .ms-main { padding-right: 12px; gap: 10px; }
 	body.atlas .ms-sel { width: 36px; }

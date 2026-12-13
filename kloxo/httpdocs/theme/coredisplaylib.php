@@ -1632,6 +1632,16 @@ function do_list_class($object, $cname)
 			log_log("error", "printListExtra: " . $e->getMessage());
 		}
 	}
+	if (is_string($cname) && ($cname === 'ticket' || $cname === 'tickethistory')) {
+		$extraClass = ($cname === 'ticket') ? 'Ticket' : 'TicketHistory';
+		if (is_callable(array($extraClass, 'printListExtra'))) {
+			try {
+				$extraClass::printListExtra($object);
+			} catch (Throwable $e) {
+				log_log("error", "printListExtra $cname: " . $e->getMessage());
+			}
+		}
+	}
 	$ghtml->print_information('post', 'list', $cname, "", "");
 }
 
