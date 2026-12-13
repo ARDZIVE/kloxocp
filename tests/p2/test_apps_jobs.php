@@ -262,6 +262,7 @@ check('unsafe URLs from the registry are not turned into links', !str_contains($
 $htmlX = KloxoAppsUi::render(array('domain' => '"><script>alert(1)</script>.com'));
 check('a hostile domain string is escaped everywhere', !str_contains($htmlX, '"><script>alert(1)') && str_contains($htmlX, '&lt;script&gt;'));
 check('page has progress, result and error views', str_contains($html, 'data-view="run"') && str_contains($html, 'data-view="done"') && str_contains($html, 'data-view="error"') && str_contains($html, 'role="progressbar"'));
+check('password field has Show, Copy and Generate-new buttons with labels', str_contains($html, 'data-copy-field') && str_contains($html, 'aria-label="Copy password"') && str_contains($html, 'data-regen-pass') && str_contains($html, 'aria-label="Generate a new password"') && str_contains($html, 'crypto.getRandomValues'));
 check('server text reaches the DOM through textContent only', substr_count($html, 'innerHTML') === 0);
 if (preg_match('/<script>(.*?)<\/script>/s', $html, $jm) === 1) {
 	$node = trim((string) @shell_exec('command -v node 2>/dev/null'));

@@ -19,6 +19,10 @@ require_once __DIR__ . '/kloxo_apps_jobs.php';
 
 final class KloxoAppsUi
 {
+    /** Font Awesome Free 7 (CC BY 4.0, see NOTICE): copy, arrows-rotate. */
+    private const ICON_COPY = '<svg viewBox="0 0 448 512" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M192 0c-35.3 0-64 28.7-64 64l0 256c0 35.3 28.7 64 64 64l192 0c35.3 0 64-28.7 64-64l0-200.6c0-17.4-7.1-34.1-19.7-46.2L370.6 17.8C358.7 6.4 342.8 0 326.3 0L192 0zM64 128c-35.3 0-64 28.7-64 64L0 448c0 35.3 28.7 64 64 64l192 0c35.3 0 64-28.7 64-64l0-16-64 0 0 16-192 0 0-256 16 0 0-64-16 0z"/></svg>';
+    private const ICON_REFRESH = '<svg viewBox="0 0 512 512" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M65.9 228.5c13.3-93 93.4-164.5 190.1-164.5 53 0 101 21.5 135.8 56.2 .2 .2 .4 .4 .6 .6l7.6 7.2-47.9 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l128 0c17.7 0 32-14.3 32-32l0-128c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 53.4-11.3-10.7C390.5 28.6 326.5 0 256 0 127 0 20.3 95.4 2.6 219.5 .1 237 12.2 253.2 29.7 255.7s33.7-9.7 36.2-27.1zm443.5 64c2.5-17.5-9.7-33.7-27.1-36.2s-33.7 9.7-36.2 27.1c-13.3 93-93.4 164.5-190.1 164.5-53 0-101-21.5-135.8-56.2-.2-.2-.4-.4-.6-.6l-7.6-7.2 47.9 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L32 320c-8.5 0-16.7 3.4-22.7 9.5S-.1 343.7 0 352.3l1 127c.1 17.7 14.6 31.9 32.3 31.7S65.2 496.4 65 478.7l-.4-51.5 10.7 10.1c46.3 46.1 110.2 74.7 180.7 74.7 129 0 235.7-95.4 253.4-219.5z"/></svg>';
+
     private const CATEGORIES = array(
         'cms' => 'Website',
         'blog' => 'Blog',
@@ -158,7 +162,9 @@ final class KloxoAppsUi
                 . ' spellcheck="false" autocapitalize="off"';
             if ($type === 'password') {
                 $o .= '<div class="ka-pass"><input type="password"' . $attrs . ' autocomplete="new-password">'
-                    . '<button type="button" class="ka-btn ka-small" data-show-pass>Show</button></div>';
+                    . '<button type="button" class="ka-btn ka-small" data-show-pass>Show</button>'
+                    . '<button type="button" class="ka-btn ka-small ka-icon" data-copy-field title="Copy password" aria-label="Copy password">' . self::ICON_COPY . '</button>'
+                    . '<button type="button" class="ka-btn ka-small ka-icon" data-regen-pass title="Generate a new password" aria-label="Generate a new password">' . self::ICON_REFRESH . '</button></div>';
             } elseif ($type === 'email') {
                 $o .= '<input type="email"' . $attrs . ' autocomplete="off">';
             } else {
@@ -224,6 +230,8 @@ final class KloxoAppsUi
 .kloxo-apps .ka-where input{flex:1 1 220px;max-width:320px !important}
 .kloxo-apps .ka-pass{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .kloxo-apps .ka-pass input{flex:1 1 220px}
+body.atlas .kloxo-apps .ka-btn.ka-icon,.kloxo-apps .ka-btn.ka-icon{min-width:34px;padding:3px 9px}
+.kloxo-apps .ka-btn.ka-icon svg{display:block}
 .kloxo-apps .ka-help{margin:4px 0 0;font-size:12.5px;color:var(--muted,#666)}
 .kloxo-apps .ka-err{margin:4px 0 0;font-size:12.5px;font-weight:600;color:var(--bad,#b3261e)}
 .kloxo-apps .ka-err:empty{display:none}
@@ -333,6 +341,26 @@ CSS;
         .catch(function () { if (mine === polling) { timer = window.setTimeout(tick, 3000); } });
     })();
   }
+  function copyText(text, done) {
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, function () {}); return; }
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { if (document.execCommand('copy')) { done(); } } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function flash(btn) {
+    return function () {
+      var old = Array.prototype.slice.call(btn.childNodes); btn.textContent = 'Copied';
+      window.setTimeout(function () { btn.textContent = ''; old.forEach(function (n) { btn.appendChild(n); }); }, 2000);
+    };
+  }
+  function newPassword(n) {
+    var sets = ['abcdefghijkmnpqrstuvwxyz', 'ABCDEFGHJKLMNPQRSTUVWXYZ', '23456789'], all = sets.join(''), out;
+    function pick(str) { var lim = 256 - (256 % str.length), b = new Uint8Array(1); do { crypto.getRandomValues(b); } while (b[0] >= lim); return str.charAt(b[0] % str.length); }
+    do { out = ''; for (var i = 0; i < n; i++) { out += pick(all); } }
+    while (!sets.every(function (st) { return new RegExp('[' + st + ']').test(out); }));
+    return out;
+  }
   function begin(form) {
     clearErrors(form);
     var btn = form.querySelector('button[type=submit]'); btn.disabled = true;
@@ -359,11 +387,21 @@ CSS;
     if (t.closest('[data-retry]')) { if (current) { showForm(current); } else { show('list'); } return; }
     var sp = t.closest('[data-show-pass]');
     if (sp) { var inp = sp.parentNode.querySelector('input'); var on = inp.type === 'password'; inp.type = on ? 'text' : 'password'; sp.textContent = on ? 'Hide' : 'Show'; return; }
+    var cf = t.closest('[data-copy-field]');
+    if (cf) {
+      var src = cf.parentNode.querySelector('input');
+      if (src && src.value !== '') { copyText(src.value, flash(cf)); }
+      return;
+    }
+    var rg = t.closest('[data-regen-pass]');
+    if (rg) {
+      var box = rg.parentNode, fld = box.querySelector('input'), eye = box.querySelector('[data-show-pass]');
+      fld.value = newPassword(16); fld.type = 'text'; if (eye) { eye.textContent = 'Hide'; }
+      return;
+    }
     if (t.closest('[data-copy]')) {
       var btn = t.closest('[data-copy]');
-      var done = function () { btn.textContent = 'Copied'; window.setTimeout(function () { btn.textContent = 'Copy'; }, 2000); };
-      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(lastPass).then(done, function () {}); }
-      else { var ta = document.createElement('textarea'); ta.value = lastPass; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(ta); }
+      copyText(lastPass, flash(btn));
     }
   });
   root.addEventListener('submit', function (ev) { var f = ev.target; if (f && f.classList && f.classList.contains('ka-form')) { ev.preventDefault(); begin(f); } });
