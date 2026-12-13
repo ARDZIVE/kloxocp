@@ -17,8 +17,9 @@ declare(strict_types=1);
  *  - Secrets (DB password, admin password) reach the setup script only through
  *    the process environment and a 0400 job file; never argv, never the registry.
  *
- * Not wired to the panel UI yet. Everything external (download, MariaDB,
- * process spawn, PHP probe) is injectable through $deps so it is testable.
+ * The panel page and job runner are kloxo_apps_ui.php and kloxo_apps_jobs.php.
+ * Everything external (download, MariaDB, process spawn, PHP probe) is
+ * injectable through $deps so it is testable.
  *
  * Copyright (C) 2026 Kloxo CP contributors
  * GNU Affero General Public License v3 or later. See LICENSE.txt.
@@ -933,18 +934,31 @@ final class KloxoApps
      * (and fieldErrors for the form). On any failure nothing is left behind.
      *
      * @param array<string,mixed> $req app, owner, domain, docroot, subdir, unix_user, home, scheme, php_bin, fields
-     * @param array<string,callable> $deps overrides for tests
+     * @param array<string,callable> $deps overrides for tests; optional 'progress' => fn(int $percent, string $label): void
      * @return array<string,mixed>
      */
     public static function install(array $req, array $deps = array()): array
     {
+        $progress = isset($deps['progress']) && is_callable($deps['progress']) ? $deps['progress'] : null;
+        unset($deps['progress']);
+        $say = static function (int $pct, string $label) use ($progress): void {
+            if ($progress !== null) {
+                try {
+                    $progress($pct, $label);
+                } catch (Throwable $e) {
+                    // A progress file that cannot be written must never fail the install.
+                }
+            }
+        };
         $deps = $deps + self::defaultDeps();
+        $say(5, 'Checking your site');
         $m = self::manifest((string) ($req['app'] ?? ''));
         $t = self::checkRequest($req);
         $fields = self::validateFields($m, (array) ($req['fields'] ?? array()));
 
         $php = $deps['phpInfo']($t['php_bin']);
         $warnings = self::checkRequirements($m, $php);
+        $say(10, 'Checking PHP and the install location');
 
         if (KloxoAppsRegistry::findTarget($t['domain'], $t['subdir']) !== null) {
             throw new KloxoAppsException(
@@ -955,6 +969,7 @@ final class KloxoApps
         }
 
         // Download and verify first, so a bad network leaves no database behind.
+        $say(15, 'Downloading ' . $m['name']);
         $archive = (string) $deps['fetch']($m['download']);
 
         $jobId = bin2hex(random_bytes(6));
@@ -1011,6 +1026,7 @@ final class KloxoApps
             $setup[] = array('script' => $body, 'timeout' => $s['timeout'], 'env' => $env);
         }
 
+        $say(45, 'Preparing the installation');
         $secrets = array();
         foreach (array('db_pass', 'admin_pass') as $k) {
             if (isset($vars[$k]) && $vars[$k] !== '') {
@@ -1022,6 +1038,7 @@ final class KloxoApps
             if ($m['requires']['db']) {
                 // Marked first: a createDb that fails half-way (database made, grant failed) is dropped too.
                 $dbCreated = true;
+                $say(50, 'Creating the database');
                 $deps['createDb']($vars['db_name'], $vars['db_user'], $vars['db_pass']);
             }
             $job = array(
@@ -1041,6 +1058,7 @@ final class KloxoApps
                 'remove' => $m['remove'],
                 'secrets' => $secrets,
             );
+            $say(60, 'Installing ' . $m['name'] . ' (this can take a minute)');
             $res = $deps['spawn']($job, $t['unix_user'], $t['php_bin']);
             if (empty($res['ok'])) {
                 throw new KloxoAppsException(
@@ -1081,6 +1099,7 @@ final class KloxoApps
             'private_dir' => (string) ($res['private_dir'] ?? ''),
             'installed_at' => time(),
         );
+        $say(97, 'Saving the installation');
         KloxoAppsRegistry::add($record);
 
         return array(

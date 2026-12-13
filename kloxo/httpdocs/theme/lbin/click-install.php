@@ -1,0 +1,135 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Click Install endpoint (Domain Home > Click Install page). JSON only.
+ *
+ *   POST act=start&domain=&app=&subdir=&f[field]=...&frm_token=   start an install
+ *   GET  act=status&job=<12 hex>                                   progress / result
+ *
+ * Both need a logged-in panel session that is allowed to manage the domain
+ * (administrator, or the client that owns it, or its reseller). The browser
+ * names only the domain, the app, a folder and the form values: the site
+ * folder, Unix user and PHP come from the panel database on the root side
+ * (KloxoAppsJobs::start through kloxo-backend). Passwords are never logged
+ * or echoed.
+ *
+ * Copyright (C) 2026 Kloxo CP contributors
+ * GNU Affero General Public License v3 or later. See LICENSE.txt.
+ */
+
+chdir('../../');
+include_once 'lib/html/displayinclude.php';
+
+header('Content-Type: application/json; charset=UTF-8');
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+
+/** @return never */
+function kloxo_click_install_out(array $data, int $code = 200): void
+{
+	http_response_code($code);
+	echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+	exit;
+}
+
+try {
+	initProgram();
+} catch (Throwable $e) {
+	kloxo_click_install_out(array('ok' => false, 'error' => 'Please log in again.'), 403);
+}
+
+global $login;
+if (!is_object($login)) {
+	kloxo_click_install_out(array('ok' => false, 'error' => 'Please log in again.'), 403);
+}
+$loginName = (string) ($login->nname ?? '');
+$isAdmin = method_exists($login, 'isAdmin') && $login->isAdmin();
+$method = (string) ($_SERVER['REQUEST_METHOD'] ?? '');
+
+if ($method === 'POST') {
+	if (!isCSRFTokenMatch()) {
+		kloxo_click_install_out(array('ok' => false,
+			'error' => 'The request was refused (the page token expired). Reload the page and try again.'), 403);
+	}
+	$act = isset($_POST['act']) && is_string($_POST['act']) ? $_POST['act'] : '';
+	if ($act !== 'start') {
+		kloxo_click_install_out(array('ok' => false, 'error' => 'Unknown request.'), 400);
+	}
+	$domain = isset($_POST['domain']) && is_string($_POST['domain']) ? strtolower(trim($_POST['domain'])) : '';
+	$app = isset($_POST['app']) && is_string($_POST['app']) ? $_POST['app'] : '';
+	$subdir = isset($_POST['subdir']) && is_string($_POST['subdir']) ? $_POST['subdir'] : '';
+	if (preg_match('/^[a-z0-9.-]{1,253}$/', $domain) !== 1 || preg_match('/^[a-z][a-z0-9-]{1,30}$/', $app) !== 1 || strlen($subdir) > 200) {
+		kloxo_click_install_out(array('ok' => false, 'error' => 'The request is not valid.'), 400);
+	}
+	$fields = array();
+	if (isset($_POST['f']) && is_array($_POST['f'])) {
+		foreach ($_POST['f'] as $k => $v) {
+			if (is_string($k) && is_string($v) && preg_match('/^[a-z][a-z0-9_]{0,40}$/', $k) === 1 && strlen($v) <= 500) {
+				$fields[$k] = $v;
+			}
+		}
+	}
+	if (!KloxoAppsJobs::mayManage($loginName, $isAdmin, $domain)) {
+		kloxo_click_install_out(array('ok' => false, 'error' => 'You cannot install apps on this domain.'), 403);
+	}
+
+	$euid = function_exists('posix_geteuid') ? (int) posix_geteuid() : -1;
+	try {
+		if ($euid === 0) {
+			$got = KloxoAppsJobs::start($domain, $app, $subdir, $fields);
+		} else {
+			// No local fallback: the install must run as root, never as the panel user.
+			$got = rl_exec_get(null, 'localhost', array('KloxoAppsJobs', 'start'), array($domain, $app, $subdir, $fields), false);
+		}
+	} catch (Throwable $e) {
+		$got = null;
+	}
+	if (!is_array($got) || !array_key_exists('ok', $got)) {
+		kloxo_click_install_out(array('ok' => false,
+			'error' => 'The panel back end (kloxo-backend) did not answer. Check Services and try again.'), 502);
+	}
+	if (function_exists('log_log')) {
+		log_log('click_install', $loginName . ' ' . $domain . ' ' . $app . ' ' . (!empty($got['ok']) ? 'started' : 'refused:' . (string) ($got['code'] ?? '')));
+	}
+	$out = array('ok' => !empty($got['ok']));
+	if ($out['ok']) {
+		$out['job'] = (string) ($got['job'] ?? '');
+	} else {
+		$out['error'] = (string) ($got['error'] ?? 'The install could not be started.');
+		$fe = array();
+		foreach ((array) ($got['field_errors'] ?? array()) as $k => $v) {
+			if (is_string($k) && is_string($v)) {
+				$fe[$k] = $v;
+			}
+		}
+		$out['field_errors'] = (object) $fe;
+	}
+	kloxo_click_install_out($out);
+}
+
+if ($method === 'GET' && (($_GET['act'] ?? '') === 'status')) {
+	$job = isset($_GET['job']) && is_string($_GET['job']) ? $_GET['job'] : '';
+	$s = KloxoAppsJobs::validId($job) ? KloxoAppsJobs::status($job) : null;
+	if ($s === null || !KloxoAppsJobs::mayManage($loginName, $isAdmin, (string) $s['domain'])) {
+		kloxo_click_install_out(array('ok' => false, 'error' => 'This install was not found.'), 404);
+	}
+	$out = array(
+		'ok' => true,
+		'state' => (string) $s['state'],
+		'percent' => (int) $s['percent'],
+		'label' => (string) $s['label'],
+		'name' => (string) $s['name'],
+	);
+	if ($s['state'] === 'done') {
+		foreach (array('url', 'admin_url', 'admin_user') as $k) {
+			$out[$k] = (string) ($s[$k] ?? '');
+		}
+		$out['warnings'] = array_values(array_map('strval', (array) ($s['warnings'] ?? array())));
+	} elseif ($s['state'] === 'failed') {
+		$out['error'] = (string) ($s['error'] ?? 'The install failed.');
+	}
+	kloxo_click_install_out($out);
+}
+
+kloxo_click_install_out(array('ok' => false, 'error' => 'Unknown request.'), 400);

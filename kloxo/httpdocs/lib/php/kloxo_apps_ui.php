@@ -1,0 +1,370 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Click Install page (Domain Home > Click Install): app cards, a prefilled
+ * form, a live progress bar and a result screen. Pure renderer: it reads the
+ * catalog and the installed-apps registry and returns HTML; it never installs
+ * anything itself. The page talks to /theme/lbin/click-install.php, which
+ * checks the login, the CSRF token and who owns the domain.
+ *
+ * The CSS reads the Atlas tokens with fallbacks so other skins stay readable.
+ * All text that reaches the DOM from the server goes through textContent.
+ *
+ * Copyright (C) 2026 Kloxo CP contributors
+ * GNU Affero General Public License v3 or later. See LICENSE.txt.
+ */
+
+require_once __DIR__ . '/kloxo_apps_jobs.php';
+
+final class KloxoAppsUi
+{
+    private const CATEGORIES = array(
+        'cms' => 'Website',
+        'blog' => 'Blog',
+        'shop' => 'Online shop',
+        'forum' => 'Forum',
+        'cloud' => 'Files and cloud',
+        'analytics' => 'Analytics',
+        'wiki' => 'Wiki',
+        'learning' => 'Learning',
+        'tools' => 'Tools',
+    );
+
+    private static function h(string $s): string
+    {
+        return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /**
+     * @param array{domain:string,unix_user?:string,email?:string,token?:string,endpoint?:string} $ctx
+     */
+    public static function render(array $ctx): string
+    {
+        $domain = strtolower((string) ($ctx['domain'] ?? ''));
+        $endpoint = (string) ($ctx['endpoint'] ?? '/theme/lbin/click-install.php');
+        $token = (string) ($ctx['token'] ?? '');
+        $h = static fn(string $s): string => self::h($s);
+
+        $errors = array();
+        $apps = KloxoApps::catalog($errors);
+        $installed = array();
+        foreach (KloxoAppsRegistry::all() as $r) {
+            if ((string) ($r['domain'] ?? '') === $domain) {
+                $installed[] = $r;
+            }
+        }
+
+        $o = '<div class="kloxo-apps" data-endpoint="' . $h($endpoint) . '" data-token="' . $h($token)
+            . '" data-domain="' . $h($domain) . '">';
+        $o .= '<h2>Click Install <span class="ka-dom">' . $h($domain) . '</span></h2>';
+        $o .= '<p class="ka-sub">Pick an app and press Install. The files, the database and the admin account are set up for you, '
+            . 'and nothing is left behind if something goes wrong.</p>';
+
+        // ---- list view
+        $o .= '<div class="ka-view" data-view="list">';
+        if ($installed !== array()) {
+            $o .= '<div class="ka-panel"><h3>Installed on this site</h3><ul class="ka-installed">';
+            foreach ($installed as $r) {
+                $o .= '<li><div><strong>' . $h((string) ($r['name'] ?? '')) . '</strong> <span class="ka-muted">'
+                    . $h((string) ($r['version'] ?? '')) . '</span><br><span class="ka-muted">'
+                    . $h(self::safeUrl((string) ($r['url'] ?? ''))) . '</span></div><div class="ka-actions">'
+                    . self::link((string) ($r['url'] ?? ''), 'Open site')
+                    . self::link((string) ($r['admin_url'] ?? ''), 'Open admin') . '</div></li>';
+            }
+            $o .= '</ul></div>';
+        }
+        if ($apps === array()) {
+            $o .= '<p class="ka-empty">No apps are available in this panel yet.</p>';
+        } else {
+            $o .= '<div class="ka-grid">';
+            foreach ($apps as $a) {
+                $hue = (int) (crc32((string) $a['id']) % 360);
+                $cat = self::CATEGORIES[(string) $a['category']] ?? 'App';
+                $o .= '<div class="ka-card"><div class="ka-ico" style="--ka-h:' . $hue . '">'
+                    . $h(strtoupper(substr((string) $a['name'], 0, 1))) . '</div><div class="ka-body"><h3>' . $h((string) $a['name'])
+                    . ' <span class="ka-muted">' . $h((string) $a['version']) . '</span></h3><p>' . $h((string) $a['description'])
+                    . '</p><p class="ka-muted">' . $h($cat) . ($a['needs_db'] ? ' · uses a database' : '') . '</p></div>'
+                    . '<button type="button" class="ka-btn ka-btn-primary" data-install="' . $h((string) $a['id']) . '">Install</button></div>';
+            }
+            $o .= '</div>';
+        }
+        foreach ($errors as $id => $why) {
+            $o .= '<!-- app ' . $h((string) $id) . ' skipped: ' . $h((string) $why) . ' -->';
+        }
+        $o .= '</div>';
+
+        // ---- form view
+        $o .= '<div class="ka-view" data-view="form" hidden><button type="button" class="ka-btn ka-link" data-back>&larr; All apps</button>';
+        foreach ($apps as $a) {
+            $o .= self::form($a, $domain, (string) ($ctx['unix_user'] ?? ''), (string) ($ctx['email'] ?? ''));
+        }
+        $o .= '</div>';
+
+        // ---- progress and result views
+        $o .= '<div class="ka-view" data-view="run" hidden><div class="ka-panel ka-run">'
+            . '<h3 data-run-title>Installing</h3>'
+            . '<div class="ka-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-bar></span></div>'
+            . '<p class="ka-label" data-label aria-live="polite">Starting</p>'
+            . '<p class="ka-muted">You can leave this page open; it takes about a minute.</p>'
+            . '</div></div>';
+        $o .= '<div class="ka-view" data-view="error" hidden><div class="ka-panel ka-fail">'
+            . '<h3>The install did not finish</h3><p data-error></p>'
+            . '<p class="ka-muted">Nothing was left on your site. You can fix the problem and try again.</p>'
+            . '<button type="button" class="ka-btn ka-btn-primary" data-retry>Back to the form</button> '
+            . '<button type="button" class="ka-btn" data-back>All apps</button></div></div>';
+        $o .= '<div class="ka-view" data-view="done" hidden><div class="ka-panel ka-ok">'
+            . '<h3 data-done-title>Installed</h3>'
+            . '<p>Your site is ready at <a data-site-link target="_blank" rel="noopener noreferrer"></a></p>'
+            . '<dl class="ka-cred"><dt>Admin address</dt><dd><a data-admin-link target="_blank" rel="noopener noreferrer"></a></dd>'
+            . '<dt>Username</dt><dd data-admin-user></dd>'
+            . '<dt data-pass-dt>Password</dt><dd data-pass-dd><code data-pass></code> '
+            . '<button type="button" class="ka-btn ka-small" data-copy>Copy</button></dd></dl>'
+            . '<ul class="ka-warn" data-warnings></ul>'
+            . '<p class="ka-muted">Write the password down now: it is not stored in the panel.</p>'
+            . '<a class="ka-btn ka-btn-primary" data-open-site target="_blank" rel="noopener noreferrer">Open site</a> '
+            . '<a class="ka-btn" data-open-admin target="_blank" rel="noopener noreferrer">Open admin</a> '
+            . '<button type="button" class="ka-btn" data-again>Install another app</button></div></div>';
+        $o .= '</div>';
+
+        return $o . self::css() . self::js();
+    }
+
+    /** @param array<string,mixed> $a catalog summary */
+    private static function form(array $a, string $domain, string $unixUser, string $email): string
+    {
+        $h = static fn(string $s): string => self::h($s);
+        $sug = KloxoApps::suggest($a, array('domain' => $domain, 'owner' => $unixUser, 'email' => $email));
+        $id = (string) $a['id'];
+        $o = '<form class="ka-form ka-panel" data-app="' . $h($id) . '" hidden autocomplete="off" novalidate>'
+            . '<h3>Install ' . $h((string) $a['name']) . '</h3>'
+            . '<div class="ka-row"><label for="ka-' . $h($id) . '-subdir">Where to install</label>'
+            . '<div class="ka-where"><span>' . $h($domain) . '/</span>'
+            . '<input type="text" id="ka-' . $h($id) . '-subdir" name="subdir" maxlength="200" placeholder="leave empty for the main address" spellcheck="false" autocapitalize="off"></div>'
+            . '<p class="ka-help">Leave this empty to put ' . $h((string) $a['name']) . ' on ' . $h($domain)
+            . ' itself, or type a folder name such as <em>blog</em> to use ' . $h($domain) . '/blog. The folder must be empty.</p>'
+            . '<div class="ka-err" data-for="subdir"></div></div>';
+        foreach ($a['fields'] as $f) {
+            $name = (string) $f['name'];
+            $fid = 'ka-' . $id . '-' . $name;
+            $type = (string) $f['type'];
+            $val = (string) ($sug[$name] ?? '');
+            $o .= '<div class="ka-row"><label for="' . $h($fid) . '">' . $h((string) $f['label']) . '</label>';
+            $attrs = ' id="' . $h($fid) . '" name="f[' . $h($name) . ']" value="' . $h($val) . '" maxlength="' . (int) $f['max'] . '"'
+                . ' spellcheck="false" autocapitalize="off"';
+            if ($type === 'password') {
+                $o .= '<div class="ka-pass"><input type="password"' . $attrs . ' autocomplete="new-password">'
+                    . '<button type="button" class="ka-btn ka-small" data-show-pass>Show</button></div>';
+            } elseif ($type === 'email') {
+                $o .= '<input type="email"' . $attrs . ' autocomplete="off">';
+            } else {
+                $o .= '<input type="text"' . $attrs . ' autocomplete="off">';
+            }
+            if ((string) $f['help'] !== '') {
+                $o .= '<p class="ka-help">' . $h((string) $f['help']) . '</p>';
+            }
+            $o .= '<div class="ka-err" data-for="' . $h($name) . '"></div></div>';
+        }
+        $o .= '<div class="ka-err ka-err-all" data-for="_form"></div>'
+            . '<div class="ka-submit"><button type="submit" class="ka-btn ka-btn-primary">Install ' . $h((string) $a['name']) . '</button> '
+            . '<a class="ka-muted" href="' . $h((string) $a['homepage']) . '" target="_blank" rel="noopener noreferrer">About ' . $h((string) $a['name']) . '</a></div>'
+            . '</form>';
+
+        return $o;
+    }
+
+    private static function safeUrl(string $u): string
+    {
+        return preg_match('#^https?://[^\s"\'<>`\\\\]+$#', $u) === 1 ? $u : '';
+    }
+
+    private static function link(string $url, string $text): string
+    {
+        $u = self::safeUrl($url);
+        if ($u === '') {
+            return '';
+        }
+
+        return '<a class="ka-btn ka-small" href="' . self::h($u) . '" target="_blank" rel="noopener noreferrer" data-kloxo-nobusy="1">' . self::h($text) . '</a> ';
+    }
+
+    private static function css(): string
+    {
+        return <<<'CSS'
+<style type="text/css">
+.kloxo-apps{box-sizing:border-box;width:100%;margin:6px 0 1.5em;color:var(--ink,#333);font-family:var(--font,Tahoma,Verdana,Arial,sans-serif);font-size:14px;line-height:1.5;text-align:left}
+.kloxo-apps *{box-sizing:border-box}
+.kloxo-apps h2{font:inherit;font-size:18px;font-weight:700;letter-spacing:-.02em;margin:4px 0 2px;color:var(--ink,#369)}
+.kloxo-apps .ka-dom{font-weight:500;color:var(--muted,#666);margin-left:6px}
+.kloxo-apps .ka-sub{margin:0 0 16px;font-size:12.5px;color:var(--muted,#666)}
+.kloxo-apps [hidden]{display:none !important}
+.kloxo-apps .ka-muted{color:var(--muted,#666);font-size:12.5px;font-weight:400}
+.kloxo-apps .ka-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.kloxo-apps .ka-card,.kloxo-apps .ka-panel{background:var(--surface,#fff);border:1px solid var(--line,#dcb);border-radius:14px;box-shadow:var(--shadow,none);padding:16px}
+.kloxo-apps .ka-panel{margin:0 0 16px;max-width:760px}
+.kloxo-apps .ka-card{display:grid;grid-template-columns:48px 1fr;gap:4px 14px;align-items:start}
+.kloxo-apps .ka-card .ka-btn{grid-column:1 / -1;justify-self:start;margin-top:8px}
+.kloxo-apps .ka-ico{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#fff;background:hsl(var(--ka-h,210) 45% 42%)}
+.kloxo-apps .ka-card h3,.kloxo-apps .ka-panel h3{margin:0 0 4px;font:inherit;font-size:15px;font-weight:700;color:var(--ink,#333);border:0;padding:0}
+.kloxo-apps .ka-card p{margin:0 0 4px;color:var(--ink,#333)}
+.kloxo-apps .ka-card p.ka-muted{color:var(--muted,#666)}
+.kloxo-apps .ka-installed{list-style:none;margin:8px 0 0;padding:0}
+.kloxo-apps .ka-installed li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#eee)}
+.kloxo-apps .ka-actions{display:flex;gap:6px;flex-wrap:wrap}
+.kloxo-apps .ka-row{margin:0 0 14px}
+.kloxo-apps .ka-row label{display:block;font-weight:600;margin:0 0 4px;color:var(--ink,#333)}
+.kloxo-apps .ka-row input[type=text],.kloxo-apps .ka-row input[type=email],.kloxo-apps .ka-row input[type=password]{width:100%;max-width:420px;height:36px;padding:6px 10px;border:1px solid var(--line-2,#c9a);border-radius:8px;background:var(--surface,#fff);color:var(--ink,#333);font:inherit}
+.kloxo-apps .ka-row input:focus{outline:2px solid var(--accent,#2d6a3e);outline-offset:1px}
+.kloxo-apps .ka-where{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.kloxo-apps .ka-where span{color:var(--muted,#666)}
+.kloxo-apps .ka-where input{flex:1 1 220px;max-width:320px !important}
+.kloxo-apps .ka-pass{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kloxo-apps .ka-pass input{flex:1 1 220px}
+.kloxo-apps .ka-help{margin:4px 0 0;font-size:12.5px;color:var(--muted,#666)}
+.kloxo-apps .ka-err{margin:4px 0 0;font-size:12.5px;font-weight:600;color:var(--bad,#b3261e)}
+.kloxo-apps .ka-err:empty{display:none}
+.kloxo-apps .ka-submit{margin-top:6px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+body.atlas .kloxo-apps .ka-btn,.kloxo-apps .ka-btn{display:inline-flex;align-items:center;justify-content:center;height:auto;min-height:34px;padding:7px 16px;border-radius:999px;font:inherit;font-size:13px;font-weight:600;line-height:1.3;cursor:pointer;text-decoration:none;
+  color:var(--ink,#333) !important;background:var(--surface,#fff) !important;border:1px solid var(--line-2,#c9a) !important;box-shadow:none}
+body.atlas .kloxo-apps .ka-btn:hover,.kloxo-apps .ka-btn:hover{background:var(--btn-primary-tint,#eef) !important;text-decoration:none}
+body.atlas .kloxo-apps .ka-btn.ka-btn-primary,.kloxo-apps .ka-btn.ka-btn-primary{color:var(--btn-primary-ink,#fff) !important;background:var(--btn-primary,#369) !important;border-color:var(--btn-primary,#369) !important}
+body.atlas .kloxo-apps .ka-btn.ka-btn-primary:hover{background:var(--btn-primary-hover,#258) !important;border-color:var(--btn-primary-hover,#258) !important}
+body.atlas .kloxo-apps .ka-btn.ka-small,.kloxo-apps .ka-btn.ka-small{min-height:28px;padding:3px 12px;font-size:12px}
+body.atlas .kloxo-apps .ka-btn.ka-link{border:0 !important;background:transparent !important;padding:4px 0;margin:0 0 10px;color:var(--muted,#666) !important}
+.kloxo-apps .ka-btn[disabled]{opacity:.55;cursor:not-allowed}
+.kloxo-apps .ka-bar{position:relative;height:12px;border-radius:999px;background:var(--surface-2,#eee);border:1px solid var(--line,#ddd);overflow:hidden;margin:12px 0 10px}
+.kloxo-apps .ka-bar>span{display:block;height:100%;width:0;border-radius:999px;background:var(--accent,#2d6a3e);transition:width .6s ease}
+.kloxo-apps .ka-bar.ka-wait>span{background-image:linear-gradient(90deg,rgba(255,255,255,0) 0,rgba(255,255,255,.35) 50%,rgba(255,255,255,0) 100%);background-size:200% 100%;animation:ka-slide 1.4s linear infinite}
+@keyframes ka-slide{from{background-position:200% 0}to{background-position:-200% 0}}
+.kloxo-apps .ka-label{margin:0 0 6px;font-weight:600}
+.kloxo-apps .ka-fail{border-left:4px solid var(--bad,#b3261e)}
+.kloxo-apps .ka-fail [data-error]{font-weight:600;color:var(--bad,#b3261e);margin:6px 0}
+.kloxo-apps .ka-ok{border-left:4px solid var(--ok,#2d6a3e)}
+.kloxo-apps .ka-cred{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:12px 0}
+.kloxo-apps .ka-cred dt{color:var(--muted,#666)}
+.kloxo-apps .ka-cred dd{margin:0;word-break:break-all}
+.kloxo-apps .ka-cred code{font:600 13px ui-monospace,Menlo,Consolas,monospace;background:var(--surface-2,#f4f4f4);padding:2px 6px;border-radius:6px}
+.kloxo-apps .ka-warn{margin:0 0 10px;padding-left:1.2em;color:var(--warn,#8a5a00);font-size:12.5px}
+.kloxo-apps .ka-warn:empty{display:none}
+.kloxo-apps .ka-empty{color:var(--muted,#666)}
+@media (prefers-reduced-motion:reduce){.kloxo-apps .ka-bar>span{transition:none}.kloxo-apps .ka-bar.ka-wait>span{animation:none}}
+</style>
+CSS;
+    }
+
+    private static function js(): string
+    {
+        return <<<'JS'
+<script>
+(function () {
+  'use strict';
+  var root = document.querySelector('.kloxo-apps');
+  if (!root || root.getAttribute('data-ready')) { return; }
+  root.setAttribute('data-ready', '1');
+  var ep = root.getAttribute('data-endpoint'), domain = root.getAttribute('data-domain');
+  var token = function () { return String(window.kloxoCsrfToken || root.getAttribute('data-token') || ''); };
+  var key = 'kloxo-apps-job:' + domain;
+  var views = root.querySelectorAll('.ka-view');
+  var current = null, lastPass = '', timer = null, polling = 0;
+  function q(sel, ctx) { return (ctx || root).querySelector(sel); }
+  function show(name) {
+    for (var i = 0; i < views.length; i++) { views[i].hidden = views[i].getAttribute('data-view') !== name; }
+    if (name === 'form' || name === 'list') { window.scrollTo({ top: root.getBoundingClientRect().top + window.pageYOffset - 80, behavior: 'smooth' }); }
+  }
+  function safeUrl(u) { return /^https?:\/\/[^\s"'<>]+$/.test(String(u || '')) ? u : ''; }
+  function clearErrors(form) { var e = form.querySelectorAll('.ka-err'); for (var i = 0; i < e.length; i++) { e[i].textContent = ''; } }
+  function setErr(form, name, msg) { var e = form.querySelector('.ka-err[data-for="' + name + '"]'); if (e) { e.textContent = msg; } }
+  function formFor(app) { return q('form[data-app="' + app + '"]'); }
+  function showForm(app) {
+    var forms = root.querySelectorAll('form.ka-form'); current = app;
+    for (var i = 0; i < forms.length; i++) { forms[i].hidden = forms[i].getAttribute('data-app') !== app; }
+    show('form');
+    var f = formFor(app); if (f) { var first = f.querySelector('input[name="subdir"]'); if (first) { first.focus({ preventScroll: true }); } }
+  }
+  function post(data) {
+    var body = new FormData(); body.append('frm_token', token());
+    Object.keys(data).forEach(function (k) { body.append(k, data[k]); });
+    return fetch(ep, { method: 'POST', body: body, credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); });
+  }
+  function setProgress(s) {
+    var pct = Math.max(0, Math.min(100, s.percent | 0)), bar = q('.ka-bar');
+    q('[data-bar]').style.width = pct + '%'; bar.setAttribute('aria-valuenow', String(pct));
+    bar.className = 'ka-bar' + (pct >= 55 && pct < 97 ? ' ka-wait' : '');
+    q('[data-label]').textContent = s.label || 'Working';
+    q('[data-run-title]').textContent = 'Installing ' + (s.name || '');
+  }
+  function finishOk(s) {
+    try { sessionStorage.removeItem(key); } catch (e) {}
+    q('[data-done-title]').textContent = (s.name || 'The app') + ' is installed';
+    var site = safeUrl(s.url), adm = safeUrl(s.admin_url);
+    var a = q('[data-site-link]'); a.textContent = site; a.href = site || '#';
+    var b = q('[data-admin-link]'); b.textContent = adm; b.href = adm || '#';
+    q('[data-open-site]').href = site || '#'; q('[data-open-admin]').href = adm || '#';
+    q('[data-admin-user]').textContent = s.admin_user || '';
+    var has = lastPass !== ''; q('[data-pass]').textContent = has ? lastPass : 'the password you chose in the form';
+    q('[data-copy]').hidden = !has;
+    var w = q('[data-warnings]'); w.textContent = '';
+    (s.warnings || []).forEach(function (t) { var li = document.createElement('li'); li.textContent = String(t); w.appendChild(li); });
+    show('done');
+  }
+  function finishFail(s) {
+    try { sessionStorage.removeItem(key); } catch (e) {}
+    q('[data-error]').textContent = s.error || 'The install failed.';
+    show('error');
+  }
+  function poll(id) {
+    window.clearTimeout(timer); var mine = ++polling;
+    (function tick() {
+      fetch(ep + '?act=status&job=' + encodeURIComponent(id), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (s) {
+          if (mine !== polling) { return; }
+          if (!s || !s.ok) { finishFail({ error: (s && s.error) || 'The install status could not be read.' }); return; }
+          setProgress(s);
+          if (s.state === 'done') { finishOk(s); } else if (s.state === 'failed') { finishFail(s); }
+          else { timer = window.setTimeout(tick, 1500); }
+        })
+        .catch(function () { if (mine === polling) { timer = window.setTimeout(tick, 3000); } });
+    })();
+  }
+  function begin(form) {
+    clearErrors(form);
+    var btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+    var data = { act: 'start', domain: domain, app: form.getAttribute('data-app'), subdir: (form.elements.subdir.value || '').trim() };
+    var els = form.elements;
+    for (var i = 0; i < els.length; i++) { var n = els[i].name || ''; var m = /^f\[(.+)\]$/.exec(n); if (m) { data['f[' + m[1] + ']'] = els[i].value; } }
+    var pw = form.querySelector('input[type=password]'); lastPass = pw ? pw.value : '';
+    post(data).then(function (r) {
+      btn.disabled = false;
+      if (r && r.ok && r.job) {
+        try { sessionStorage.setItem(key, r.job); } catch (e) {}
+        setProgress({ percent: 0, label: 'Waiting to start', name: '' }); show('run'); poll(r.job); return;
+      }
+      var fe = (r && r.field_errors) || {}, any = false;
+      Object.keys(fe).forEach(function (k) { setErr(form, k, String(fe[k])); any = true; });
+      setErr(form, '_form', (r && r.error) || 'The install could not be started.');
+    }).catch(function () { btn.disabled = false; setErr(form, '_form', 'The panel did not answer. Check your connection and try again.'); });
+  }
+  root.addEventListener('click', function (ev) {
+    var t = ev.target; if (!(t instanceof Element)) { return; }
+    var inst = t.closest('[data-install]');
+    if (inst) { showForm(inst.getAttribute('data-install')); return; }
+    if (t.closest('[data-back]') || t.closest('[data-again]')) { show('list'); return; }
+    if (t.closest('[data-retry]')) { if (current) { showForm(current); } else { show('list'); } return; }
+    var sp = t.closest('[data-show-pass]');
+    if (sp) { var inp = sp.parentNode.querySelector('input'); var on = inp.type === 'password'; inp.type = on ? 'text' : 'password'; sp.textContent = on ? 'Hide' : 'Show'; return; }
+    if (t.closest('[data-copy]')) {
+      var btn = t.closest('[data-copy]');
+      var done = function () { btn.textContent = 'Copied'; window.setTimeout(function () { btn.textContent = 'Copy'; }, 2000); };
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(lastPass).then(done, function () {}); }
+      else { var ta = document.createElement('textarea'); ta.value = lastPass; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(ta); }
+    }
+  });
+  root.addEventListener('submit', function (ev) { var f = ev.target; if (f && f.classList && f.classList.contains('ka-form')) { ev.preventDefault(); begin(f); } });
+  var saved = null; try { saved = sessionStorage.getItem(key); } catch (e) {}
+  if (saved && /^[a-f0-9]{12}$/.test(saved)) { setProgress({ percent: 0, label: 'Checking the install', name: '' }); show('run'); poll(saved); }
+})();
+</script>
+JS;
+    }
+}

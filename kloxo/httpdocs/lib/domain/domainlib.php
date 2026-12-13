@@ -1707,6 +1707,8 @@ class Domaind extends DomainBase
 		$alist['__v_dialog_dirin'] = "n=web&a=updateform&sa=dirindex";
 	*/
 		$alist[] = "n=web&a=show&l[class]=ffile&l[nname]=/";
+		// Click Install: one-step WordPress, DokuWiki, ... into this domain or a folder.
+		$alist[] = "n=web&a=show&sa=clickinstall";
 		try {
 			if (is_object($gbl) && method_exists($gbl, 'getSyncClass')) {
 				$gbl->getSyncClass($this->__masterserver, $this->syncserver, 'ftpuser');

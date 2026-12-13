@@ -380,6 +380,7 @@ class Web extends Lxdb
 	static $__acdesc_update_phpinfo = array("", "", "phpinfo");
 	static $__acdesc_show_phpinfo = array("", "", "phpinfo");
 	static $__acdesc_show_stats = array("", "", "visitor_stats");
+	static $__acdesc_show_clickinstall = array("", "", "click_install");
 	static $__acdesc_update_docroot = array("", "", "document_root");
 	static $__acdesc_update_run_stats = array("", "", "run_stats");
 	static $__acdesc_update_lighty_rewrite = array("", "", "lighttpd_rewrite_rule");
@@ -1403,6 +1404,39 @@ class Web extends Lxdb
 
 			return;
 		}
+		if ($subaction === 'clickinstall') {
+			$this->printClickInstall();
+
+			return;
+		}
+	}
+
+	/** Click Install page: app cards, prefilled form, live progress (see lib/php/kloxo_apps_ui.php). */
+	function printClickInstall()
+	{
+		global $login;
+
+		include_once dirname(__DIR__, 2) . '/lib/php/kloxo_apps_ui.php';
+
+		$domain = (isset($this->nname) && is_string($this->nname)) ? $this->nname : '';
+		$email = '';
+		if (is_object($login) && isset($login->contactemail) && is_string($login->contactemail)) {
+			$email = $login->contactemail;
+		}
+		$token = function_exists('getCSRFToken') ? getCSRFToken() : '';
+		try {
+			echo KloxoAppsUi::render(array(
+				'domain' => $domain,
+				'unix_user' => (isset($this->customer_name) && is_string($this->customer_name)) ? $this->customer_name : '',
+				'email' => $email,
+				'token' => $token,
+				'endpoint' => '/theme/lbin/click-install.php',
+			));
+		} catch (Throwable $e) {
+			echo '<div class="kloxo-apps"><p class="kloxo-apps-empty">Click Install is unavailable: '
+				. htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8')
+				. '</p></div>';
+		}
 	}
 
 	/**
@@ -1555,6 +1589,9 @@ class Web extends Lxdb
 				break;
 			case 'stats':
 				$alist['property'][] = "a=show&sa=stats";
+				break;
+			case 'clickinstall':
+				$alist['property'][] = "a=show&sa=clickinstall";
 				break;
 			case 'stats_protect':
 				$alist['property'][] = "a=updateform&sa=stats_protect";

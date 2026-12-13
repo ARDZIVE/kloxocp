@@ -416,6 +416,11 @@ if php "$HERE/test_apps.php"; then
 else
   bad "test_apps.php"
 fi
+if php "$HERE/test_apps_jobs.php"; then
+  ok "test_apps_jobs.php"
+else
+  bad "test_apps_jobs.php"
+fi
 if php "$HERE/test_recovery.php"; then
   ok "test_recovery.php"
 else
