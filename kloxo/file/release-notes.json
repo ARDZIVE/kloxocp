@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121315",
+        "date": "2026-12-13",
+        "items": [
+            {
+                "subject": "Fix Subdomain creation showing empty list by correctly appending parent domain name to subdomain labels",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121314",
         "date": "2026-12-13",
         "items": [

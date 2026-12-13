@@ -2381,6 +2381,17 @@ function __ac_desc_add($object, $param = null)
 				$nname = trim((string) $ghtml->__http_vars[$key]);
 			}
 		}
+		// A subdomain posts only its first label; do_desc_add works on a copy of
+		// $param, so append the parent here or the new row is never matched.
+		if ($class === 'subdomain' && function_exists('kloxo_added_domain_name')) {
+			$sp = is_array($param) ? $param : array();
+			$sp['nname'] = $nname;
+			if (!isset($sp['subdomain_parent']) && is_object($ghtml)
+				&& isset($ghtml->__http_vars['frm_subdomain_c_subdomain_parent'])) {
+				$sp['subdomain_parent'] = (string) $ghtml->__http_vars['frm_subdomain_c_subdomain_parent'];
+			}
+			$nname = kloxo_added_domain_name('subdomain', $sp, $object);
+		}
 		kloxo_finish_domain_add($nname, $object);
 	}
 	// Add Database / FTP / Mail / Cron / SSL / etc. under a client or domain:

@@ -5360,6 +5360,54 @@ function kloxo_client_system_sync(string $nname): void
 }
 
 /**
+ * Parent domain of a new subdomain: the posted select, else the domain page
+ * the form was opened under (its ".parent" is static text, nothing is posted).
+ *
+ * @param array       $param  Posted add parameters
+ * @param object|null $parent Client or domain that owns the add form
+ */
+function kloxo_subdomain_parent_name($param, $parent = null): string
+{
+	$name = (is_array($param) && isset($param['subdomain_parent']) && is_string($param['subdomain_parent']))
+		? strtolower(trim($param['subdomain_parent'])) : '';
+	if ($name === '' && is_object($parent) && isset($parent->nname) && is_string($parent->nname)
+		&& method_exists($parent, 'getClass') && strtolower((string) $parent->getClass()) === 'domain') {
+		$name = strtolower(trim($parent->nname));
+	}
+
+	return $name;
+}
+
+/**
+ * Full name of the domain/subdomain that an add just created. The posted
+ * `nname` of a subdomain is only its first label; Domaind::add() appends the
+ * parent on its own copy of the parameters, so the caller must do the same or
+ * the new row is never found (toast "Subdomain added", empty list).
+ *
+ * @param string      $class  domain|subdomain
+ * @param array       $param  Posted add parameters
+ * @param object|null $parent Client or domain that owns the add form
+ */
+function kloxo_added_domain_name(string $class, $param, $parent = null): string
+{
+	$nname = (is_array($param) && isset($param['nname']) && is_string($param['nname']))
+		? strtolower(trim($param['nname'])) : '';
+	if ($class !== 'subdomain' || $nname === '') {
+		return $nname;
+	}
+	$base = kloxo_subdomain_parent_name($param, $parent);
+	if ($base === '') {
+		return $nname;
+	}
+	$suffix = '.' . $base;
+	if (strlen($nname) > strlen($suffix) && substr($nname, -strlen($suffix)) === $suffix) {
+		return $nname;
+	}
+
+	return $nname . $suffix;
+}
+
+/**
  * After Add Domain: write SQLite only, return a 200 stub (clears busy), and
  * queue web/DNS/mail sync for kloxo-backend/watchdog. Waiting on login->was()
  * (nginx -t / fixdns) held Please wait... for a long time after the row existed.

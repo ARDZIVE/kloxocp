@@ -1053,6 +1053,7 @@ class Domaind extends DomainBase
 		global $gbl, $sgbl, $login, $ghtml;
 
 		if ($class === 'subdomain') {
+			$param['subdomain_parent'] = kloxo_subdomain_parent_name($param, $parent);
 			$param['nname'] = "{$param['nname']}.{$param['subdomain_parent']}";
 		}
 
