@@ -141,10 +141,15 @@ $r = KloxoAppsJobs::start('example.com', 'demo', 'cgi-bin', $fields);
 check('reserved folder refused', $r['ok'] === false);
 $r = KloxoAppsJobs::start('nope.example.com', 'demo', '', $fields);
 check('unknown domain refused', $r['ok'] === false && ($r['code'] ?? '') === 'bad_target');
-@mkdir($homes . '/alice/missing', 0755, true);
-$web['gone.example.com'] = array('nname' => 'gone.example.com', 'customer_name' => 'alice', 'docroot' => 'gone-folder', 'ttype' => 'virtual');
+$web['gone.example.com'] = array('nname' => 'gone.example.com', 'customer_name' => 'alice', 'docroot' => 'gone-folder/deeper', 'ttype' => 'virtual');
 $r = KloxoAppsJobs::start('gone.example.com', 'demo', '', $fields);
-check('missing site folder gives a clear message', $r['ok'] === false && str_contains((string) $r['error'], 'does not exist yet'));
+check('a missing nested site folder is not created; the message names the path', $r['ok'] === false && str_contains((string) $r['error'], $homes . '/alice/gone-folder/deeper') && !is_dir($homes . '/alice/gone-folder'));
+$web['fresh.example.com'] = array('nname' => 'fresh.example.com', 'customer_name' => 'alice', 'docroot' => 'fresh.example.com', 'ttype' => 'virtual');
+$r = KloxoAppsJobs::start('fresh.example.com', 'demo', '', $fields);
+check('a missing single-level site folder is created and the install queued', $r['ok'] === true && is_dir($homes . '/alice/fresh.example.com') && (fileperms($homes . '/alice/fresh.example.com') & 0777) === 0755, json_encode($r));
+foreach (glob($tmp . '/jobs/*') ?: array() as $f) { @unlink($f); }
+$GLOBALS['launched'] = array();
+
 
 $r = KloxoAppsJobs::start('example.com', 'demo', 'shop', $fields);
 check('valid request is queued', $r['ok'] === true && KloxoAppsJobs::validId((string) $r['job']) && $GLOBALS['launched'] === array($r['job']), json_encode($r));

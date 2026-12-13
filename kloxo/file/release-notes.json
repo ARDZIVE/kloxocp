@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121308",
+        "date": "2026-12-13",
+        "items": [
+            {
+                "subject": "Automatically create missing single-level domain docroots and fallback to domain records for empty web docroots in Click Install",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121307",
         "date": "2026-12-13",
         "items": [

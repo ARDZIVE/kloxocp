@@ -154,9 +154,10 @@ final class KloxoAppsJobs
             if (self::activeFor($chk['domain'], $chk['subdir']) !== null) {
                 throw new KloxoAppsException('An install is already running for this location.', 'busy');
             }
-            if (!is_dir($chk['docroot'])) {
+            if (!is_dir($chk['docroot']) && !self::createDocroot($chk['home'], $chk['docroot'], $chk['unix_user'])) {
                 throw new KloxoAppsException(
-                    'The site folder does not exist yet. Wait a minute for the domain to finish setting up, then try again.',
+                    'The site folder ' . $chk['docroot'] . ' does not exist yet and could not be created. '
+                    . 'Wait a minute for the domain to finish setting up, then try again.',
                     'bad_target'
                 );
             }
@@ -263,6 +264,32 @@ final class KloxoAppsJobs
         );
     }
 
+    /**
+     * The web sync creates the folder, but it runs after Add Domain returns. A plain
+     * single-level folder directly under the owner's home is created here the same way
+     * (0755, owned by the user). mkdir never follows a final symlink and the owner is set
+     * with lchown, so a user cannot turn this into a root write elsewhere; deeper paths
+     * must already exist.
+     */
+    private static function createDocroot(string $home, string $docroot, string $user): bool
+    {
+        if (!is_dir($home) || is_link($home) || dirname($docroot) !== $home || is_link($docroot)) {
+            return false;
+        }
+        if (!@mkdir($docroot, 0755) && !is_dir($docroot)) {
+            return false;
+        }
+        if (is_link($docroot)) {
+            return false;
+        }
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            @lchown($docroot, $user);
+            @lchgrp($docroot, $user);
+        }
+
+        return is_dir($docroot) && !is_link($docroot);
+    }
+
     /** @return array<string,mixed>|null */
     private static function lookupWeb(string $domain): ?array
     {
@@ -280,7 +307,19 @@ final class KloxoAppsJobs
         $db = new Sqlite(null, 'web');
         $rows = $db->getRows('nname', $domain, array('nname', 'customer_name', 'docroot', 'ttype', 'php_selected'));
 
-        return is_array($rows) && isset($rows[0]) && is_array($rows[0]) ? $rows[0] : null;
+        if (!is_array($rows) || !isset($rows[0]) || !is_array($rows[0])) {
+            return null;
+        }
+        $row = $rows[0];
+        if (trim((string) ($row['docroot'] ?? ''), '/') === '') {
+            // A fresh Add Domain can leave the web row's docroot empty until the sync runs; the domain row has it.
+            $drows = (new Sqlite(null, 'domain'))->getRows('nname', $domain, array('docroot'));
+            if (is_array($drows) && isset($drows[0]['docroot'])) {
+                $row['docroot'] = (string) $drows[0]['docroot'];
+            }
+        }
+
+        return $row;
     }
 
     private static function hasOwnCert(string $domain): bool
