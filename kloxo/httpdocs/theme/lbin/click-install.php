@@ -122,7 +122,7 @@ if ($method === 'GET' && (($_GET['act'] ?? '') === 'status')) {
 		'name' => (string) $s['name'],
 	);
 	if ($s['state'] === 'done') {
-		foreach (array('url', 'admin_url', 'admin_user') as $k) {
+		foreach (array('url', 'admin_url', 'admin_user', 'db_name') as $k) {
 			$out[$k] = (string) ($s[$k] ?? '');
 		}
 		$out['warnings'] = array_values(array_map('strval', (array) ($s['warnings'] ?? array())));

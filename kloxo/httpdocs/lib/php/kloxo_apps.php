@@ -811,13 +811,18 @@ final class KloxoApps
         return array(
             'phpInfo' => array(self::class, 'probePhp'),
             'fetch' => array(KloxoAppsFetch::class, 'ensureArchive'),
-            'createDb' => static function (string $db, string $user, string $pass): void {
+            'dbNames' => static function (string $owner, string $appId): array {
+                list($n, $p) = self::dbNames($owner, $appId);
+
+                return array($n, $n, $p);
+            },
+            'createDb' => static function (string $db, string $user, string $pass, string $owner = ''): void {
                 if (!class_exists('KloxoMariadb', false)) {
                     require_once __DIR__ . '/kloxo_mariadb.php';
                 }
                 KloxoMariadb::connectAdmin()->createDatabase($db, $user, $pass);
             },
-            'dropDb' => static function (string $db, string $user): void {
+            'dropDb' => static function (string $db, string $user, string $owner = ''): void {
                 if (!class_exists('KloxoMariadb', false)) {
                     require_once __DIR__ . '/kloxo_mariadb.php';
                 }
@@ -996,10 +1001,12 @@ final class KloxoApps
         }
 
         $dbCreated = false;
+        $dbOwner = '';
         if ($m['requires']['db']) {
-            list($dbName, $dbPass) = self::dbNames($t['owner'] !== '' ? $t['owner'] : $t['unix_user'], $m['id']);
+            $dbOwner = $t['owner'] !== '' ? $t['owner'] : $t['unix_user'];
+            list($dbName, $dbUser, $dbPass) = $deps['dbNames']($dbOwner, $m['id']);
             $vars['db_name'] = $dbName;
-            $vars['db_user'] = $dbName;
+            $vars['db_user'] = $dbUser;
             $vars['db_pass'] = $dbPass;
         }
 
@@ -1039,7 +1046,7 @@ final class KloxoApps
                 // Marked first: a createDb that fails half-way (database made, grant failed) is dropped too.
                 $dbCreated = true;
                 $say(50, 'Creating the database');
-                $deps['createDb']($vars['db_name'], $vars['db_user'], $vars['db_pass']);
+                $deps['createDb']($vars['db_name'], $vars['db_user'], $vars['db_pass'], $dbOwner);
             }
             $job = array(
                 'job_id' => $jobId,
@@ -1070,7 +1077,7 @@ final class KloxoApps
         } catch (Throwable $e) {
             if ($dbCreated) {
                 try {
-                    $deps['dropDb']($vars['db_name'], $vars['db_user']);
+                    $deps['dropDb']($vars['db_name'], $vars['db_user'], $dbOwner);
                 } catch (Throwable $e2) {
                     // The original failure is the useful one; the leftover database is named in the log.
                     if (function_exists('log_log')) {
@@ -1111,6 +1118,7 @@ final class KloxoApps
             'admin_url' => $record['admin_url'],
             'admin_user' => (string) ($fields['admin_user'] ?? ''),
             'db_name' => $record['db_name'],
+            'db_user' => $record['db_user'],
             'files' => (int) ($res['files'] ?? 0),
             'warnings' => $warnings,
         );

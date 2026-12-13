@@ -35,6 +35,7 @@ include_once "$dir/lib/php/kloxo_ftptest.php";
 include_once "$dir/lib/php/kloxo_logretention.php";
 include_once "$dir/lib/php/kloxo_phpfpm.php";
 include_once "$dir/lib/php/kloxo_client_unix.php";
+include_once "$dir/lib/php/kloxo_apps_db.php";
 include_once "$dir/lib/php/kloxo_apps_jobs.php";
 include_once "$dir/lib/php/kloxo_mailpolicy.php";
 include_once "$dir/lib/php/kloxo_mail.php";

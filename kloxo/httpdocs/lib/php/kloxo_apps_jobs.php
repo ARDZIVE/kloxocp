@@ -425,6 +425,13 @@ final class KloxoAppsJobs
         };
         $write(array('state' => 'running', 'percent' => 2, 'label' => 'Starting'));
         $deps = self::$installDeps;
+        if (!isset($deps['createDb'])) {
+            if (!class_exists('KloxoAppsPanelDb', false)) {
+                require_once __DIR__ . '/kloxo_apps_db.php';
+            }
+            // Real runs: the database is a normal panel database of the site owner (Databases list, SQL Manager, quota, backup).
+            $deps += KloxoAppsPanelDb::deps();
+        }
         $deps['progress'] = static function (int $pct, string $label) use ($write): void {
             $write(array('state' => 'running', 'percent' => max(0, min(99, $pct)), 'label' => $label));
         };
@@ -455,6 +462,7 @@ final class KloxoAppsJobs
             'url' => (string) $res['url'],
             'admin_url' => (string) $res['admin_url'],
             'admin_user' => (string) $res['admin_user'],
+            'db_name' => (string) ($res['db_name'] ?? ''),
             'install_id' => (string) $res['id'],
             'warnings' => array_values(array_map('strval', (array) $res['warnings'])),
         ));

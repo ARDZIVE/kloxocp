@@ -68,7 +68,9 @@ final class KloxoAppsUi
             foreach ($installed as $r) {
                 $o .= '<li><div><strong>' . $h((string) ($r['name'] ?? '')) . '</strong> <span class="ka-muted">'
                     . $h((string) ($r['version'] ?? '')) . '</span><br><span class="ka-muted">'
-                    . $h(self::safeUrl((string) ($r['url'] ?? ''))) . '</span></div><div class="ka-actions">'
+                    . $h(self::safeUrl((string) ($r['url'] ?? ''))) . '</span>'
+                    . (($r['db_name'] ?? '') !== '' ? '<br><span class="ka-muted">Database: ' . $h((string) $r['db_name']) . ' (see Databases)</span>' : '')
+                    . '</div><div class="ka-actions">'
                     . self::link((string) ($r['url'] ?? ''), 'Open site')
                     . self::link((string) ($r['admin_url'] ?? ''), 'Open admin') . '</div></li>';
             }
@@ -118,6 +120,8 @@ final class KloxoAppsUi
             . '<p>Your site is ready at <a data-site-link target="_blank" rel="noopener noreferrer"></a></p>'
             . '<dl class="ka-cred"><dt>Admin address</dt><dd><a data-admin-link target="_blank" rel="noopener noreferrer"></a></dd>'
             . '<dt>Username</dt><dd data-admin-user></dd>'
+            . '<dt data-db-dt>Database</dt><dd data-db-dd><code data-db-name></code> '
+            . '<span class="ka-muted">It is in your Databases list; open it with SQL Manager there.</span></dd>'
             . '<dt data-pass-dt>Password</dt><dd data-pass-dd><code data-pass></code> '
             . '<button type="button" class="ka-btn ka-small" data-copy>Copy</button></dd></dl>'
             . '<ul class="ka-warn" data-warnings></ul>'
@@ -301,6 +305,8 @@ CSS;
     var b = q('[data-admin-link]'); b.textContent = adm; b.href = adm || '#';
     q('[data-open-site]').href = site || '#'; q('[data-open-admin]').href = adm || '#';
     q('[data-admin-user]').textContent = s.admin_user || '';
+    var hasDb = !!s.db_name; q('[data-db-dt]').hidden = !hasDb; q('[data-db-dd]').hidden = !hasDb;
+    q('[data-db-name]').textContent = s.db_name || '';
     var has = lastPass !== ''; q('[data-pass]').textContent = has ? lastPass : 'the password you chose in the form';
     q('[data-copy]').hidden = !has;
     var w = q('[data-warnings]'); w.textContent = '';

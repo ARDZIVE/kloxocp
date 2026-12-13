@@ -556,6 +556,18 @@ check('pipeline: config rendered with the db values and a generated secret, apos
 	&& strlen($conf['secret'] ?? '') === 32 && ($conf['title'] ?? '') === "Al's Shop" && ($conf['host'] ?? '') === 'localhost');
 check('pipeline: config is 0640', (fileperms($cfgFile) & 0777) === 0640);
 check('pipeline: setup ran in the child with its environment (user, db, url, password present)', @file_get_contents($site . '/setup.txt') === 'alice|' . $created[0][1] . '|pw|https://example.com/shop/');
+$ownerSeen = null;
+$regKeep = KloxoAppsRegistry::$path;
+KloxoAppsRegistry::$path = $tmp . '/pipeline-registry-names.json';
+$req2 = $mkReq('panelnames', array('subdir' => '/pn/'));
+$res2 = KloxoApps::install($req2, array(
+	'dbNames' => static fn(string $owner, string $appId): array => array('alice_tt_abcdef', 'alice_tt_abcde', 'P4ssw0rdP4ssw0rdP4ssw0rd'),
+	'createDb' => static function (string $db, string $user, string $pass, string $owner = '') use (&$calls, &$ownerSeen): void { $ownerSeen = array($db, $user, $owner); },
+) + $deps);
+$conf2 = (include realpath($req2['docroot']) . '/pn/config.php');
+check('pipeline: dbNames dep sets a user that differs from the name, createDb gets the owner', ($res2['db_name'] ?? '') === 'alice_tt_abcdef' && ($conf2['db'] ?? '') === 'alice_tt_abcdef'
+	&& ($conf2['user'] ?? '') === 'alice_tt_abcde' && $ownerSeen === array('alice_tt_abcdef', 'alice_tt_abcde', 'Alice'), json_encode(array($res2, $ownerSeen)));
+KloxoAppsRegistry::$path = $regKeep;
 $reg = (string) file_get_contents(KloxoAppsRegistry::$path);
 check('pipeline: registry records the install but no password', str_contains($reg, '"app": "testapp"') && !str_contains($reg, 'correct-horse') && !str_contains($reg, $created[0][3]));
 check('pipeline: result carries no password', !str_contains(json_encode($res) ?: '', 'correct-horse') && !str_contains(json_encode($res) ?: '', $created[0][3]));
