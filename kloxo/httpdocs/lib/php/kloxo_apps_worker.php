@@ -1,0 +1,992 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Click Install: the part that runs AS THE CUSTOMER'S UNIX USER.
+ *
+ * The panel (root, through kloxo-backend) never extracts or writes into a
+ * customer's web root itself: a customer who plants a symlink in their own
+ * docroot could otherwise make root write anywhere. This file is piped to
+ * `php` on stdin by KloxoApps::spawnWorker (so it does not depend on the user
+ * being able to read the panel tree) and runs under `runuser -u <user>`.
+ *
+ * It is standalone: no panel includes, no database. Input is one JSON job
+ * file (mode 0400, owned by the user, deleted on read). It extracts a
+ * verified archive with its own tar/zip readers (symlinks, hard links,
+ * absolute paths and `..` are refused), places the files, writes the rendered
+ * config files, runs the app's setup script and, on any failure, undoes
+ * everything it did.
+ *
+ * Copyright (C) 2026 Kloxo CP contributors
+ * GNU Affero General Public License v3 or later. See LICENSE.txt.
+ */
+
+final class KloxoAppsException extends RuntimeException
+{
+    public string $errorCode;
+
+    /** @var array<string,string> */
+    public array $fieldErrors;
+
+    /** @param array<string,string> $fieldErrors */
+    public function __construct(string $message, string $errorCode = 'failed', array $fieldErrors = array())
+    {
+        parent::__construct($message);
+        $this->errorCode = $errorCode;
+        $this->fieldErrors = $fieldErrors;
+    }
+}
+
+final class KloxoAppsPaths
+{
+    /** Directory names a customer cannot install into. */
+    public const RESERVED_SUBDIRS = array('cgi-bin');
+
+    /**
+     * Normalise the "install in a folder" input: '' (the domain root) or up to
+     * four segments of [A-Za-z0-9._-]. Leading dots, '..' and slashes are refused.
+     */
+    public static function cleanSubdir(string $s): string
+    {
+        $s = trim(trim($s), '/');
+        if ($s === '') {
+            return '';
+        }
+        $parts = explode('/', $s);
+        if (strlen($s) > 200 || count($parts) > 4) {
+            throw new KloxoAppsException('The folder is too long or too deep.', 'bad_subdir', array('subdir' => 'Use up to 4 short folder names.'));
+        }
+        foreach ($parts as $p) {
+            if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/', $p) !== 1
+                || in_array(strtolower($p), self::RESERVED_SUBDIRS, true)) {
+                throw new KloxoAppsException(
+                    'The folder name is not allowed.',
+                    'bad_subdir',
+                    array('subdir' => 'Use letters, numbers, dot, dash and underscore only.')
+                );
+            }
+        }
+
+        return implode('/', $parts);
+    }
+
+    /** Relative path of a file inside an app: no leading slash, no '.', no '..', safe characters. */
+    public static function relativeOk(string $p): bool
+    {
+        if ($p === '' || strlen($p) > 200 || $p[0] === '/' || str_ends_with($p, '/')) {
+            return false;
+        }
+        foreach (explode('/', $p) as $seg) {
+            if ($seg === '' || $seg === '.' || $seg === '..'
+                || preg_match('/^[A-Za-z0-9._-]+$/', $seg) !== 1) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public static function absoluteOk(string $p): bool
+    {
+        if ($p === '' || $p[0] !== '/' || str_contains($p, "\0") || strlen($p) > 1000) {
+            return false;
+        }
+        foreach (explode('/', $p) as $seg) {
+            if ($seg === '..') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Create $rel (slash separated) below the existing directory $base, one
+     * segment at a time, refusing symlinks and files. Returns the directories
+     * this call created (for rollback).
+     *
+     * @return list<string>
+     */
+    public static function mkdirBelow(string $base, string $rel, int $mode = 0755): array
+    {
+        if (!is_dir($base) || is_link($base)) {
+            throw new KloxoAppsException('Base directory is missing: ' . $base, 'bad_target');
+        }
+        $created = array();
+        $cur = rtrim($base, '/');
+        foreach (explode('/', trim($rel, '/')) as $seg) {
+            if ($seg === '') {
+                continue;
+            }
+            $cur .= '/' . $seg;
+            if (is_link($cur)) {
+                throw new KloxoAppsException('A symbolic link is in the way: ' . $seg, 'bad_target');
+            }
+            if (file_exists($cur) && !is_dir($cur)) {
+                throw new KloxoAppsException('A file is in the way: ' . $seg, 'bad_target');
+            }
+            if (!is_dir($cur)) {
+                if (!@mkdir($cur, $mode) && !is_dir($cur)) {
+                    throw new KloxoAppsException('Could not create the folder: ' . $seg, 'write_failed');
+                }
+                @chmod($cur, $mode);
+                $created[] = $cur;
+            }
+        }
+
+        return $created;
+    }
+
+    /** Remove a file, link (not followed) or directory tree. Refuses very short paths. */
+    public static function rmTree(string $path): void
+    {
+        $path = rtrim($path, '/');
+        if (substr_count($path, '/') < 2) {
+            return;
+        }
+        if (is_link($path) || is_file($path)) {
+            @unlink($path);
+
+            return;
+        }
+        if (!is_dir($path)) {
+            return;
+        }
+        $names = @scandir($path);
+        if (is_array($names)) {
+            foreach ($names as $n) {
+                if ($n !== '.' && $n !== '..') {
+                    self::rmTree($path . '/' . $n);
+                }
+            }
+        }
+        @rmdir($path);
+    }
+
+    /** rename(), else copy + delete (different file systems). Symlinks never reach here. */
+    public static function moveTree(string $from, string $to): void
+    {
+        if (@rename($from, $to)) {
+            return;
+        }
+        self::copyTree($from, $to);
+        self::rmTree($from);
+    }
+
+    public static function copyTree(string $from, string $to): void
+    {
+        if (is_link($from)) {
+            throw new KloxoAppsException('Refusing to copy a symbolic link.', 'unsafe_archive');
+        }
+        if (is_dir($from)) {
+            if (!is_dir($to) && !@mkdir($to, 0755)) {
+                throw new KloxoAppsException('Could not create ' . basename($to), 'write_failed');
+            }
+            $names = scandir($from);
+            foreach (is_array($names) ? $names : array() as $n) {
+                if ($n !== '.' && $n !== '..') {
+                    self::copyTree($from . '/' . $n, $to . '/' . $n);
+                }
+            }
+
+            return;
+        }
+        if (!@copy($from, $to)) {
+            throw new KloxoAppsException('Could not copy ' . basename($from), 'write_failed');
+        }
+        @chmod($to, 0644);
+    }
+}
+
+/** Safe zip / tar.gz extraction with our own readers (no symlinks, no traversal, size caps). */
+final class KloxoAppsArchive
+{
+    public const MAX_ENTRIES = 80000;
+
+    /**
+     * Archive member name -> relative path below the destination with $strip
+     * leading segments removed. null = nothing to write (the stripped root).
+     */
+    public static function memberPath(string $name, int $strip): ?string
+    {
+        if ($name === '' || preg_match('/[\x00-\x1f\x7f\\\\]/', $name) === 1 || $name[0] === '/') {
+            throw new KloxoAppsException('The archive contains an unsafe path.', 'unsafe_archive');
+        }
+        $clean = array();
+        foreach (explode('/', $name) as $seg) {
+            if ($seg === '' || $seg === '.') {
+                continue;
+            }
+            if ($seg === '..' || preg_match('/^[A-Za-z]:$/', $seg) === 1) {
+                throw new KloxoAppsException('The archive contains an unsafe path.', 'unsafe_archive');
+            }
+            $clean[] = $seg;
+        }
+        if (count($clean) <= $strip) {
+            return null;
+        }
+
+        return implode('/', array_slice($clean, $strip));
+    }
+
+    /** @return array{files:int,bytes:int} */
+    public static function extract(string $archive, string $format, string $dest, int $strip, int $maxBytes): array
+    {
+        if (!is_dir($dest)) {
+            throw new KloxoAppsException('Extraction folder is missing.', 'write_failed');
+        }
+        if ($format === 'zip') {
+            return self::extractZip($archive, $dest, $strip, $maxBytes);
+        }
+        if ($format === 'tgz') {
+            return self::extractTgz($archive, $dest, $strip, $maxBytes);
+        }
+        throw new KloxoAppsException('Unknown archive format.', 'bad_manifest');
+    }
+
+    private static function prepareDir(string $dest, string $rel): void
+    {
+        KloxoAppsPaths::mkdirBelow($dest, $rel, 0755);
+    }
+
+    /** @param resource $in */
+    private static function writeStream($in, string $dest, string $rel, int $size, int &$total, int $maxBytes): void
+    {
+        $slash = strrpos($rel, '/');
+        if ($slash !== false) {
+            self::prepareDir($dest, substr($rel, 0, $slash));
+        }
+        $path = $dest . '/' . $rel;
+        if (is_link($path) || is_dir($path)) {
+            throw new KloxoAppsException('The archive contains conflicting paths.', 'unsafe_archive');
+        }
+        $out = @fopen($path, 'wb');
+        if ($out === false) {
+            throw new KloxoAppsException('Could not write ' . basename($rel), 'write_failed');
+        }
+        $left = $size;
+        while ($left > 0) {
+            $chunk = fread($in, min($left, 1048576));
+            if ($chunk === false || $chunk === '') {
+                fclose($out);
+                throw new KloxoAppsException('The archive is truncated.', 'bad_archive');
+            }
+            $total += strlen($chunk);
+            if ($total > $maxBytes) {
+                fclose($out);
+                throw new KloxoAppsException('The archive unpacks to more than the allowed size.', 'archive_too_big');
+            }
+            if (fwrite($out, $chunk) !== strlen($chunk)) {
+                fclose($out);
+                throw new KloxoAppsException('Disk is full or not writable.', 'write_failed');
+            }
+            $left -= strlen($chunk);
+        }
+        fclose($out);
+        @chmod($path, 0644);
+    }
+
+    /** @return array{files:int,bytes:int} */
+    private static function extractZip(string $archive, string $dest, int $strip, int $maxBytes): array
+    {
+        if (!class_exists('ZipArchive')) {
+            throw new KloxoAppsException('PHP zip extension is missing.', 'php_missing_extensions');
+        }
+        $z = new ZipArchive();
+        if ($z->open($archive, ZipArchive::RDONLY) !== true) {
+            throw new KloxoAppsException('The archive cannot be opened.', 'bad_archive');
+        }
+        if ($z->numFiles > self::MAX_ENTRIES) {
+            $z->close();
+            throw new KloxoAppsException('The archive has too many files.', 'archive_too_big');
+        }
+        $files = 0;
+        $total = 0;
+        try {
+            for ($i = 0; $i < $z->numFiles; $i++) {
+                $name = (string) $z->getNameIndex($i, ZipArchive::FL_UNCHANGED);
+                $rel = self::memberPath($name, $strip);
+                $opsys = 0;
+                $attr = 0;
+                $z->getExternalAttributesIndex($i, $opsys, $attr);
+                if ($opsys === ZipArchive::OPSYS_UNIX && (($attr >> 16) & 0170000) === 0120000) {
+                    throw new KloxoAppsException('The archive contains a symbolic link.', 'unsafe_archive');
+                }
+                if ($rel === null) {
+                    continue;
+                }
+                if (str_ends_with($name, '/')) {
+                    self::prepareDir($dest, $rel);
+                    continue;
+                }
+                $stat = $z->statIndex($i);
+                $size = is_array($stat) ? (int) $stat['size'] : 0;
+                if ($total + $size > $maxBytes) {
+                    throw new KloxoAppsException('The archive unpacks to more than the allowed size.', 'archive_too_big');
+                }
+                $in = $z->getStreamIndex($i);
+                if ($in === false) {
+                    throw new KloxoAppsException('The archive is damaged.', 'bad_archive');
+                }
+                try {
+                    self::writeStream($in, $dest, $rel, $size, $total, $maxBytes);
+                } finally {
+                    fclose($in);
+                }
+                $files++;
+            }
+        } finally {
+            $z->close();
+        }
+
+        return array('files' => $files, 'bytes' => $total);
+    }
+
+    /** @param resource $gz */
+    private static function readExact($gz, int $n): ?string
+    {
+        $buf = '';
+        while (strlen($buf) < $n) {
+            $part = gzread($gz, $n - strlen($buf));
+            if ($part === false || $part === '') {
+                if ($buf === '') {
+                    return null;
+                }
+                throw new KloxoAppsException('The archive is truncated.', 'bad_archive');
+            }
+            $buf .= $part;
+        }
+
+        return $buf;
+    }
+
+    /** @param resource $gz */
+    private static function skip($gz, int $bytes): void
+    {
+        while ($bytes > 0) {
+            $part = gzread($gz, min($bytes, 1048576));
+            if ($part === false || $part === '') {
+                throw new KloxoAppsException('The archive is truncated.', 'bad_archive');
+            }
+            $bytes -= strlen($part);
+        }
+    }
+
+    private static function octal(string $field): int
+    {
+        if ($field !== '' && (ord($field[0]) & 0x80) !== 0) {
+            throw new KloxoAppsException('The archive uses an unsupported size format.', 'bad_archive');
+        }
+        $f = trim($field, " \0");
+        if ($f === '') {
+            return 0;
+        }
+        if (preg_match('/^[0-7]+$/', $f) !== 1) {
+            throw new KloxoAppsException('The archive header is damaged.', 'bad_archive');
+        }
+
+        return (int) octdec($f);
+    }
+
+    /** @return array<string,string> */
+    private static function paxRecords(string $data): array
+    {
+        $out = array();
+        $pos = 0;
+        $len = strlen($data);
+        while ($pos < $len) {
+            $sp = strpos($data, ' ', $pos);
+            if ($sp === false) {
+                break;
+            }
+            $n = (int) substr($data, $pos, $sp - $pos);
+            if ($n <= 0 || $pos + $n > $len) {
+                break;
+            }
+            $rec = substr($data, $sp + 1, $pos + $n - $sp - 2);
+            $eq = strpos($rec, '=');
+            if ($eq !== false) {
+                $out[substr($rec, 0, $eq)] = substr($rec, $eq + 1);
+            }
+            $pos += $n;
+        }
+
+        return $out;
+    }
+
+    /** @return array{files:int,bytes:int} */
+    private static function extractTgz(string $archive, string $dest, int $strip, int $maxBytes): array
+    {
+        if (!function_exists('gzopen')) {
+            throw new KloxoAppsException('PHP zlib extension is missing.', 'php_missing_extensions');
+        }
+        $gz = @gzopen($archive, 'rb');
+        if ($gz === false) {
+            throw new KloxoAppsException('The archive cannot be opened.', 'bad_archive');
+        }
+        $files = 0;
+        $entries = 0;
+        $total = 0;
+        $longName = null;
+        $nextSize = null;
+        try {
+            while (true) {
+                $hdr = self::readExact($gz, 512);
+                if ($hdr === null || trim($hdr, "\0") === '') {
+                    break;
+                }
+                if (++$entries > self::MAX_ENTRIES) {
+                    throw new KloxoAppsException('The archive has too many files.', 'archive_too_big');
+                }
+                $sum = 0;
+                for ($i = 0; $i < 512; $i++) {
+                    $sum += ($i >= 148 && $i < 156) ? 32 : ord($hdr[$i]);
+                }
+                if ($sum !== self::octal(substr($hdr, 148, 8))) {
+                    throw new KloxoAppsException('The archive header is damaged.', 'bad_archive');
+                }
+                $type = $hdr[156];
+                $size = $nextSize ?? self::octal(substr($hdr, 124, 12));
+                $nextSize = null;
+                $pad = (512 - ($size % 512)) % 512;
+                if ($size > $maxBytes) {
+                    throw new KloxoAppsException('The archive unpacks to more than the allowed size.', 'archive_too_big');
+                }
+
+                if ($type === 'x' || $type === 'L') {
+                    if ($size > 65536) {
+                        throw new KloxoAppsException('The archive header is too large.', 'bad_archive');
+                    }
+                    $data = $size > 0 ? (string) self::readExact($gz, $size) : '';
+                    self::skip($gz, $pad);
+                    if ($type === 'L') {
+                        $longName = rtrim($data, "\0");
+                    } else {
+                        $rec = self::paxRecords($data);
+                        if (isset($rec['path'])) {
+                            $longName = $rec['path'];
+                        }
+                        if (isset($rec['size']) && ctype_digit($rec['size'])) {
+                            $nextSize = (int) $rec['size'];
+                        }
+                    }
+                    continue;
+                }
+                if ($type === 'g' || $type === 'K') {
+                    self::skip($gz, $size + $pad);
+                    continue;
+                }
+
+                $name = rtrim(substr($hdr, 0, 100), "\0");
+                if (substr($hdr, 257, 5) === 'ustar') {
+                    $prefix = rtrim(substr($hdr, 345, 155), "\0");
+                    if ($prefix !== '') {
+                        $name = $prefix . '/' . $name;
+                    }
+                }
+                if ($longName !== null) {
+                    $name = $longName;
+                    $longName = null;
+                }
+
+                if ($type !== '0' && $type !== "\0" && $type !== '7' && $type !== '5') {
+                    throw new KloxoAppsException('The archive contains a link or special file.', 'unsafe_archive');
+                }
+                $rel = self::memberPath($name, $strip);
+                if ($type === '5') {
+                    if ($rel !== null) {
+                        self::prepareDir($dest, $rel);
+                    }
+                    continue;
+                }
+                if ($rel === null) {
+                    self::skip($gz, $size + $pad);
+                    continue;
+                }
+                if ($total + $size > $maxBytes) {
+                    throw new KloxoAppsException('The archive unpacks to more than the allowed size.', 'archive_too_big');
+                }
+                $slash = strrpos($rel, '/');
+                if ($slash !== false) {
+                    self::prepareDir($dest, substr($rel, 0, $slash));
+                }
+                $path = $dest . '/' . $rel;
+                if (is_link($path) || is_dir($path)) {
+                    throw new KloxoAppsException('The archive contains conflicting paths.', 'unsafe_archive');
+                }
+                $out = @fopen($path, 'wb');
+                if ($out === false) {
+                    throw new KloxoAppsException('Could not write ' . basename($rel), 'write_failed');
+                }
+                $left = $size;
+                while ($left > 0) {
+                    $chunk = self::readExact($gz, min($left, 1048576));
+                    if ($chunk === null || fwrite($out, $chunk) !== strlen($chunk)) {
+                        fclose($out);
+                        throw new KloxoAppsException('Could not write ' . basename($rel), 'write_failed');
+                    }
+                    $left -= strlen($chunk);
+                    $total += strlen($chunk);
+                }
+                fclose($out);
+                @chmod($path, 0644);
+                self::skip($gz, $pad);
+                $files++;
+            }
+        } finally {
+            gzclose($gz);
+        }
+
+        return array('files' => $files, 'bytes' => $total);
+    }
+}
+
+/** Run a process with a deadline; capture bounded output; optional stdin. */
+final class KloxoAppsProc
+{
+    /**
+     * @param list<string> $argv
+     * @param array<string,string> $env
+     * @return array{code:int,out:string,err:string,timeout:bool}
+     */
+    public static function run(array $argv, array $env, ?string $cwd, int $timeout, ?string $stdin = null): array
+    {
+        $proc = @proc_open(
+            $argv,
+            array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')),
+            $pipes,
+            $cwd,
+            $env
+        );
+        if (!is_resource($proc)) {
+            return array('code' => 127, 'out' => '', 'err' => 'could not start ' . $argv[0], 'timeout' => false);
+        }
+        foreach ($pipes as $p) {
+            stream_set_blocking($p, false);
+        }
+        $out = '';
+        $err = '';
+        $pending = $stdin ?? '';
+        if ($pending === '') {
+            fclose($pipes[0]);
+            unset($pipes[0]);
+        }
+        $deadline = microtime(true) + $timeout;
+        $timedOut = false;
+        $cap = 65536;
+        while (true) {
+            $read = array();
+            foreach (array(1, 2) as $i) {
+                if (isset($pipes[$i])) {
+                    $read[] = $pipes[$i];
+                }
+            }
+            $write = isset($pipes[0]) ? array($pipes[0]) : array();
+            if ($read === array() && $write === array()) {
+                break;
+            }
+            $except = null;
+            $left = $deadline - microtime(true);
+            if ($left <= 0) {
+                $timedOut = true;
+                break;
+            }
+            $sec = (int) floor($left > 1 ? 1 : $left);
+            $usec = (int) ((($left > 1 ? 1 : $left) - $sec) * 1000000);
+            if (@stream_select($read, $write, $except, $sec, $usec) === false) {
+                break;
+            }
+            foreach ($write as $w) {
+                $n = @fwrite($w, $pending);
+                if ($n === false) {
+                    $n = strlen($pending);
+                }
+                $pending = (string) substr($pending, $n);
+                if ($pending === '') {
+                    fclose($pipes[0]);
+                    unset($pipes[0]);
+                }
+            }
+            foreach ($read as $r) {
+                $chunk = fread($r, 8192);
+                $which = ($r === ($pipes[1] ?? null)) ? 1 : 2;
+                if ($chunk === false || ($chunk === '' && feof($r))) {
+                    fclose($pipes[$which]);
+                    unset($pipes[$which]);
+                    continue;
+                }
+                if ($which === 1) {
+                    $out = strlen($out) < $cap ? $out . $chunk : $out;
+                } else {
+                    $err = strlen($err) < $cap ? $err . $chunk : $err;
+                }
+            }
+        }
+        if ($timedOut) {
+            @proc_terminate($proc, 9);
+        }
+        foreach ($pipes as $p) {
+            if (is_resource($p)) {
+                fclose($p);
+            }
+        }
+        $code = proc_close($proc);
+
+        return array('code' => $timedOut ? 124 : $code, 'out' => $out, 'err' => $err, 'timeout' => $timedOut);
+    }
+}
+
+final class KloxoAppsWorker
+{
+    /** Left in place when a folder is installed into (ACME challenges, the CGI folder). */
+    private const KEEP = array('.well-known', 'cgi-bin');
+
+    /** Default pages that would shadow index.php; moved aside and restored on failure. */
+    private const PLACEHOLDERS = array('index.html', 'index.htm');
+
+    /**
+     * @param list<string> $argv
+     */
+    public static function main(array $argv): int
+    {
+        $file = (string) ($argv[1] ?? '');
+        $raw = ($file !== '' && is_file($file)) ? file_get_contents($file) : false;
+        if ($file !== '') {
+            @unlink($file);
+        }
+        $job = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($job)) {
+            $res = array('ok' => false, 'code' => 'bad_job', 'error' => 'The install job could not be read.', 'field_errors' => array());
+        } else {
+            $res = self::run($job);
+        }
+        echo json_encode($res, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
+
+        return $res['ok'] === true ? 0 : 1;
+    }
+
+    /**
+     * @param array<string,mixed> $job
+     * @return array<string,mixed>
+     */
+    public static function run(array $job): array
+    {
+        $state = array('placed' => array(), 'created' => array(), 'moved' => array(), 'private' => '', 'staging' => '');
+        $secrets = array();
+        foreach ((array) ($job['secrets'] ?? array()) as $s) {
+            if (is_string($s) && strlen($s) >= 4) {
+                $secrets[] = $s;
+            }
+        }
+        try {
+            $j = self::normalise($job);
+            $result = self::execute($j, $state);
+
+            return array('ok' => true) + $result;
+        } catch (Throwable $e) {
+            self::rollback($state);
+            $code = $e instanceof KloxoAppsException ? $e->errorCode : 'failed';
+            $fields = $e instanceof KloxoAppsException ? $e->fieldErrors : array();
+
+            return array(
+                'ok' => false,
+                'code' => $code,
+                'error' => self::scrub($e->getMessage(), $secrets),
+                'field_errors' => $fields,
+            );
+        }
+    }
+
+    /** @param list<string> $secrets */
+    private static function scrub(string $text, array $secrets): string
+    {
+        foreach ($secrets as $s) {
+            $text = str_replace($s, '***', $text);
+        }
+        $text = preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', '', $text) ?? '';
+
+        return strlen($text) > 700 ? substr($text, 0, 700) . '...' : $text;
+    }
+
+    /**
+     * @param array<string,mixed> $job
+     * @return array<string,mixed>
+     */
+    private static function normalise(array $job): array
+    {
+        $bad = static function (string $why): KloxoAppsException {
+            return new KloxoAppsException('Invalid install job: ' . $why, 'bad_job');
+        };
+        $str = static function (string $k) use ($job, $bad): string {
+            if (!isset($job[$k]) || !is_string($job[$k])) {
+                throw $bad($k);
+            }
+
+            return $job[$k];
+        };
+        $j = array();
+        $j['job_id'] = $str('job_id');
+        if (preg_match('/^[a-f0-9]{12}$/', $j['job_id']) !== 1) {
+            throw $bad('job_id');
+        }
+        foreach (array('home', 'docroot', 'archive', 'php_bin') as $k) {
+            $j[$k] = $str($k);
+            if (!KloxoAppsPaths::absoluteOk($j[$k])) {
+                throw $bad($k);
+            }
+        }
+        if (preg_match('#^/(?:usr|opt)(?:/[A-Za-z0-9._-]+)*/php[0-9.]*$#', $j['php_bin']) !== 1) {
+            throw $bad('php_bin');
+        }
+        $j['subdir'] = KloxoAppsPaths::cleanSubdir($str('subdir'));
+        $home = realpath($j['home']);
+        $docroot = realpath($j['docroot']);
+        if ($home === false || !is_dir($home) || $docroot === false || !is_dir($docroot)) {
+            throw new KloxoAppsException('The domain folder does not exist.', 'bad_target');
+        }
+        $j['home'] = $home;
+        $j['docroot'] = $docroot;
+        $j['target_dir'] = $j['subdir'] === '' ? $docroot : $docroot . '/' . $j['subdir'];
+        $j['sha256'] = $str('sha256');
+        if (preg_match('/^[a-f0-9]{64}$/', $j['sha256']) !== 1) {
+            throw $bad('sha256');
+        }
+        $j['format'] = $str('format');
+        if (!in_array($j['format'], array('zip', 'tgz'), true)) {
+            throw $bad('format');
+        }
+        $j['strip'] = (int) ($job['strip'] ?? 0);
+        $j['max_bytes'] = (int) ($job['max_bytes'] ?? 0);
+        if ($j['strip'] < 0 || $j['strip'] > 3 || $j['max_bytes'] < 1024) {
+            throw $bad('limits');
+        }
+        $j['private'] = !empty($job['private']);
+        $j['configs'] = array();
+        foreach ((array) ($job['configs'] ?? array()) as $c) {
+            if (!is_array($c) || !isset($c['target'], $c['content'], $c['mode'])
+                || !is_string($c['target']) || !KloxoAppsPaths::relativeOk($c['target'])
+                || !is_string($c['content']) || strlen($c['content']) > 1048576
+                || !in_array((int) $c['mode'], array(0600, 0640, 0644), true)) {
+                throw $bad('configs');
+            }
+            $j['configs'][] = array('target' => $c['target'], 'content' => $c['content'], 'mode' => (int) $c['mode']);
+        }
+        $j['setup'] = array();
+        foreach ((array) ($job['setup'] ?? array()) as $s) {
+            if (!is_array($s) || !isset($s['script']) || !is_string($s['script']) || strlen($s['script']) > 262144) {
+                throw $bad('setup');
+            }
+            $env = array();
+            foreach ((array) ($s['env'] ?? array()) as $k => $v) {
+                if (!is_string($k) || preg_match('/^KLOXO_[A-Z0-9_]{1,60}$/', $k) !== 1 || !is_string($v)) {
+                    throw $bad('setup env');
+                }
+                $env[$k] = $v;
+            }
+            $t = (int) ($s['timeout'] ?? 300);
+            $j['setup'][] = array('script' => $s['script'], 'env' => $env, 'timeout' => max(10, min(1800, $t)));
+        }
+        $j['remove'] = array();
+        foreach ((array) ($job['remove'] ?? array()) as $r) {
+            if (!is_string($r) || !KloxoAppsPaths::relativeOk($r)) {
+                throw $bad('remove');
+            }
+            $j['remove'][] = $r;
+        }
+        $j['secrets'] = array_values(array_filter((array) ($job['secrets'] ?? array()), 'is_string'));
+
+        return $j;
+    }
+
+    /**
+     * @param array<string,mixed> $j
+     * @param array<string,mixed> $state
+     * @return array<string,mixed>
+     */
+    private static function execute(array $j, array &$state): array
+    {
+        $state['created'] = array_merge($state['created'], KloxoAppsPaths::mkdirBelow($j['home'], '.kloxo-apps', 0700));
+        $stagingRel = '.kloxo-apps/' . $j['job_id'];
+        $staging = $j['home'] . '/' . $stagingRel;
+        if (file_exists($staging)) {
+            throw new KloxoAppsException('A previous install job is still there.', 'bad_target');
+        }
+        KloxoAppsPaths::mkdirBelow($j['home'], $stagingRel, 0700);
+        $state['staging'] = $staging;
+
+        // 1. verify, then unpack into staging (never straight into the docroot)
+        $hash = @hash_file('sha256', $j['archive']);
+        if (!is_string($hash) || !hash_equals($j['sha256'], $hash)) {
+            throw new KloxoAppsException('The downloaded file does not match its checksum.', 'checksum');
+        }
+        mkdir($staging . '/src', 0700);
+        $stats = KloxoAppsArchive::extract($j['archive'], $j['format'], $staging . '/src', $j['strip'], $j['max_bytes']);
+        $top = array_values(array_diff((array) scandir($staging . '/src'), array('.', '..')));
+        if ($top === array() || $stats['files'] < 1) {
+            throw new KloxoAppsException('The archive is empty.', 'bad_archive');
+        }
+
+        // 2. the target folder: new, or only default pages
+        $target = $j['target_dir'];
+        $state['created'] = array_merge(
+            $state['created'],
+            $j['subdir'] === '' ? array() : KloxoAppsPaths::mkdirBelow($j['docroot'], $j['subdir'], 0755)
+        );
+        if (is_link($target) || !is_dir($target)) {
+            throw new KloxoAppsException('The target folder is not usable.', 'bad_target');
+        }
+        $existing = array_values(array_diff((array) scandir($target), array('.', '..')));
+        $blocking = array();
+        foreach ($existing as $n) {
+            if (!in_array($n, self::KEEP, true) && !in_array($n, self::PLACEHOLDERS, true)) {
+                $blocking[] = $n;
+            }
+        }
+        if ($blocking !== array()) {
+            throw new KloxoAppsException(
+                'The folder is not empty (' . implode(', ', array_slice($blocking, 0, 5)) . '). Choose an empty folder.',
+                'target_not_empty',
+                array('subdir' => 'This folder already has files. Choose an empty folder.')
+            );
+        }
+        foreach ($existing as $n) {
+            if (in_array($n, self::PLACEHOLDERS, true)) {
+                $aside = $staging . '/placeholders';
+                if (!is_dir($aside)) {
+                    mkdir($aside, 0700);
+                }
+                if (!@rename($target . '/' . $n, $aside . '/' . $n)) {
+                    throw new KloxoAppsException('Could not move the default page aside.', 'write_failed');
+                }
+                $state['moved'][] = array($aside . '/' . $n, $target . '/' . $n);
+            }
+        }
+        foreach ($top as $n) {
+            if (file_exists($target . '/' . $n)) {
+                throw new KloxoAppsException('The archive would overwrite ' . $n . '.', 'target_not_empty');
+            }
+        }
+
+        // 3. private data folder outside the web root (apps with no database)
+        if ($j['private']) {
+            $privRel = '.kloxo-apps/data/' . $j['job_id'];
+            $created = KloxoAppsPaths::mkdirBelow($j['home'], $privRel, 0700);
+            $state['private'] = $j['home'] . '/' . $privRel;
+            $state['created'] = array_merge($state['created'], $created);
+        }
+
+        // 4. place the files
+        foreach ($top as $n) {
+            KloxoAppsPaths::moveTree($staging . '/src/' . $n, $target . '/' . $n);
+            $state['placed'][] = $target . '/' . $n;
+        }
+
+        // 5. rendered config files
+        foreach ($j['configs'] as $c) {
+            $path = $target . '/' . $c['target'];
+            $slash = strrpos($c['target'], '/');
+            if ($slash !== false) {
+                KloxoAppsPaths::mkdirBelow($target, substr($c['target'], 0, $slash), 0755);
+            }
+            if (is_link($path) || is_dir($path)) {
+                throw new KloxoAppsException('Cannot write ' . $c['target'], 'write_failed');
+            }
+            $tmp = $path . '.kloxo-tmp';
+            if (file_put_contents($tmp, $c['content']) === false) {
+                throw new KloxoAppsException('Cannot write ' . $c['target'], 'write_failed');
+            }
+            @chmod($tmp, $c['mode']);
+            if (!@rename($tmp, $path)) {
+                @unlink($tmp);
+                throw new KloxoAppsException('Cannot write ' . $c['target'], 'write_failed');
+            }
+            $state['placed'][] = $path;
+        }
+
+        // 6. the app's own setup script, as this user, secrets only in the environment
+        foreach ($j['setup'] as $i => $s) {
+            $script = $staging . '/setup-' . $i . '.php';
+            if (file_put_contents($script, $s['script']) === false) {
+                throw new KloxoAppsException('Cannot write the setup script.', 'write_failed');
+            }
+            @chmod($script, 0600);
+            $env = $s['env'] + array(
+                'PATH' => '/usr/local/bin:/usr/bin:/bin',
+                'HOME' => $j['home'],
+                'LC_ALL' => 'C',
+            );
+            $r = KloxoAppsProc::run(
+                array($j['php_bin'], '-d', 'memory_limit=512M', '-d', 'max_execution_time=0', '-d', 'display_errors=stderr', $script),
+                $env,
+                $target,
+                $s['timeout']
+            );
+            if ($r['code'] !== 0) {
+                $why = trim($r['err'] !== '' ? $r['err'] : $r['out']);
+                $lines = preg_split('/\R/', $why) ?: array();
+                $why = implode(' | ', array_slice(array_filter(array_map('trim', $lines)), -3));
+                throw new KloxoAppsException(
+                    $r['timeout'] ? 'The setup took too long and was stopped.' : 'The app setup failed: ' . ($why !== '' ? $why : 'exit ' . $r['code']),
+                    $r['timeout'] ? 'setup_timeout' : 'setup_failed'
+                );
+            }
+        }
+
+        // 7. leftovers the app should not keep (installers, samples)
+        foreach ($j['remove'] as $rel) {
+            $cur = $target;
+            $linked = false;
+            foreach (explode('/', $rel) as $seg) {
+                $cur .= '/' . $seg;
+                if (is_link($cur) && $cur !== $target . '/' . $rel) {
+                    $linked = true;
+                    break;
+                }
+            }
+            if (!$linked) {
+                KloxoAppsPaths::rmTree($target . '/' . $rel);
+            }
+        }
+
+        // 8. success: drop the staging area (the old default pages go with it)
+        KloxoAppsPaths::rmTree($staging);
+        $state['staging'] = '';
+        $state['moved'] = array();
+        $state['placed'] = array();
+        $state['created'] = array();
+        $state['private'] = '';
+
+        return array(
+            'files' => $stats['files'],
+            'bytes' => $stats['bytes'],
+            'target_dir' => $target,
+            'private_dir' => $j['private'] ? $j['home'] . '/.kloxo-apps/data/' . $j['job_id'] : '',
+        );
+    }
+
+    /** @param array<string,mixed> $state */
+    private static function rollback(array $state): void
+    {
+        foreach (array_reverse((array) ($state['placed'] ?? array())) as $p) {
+            KloxoAppsPaths::rmTree((string) $p);
+        }
+        foreach ((array) ($state['moved'] ?? array()) as $pair) {
+            if (is_array($pair) && file_exists((string) $pair[0]) && !file_exists((string) $pair[1])) {
+                @rename((string) $pair[0], (string) $pair[1]);
+            }
+        }
+        if (!empty($state['private'])) {
+            KloxoAppsPaths::rmTree((string) $state['private']);
+        }
+        if (!empty($state['staging'])) {
+            KloxoAppsPaths::rmTree((string) $state['staging']);
+        }
+        $dirs = (array) ($state['created'] ?? array());
+        usort($dirs, static fn($a, $b): int => strlen((string) $b) <=> strlen((string) $a));
+        foreach ($dirs as $d) {
+            if (is_dir((string) $d) && !is_link((string) $d)) {
+                @rmdir((string) $d);
+            }
+        }
+    }
+}

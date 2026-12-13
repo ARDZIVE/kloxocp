@@ -1642,6 +1642,13 @@ function do_list_class($object, $cname)
 			}
 		}
 	}
+	if (is_string($cname) && ($cname === 'client' || $cname === 'all_client') && is_callable(array('Client', 'printListExtra'))) {
+		try {
+			Client::printListExtra($object, $cname);
+		} catch (Throwable $e) {
+			log_log("error", "printListExtra $cname: " . $e->getMessage());
+		}
+	}
 	if (is_string($cname) && $cname === 'ipaddress' && is_callable(array('Ipaddress', 'printListExtra'))) {
 		try {
 			Ipaddress::printListExtra($object);

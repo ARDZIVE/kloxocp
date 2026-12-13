@@ -378,6 +378,88 @@ class Client extends ClientBase
 		return $alist;
 	}
 
+	/** One quota for the Atlas Clients board: numbers only, limit null when unlimited or not set. */
+	static function boardQuota($o, $key)
+	{
+		$used = (isset($o->used) && is_object($o->used) && isset($o->used->$key)) ? $o->used->$key : 0;
+		$priv = (isset($o->priv) && is_object($o->priv) && isset($o->priv->$key)) ? $o->priv->$key : null;
+
+		$limit = null;
+		if ($priv !== null && $priv !== '' && !is_unlimited($priv)) {
+			$limit = (float) kloxo_quota_num($priv);
+		}
+
+		return array('used' => round((float) kloxo_quota_num($used), 2), 'limit' => $limit);
+	}
+
+	/** Rows for the Atlas Clients board (plain data; the legacy table stays in the page). */
+	static function boardData($parent, $cname = 'client', $max = 500)
+	{
+		$rows = array();
+		try {
+			$list = $parent->getList($cname);
+			if (is_array($list)) {
+				$rows = array_slice(array_values($list), 0, $max);
+			}
+		} catch (Throwable $e) {
+			$rows = array();
+		}
+
+		$out = array();
+		foreach ($rows as $o) {
+			if (!is_object($o) || (string) $o->nname === 'admin') {
+				continue;
+			}
+			try {
+				$plan = (string) $o->resourceplan_used;
+				$pos = strpos($plan, '___');
+				if ($pos !== false) {
+					$plan = substr($plan, 0, $pos);
+				}
+				$out[] = array(
+					'id' => (string) $o->nname,
+					'type' => (string) $o->cttype,
+					'email' => trim((string) $o->contactemail),
+					'plan' => $plan,
+					'on' => ((string) $o->status !== 'off'),
+					'cp' => ((string) $o->cpstatus !== 'off'),
+					'created' => (int) $o->ddate,
+					'domains' => self::boardQuota($o, 'maindomain_num'),
+					'clients' => self::boardQuota($o, 'client_num'),
+					'traffic' => self::boardQuota($o, 'traffic_usage'),
+					'disk' => self::boardQuota($o, 'totaldisk_usage'),
+					'mysql' => self::boardQuota($o, 'mysqldb_num'),
+				);
+			} catch (Throwable $e) {
+				continue;
+			}
+		}
+		usort($out, function ($a, $b) {
+			return ($b['created'] <=> $a['created']) ?: strcmp($a['id'], $b['id']);
+		});
+
+		return $out;
+	}
+
+	/** JSON island for theme/js/atlas-clients.js (plain data, JSON_HEX_* so it cannot close the script tag). */
+	static function printListExtra($parent, $cname = 'client')
+	{
+		global $login;
+
+		$json = json_encode(
+			array(
+				'admin' => (is_object($login) && method_exists($login, 'isAdmin') && $login->isAdmin()),
+				'all' => ($cname === 'all_client'),
+				'parent' => (is_object($parent) && isset($parent->nname)) ? (string) $parent->nname : '',
+				'items' => self::boardData($parent, $cname),
+			),
+			JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+		);
+		if (is_string($json)) {
+			echo '<script type="application/json" id="kloxo-client-board">' . $json . '</script>';
+		}
+	}
+
 	function hasFileResource() { return false; }
 
 	function hasFunctions() { return true; }

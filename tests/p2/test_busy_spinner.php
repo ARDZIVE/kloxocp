@@ -375,12 +375,10 @@ if (preg_match('~var mutateAct = /(.+)/[gimuy]*;~', $js, $mMut)
 }
 
 $menu = (string) file_get_contents($doc . '/theme/skin/simplicity/default/menu.php');
-if (str_contains($menu, 'function kloxo_menu_post_link')
-	&& str_contains($menu, "frm_subaction' => 'readipaddress'")
-	&& !preg_match('/href="\/display\.php\?frm_action=update&frm_subaction=readipaddress/', $menu)) {
-	ok('Re Read IPaddress menu uses POST + frm_token, not a GET href');
+if (!str_contains($menu, 'readipaddress')) {
+	ok('Re Read IPaddress is no longer a separate menu entry (merged into the IP Addresses page)');
 } else {
-	bad('Re Read IPaddress menu uses POST + frm_token, not a GET href');
+	bad('Re Read IPaddress is no longer a separate menu entry');
 }
 
 if (str_contains($js, 'var LOAD_DELAY = 600;')
@@ -396,7 +394,7 @@ if (str_contains($js, 'var LOAD_DELAY = 600;')
 // "already loaded" singletons) survives, so the panel scripts must be re-armed first or
 // the new page has no Atlas header, dialogs, busy modal or toasts.
 $guards = [];
-foreach (['kloxo-busy' => 'KloxoBusy', 'kloxo-dialog' => 'KloxoDialog', 'kloxo-toast' => 'KloxoToast', 'kloxo-sitephp' => 'KloxoSitephp', 'atlas' => 'AtlasChrome', 'atlas-home' => 'AtlasHome'] as $file => $g) {
+foreach (['kloxo-busy' => 'KloxoBusy', 'kloxo-dialog' => 'KloxoDialog', 'kloxo-toast' => 'KloxoToast', 'kloxo-sitephp' => 'KloxoSitephp', 'atlas' => 'AtlasChrome', 'atlas-home' => 'AtlasHome', 'atlas-messages' => 'AtlasMessages', 'atlas-helpdesk' => 'AtlasHelpdesk', 'atlas-ipaddr' => 'AtlasIpaddr', 'atlas-clients' => 'AtlasClients'] as $file => $g) {
 	$src = (string) @file_get_contents($doc . '/theme/js/' . $file . '.js');
 	if (preg_match('/if \(win\.' . $g . '\) \{\s*return;/', $src) === 1) {
 		$guards[] = $g;
@@ -417,7 +415,7 @@ $b = $listed;
 sort($a);
 sort($b);
 $resetOk = $resetOk && $a === $b;
-if (count($guards) === 6 && $resetOk
+if (count($guards) === 10 && $resetOk
 	&& !preg_match('/if \(win\.AtlasIcons\)/', (string) @file_get_contents($doc . '/theme/js/atlas-icons.js'))) {
 	ok('document.write after a fetched icon action first clears every script singleton guard (Atlas header comes back)');
 } else {

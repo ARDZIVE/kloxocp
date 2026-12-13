@@ -767,7 +767,7 @@
 			// return at its "already loaded" guard: no Atlas header/dock (the old green
 			// strip came back), no dialogs, no busy modal, no toasts. Forget them so the
 			// new document boots from scratch.
-			['KloxoBusy', 'KloxoDialog', 'KloxoToast', 'KloxoSitephp', 'AtlasHome', 'AtlasChrome'].forEach(function (k) {
+			['KloxoBusy', 'KloxoDialog', 'KloxoToast', 'KloxoSitephp', 'AtlasHome', 'AtlasChrome', 'AtlasMessages', 'AtlasHelpdesk', 'AtlasIpaddr', 'AtlasClients'].forEach(function (k) {
 				try {
 					delete win[k];
 				} catch (e) {

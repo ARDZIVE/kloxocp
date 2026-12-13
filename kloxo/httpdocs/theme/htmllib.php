@@ -6262,16 +6262,20 @@ class HtmlLib
 			$atlasHdJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-helpdesk.js"));
 			$atlasIpCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-ipaddr.css"));
 			$atlasIpJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-ipaddr.js"));
+			$atlasClCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-clients.css"));
+			$atlasClJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-clients.js"));
 			$this->print_css_source($atlasCss);
 			$this->print_css_source($atlasDashCss);
 			$this->print_css_source($atlasMsgCss);
 			$this->print_css_source($atlasHdCss);
 			$this->print_css_source($atlasIpCss);
+			$this->print_css_source($atlasClCss);
 			$this->print_jscript_source($atlasIconsJs);
 			$this->print_jscript_source($atlasHomeJs);
 			$this->print_jscript_source($atlasMsgJs);
 			$this->print_jscript_source($atlasHdJs);
 			$this->print_jscript_source($atlasIpJs);
+			$this->print_jscript_source($atlasClJs);
 			$this->print_jscript_source($atlasJs, true);
 		}
 

@@ -1,0 +1,58 @@
+<?php
+/**
+ * Clients / All Clients as Atlas cards: data island, hook, assets, JS safety, singleton reset.
+ * Source checks plus a JS syntax check when node is available (no Client object is built here).
+ */
+declare(strict_types=1);
+
+$fail = 0;
+function check(bool $c, string $d): void
+{
+	global $fail;
+	printf("  %s %s\n", $c ? 'ok  ' : 'FAIL', $d);
+	if (!$c) {
+		$fail++;
+	}
+}
+$root = realpath(__DIR__ . '/../../kloxo/httpdocs') . '/';
+$cl = (string) file_get_contents($root . 'lib/client/clientlib.php');
+$core = (string) file_get_contents($root . 'theme/coredisplaylib.php');
+$html = (string) file_get_contents($root . 'theme/htmllib.php');
+$busy = (string) file_get_contents($root . 'theme/js/kloxo-busy.js');
+$js = (string) file_get_contents($root . 'theme/js/atlas-clients.js');
+$css = (string) file_get_contents($root . 'theme/css/atlas-clients.css');
+$flags = 'JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT';
+
+/* ---- server side ---- */
+check(strpos($cl, 'static function printListExtra') !== false && strpos($cl, 'id="kloxo-client-board"') !== false, 'Client::printListExtra prints the island');
+check(strpos($cl, $flags) !== false, 'island is JSON_HEX_* encoded');
+check(strpos($cl, "(string) \$o->nname === 'admin'") !== false, 'the admin account is never a card');
+check(strpos($cl, 'kloxo_quota_num(') !== false, 'quotas go through kloxo_quota_num (strings and Unlimited)');
+check(preg_match('/\$cname === \'client\' \|\| \$cname === \'all_client\'.*?Client::printListExtra/s', $core) === 1, 'do_list_class prints it for client and all_client only');
+check(strpos($core, 'Client::printListExtra($object, $cname)') !== false && strpos($core, 'catch (Throwable $e)') !== false, 'the hook cannot break the legacy list');
+check(strpos($html, 'atlas-clients.css') !== false && strpos($html, 'atlas-clients.js') !== false, 'assets are loaded in the Atlas block');
+
+/* ---- JS safety and behaviour contracts ---- */
+check(substr_count($js, 'innerHTML') === 1 && strpos($js, 'n.innerHTML = html;') !== false, 'innerHTML is only the static-markup helper (plus a comment)');
+check(preg_match('/el\([^)]*\+\s*c\.(id|email|plan)\b/', $js) !== 1, 'client fields are not concatenated into markup');
+check(strpos($js, 'nm.textContent = id;') !== false && strpos($js, "c.email || 'No email address'") !== false, 'name and email reach the page via textContent');
+check(strpos($js, "getAttribute('href')") !== false && strpos($js, 'insidelist') !== false, 'row links are the legacy hrefs');
+check(strpos($js, 'link.click()') !== false && strpos($js, 'win.confirm(') !== false, 'switches click the legacy toggle link after a confirm');
+check(strpos($js, 'row.cb.checked = cb.checked') !== false, 'selection is mirrored to the legacy checkbox (Message/Delete use it)');
+check(strpos($js, "'data-at-error-cl'") !== false, 'failures are recorded on <html>');
+check(strpos($js, 'if (!order.length && all.length) { return; }') !== false, 'no legacy rows: the legacy page is left alone');
+check(strpos($busy, "'AtlasClients'") !== false, 'kloxo-busy.js resets window.AtlasClients before document.open');
+check(strpos($js, 'if (win.AtlasClients) { return; }') !== false, 'the script has a once-only guard');
+
+/* ---- CSS ---- */
+check(substr_count($css, 'body.atlas') > 40 && strpos($css, 'prefers-color-scheme: dark') !== false && strpos($css, '@media (max-width: 760px)') !== false, 'CSS is scoped to body.atlas, has dark and phone rules');
+check(strpos($css, '.cl-hide') !== false, 'legacy parts are hidden with .cl-hide, not removed');
+
+/* ---- syntax ---- */
+$node = trim((string) shell_exec('command -v node 2>/dev/null'));
+if ($node !== '') {
+	exec(escapeshellarg($node) . ' --check ' . escapeshellarg($root . 'theme/js/atlas-clients.js') . ' 2>&1', $out, $rc);
+	check($rc === 0, 'atlas-clients.js passes node --check');
+}
+
+exit($fail > 0 ? 1 : 0);
