@@ -282,14 +282,175 @@ class Ipaddress extends Lxdb
 	{
 		global $gbl, $sgbl, $login, $ghtml;
 
+		// One page: the list carries the Re Read IPaddress action itself (a POST form printed by
+		// printListExtra, shown as a button in the Atlas page), so there is no separate tab.
 		$alist[] = "a=list&c=$class";
 
-		if ($parent->isClass('pserver')) {
-		//	$alist[] = "a=addform&c=$class";
-			$alist[] = "a=update&sa=readipaddress";
+		return $alist;
+	}
+
+	/** Prefix length of a dotted netmask, null when it is not a contiguous IPv4 mask. */
+	static function netmaskToCidr($mask)
+	{
+		$mask = trim((string) $mask);
+		if (filter_var($mask, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+			return null;
+		}
+		$bits = ip2long($mask);
+		if ($bits === false) {
+			return null;
+		}
+		$bin = str_pad(decbin($bits & 0xFFFFFFFF), 32, '0', STR_PAD_LEFT);
+		if (preg_match('/^(1*)(0*)$/', $bin, $m) !== 1) {
+			return null;
 		}
 
-		return $alist;
+		return strlen($m[1]);
+	}
+
+	/**
+	 * Compare the stored addresses with what the server has right now (read only, `ip -4 addr`).
+	 * Only for this machine: a remote server would need the backend round trip, so it is not checked.
+	 *
+	 * @return array{checked:bool,new:list<array<string,string>>,gone:list<array<string,string>>}
+	 */
+	static function driftData($parent, array $items)
+	{
+		$none = array('checked' => false, 'new' => array(), 'gone' => array());
+		if (!is_object($parent) || !method_exists($parent, 'isClass') || !$parent->isClass('pserver')) {
+			return $none;
+		}
+		if ((string) $parent->nname !== 'localhost') {
+			return $none;
+		}
+		include_once dirname(__DIR__, 2) . '/lib/php/kloxo_ipaddr.php';
+		if (!KloxoIpaddr::available()) {
+			return $none;
+		}
+		$sys = KloxoIpaddr::currentIpv4();
+		$have = array();
+		foreach ($items as $it) {
+			$have[$it['ip']] = true;
+		}
+		$seen = array();
+		$new = array();
+		foreach ($sys as $r) {
+			$seen[$r['ipaddr']] = true;
+			if (!isset($have[$r['ipaddr']])) {
+				$new[] = array('ip' => $r['ipaddr'], 'dev' => $r['devname'], 'mask' => $r['netmask']);
+			}
+		}
+		$gone = array();
+		foreach ($items as $it) {
+			if (!isset($seen[$it['ip']])) {
+				$gone[] = array('ip' => $it['ip'], 'dev' => $it['dev']);
+			}
+		}
+
+		return array('checked' => true, 'new' => $new, 'gone' => $gone);
+	}
+
+	/** Rows for the Atlas IP Addresses page (plain data; the legacy table stays in the page). */
+	static function boardData($parent, $max = 500)
+	{
+		global $login;
+
+		$rows = array();
+		try {
+			$list = $parent->getList('ipaddress');
+			if (is_array($list)) {
+				$rows = array_slice(array_values($list), 0, $max);
+			}
+		} catch (Throwable $e) {
+			$rows = array();
+		}
+
+		$sites = array();
+		try {
+			$sq = new Sqlite(null, 'web');
+			$res = $sq->getTable(array('ipaddress'));
+			if (is_array($res)) {
+				foreach ($res as $r) {
+					$ip = is_array($r) ? trim((string) ($r['ipaddress'] ?? '')) : '';
+					if ($ip !== '') {
+						$sites[$ip] = ($sites[$ip] ?? 0) + 1;
+					}
+				}
+			}
+		} catch (Throwable $e) {
+			$sites = array();
+		}
+
+		$out = array();
+		foreach ($rows as $o) {
+			if (!is_object($o)) {
+				continue;
+			}
+			$ip = trim((string) $o->ipaddr);
+			$mask = trim((string) $o->netmask);
+			$out[] = array(
+				'id' => (string) $o->nname,
+				'dev' => (string) $o->devname,
+				'ip' => $ip,
+				'mask' => $mask,
+				'cidr' => self::netmaskToCidr($mask),
+				'gw' => trim((string) $o->gateway),
+				'itype' => trim((string) $o->itype),
+				'bproto' => trim((string) ($o->bproto ?? '')),
+				'status' => ((string) $o->status === 'off') ? 'off' : 'on',
+				'sync' => (string) $o->syncserver,
+				'client' => trim((string) $o->clientname),
+				'sites' => (int) ($sites[$ip] ?? 0),
+			);
+		}
+		usort($out, function ($a, $b) {
+			$c = strcmp($a['dev'], $b['dev']);
+
+			return $c !== 0 ? $c : (ip2long($a['ip']) <=> ip2long($b['ip']));
+		});
+
+		return $out;
+	}
+
+	/**
+	 * JSON island for theme/js/atlas-ipaddr.js plus the Re Read IPaddress POST form (CSRF token),
+	 * which the page shows as a button. Without the script the form is a plain visible button.
+	 */
+	static function printListExtra($parent)
+	{
+		global $login;
+
+		$items = self::boardData($parent);
+		$isAdmin = (is_object($login) && method_exists($login, 'isAdmin') && $login->isAdmin());
+		$canReread = $isAdmin && is_object($parent) && method_exists($parent, 'isClass') && $parent->isClass('pserver');
+
+		$json = json_encode(
+			array(
+				'admin' => $isAdmin,
+				'canReread' => $canReread,
+				'server' => (is_object($parent) && isset($parent->nname)) ? (string) $parent->nname : '',
+				'drift' => self::driftData($parent, $items),
+				'items' => $items,
+			),
+			JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+		);
+		if (is_string($json)) {
+			echo '<script type="application/json" id="kloxo-ip-board">' . $json . '</script>';
+		}
+
+		if ($canReread) {
+			$h = function ($v) {
+				return htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+			};
+			$csrf = function_exists('getCSRFToken') ? (string) getCSRFToken() : '';
+			echo '<form id="kloxo-ip-reread" class="kloxo-ip-reread" method="post" action="/display.php">'
+				. '<input type="hidden" name="frm_token" value="' . $h($csrf) . '">'
+				. '<input type="hidden" name="frm_action" value="update">'
+				. '<input type="hidden" name="frm_subaction" value="readipaddress">'
+				. '<input type="hidden" name="frm_o_o[0][class]" value="pserver">'
+				. '<input type="hidden" name="frm_o_o[0][nname]" value="' . $h($parent->nname) . '">'
+				. '<button type="submit">Re Read IPaddress</button></form>';
+		}
 	}
 
 	static function createListNlist($parent, $view)

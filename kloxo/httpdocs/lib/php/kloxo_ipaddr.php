@@ -143,15 +143,32 @@ final class KloxoIpaddr
         return ['ostype' => $ostype, 'osversion' => $pretty];
     }
 
-    private static function ipBinary(): string
+    /** Absolute path of the `ip` tool, or null when this machine has none (macOS dev box, minimal image). */
+    public static function ipBinaryPath(): ?string
     {
+        $env = getenv('KLOXO_IP_BIN');
+        if (is_string($env) && $env !== '' && $env[0] === '/' && is_executable($env)) {
+            return $env;
+        }
         foreach (['/usr/sbin/ip', '/sbin/ip', '/usr/bin/ip', '/bin/ip'] as $p) {
             if (is_executable($p)) {
                 return $p;
             }
         }
 
-        return 'ip';
+        return null;
+    }
+
+    public static function available(): bool
+    {
+        return self::ipBinaryPath() !== null;
+    }
+
+    private static function ipBinary(): string
+    {
+        $p = self::ipBinaryPath();
+
+        return $p ?? 'ip';
     }
 
     /** @param list<string> $cmd */

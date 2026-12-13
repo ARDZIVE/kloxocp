@@ -1260,6 +1260,18 @@ STRIN;
 			$result = array();
 		}
 
+		// A failed read (kloxo-backend down, `ip` missing) comes back empty. Never wipe the stored
+		// addresses for that: sites, DNS and mail records still point at them.
+		$usable = 0;
+		foreach ($result as $row) {
+			if (is_array($row) && isset($row['ipaddr']) && trim((string)$row['ipaddr']) !== '') {
+				$usable++;
+			}
+		}
+		if ($usable === 0) {
+			return 0;
+		}
+
 		// hack hack hack
 		// Direclty call 'was' to sync the pserver. This is needed because this is an out of the way Action,
 		// to remove the ipaddress from the database before the newly got ones are added in.
@@ -1272,13 +1284,19 @@ STRIN;
 				if (!is_object($ip)) {
 					continue;
 				}
-				$exclusive_client[$ip->nname] = $ip->clientname;
+				// keyed by address: with several addresses per interface the row ids can shift
+				if (trim((string)$ip->clientname) !== '') {
+					$exclusive_client[trim((string)$ip->ipaddr)] = $ip->clientname;
+				}
 				$ip->dbaction = 'delete';
 				$ip->write();
 				$ip->dbaction = 'clean';
 			}
 		}
 
+		// The row id is device + server, so a second address on the same interface (netplan secondary
+		// IPs) would overwrite the first. Later ones get the Kloxo alias form: ens160, ens160-1, ens160-2.
+		$perdev = array();
 		foreach ($result as $row) {
 			if (!is_array($row)) {
 				continue;
@@ -1289,14 +1307,19 @@ STRIN;
 			}
 
 			$dev = isset($row['devname']) && $row['devname'] !== '' ? (string)$row['devname'] : 'eth0';
+			$seen = $perdev[$dev] ?? 0;
+			$perdev[$dev] = $seen + 1;
+			if ($seen > 0) {
+				$dev = $dev . '-' . $seen;
+			}
 			$row['ipaddr'] = $ipaddr;
 			$row['devname'] = $dev;
 			$row['nname'] = $dev . "___" . $sync;
 			$row['syncserver'] = $sync;
 			$row['parent_clname'] = $this->getClName();
 
-			if (isset($exclusive_client[$row['nname']])) {
-				$row['clientname'] = $exclusive_client[$row['nname']];
+			if (isset($exclusive_client[$ipaddr])) {
+				$row['clientname'] = $exclusive_client[$ipaddr];
 			}
 
 			$obj = new Ipaddress($this->__masterserver, $sync, $row['nname']);
@@ -1304,6 +1327,8 @@ STRIN;
 			$obj->write();
 			$obj->dbaction = 'clean';
 		}
+
+		return $usable;
 	}
 
 	function fixInitialSsl($obj)
@@ -1330,7 +1355,12 @@ STRIN;
 	{
 		global $gbl;
 
-		$this->getandwriteipaddress();
+		if ($this->getandwriteipaddress() === 0) {
+			throw new lxException(
+				'Could not read the addresses of this server. The backend did not answer or no interface has an address, so the list was left as it was.',
+				''
+			);
+		}
 
 		// do_desc_update: if (!$param) → update_failed. Re Read posts no form
 		// fields, so $param is often [] — empty arrays are falsy in PHP.

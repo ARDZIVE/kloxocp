@@ -1,0 +1,162 @@
+/*
+ * Atlas "IP Addresses": hero, sync strip and address cards grouped by interface.
+ * Built by theme/js/atlas-ipaddr.js on top of the legacy list (which stays in the DOM, hidden).
+ * Every rule is scoped to body.atlas and uses the Atlas tokens, so light and dark follow atlas.css.
+ */
+
+body.atlas .ip-hide { display: none !important; }
+body.atlas .ip [hidden] { display: none !important; }
+body.atlas .ip { margin: 6px 0 0; text-align: left; color: var(--ink); }
+body.atlas .ip * { box-sizing: border-box; }
+html.at-ipk body.atlas .div_content .div_home_page:not(:has(.div_home_right > *)) { display: none; }
+body.atlas .ip .ip-ic { width: 16px; height: 16px; flex: none; }
+
+/* ---- hero ---- */
+body.atlas .ip-hero { margin-bottom: 12px; }
+body.atlas .ip-hero-act { flex: none; margin-left: auto; }
+html body.atlas .ip button.ip-btn.ip-btn {
+	display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px !important; border-radius: 999px !important; cursor: pointer;
+	font: 650 14px/1 var(--font) !important; transition: transform .15s ease, box-shadow .15s ease, background .15s;
+}
+html body.atlas .ip button.ip-btn.ip-btn-hero {
+	background: var(--hero-seg-on-bg) !important; color: var(--hero-seg-on-ink) !important; border: 0 !important; box-shadow: 0 8px 20px -10px rgb(0 0 0 / .55);
+}
+html body.atlas .ip button.ip-btn.ip-btn-hero:hover { transform: translateY(-1px); box-shadow: 0 12px 24px -10px rgb(0 0 0 / .6); }
+html body.atlas .ip button.ip-btn.ip-btn-soft {
+	background: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; border: 0 !important; min-height: 36px; padding: 0 16px !important; font-size: 13px !important;
+}
+html body.atlas .ip button.ip-btn.ip-btn-soft:hover { transform: translateY(-1px); }
+html body.atlas .ip button.ip-btn:disabled { opacity: .85; cursor: progress; transform: none; }
+body.atlas .ip-btn.ip-spin .ip-ic { animation: ip-rot .9s linear infinite; }
+@keyframes ip-rot { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { body.atlas .ip-btn.ip-spin .ip-ic { animation: none; } }
+
+/* ---- sync strip ---- */
+body.atlas .ip-strip {
+	--tone: var(--muted); display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 11px 14px; border-radius: 14px;
+	background: color-mix(in srgb, var(--tone) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--line));
+}
+body.atlas .ip-strip-ok { --tone: var(--ok); }
+body.atlas .ip-strip-warn { --tone: var(--warn); }
+body.atlas .ip-strip-info { --tone: var(--accent); }
+body.atlas .ip-strip-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--tone); background: color-mix(in srgb, var(--tone) 16%, transparent); }
+body.atlas .ip-strip-body { flex: 1 1 auto; min-width: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+body.atlas .ip-strip-body b { color: var(--ink); font-weight: 650; }
+body.atlas .ip-strip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+body.atlas .ip-tag {
+	display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 12px; background: var(--surface); border: 1px solid var(--line);
+}
+body.atlas .ip-tag .ip-ic { width: 12px; height: 12px; stroke-width: 2.6; }
+body.atlas .ip-tag code { font: 600 12px var(--mono, ui-monospace, monospace); color: var(--ink); }
+body.atlas .ip-tag small { color: var(--muted); font-size: 11.5px; }
+body.atlas .ip-tag-new .ip-ic { color: var(--ok); }
+body.atlas .ip-tag-gone .ip-ic { color: var(--bad); }
+
+/* ---- toolbar ---- */
+body.atlas .ip-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
+body.atlas .ip-seg { display: inline-flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+html body.atlas .ip button.ip-seg-b.ip-seg-b {
+	display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px !important; border: 0 !important; border-radius: 9px !important; cursor: pointer;
+	background: transparent !important; color: var(--muted) !important; font: 600 13px/1 var(--font) !important; box-shadow: none; white-space: nowrap; flex: none;
+}
+html body.atlas .ip button.ip-seg-b.ip-seg-b:hover { color: var(--ink) !important; background: var(--btn-ghost-hover) !important; }
+html body.atlas .ip button.ip-seg-b.ip-seg-on.ip-seg-on { background: var(--surface) !important; color: var(--ink) !important; box-shadow: 0 1px 2px rgb(13 22 38 / .12), 0 0 0 1px var(--line); }
+body.atlas .ip-seg-b i { font-style: normal; min-width: 20px; padding: 2px 6px; border-radius: 999px; font-size: 11px; line-height: 1; text-align: center; background: var(--line); color: var(--muted); }
+html body.atlas .ip button.ip-seg-on i { background: var(--btn-primary-tint); color: var(--btn-primary); }
+body.atlas .ip-search { position: relative; flex: 1 1 220px; max-width: 360px; margin: 0 0 0 auto; display: block; }
+body.atlas .ip-search .ip-ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+html body.atlas .ip .ip-search input[type="search"] { width: 100%; min-height: 38px; padding-left: 34px !important; border-radius: 999px !important; margin: 0 !important; }
+html body.atlas .ip button.ip-tool {
+	display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 12px !important; border-radius: 999px !important; cursor: pointer;
+	background: transparent !important; color: var(--btn-text) !important; border: 1px solid var(--btn-border) !important; font: 550 13px/1 var(--font) !important;
+}
+html body.atlas .ip button.ip-tool.ip-danger { color: var(--bad) !important; border-color: color-mix(in srgb, var(--bad) 45%, var(--btn-border)) !important; }
+html body.atlas .ip button.ip-tool.ip-danger:hover { background: var(--bad-soft) !important; }
+
+/* ---- groups ---- */
+body.atlas .ip-groups { display: flex; flex-direction: column; gap: 18px; }
+body.atlas .ip-ghead { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 0 2px; }
+body.atlas .ip-gico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; color: var(--accent); background: var(--accent-soft); }
+body.atlas .ip-gico .ip-ic { width: 15px; height: 15px; }
+body.atlas .ip-ghead h3 { margin: 0; font: 700 15px/1.2 var(--font); letter-spacing: -.005em; color: var(--ink); }
+body.atlas .ip-gcount { font-size: 12px; color: var(--muted); }
+body.atlas .ip-gnote { margin-left: auto; font-size: 12.5px; color: var(--muted); }
+body.atlas .ip-group-new .ip-gico { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+body.atlas .ip-gbody { display: flex; flex-direction: column; gap: 8px; }
+
+/* ---- cards ---- */
+body.atlas .ip-card {
+	position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 16px 14px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+	box-shadow: 0 1px 2px rgb(13 22 38 / .04); transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+body.atlas .ip-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--ok); }
+body.atlas .ip-card:hover { border-color: color-mix(in srgb, var(--btn-primary) 38%, var(--line)); box-shadow: var(--shadow); transform: translateY(-1px); }
+body.atlas .ip-card.ip-checked { border-color: var(--btn-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--btn-primary) 25%, transparent); }
+body.atlas .ip-card-new { border-style: dashed; border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); background: color-mix(in srgb, var(--ok) 6%, var(--surface)); }
+body.atlas .ip-card-new::before { background: var(--ok); }
+body.atlas .ip-card-gone { border-style: dashed; border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+body.atlas .ip-card-gone::before { background: var(--bad); }
+body.atlas .ip-card-gone .ip-code { text-decoration: line-through; text-decoration-color: var(--bad); }
+body.atlas .ip-sel { position: relative; flex: none; display: grid; place-items: center; width: 24px; cursor: pointer; margin: 0 !important; }
+body.atlas .ip-sel input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0 !important; min-height: 0 !important; width: 100%; height: 100%; }
+body.atlas .ip-tick { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--btn-border); background: var(--field-bg); color: transparent; transition: all .12s; }
+body.atlas .ip-tick .ip-ic { width: 13px; height: 13px; stroke-width: 2.6; }
+body.atlas .ip-sel input:checked + .ip-tick { background: var(--btn-primary); border-color: var(--btn-primary); color: var(--btn-primary-ink); }
+body.atlas .ip-sel input:focus-visible + .ip-tick { outline: 2px solid var(--accent); outline-offset: 2px; }
+body.atlas .ip-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+body.atlas .ip-addr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+body.atlas .ip-code { font: 650 19px/1.1 var(--mono, ui-monospace, "SF Mono", Menlo, monospace); letter-spacing: -.01em; color: var(--ink); }
+html body.atlas .ip button.ip-copy {
+	display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0 !important; min-height: 0 !important; border-radius: 8px !important; cursor: pointer;
+	background: transparent !important; color: var(--muted) !important; border: 1px solid transparent !important; box-shadow: none; transition: background .15s, color .15s;
+}
+html body.atlas .ip button.ip-copy:hover { background: var(--btn-ghost-hover) !important; color: var(--ink) !important; border-color: var(--line) !important; }
+html body.atlas .ip button.ip-copy.ip-copied { color: var(--ok) !important; }
+body.atlas .ip-badges { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+body.atlas .ip-pill {
+	display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 650; line-height: 1.3;
+	background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
+}
+body.atlas .ip-pill .ip-ic { width: 12px; height: 12px; }
+body.atlas .ip-p-ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); border-color: transparent; }
+body.atlas .ip-p-off { color: var(--muted); }
+body.atlas .ip-p-acc { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+body.atlas .ip-p-warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); border-color: transparent; }
+body.atlas .ip-p-bad { color: var(--bad); background: var(--bad-soft); border-color: transparent; }
+body.atlas .ip-p-mute { color: var(--muted); }
+body.atlas .ip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 18px; }
+body.atlas .ip-f { min-width: 0; }
+body.atlas .ip-f-k { display: flex; align-items: center; gap: 5px; margin-bottom: 2px; font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+body.atlas .ip-f-k em { font-style: normal; }
+body.atlas .ip-f-k .ip-ic { width: 12px; height: 12px; }
+body.atlas .ip-f-v { font-size: 13.5px; color: var(--ink); overflow-wrap: anywhere; }
+body.atlas .ip-mono { font-family: var(--mono, ui-monospace, "SF Mono", Menlo, monospace); font-size: 13px; }
+body.atlas .ip-cidr { margin-left: 6px; padding: 1px 6px; border-radius: 6px; font: 600 11px var(--mono, ui-monospace, monospace); background: var(--accent-soft); color: var(--accent); }
+body.atlas .ip-dim { color: var(--muted); }
+html body.atlas .ip a.ip-edit {
+	flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; text-decoration: none !important;
+	color: var(--btn-text) !important; border: 1px solid var(--btn-border); font: 550 13px/1 var(--font); transition: background .15s, border-color .15s;
+}
+html body.atlas .ip a.ip-edit:hover { background: var(--btn-ghost-hover); border-color: color-mix(in srgb, var(--btn-primary) 40%, var(--btn-border)); }
+body.atlas .ip-edit .ip-ic { width: 14px; height: 14px; }
+
+/* ---- empty ---- */
+body.atlas .ip-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 16px; text-align: center; border: 1px dashed var(--line-2); border-radius: 16px; }
+body.atlas .ip-empty h3 { margin: 4px 0 0; font: 700 16px/1.2 var(--font); color: var(--ink); }
+body.atlas .ip-empty p { margin: 0 0 6px; color: var(--muted); font-size: 13.5px; }
+body.atlas .ip-empty-ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; color: var(--accent); background: var(--accent-soft); }
+body.atlas .ip-empty-ico .ip-ic { width: 24px; height: 24px; }
+
+/* ---- narrow ---- */
+@media (max-width: 760px) {
+	body.atlas .ip-hero .bk-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	body.atlas .ip-hero .bk-chip { min-width: 0; }
+	body.atlas .ip-hero-act { margin-left: 0; width: 100%; }
+	html body.atlas .ip button.ip-btn-hero { width: 100%; justify-content: center; }
+	body.atlas .ip-strip { flex-wrap: wrap; }
+	body.atlas .ip-strip > button { width: 100%; justify-content: center; }
+	body.atlas .ip-search { max-width: none; flex-basis: 100%; margin: 0; }
+	body.atlas .ip-card { flex-wrap: wrap; }
+	body.atlas .ip-card a.ip-edit { margin-left: auto; }
+	body.atlas .ip-gnote { display: none; }
+}

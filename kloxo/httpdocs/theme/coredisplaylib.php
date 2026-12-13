@@ -1642,6 +1642,13 @@ function do_list_class($object, $cname)
 			}
 		}
 	}
+	if (is_string($cname) && $cname === 'ipaddress' && is_callable(array('Ipaddress', 'printListExtra'))) {
+		try {
+			Ipaddress::printListExtra($object);
+		} catch (Throwable $e) {
+			log_log("error", "printListExtra ipaddress: " . $e->getMessage());
+		}
+	}
 	$ghtml->print_information('post', 'list', $cname, "", "");
 }
 

@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121303",
+        "date": "2026-12-13",
+        "items": [
+            {
+                "subject": "Implement Atlas IP Addresses Interface with Drift Detection, Enhanced Error Handling, and Modern UI",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121302",
         "date": "2026-12-13",
         "items": [

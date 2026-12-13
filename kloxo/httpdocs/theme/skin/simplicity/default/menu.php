@@ -453,31 +453,10 @@ if (strpos($loginas, "@") !== false) {
 							&#x00bb;&nbsp;<a href="/display.php?frm_action=list&<?=$localhostquery;?>frm_o_cname=ipaddress"> &#x00bb;&nbsp; localhost</a>
 							&#x00bb;&nbsp;<a href="/display.php?frm_action=list&<?=$serverquery;?>frm_o_cname=ipaddress"><?=$syncserverEsc;?></a><br/>
 
-						&#x00bb;&nbsp;<?=kloxo_menu_title("a=update&sa=readipaddress&o=pserver");?>
-
-							&#x00bb;&nbsp;<?= kloxo_menu_post_link(' &#x00bb;&nbsp; localhost', array(
-								'frm_action' => 'update',
-								'frm_subaction' => 'readipaddress',
-								'frm_o_o[0][class]' => 'pserver',
-								'frm_o_o[0][nname]' => 'localhost',
-							)); ?><br/>
-							&#x00bb;&nbsp;<?= kloxo_menu_post_link($syncserverEsc, array(
-								'frm_action' => 'update',
-								'frm_subaction' => 'readipaddress',
-								'frm_o_o[0][class]' => 'pserver',
-								'frm_o_o[0][nname]' => (string) $syncserver,
-							)); ?><br/>
-
 <?php
 		} else {
 ?>
 						&#x00bb;&nbsp;<?=kloxo_menu_title("a=list&c=ipaddress");?>&nbsp;&#x00bb;&nbsp;<a href="/display.php?frm_action=list&frm_o_cname=ipaddress"><?=$syncserverEsc;?></a><br/>
-						&#x00bb;&nbsp;<?=kloxo_menu_title("a=update&sa=readipaddress&o=pserver");?>&nbsp;&#x00bb;&nbsp;<?= kloxo_menu_post_link($syncserverEsc, array(
-								'frm_action' => 'update',
-								'frm_subaction' => 'readipaddress',
-								'frm_o_o[0][class]' => 'pserver',
-								'frm_o_o[0][nname]' => (string) $syncserver,
-							)); ?><br/>
 <?php
 		}
 	}
