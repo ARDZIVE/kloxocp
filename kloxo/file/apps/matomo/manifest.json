@@ -8,6 +8,11 @@
   "license": "GPL-3.0-or-later",
   "icon": "matomo",
   "admin_path": "",
+  "screenshots": [
+    "The dashboard: visits in real time, trends and map",
+    "See which pages visitors read the most",
+    "The dashboard in German (Matomo is available in 50+ languages)"
+  ],
   "download": {
     "url": "https://builds.matomo.org/matomo-6.0.0.zip",
     "sha256": "f3ce55a493a2526acfa53211d99ac5539eeec0ec52188f7940ebc5377dadf19a",

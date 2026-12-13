@@ -8,6 +8,12 @@
   "license": "GPL-2.0",
   "icon": "phpbb",
   "admin_path": "adm/",
+  "screenshots": [
+    "The board index with categories and forums",
+    "A forum with its topics",
+    "Reading and replying to a topic",
+    "The administration control panel"
+  ],
   "download": {
     "url": "https://download.phpbb.com/pub/release/3.3/3.3.19/phpBB-3.3.19.zip",
     "sha256": "1530e5cabf7ecc9ecfaed3fa13da79f9e8a514623beafababc8800b5ce966de9",

@@ -23,6 +23,12 @@ final class KloxoAppsUi
     private const ICON_COPY = '<svg viewBox="0 0 448 512" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M192 0c-35.3 0-64 28.7-64 64l0 256c0 35.3 28.7 64 64 64l192 0c35.3 0 64-28.7 64-64l0-200.6c0-17.4-7.1-34.1-19.7-46.2L370.6 17.8C358.7 6.4 342.8 0 326.3 0L192 0zM64 128c-35.3 0-64 28.7-64 64L0 448c0 35.3 28.7 64 64 64l192 0c35.3 0 64-28.7 64-64l0-16-64 0 0 16-192 0 0-256 16 0 0-64-16 0z"/></svg>';
     private const ICON_REFRESH = '<svg viewBox="0 0 512 512" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M65.9 228.5c13.3-93 93.4-164.5 190.1-164.5 53 0 101 21.5 135.8 56.2 .2 .2 .4 .4 .6 .6l7.6 7.2-47.9 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l128 0c17.7 0 32-14.3 32-32l0-128c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 53.4-11.3-10.7C390.5 28.6 326.5 0 256 0 127 0 20.3 95.4 2.6 219.5 .1 237 12.2 253.2 29.7 255.7s33.7-9.7 36.2-27.1zm443.5 64c2.5-17.5-9.7-33.7-27.1-36.2s-33.7 9.7-36.2 27.1c-13.3 93-93.4 164.5-190.1 164.5-53 0-101-21.5-135.8-56.2-.2-.2-.4-.4-.6-.6l-7.6-7.2 47.9 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L32 320c-8.5 0-16.7 3.4-22.7 9.5S-.1 343.7 0 352.3l1 127c.1 17.7 14.6 31.9 32.3 31.7S65.2 496.4 65 478.7l-.4-51.5 10.7 10.1c46.3 46.1 110.2 74.7 180.7 74.7 129 0 235.7-95.4 253.4-219.5z"/></svg>';
 
+    /** Font Awesome Free 7 (CC BY 4.0, see NOTICE): circle-info. */
+    private const ICON_INFO = '<svg viewBox="0 0 512 512" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M256 512a256 256 0 1 0 0-512 256 256 0 1 0 0 512zM224 160a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm-8 64l48 0c13.3 0 24 10.7 24 24l0 88 8 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-80 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l24 0 0-64-24 0c-13.3 0-24-10.7-24-24s10.7-24 24-24z"/></svg>';
+    private const ICON_CLOSE = '<svg viewBox="0 0 384 512" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M55.1 73.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L147.2 256 9.9 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192.5 301.3 329.9 438.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.8 256 375.1 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192.5 210.7 55.1 73.4z"/></svg>';
+    private const ICON_PREV = '<svg viewBox="0 0 320 512" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"/></svg>';
+    private const ICON_NEXT = '<svg viewBox="0 0 320 512" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M311.1 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L243.2 256 73.9 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"/></svg>';
+
     private const CATEGORIES = array(
         'cms' => 'Website',
         'blog' => 'Blog',
@@ -87,13 +93,20 @@ final class KloxoAppsUi
             foreach ($apps as $a) {
                 $hue = (int) (crc32((string) $a['id']) % 360);
                 $cat = self::CATEGORIES[(string) $a['category']] ?? 'App';
-                $o .= '<div class="ka-card"><div class="ka-ico" style="--ka-h:' . $hue . '">'
+                $shots = is_array($a['screenshots'] ?? null) ? $a['screenshots'] : array();
+                $info = $shots === array() ? '' : '<button type="button" class="ka-info" data-info="' . $h((string) $a['id'])
+                    . '" title="Screenshots of ' . $h((string) $a['name']) . '" aria-label="Screenshots of ' . $h((string) $a['name'])
+                    . '" aria-haspopup="dialog">' . self::ICON_INFO . '</button>';
+                $o .= '<div class="ka-card">' . $info . '<div class="ka-ico" style="--ka-h:' . $hue . '">'
                     . $h(strtoupper(substr((string) $a['name'], 0, 1))) . '</div><div class="ka-body"><h3>' . $h((string) $a['name'])
                     . ' <span class="ka-muted">' . $h((string) $a['version']) . '</span></h3><p>' . $h((string) $a['description'])
                     . '</p><p class="ka-muted">' . $h($cat) . ($a['needs_db'] ? ' · uses a database' : '') . '</p></div>'
                     . '<button type="button" class="ka-btn ka-btn-primary" data-install="' . $h((string) $a['id']) . '">Install</button></div>';
             }
             $o .= '</div>';
+        }
+        foreach ($apps as $a) {
+            $o .= self::modal($a);
         }
         foreach ($errors as $id => $why) {
             $o .= '<!-- app ' . $h((string) $id) . ' skipped: ' . $h((string) $why) . ' -->';
@@ -136,6 +149,44 @@ final class KloxoAppsUi
         $o .= '</div>';
 
         return $o . self::css() . self::js();
+    }
+
+    /**
+     * Screenshot dialog of one app (hidden; moved to <body> while open so no
+     * parent transform or filter can trap its fixed positioning).
+     *
+     * @param array<string,mixed> $a catalog summary
+     */
+    private static function modal(array $a): string
+    {
+        $shots = is_array($a['screenshots'] ?? null) ? $a['screenshots'] : array();
+        if ($shots === array()) {
+            return '';
+        }
+        $h = static fn(string $s): string => self::h($s);
+        $id = (string) $a['id'];
+        $cat = self::CATEGORIES[(string) $a['category']] ?? 'App';
+        $o = '<div class="ka-modal" data-modal="' . $h($id) . '" role="dialog" aria-modal="true" aria-labelledby="ka-m-' . $h($id)
+            . '" hidden><div class="ka-m-card" tabindex="-1">'
+            . '<div class="ka-m-head"><div><h3 id="ka-m-' . $h($id) . '">' . $h((string) $a['name']) . ' <span class="ka-muted">'
+            . $h((string) $a['version']) . '</span></h3><p class="ka-muted">' . $h($cat) . ($a['needs_db'] ? ' · uses a database' : '')
+            . '</p></div><button type="button" class="ka-m-x" data-close aria-label="Close">' . self::ICON_CLOSE . '</button></div>'
+            . '<div class="ka-m-view"><button type="button" class="ka-m-nav ka-m-prev" data-prev aria-label="Previous screenshot">' . self::ICON_PREV . '</button>'
+            . '<div class="ka-strip" tabindex="0" role="region" aria-label="Screenshots of ' . $h((string) $a['name']) . '">';
+        $n = count($shots);
+        foreach ($shots as $i => $s) {
+            $o .= '<figure class="ka-shot"><img src="' . $h((string) $s['src']) . '" width="' . (int) $s['w'] . '" height="' . (int) $s['h']
+                . '" alt="' . $h((string) $s['caption']) . '" loading="lazy" decoding="async"><figcaption><span>' . $h((string) $s['caption'])
+                . '</span><span class="ka-muted">' . ($i + 1) . ' / ' . $n . '</span></figcaption></figure>';
+        }
+        $o .= '</div><button type="button" class="ka-m-nav ka-m-next" data-next aria-label="Next screenshot">' . self::ICON_NEXT . '</button></div>'
+            . '<div class="ka-m-dots" aria-hidden="true">' . str_repeat('<i></i>', $n) . '</div>'
+            . '<div class="ka-m-foot"><p>' . $h((string) $a['description']) . '</p><div class="ka-m-actions">'
+            . '<a class="ka-btn ka-small" href="' . $h((string) $a['homepage']) . '" target="_blank" rel="noopener noreferrer" data-kloxo-nobusy="1">About ' . $h((string) $a['name']) . '</a> '
+            . '<button type="button" class="ka-btn ka-btn-primary" data-install="' . $h($id) . '" data-close>Install</button></div></div>'
+            . '</div></div>';
+
+        return $o;
     }
 
     /** @param array<string,mixed> $a catalog summary */
@@ -259,7 +310,40 @@ body.atlas .kloxo-apps .ka-btn.ka-link{border:0 !important;background:transparen
 .kloxo-apps .ka-warn{margin:0 0 10px;padding-left:1.2em;color:var(--warn,#8a5a00);font-size:12.5px}
 .kloxo-apps .ka-warn:empty{display:none}
 .kloxo-apps .ka-empty{color:var(--muted,#666)}
-@media (prefers-reduced-motion:reduce){.kloxo-apps .ka-bar>span{transition:none}.kloxo-apps .ka-bar.ka-wait>span{animation:none}}
+.kloxo-apps .ka-card{position:relative}
+.kloxo-apps .ka-card .ka-body{padding-right:30px}
+body.atlas .kloxo-apps button.ka-info,.kloxo-apps button.ka-info{position:absolute;top:10px;right:10px;width:30px !important;height:30px !important;min-width:0 !important;min-height:0 !important;padding:0 !important;margin:0;border-radius:50% !important;display:inline-flex !important;align-items:center;justify-content:center;cursor:pointer;
+  color:var(--muted,#666) !important;background:transparent !important;border:1px solid transparent !important;box-shadow:none}
+body.atlas .kloxo-apps button.ka-info:hover,.kloxo-apps button.ka-info:hover,.kloxo-apps button.ka-info:focus-visible{color:var(--btn-primary,#369) !important;background:var(--btn-primary-tint,#eef) !important;border-color:var(--line-2,#c9a) !important}
+.kloxo-apps .ka-info svg,.kloxo-apps .ka-m-x svg,.kloxo-apps .ka-m-nav svg{display:block;flex:none}
+.kloxo-apps .ka-modal{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,12,22,.58);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.kloxo-apps .ka-m-card{width:min(980px,100%);max-height:calc(100vh - 40px);overflow:auto;display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--ink,#333);border:1px solid var(--line,#dcb);border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.38);outline:none}
+.kloxo-apps .ka-m-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:16px 18px 10px}
+.kloxo-apps .ka-m-head h3{margin:0;font-size:17px}
+.kloxo-apps .ka-m-head p{margin:2px 0 0}
+body.atlas .kloxo-apps button.ka-m-x,.kloxo-apps button.ka-m-x{flex:none;width:32px !important;height:32px !important;min-width:0 !important;min-height:0 !important;padding:0 !important;margin:0;border-radius:50% !important;display:inline-flex !important;align-items:center;justify-content:center;cursor:pointer;
+  color:var(--muted,#666) !important;background:transparent !important;border:1px solid var(--line-2,#c9a) !important;box-shadow:none}
+body.atlas .kloxo-apps button.ka-m-x:hover,.kloxo-apps button.ka-m-x:hover{background:var(--btn-primary-tint,#eef) !important;color:var(--ink,#333) !important}
+.kloxo-apps .ka-m-view{position:relative;padding:0 18px}
+.kloxo-apps .ka-strip{position:relative;display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;padding:4px 0 10px;scrollbar-width:thin;outline:none}
+.kloxo-apps .ka-strip:focus-visible{outline:2px solid var(--accent,#2d6a3e);outline-offset:2px;border-radius:8px}
+.kloxo-apps .ka-shot{flex:0 0 84%;margin:0;scroll-snap-align:start}
+.kloxo-apps .ka-shot img{display:block;width:100%;height:auto;aspect-ratio:auto;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--surface-2,#f4f4f4)}
+.kloxo-apps .ka-shot figcaption{display:flex;justify-content:space-between;gap:12px;margin:8px 2px 0;font-size:13px;font-weight:600;color:var(--ink,#333)}
+.kloxo-apps .ka-shot figcaption .ka-muted{flex:none}
+body.atlas .kloxo-apps button.ka-m-nav,.kloxo-apps button.ka-m-nav{position:absolute;top:34%;z-index:2;width:36px !important;height:36px !important;min-width:0 !important;min-height:0 !important;padding:0 !important;margin:0;border-radius:50% !important;display:inline-flex !important;align-items:center;justify-content:center;cursor:pointer;
+  color:var(--ink,#333) !important;background:var(--surface,#fff) !important;border:1px solid var(--line-2,#c9a) !important;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.kloxo-apps .ka-m-prev{left:26px}.kloxo-apps .ka-m-next{right:26px}
+.kloxo-apps .ka-m-nav[disabled]{opacity:0;pointer-events:none}
+.kloxo-apps .ka-m-dots{display:flex;justify-content:center;gap:7px;padding:0 0 4px}
+.kloxo-apps .ka-m-dots i{width:7px;height:7px;border-radius:50%;background:var(--line-2,#c9a);transition:background .2s,transform .2s}
+.kloxo-apps .ka-m-dots i.on{background:var(--btn-primary,#369);transform:scale(1.3)}
+.kloxo-apps .ka-m-foot{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 18px 18px}
+.kloxo-apps .ka-m-foot p{margin:0;flex:1 1 320px;color:var(--ink,#333)}
+.kloxo-apps .ka-m-actions{display:flex;gap:8px;flex-wrap:wrap}
+.kloxo-apps.ka-portal{width:0;height:0;margin:0;overflow:visible}
+@media (max-width:640px){.kloxo-apps .ka-modal{padding:8px}.kloxo-apps .ka-shot{flex-basis:92%}.kloxo-apps button.ka-m-nav,body.atlas .kloxo-apps button.ka-m-nav{display:none !important}}
+@media (prefers-reduced-motion:reduce){.kloxo-apps .ka-bar>span{transition:none}.kloxo-apps .ka-bar.ka-wait>span{animation:none}.kloxo-apps .ka-strip{scroll-behavior:auto}.kloxo-apps .ka-m-dots i{transition:none}}
 </style>
 CSS;
     }
@@ -381,6 +465,8 @@ CSS;
   }
   root.addEventListener('click', function (ev) {
     var t = ev.target; if (!(t instanceof Element)) { return; }
+    var inf = t.closest('[data-info]');
+    if (inf) { openInfo(inf.getAttribute('data-info'), inf); return; }
     var inst = t.closest('[data-install]');
     if (inst) { showForm(inst.getAttribute('data-install')); return; }
     if (t.closest('[data-back]') || t.closest('[data-again]')) { show('list'); return; }
@@ -404,6 +490,70 @@ CSS;
       copyText(lastPass, flash(btn));
     }
   });
+  // ---- screenshot dialog: moved into a wrapper on <body> while open
+  var portal = null, openM = null, opener = null, home = null, homeNext = null, oldOverflow = '';
+  function strip(m) { return m.querySelector('.ka-strip'); }
+  function figs(m) { return strip(m).querySelectorAll('.ka-shot'); }
+  function curIndex(m) {
+    var s = strip(m), f = figs(m), i, best = 0, d, bd = 1e9;
+    if (s.scrollLeft + s.clientWidth >= s.scrollWidth - 2) { return f.length - 1; }
+    for (i = 0; i < f.length; i++) { d = Math.abs(f[i].offsetLeft - s.scrollLeft); if (d < bd) { bd = d; best = i; } }
+    return best;
+  }
+  function paintInfo(m) {
+    var i = curIndex(m), n = figs(m).length, dots = m.querySelectorAll('.ka-m-dots i');
+    for (var k = 0; k < dots.length; k++) { dots[k].className = k === i ? 'on' : ''; }
+    m.querySelector('[data-prev]').disabled = i <= 0; m.querySelector('[data-next]').disabled = i >= n - 1;
+  }
+  function goInfo(m, i) {
+    var f = figs(m); i = Math.max(0, Math.min(f.length - 1, i));
+    strip(m).scrollTo({ left: f[i].offsetLeft, behavior: 'smooth' });
+  }
+  function openInfo(id, btn) {
+    var m = root.querySelector('.ka-modal[data-modal="' + id + '"]'); if (!m) { return; }
+    closeInfo(false);
+    if (!portal) { portal = document.createElement('div'); portal.className = 'kloxo-apps ka-portal'; document.body.appendChild(portal); }
+    openM = m; opener = btn; home = m.parentNode; homeNext = m.nextSibling;
+    portal.appendChild(m); m.hidden = false;
+    oldOverflow = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
+    strip(m).scrollLeft = 0; paintInfo(m);
+    var c = m.querySelector('.ka-m-card'); if (c) { c.focus({ preventScroll: true }); }
+  }
+  function closeInfo(back) {
+    if (!openM) { return; }
+    var m = openM; openM = null; m.hidden = true;
+    if (home) { home.insertBefore(m, homeNext && homeNext.parentNode === home ? homeNext : null); }
+    document.documentElement.style.overflow = oldOverflow;
+    if (back !== false && opener && document.body.contains(opener)) { opener.focus({ preventScroll: true }); }
+    opener = null; home = null; homeNext = null;
+  }
+  Array.prototype.forEach.call(root.querySelectorAll('.ka-modal'), function (m) {
+    strip(m).addEventListener('scroll', function () { window.requestAnimationFrame(function () { paintInfo(m); }); }, { passive: true });
+    m.addEventListener('click', function (ev) {
+      var t = ev.target; if (!(t instanceof Element)) { return; }
+      if (t === m) { closeInfo(); return; }
+      if (t.closest('[data-prev]')) { goInfo(m, curIndex(m) - 1); return; }
+      if (t.closest('[data-next]')) { goInfo(m, curIndex(m) + 1); return; }
+      var ins = t.closest('[data-install]');
+      if (ins) { closeInfo(false); showForm(ins.getAttribute('data-install')); return; }
+      if (t.closest('[data-close]')) { closeInfo(); }
+    });
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (!openM) { return; }
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeInfo(); return; }
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+      if (ev.target && /^(input|textarea|select)$/i.test(ev.target.tagName || '')) { return; }
+      ev.preventDefault(); goInfo(openM, curIndex(openM) + (ev.key === 'ArrowRight' ? 1 : -1)); return;
+    }
+    if (ev.key === 'Tab') {
+      var foc = Array.prototype.filter.call(openM.querySelectorAll('button:not([disabled]), a[href], [tabindex="0"]'), function (e) { return e.offsetParent !== null || e === document.activeElement; });
+      if (!foc.length) { return; }
+      var first = foc[0], last = foc[foc.length - 1];
+      if (ev.shiftKey && (document.activeElement === first || document.activeElement === openM.querySelector('.ka-m-card'))) { ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+    }
+  }, true);
   root.addEventListener('submit', function (ev) { var f = ev.target; if (f && f.classList && f.classList.contains('ka-form')) { ev.preventDefault(); begin(f); } });
   var saved = null; try { saved = sessionStorage.getItem(key); } catch (e) {}
   if (saved && /^[a-f0-9]{12}$/.test(saved)) { setProgress({ percent: 0, label: 'Checking the install', name: '' }); show('run'); poll(saved); }

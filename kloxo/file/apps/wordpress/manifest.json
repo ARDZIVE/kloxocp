@@ -8,6 +8,12 @@
   "license": "GPL-2.0-or-later",
   "icon": "wordpress",
   "admin_path": "wp-admin/",
+  "screenshots": [
+    "The dashboard: site health, drafts, activity and news",
+    "Choose a style for your theme and see it live",
+    "Add plugins from the directory with one click",
+    "Manage the plugins you have installed"
+  ],
   "download": {
     "url": "https://downloads.wordpress.org/release/wordpress-7.2.zip",
     "sha256": "1c2cc8b25bf47aedc0bf5efcdd3188280cadab326ef40f2f90f84940517889a7",

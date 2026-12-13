@@ -3211,7 +3211,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2026121315';
+	return '10.1-2026121316';
 }
 
 function getDownloadServer()

@@ -1,0 +1,33 @@
+Preview images for the Click Install info dialog (Domain Home > Click Install).
+All files are screenshots from Wikimedia Commons, resized/cropped to 1200x750 JPEG.
+Each is listed with its Commons page, licence and author; keep this list when you change images.
+
+
+wordpress/1.jpg  WordPress 7.0 Dashboard.png  |  GPL  |  WordPress Foundation  |  https://commons.wikimedia.org/wiki/File:WordPress_7.0_Dashboard.png
+wordpress/2.jpg  Twenty Twenty-Three.png  |  GPLv2  |  WordPress.org  |  https://commons.wikimedia.org/wiki/File:Twenty_Twenty-Three.png
+wordpress/3.jpg  WordPress PluginsAvailable.png  |  CC BY-SA 4.0  |  Gmoran6  |  https://commons.wikimedia.org/wiki/File:WordPress_PluginsAvailable.png
+wordpress/4.jpg  WordPress PluginsInstalled.png  |  CC BY-SA 4.0  |  Gmoran6  |  https://commons.wikimedia.org/wiki/File:WordPress_PluginsInstalled.png
+dokuwiki/1.jpg  DokuWiki release 2020-07-29.png  |  GPLv2  |  DokuWiki  |  https://commons.wikimedia.org/wiki/File:DokuWiki_release_2020-07-29.png
+dokuwiki/2.jpg  DokuWiki start-page.png  |  CC BY-SA 3.0  |  Alex gearbox  |  https://commons.wikimedia.org/wiki/File:DokuWiki_start-page.png
+dokuwiki/3.jpg  Access Control List of Dokuwiki.jpg  |  GPL  |  Boonlert Aroonpiboon  |  https://commons.wikimedia.org/wiki/File:Access_Control_List_of_Dokuwiki.jpg
+drupal/1.jpg  Drupal 9 screenshot.png  |  GPL  |  Dries Buytaert, Drupal-Team  |  https://commons.wikimedia.org/wiki/File:Drupal_9_screenshot.png
+drupal/2.jpg  Drupal 9 screenshot admin.png  |  GPL  |  Dries Buytaert, Drupal-Team  |  https://commons.wikimedia.org/wiki/File:Drupal_9_screenshot_admin.png
+drupal/3.jpg  Drupal 9 content authoring.jpg  |  CC BY-SA 4.0  |  Francois Carpentier (Francewhoa)  |  https://commons.wikimedia.org/wiki/File:Drupal_9_content_authoring.jpg
+joomla/1.jpg  Joomla 6.0.0 administrator dashboard.jpg  |  CC0  |  Sergeytolkachyov  |  https://commons.wikimedia.org/wiki/File:Joomla_6.0.0_administrator_dashboard.jpg
+joomla/2.jpg  Backend Joomla 4 en.png  |  CC0  |  Franz.wohlkoenig  |  https://commons.wikimedia.org/wiki/File:Backend_Joomla_4_en.png
+joomla/3.jpg  Joomla 39 Home.png  |  CC BY-SA 4.0  |  Leemyongpak  |  https://commons.wikimedia.org/wiki/File:Joomla_39_Home.png
+matomo/1.jpg  Matomo 4.0 screenshot - English.png  |  CC BY-SA 4.0  |  Valerio Bozzolan  |  https://commons.wikimedia.org/wiki/File:Matomo_4.0_screenshot_-_English.png
+matomo/2.jpg  Analytics docs site pageview metrics screenshot from Matomo.png  |  CC BY-SA 4.0  |  TBurmeister (WMF)  |  https://commons.wikimedia.org/wiki/File:Analytics_docs_site_pageview_metrics_screenshot_from_Matomo.png
+matomo/3.jpg  Matomo-v5-3-1-screenshot.png  |  GPL  |  Matomo Developers / Matthieu Aubry and others  |  https://commons.wikimedia.org/wiki/File:Matomo-v5-3-1-screenshot.png
+mediawiki/1.jpg  Platypus article on Vector 2022.png  |  CC BY-SA 4.0  |  Screenshot by AHollender (WMF)  |  https://commons.wikimedia.org/wiki/File:Platypus_article_on_Vector_2022.png
+mediawiki/2.jpg  20210406 Screenshot MediaWiki.org.png  |  CC BY-SA 4.0  |  Karsten Hoffmeyer  |  https://commons.wikimedia.org/wiki/File:20210406_Screenshot_MediaWiki.org.png
+mediawiki/3.jpg  Help-RecentChanges.png  |  CC0  |  Network-charles  |  https://commons.wikimedia.org/wiki/File:Help-RecentChanges.png
+mediawiki/4.jpg  MediaWiki 1.41.0(wmf.22) source editing at English Wikipedia screenshot.png  |  CC BY-SA 4.0  |  Software: Wikimedia Foundation and contributors Screenshot: VulcanSphere  |  https://commons.wikimedia.org/wiki/File:MediaWiki_1.41.0%28wmf.22%29_source_editing_at_English_Wikipedia_screenshot.png
+nextcloud/1.jpg  Nextcloud files.png  |  CC BY-SA 4.0  |  Gmoran6  |  https://commons.wikimedia.org/wiki/File:Nextcloud_files.png
+nextcloud/2.jpg  Nextcloud calendar.png  |  CC BY-SA 4.0  |  Gmoran6  |  https://commons.wikimedia.org/wiki/File:Nextcloud_calendar.png
+nextcloud/3.jpg  Nextcloud apps.png  |  CC BY-SA 4.0  |  Gmoran6  |  https://commons.wikimedia.org/wiki/File:Nextcloud_apps.png
+nextcloud/4.jpg  Nextcloud contacts.png  |  CC BY-SA 4.0  |  Gmoran6  |  https://commons.wikimedia.org/wiki/File:Nextcloud_contacts.png
+phpbb/1.jpg  PhpBB 3.2 Index page.png  |  GPL  |  Meow  |  https://commons.wikimedia.org/wiki/File:PhpBB_3.2_Index_page.png
+phpbb/2.jpg  PhpBB forum.png  |  Public domain  |  PhpBB  |  https://commons.wikimedia.org/wiki/File:PhpBB_forum.png
+phpbb/3.jpg  PhpBB3 topic.png  |  Public domain  |  7ghost  |  https://commons.wikimedia.org/wiki/File:PhpBB3_topic.png
+phpbb/4.jpg  Phpbb3 acp panel.jpg  |  GPL  |  phpBB.com Development Team  |  https://commons.wikimedia.org/wiki/File:Phpbb3_acp_panel.jpg

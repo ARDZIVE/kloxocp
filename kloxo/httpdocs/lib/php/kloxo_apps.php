@@ -75,6 +75,19 @@ final class KloxoAppsManifest
             throw self::bad('admin_path');
         }
 
+        // Captions of the preview images in theme/img/apps/<id>/1.jpg ... 5.jpg (shown by the info button).
+        $shots = $m['screenshots'] ?? array();
+        if (!is_array($shots) || !array_is_list($shots) || count($shots) > 5) {
+            throw self::bad('screenshots');
+        }
+        $out['screenshots'] = array();
+        foreach ($shots as $cap) {
+            if (!is_string($cap) || preg_match('/^[^\x00-\x1f<>"]{1,90}$/u', $cap) !== 1) {
+                throw self::bad('screenshot caption');
+            }
+            $out['screenshots'][] = $cap;
+        }
+
         $dl = $m['download'] ?? null;
         if (!is_array($dl)) {
             throw self::bad('download');
@@ -519,6 +532,9 @@ final class KloxoApps
     /** Host the apps use to reach MariaDB (socket). Tests point it at a throw-away server. */
     public static string $dbHost = 'localhost';
 
+    /** Where the preview images live (tests point it at a temp tree). */
+    public static string $screenshotsDir = '';
+
     public static function catalogDir(): string
     {
         return self::$catalogDir !== '' ? self::$catalogDir : dirname(__DIR__, 3) . '/file/apps';
@@ -553,9 +569,34 @@ final class KloxoApps
                 'icon' => $m['icon'],
                 'fields' => $m['fields'],
                 'needs_db' => $m['requires']['db'],
+                'screenshots' => self::screenshots($m),
             );
         }
         usort($out, static fn(array $a, array $b): int => strcasecmp((string) $a['name'], (string) $b['name']));
+
+        return $out;
+    }
+
+    /**
+     * Preview images of one app: the manifest's captions paired with the files
+     * that really exist (N.jpg, N from 1), so a missing file never shows a broken image.
+     *
+     * @param array<string,mixed> $m validated manifest
+     * @return list<array{src:string,caption:string,w:int,h:int}>
+     */
+    public static function screenshots(array $m): array
+    {
+        $dir = (self::$screenshotsDir !== '' ? self::$screenshotsDir : dirname(__DIR__, 2) . '/theme/img/apps') . '/' . $m['id'];
+        $out = array();
+        foreach ((array) $m['screenshots'] as $i => $cap) {
+            $file = $dir . '/' . ($i + 1) . '.jpg';
+            $size = is_file($file) ? @getimagesize($file) : false;
+            if (!is_array($size) || $size[0] < 1 || $size[1] < 1) {
+                continue;
+            }
+            $out[] = array('src' => '/theme/img/apps/' . $m['id'] . '/' . ($i + 1) . '.jpg', 'caption' => (string) $cap,
+                'w' => (int) $size[0], 'h' => (int) $size[1]);
+        }
 
         return $out;
     }

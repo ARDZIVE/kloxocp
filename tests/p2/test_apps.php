@@ -702,6 +702,58 @@ KloxoAppsPaths::rmTree($tmp . '/rotree');
 check('rmTree removes a read-only folder tree', !file_exists($tmp . '/rotree'));
 KloxoApps::$catalogDir = $prevCat;
 
+echo "== screenshots (info dialog)\n";
+$prevCatShots = KloxoApps::$catalogDir;
+KloxoApps::$catalogDir = $root . '/kloxo/file/apps';
+$cat = KloxoApps::catalog($cerr);
+check('every app in the catalog loads', $cerr === array(), json_encode($cerr));
+foreach ($cat as $a) {
+	$n = count($a['screenshots']);
+	check($a['id'] . ' has 3 to 5 preview images', $n >= 3 && $n <= 5, 'found ' . $n);
+	$sizes = array();
+	$bytes = 0;
+	foreach ($a['screenshots'] as $s) {
+		$sizes[$s['w'] . 'x' . $s['h']] = true;
+		$bytes += (int) @filesize($root . '/kloxo/httpdocs' . $s['src']);
+		check($a['id'] . ' ' . $s['src'] . ' is a path under /theme/img/apps with a caption', preg_match('#^/theme/img/apps/' . $a['id'] . '/[1-5]\.jpg$#', $s['src']) === 1 && $s['caption'] !== '');
+	}
+	check($a['id'] . ' images all have the same size 1200x750', array_keys($sizes) === array('1200x750'), json_encode(array_keys($sizes)));
+	check($a['id'] . ' images stay small (under 600 KB together)', $bytes > 0 && $bytes < 600 * 1024, (string) $bytes);
+	$manifest = KloxoApps::manifest((string) $a['id']);
+	check($a['id'] . ' has one caption per image file', count($manifest['screenshots']) === $n);
+}
+$src = (string) file_get_contents($root . '/kloxo/httpdocs/theme/img/apps/SOURCES.txt');
+foreach ($cat as $a) {
+	foreach ($a['screenshots'] as $s) {
+		check('SOURCES.txt credits ' . substr($s['src'], strlen('/theme/img/apps/')), str_contains($src, substr($s['src'], strlen('/theme/img/apps/')) . '  ') && str_contains($src, 'commons.wikimedia.org/wiki/File:'));
+	}
+}
+$base = json_decode((string) file_get_contents($root . '/kloxo/file/apps/wordpress/manifest.json'), true);
+foreach (array(array('a', 'b', 'c', 'd', 'e', 'f'), array('<b>x</b>'), array(''), array(1), 'text') as $badShots) {
+	$m = $base;
+	$m['screenshots'] = $badShots;
+	expect_exc(static fn() => KloxoAppsManifest::validate($m), 'bad_manifest');
+}
+$m = $base;
+unset($m['screenshots']);
+check('a manifest without screenshots is valid and lists none', KloxoAppsManifest::validate($m)['screenshots'] === array());
+$prevShots = KloxoApps::$screenshotsDir;
+KloxoApps::$screenshotsDir = $tmp . '/nope';
+check('missing image files are left out (no broken images)', KloxoApps::screenshots(KloxoAppsManifest::validate($base)) === array());
+KloxoApps::$screenshotsDir = $prevShots;
+
+require_once $lib . '/kloxo_apps_ui.php';
+KloxoAppsRegistry::$path = $tmp . '/ui-registry.json';
+$html = KloxoAppsUi::render(array('domain' => 'example.com', 'unix_user' => 'u', 'email' => 'a@b.com', 'token' => 't'));
+check('every card has an info button', substr_count($html, 'class="ka-info"') === count($cat), (string) substr_count($html, 'class="ka-info"'));
+check('every app has a dialog with its strip and dots', substr_count($html, 'class="ka-modal"') === count($cat) && substr_count($html, 'class="ka-strip"') === count($cat));
+check('dialog images are lazy and carry size and alt text', str_contains($html, 'loading="lazy"') && preg_match('#<img src="/theme/img/apps/wordpress/1\.jpg" width="1200" height="750" alt="[^"]+"#', $html) === 1);
+check('dialog is a labelled modal dialog', str_contains($html, 'role="dialog" aria-modal="true" aria-labelledby="ka-m-wordpress"'));
+check('script moves the dialog to a body wrapper and handles Esc, arrows and Tab', str_contains($html, "className = 'kloxo-apps ka-portal'") && str_contains($html, "ev.key === 'Escape'") && str_contains($html, "'ArrowLeft'") && str_contains($html, "ev.key === 'Tab'"));
+check('the atlas button rules are outranked by the dialog buttons', substr_count($html, 'button.ka-info') >= 2 && str_contains($html, 'button.ka-m-nav'));
+check('no markup is injected through captions', !str_contains($html, '<b>x</b>'));
+KloxoApps::$catalogDir = $prevCatShots;
+
 echo "== spawn protocol\n";
 $r = KloxoApps::spawnWorker(array('job_id' => 'bad'), 'nobody', PHP_BINARY);
 check('worker child answers with JSON and reports a bad job', ($r['ok'] ?? true) === false && ($r['code'] ?? '') === 'bad_job', json_encode($r));

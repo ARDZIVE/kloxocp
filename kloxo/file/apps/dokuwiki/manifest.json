@@ -8,6 +8,11 @@
   "license": "GPL-2.0",
   "icon": "dokuwiki",
   "admin_path": "doku.php?do=login",
+  "screenshots": [
+    "The start page of a new wiki",
+    "A clean, readable wiki page with a sidebar",
+    "Control who can read and edit each page"
+  ],
   "download": {
     "url": "https://download.dokuwiki.org/src/dokuwiki/dokuwiki-2026-07-14d.tgz",
     "sha256": "7fcbffd115f53155525f243e591b492198df47c7244fc67a47cbe767e4a608b1",

@@ -8,6 +8,12 @@
   "license": "AGPL-3.0-or-later",
   "icon": "nextcloud",
   "admin_path": "login",
+  "screenshots": [
+    "Your files, in the browser",
+    "Plan events in the calendar",
+    "Add apps from the app store",
+    "Keep your contacts in sync"
+  ],
   "download": {
     "url": "https://download.nextcloud.com/server/releases/nextcloud-35.0.4.zip",
     "sha256": "d36c6fb0675e3acdba645ef866a669d218d9717ee643832db8878c8d93dff3f2",

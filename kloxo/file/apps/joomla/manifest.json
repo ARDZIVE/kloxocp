@@ -8,6 +8,11 @@
   "license": "GPL-2.0-or-later",
   "icon": "joomla",
   "admin_path": "administrator/",
+  "screenshots": [
+    "The Joomla 6 dashboard with quick-access tiles",
+    "The administrator home with notifications and updates",
+    "The front page of a new Joomla site"
+  ],
   "download": {
     "url": "https://github.com/joomla/joomla-cms/releases/download/6.2.2/Joomla_6.2.2-Stable-Full_Package.zip",
     "sha256": "1866010a481cd5c089ab14c839849dcc345427343f0b372ad402a92a23ef6263",

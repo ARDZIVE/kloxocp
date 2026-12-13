@@ -8,6 +8,11 @@
   "license": "GPL-2.0-or-later",
   "icon": "drupal",
   "admin_path": "user/login",
+  "screenshots": [
+    "The welcome page of a new site",
+    "The admin toolbar appears when you are logged in",
+    "Write an article with the built-in editor"
+  ],
   "download": {
     "url": "https://ftp.drupal.org/files/projects/drupal-11.5.0.tar.gz",
     "sha256": "f2138ac02cbb90ef705990338b465cd6b35f418f974fb8fc9de1b8949c2e6b85",
