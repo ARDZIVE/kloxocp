@@ -117,10 +117,30 @@ foreach (array('kloxo_apps.php', 'kloxo_apps_worker.php') as $f) {
 $cat = $root . '/kloxo/file/apps';
 $ids = array_map('basename', glob($cat . '/*', GLOB_ONLYDIR) ?: array());
 check('catalog has wordpress and dokuwiki', in_array('wordpress', $ids, true) && in_array('dokuwiki', $ids, true));
+$more = array('phpbb', 'joomla', 'mediawiki', 'nextcloud', 'drupal', 'matomo');
+check('catalog has the six added apps', array_diff($more, $ids) === array(), implode(',', array_diff($more, $ids)));
+/** Real (non-string) uses of argv in a PHP file: a setup script must not read secrets from it. */
+$argvUse = static function (string $src): bool {
+	$t = token_get_all($src);
+	foreach ($t as $i => $tok) {
+		if (is_array($tok) && $tok[0] === T_VARIABLE && $tok[1] === '$argv') {
+			return true;
+		}
+		if (is_array($tok) && $tok[0] === T_VARIABLE && $tok[1] === '$_SERVER') {
+			for ($j = $i + 1; $j < min($i + 4, count($t)); $j++) {
+				if (is_array($t[$j]) && $t[$j][0] === T_CONSTANT_ENCAPSED_STRING && trim($t[$j][1], '\'"') === 'argv') {
+					return true;
+				}
+			}
+		}
+	}
+
+	return false;
+};
 foreach ($ids as $id) {
 	foreach (glob($cat . '/' . $id . '/*.php') ?: array() as $script) {
 		$s = (string) file_get_contents($script);
-		check("$id/" . basename($script) . ' takes secrets from the environment, not argv', !str_contains($s, '$argv') && !str_contains($s, "\$_SERVER['argv']"));
+		check("$id/" . basename($script) . ' takes secrets from the environment, not argv', !$argvUse($s));
 		$lint = shell_exec('php -l ' . escapeshellarg($script) . ' 2>&1');
 		check("$id/" . basename($script) . ' lints', is_string($lint) && str_contains($lint, 'No syntax errors'));
 	}
@@ -137,6 +157,12 @@ check('real catalog loads with no broken manifest', $errors === array(), json_en
 check('catalog lists WordPress and DokuWiki', count(array_filter($list, static fn($a) => in_array($a['id'], array('wordpress', 'dokuwiki'), true))) === 2);
 foreach ($ids as $id) {
 	$m = KloxoApps::manifest($id);
+	foreach ($m['setup'] as $step) {
+		$src = (string) file_get_contents($cat . '/' . $id . '/' . $step['script']);
+		preg_match_all('/kl_env\(\'([A-Z0-9_]+)\'\)/', $src, $used);
+		$declared = array_map('strtoupper', $step['env']);
+		check("$id/{$step['script']}: every kl_env() value is passed by the manifest", array_diff(array_unique($used[1]), $declared) === array(), implode(',', array_diff(array_unique($used[1]), $declared)));
+	}
 	check("$id: download is https with a pinned sha256", str_starts_with($m['download']['url'], 'https://') && preg_match('/^[a-f0-9]{64}$/', $m['download']['sha256']) === 1);
 	check("$id: every config template and setup script exists", (static function () use ($m, $cat, $id): bool {
 		foreach (array_merge(array_column($m['config'], 'template'), array_column($m['setup'], 'script')) as $f) {
@@ -244,7 +270,7 @@ try {
 check('every bad field is reported at once', $e !== null && array_keys($e->fieldErrors) === array('site_title', 'admin_user', 'admin_pass', 'admin_email'), json_encode($e?->fieldErrors));
 check('control characters refused', expect_exc(fn() => KloxoApps::validateFields($wp, array('site_title' => "a\nb") + $goodFields), 'invalid_fields') !== null);
 check('array input does not slip through', expect_exc(fn() => KloxoApps::validateFields($wp, array('site_title' => array('x')) + $goodFields), 'invalid_fields') !== null);
-foreach (array('wordpress', 'dokuwiki') as $id) {
+foreach ($ids as $id) {
 	$m = KloxoApps::manifest($id);
 	$sug = KloxoApps::suggest($m, array('domain' => 'my-shop.example.com', 'owner' => 'Alice', 'email' => 'alice@example.com'));
 	$okSug = true;
@@ -632,6 +658,49 @@ foreach (array(
 	}
 	check("pipeline: bad request refused ($why)", $e !== null && $e->errorCode !== '' && $calls === array(), $e ? $e->errorCode : 'no exception');
 }
+
+
+echo "== added apps\n";
+$prevCat = KloxoApps::$catalogDir;
+KloxoApps::$catalogDir = $cat;
+$ver = static fn(string $id): array => KloxoApps::manifest($id)['requires'];
+check('Joomla 6 asks for PHP 8.3 and a 12 character password', $ver('joomla')['php_min'] === '8.3'
+	&& (static function (): bool {
+		foreach (KloxoApps::manifest('joomla')['fields'] as $f) {
+			if ($f['name'] === 'admin_pass') {
+				return $f['min'] >= 12;
+			}
+		}
+
+		return false;
+	})());
+check('Nextcloud keeps its data folder outside the web root and caps PHP below 8.6', KloxoApps::manifest('nextcloud')['private_dir'] === true && $ver('nextcloud')['php_below'] === '8.6');
+foreach (array('phpbb', 'joomla', 'mediawiki', 'nextcloud', 'drupal', 'matomo') as $id) {
+	check("$id: needs a database", $ver($id)['db'] === true);
+}
+check('MediaWiki admin path may carry a colon (Special:UserLogin)', KloxoApps::manifest('mediawiki')['admin_path'] === 'index.php?title=Special:UserLogin');
+$mwTitle = KloxoApps::manifest('mediawiki')['fields'][0];
+$mwRe = KloxoAppsManifest::regex($mwTitle['pattern']);
+check('MediaWiki name refuses a colon, hash and brackets', preg_match($mwRe, 'My wiki') === 1
+	&& preg_match($mwRe, 'a:b') !== 1 && preg_match($mwRe, 'a#b') !== 1 && preg_match($mwRe, 'a[b]') !== 1);
+$fetchSrc = (string) file_get_contents($lib . '/kloxo_apps.php');
+check('downloads say who we are and stay curl-compatible (download.phpbb.com answers 403 otherwise)', str_contains($fetchSrc, "'user_agent' => 'KloxoCP-ClickInstall/1 (+https://github.com/ARDZIVE/kloxocp; curl-compatible)'"));
+$mwSrc = (string) file_get_contents($cat . '/mediawiki/install.php');
+check('MediaWiki passwords go through 0600 files, not --installdbpass or --pass', !str_contains($mwSrc, "'--installdbpass'") && !str_contains($mwSrc, "'--pass'") && str_contains($mwSrc, "'--passfile'") && str_contains($mwSrc, "'--dbpassfile'"));
+$mtSrc = (string) file_get_contents($cat . '/matomo/install.php');
+check('Matomo installer server is loopback only and refuses requests without the token', str_contains($mtSrc, "'127.0.0.1:' . \$port") && str_contains($mtSrc, 'HTTP_X_KLOXO_TOKEN') && str_contains($mtSrc, 'http_response_code(403)'));
+check('Matomo does not download GeoIP during the install', !str_contains($mtSrc, 'setup_geoip2\' =>') && str_contains($mtSrc, "'anonymise_ip' => '1'"));
+$drSrc = (string) file_get_contents($cat . '/drupal/install.php');
+check('Drupal limits itself to its own host names', str_contains($drSrc, 'trusted_host_patterns'));
+// a locked folder (Drupal makes sites/default read-only) is still removed on rollback
+$ro = $tmp . '/rotree/sites/default';
+mkdir($ro, 0755, true);
+file_put_contents($ro . '/settings.php', 'x');
+chmod($ro . '/settings.php', 0444);
+chmod($ro, 0555);
+KloxoAppsPaths::rmTree($tmp . '/rotree');
+check('rmTree removes a read-only folder tree', !file_exists($tmp . '/rotree'));
+KloxoApps::$catalogDir = $prevCat;
 
 echo "== spawn protocol\n";
 $r = KloxoApps::spawnWorker(array('job_id' => 'bad'), 'nobody', PHP_BINARY);

@@ -70,7 +70,7 @@ final class KloxoAppsManifest
         $out['homepage'] = self::str($m, 'homepage', '#^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~/%?=&-]*)?$#');
         $out['license'] = self::str($m, 'license', '/^[A-Za-z0-9.+ -]{1,60}$/');
         $out['icon'] = self::str($m, 'icon', '/^[a-z][a-z0-9-]{0,30}$/', false, $out['id']);
-        $out['admin_path'] = self::str($m, 'admin_path', '#^[A-Za-z0-9._/?=&-]{0,100}$#', false, '');
+        $out['admin_path'] = self::str($m, 'admin_path', '#^[A-Za-z0-9._/?=&:-]{0,100}$#', false, '');
         if (str_contains($out['admin_path'], '..') || str_starts_with($out['admin_path'], '/')) {
             throw self::bad('admin_path');
         }
@@ -369,7 +369,9 @@ final class KloxoAppsFetch
                 'follow_location' => 1,
                 'max_redirects' => 5,
                 'timeout' => 60,
-                'user_agent' => 'KloxoCP-ClickInstall/1',
+                // download.phpbb.com answers 403 to an unknown agent (and to an empty one) but
+                // serves curl-like clients, so say who we are and that we behave like curl.
+                'user_agent' => 'KloxoCP-ClickInstall/1 (+https://github.com/ARDZIVE/kloxocp; curl-compatible)',
                 'ignore_errors' => true,
             ),
             'ssl' => array('verify_peer' => true, 'verify_peer_name' => true),

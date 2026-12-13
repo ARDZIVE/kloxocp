@@ -1,0 +1,37 @@
+{
+  "id": "drupal",
+  "name": "Drupal",
+  "category": "cms",
+  "version": "11.5.0",
+  "description": "A powerful content management framework for larger, structured sites.",
+  "homepage": "https://www.drupal.org/",
+  "license": "GPL-2.0-or-later",
+  "icon": "drupal",
+  "admin_path": "user/login",
+  "download": {
+    "url": "https://ftp.drupal.org/files/projects/drupal-11.5.0.tar.gz",
+    "sha256": "f2138ac02cbb90ef705990338b465cd6b35f418f974fb8fc9de1b8949c2e6b85",
+    "format": "tgz",
+    "strip": 1,
+    "max_bytes": 83886080,
+    "unpacked_max_bytes": 419430400
+  },
+  "requires": {
+    "php_min": "8.3",
+    "extensions": ["pdo", "pdo_mysql", "json", "xml", "dom", "simplexml", "gd", "ctype", "tokenizer", "zlib", "mbstring"],
+    "recommended": ["opcache", "curl", "intl", "sodium"],
+    "db": true
+  },
+  "fields": [
+    {"name": "site_title", "label": "Site name", "type": "text", "min": 1, "max": 100},
+    {"name": "admin_user", "label": "Admin username", "type": "text", "min": 3, "max": 60,
+     "pattern": "^[A-Za-z0-9_.-]+$", "help": "Letters, numbers, dot, dash and underscore only."},
+    {"name": "admin_pass", "label": "Admin password", "type": "password", "min": 10, "max": 64},
+    {"name": "admin_email", "label": "Admin email", "type": "email", "max": 100}
+  ],
+  "setup": [
+    {"script": "install.php", "timeout": 900,
+     "env": ["target_dir", "site_url", "site_title", "admin_user", "admin_pass", "admin_email", "db_host", "db_name", "db_user", "db_pass"]}
+  ],
+  "remove": []
+}

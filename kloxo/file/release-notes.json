@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121313",
+        "date": "2026-12-13",
+        "items": [
+            {
+                "subject": "Add support for six new Click Install apps (Joomla, Drupal, Nextcloud, phpBB, Matomo, MediaWiki) with corresponding tests and robustness fixes",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121312",
         "date": "2026-12-13",
         "items": [

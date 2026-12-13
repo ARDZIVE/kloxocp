@@ -153,6 +153,9 @@ final class KloxoAppsPaths
         if (!is_dir($path)) {
             return;
         }
+        if (!is_writable($path)) {
+            @chmod($path, 0755);   // some apps (Drupal's sites/default) lock their own folder read-only
+        }
         $names = @scandir($path);
         if (is_array($names)) {
             foreach ($names as $n) {

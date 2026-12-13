@@ -1,0 +1,38 @@
+{
+  "id": "joomla",
+  "name": "Joomla",
+  "category": "cms",
+  "version": "6.2.2",
+  "description": "A flexible content management system for websites with many pages, menus and users.",
+  "homepage": "https://www.joomla.org/",
+  "license": "GPL-2.0-or-later",
+  "icon": "joomla",
+  "admin_path": "administrator/",
+  "download": {
+    "url": "https://github.com/joomla/joomla-cms/releases/download/6.2.2/Joomla_6.2.2-Stable-Full_Package.zip",
+    "sha256": "1866010a481cd5c089ab14c839849dcc345427343f0b372ad402a92a23ef6263",
+    "format": "zip",
+    "strip": 0,
+    "max_bytes": 83886080,
+    "unpacked_max_bytes": 419430400
+  },
+  "requires": {
+    "php_min": "8.3",
+    "extensions": ["mysqli", "json", "mbstring", "xml", "zlib", "gd", "intl"],
+    "recommended": ["zip", "curl", "sodium"],
+    "db": true
+  },
+  "fields": [
+    {"name": "site_title", "label": "Site name", "type": "text", "min": 1, "max": 100},
+    {"name": "admin_user", "label": "Admin username", "type": "text", "min": 3, "max": 30,
+     "pattern": "^[A-Za-z0-9_.-]+$", "help": "Letters, numbers, dot, dash and underscore only."},
+    {"name": "admin_pass", "label": "Admin password", "type": "password", "min": 12, "max": 64,
+     "help": "Joomla needs at least 12 characters."},
+    {"name": "admin_email", "label": "Admin email", "type": "email", "max": 100}
+  ],
+  "setup": [
+    {"script": "install.php", "timeout": 600,
+     "env": ["target_dir", "site_title", "admin_user", "admin_pass", "admin_email", "db_host", "db_name", "db_user", "db_pass"]}
+  ],
+  "remove": ["installation"]
+}

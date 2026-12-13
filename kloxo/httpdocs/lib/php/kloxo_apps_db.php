@@ -23,7 +23,10 @@ final class KloxoAppsPanelDb
     public static $clientLoader = null;
 
     /** Short, readable part of the database name per app (default: first four letters of the id). */
-    private const SHORT = array('wordpress' => 'wp', 'dokuwiki' => 'doku');
+    private const SHORT = array(
+        'wordpress' => 'wp', 'dokuwiki' => 'doku', 'joomla' => 'jml', 'drupal' => 'dru', 'nextcloud' => 'nc',
+        'phpbb' => 'bb', 'matomo' => 'mat', 'mediawiki' => 'mw',
+    );
 
     /** @return array<string,callable> dependencies for KloxoApps::install */
     public static function deps(): array

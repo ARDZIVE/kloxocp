@@ -1,0 +1,90 @@
+{
+  "id": "mediawiki",
+  "name": "MediaWiki",
+  "category": "wiki",
+  "version": "1.47.0",
+  "description": "The wiki software behind Wikipedia: articles, revisions, categories and user rights.",
+  "homepage": "https://www.mediawiki.org/",
+  "license": "GPL-2.0-or-later",
+  "icon": "mediawiki",
+  "admin_path": "index.php?title=Special:UserLogin",
+  "download": {
+    "url": "https://releases.wikimedia.org/mediawiki/1.47/mediawiki-1.47.0.tar.gz",
+    "sha256": "28b4b22324e3104bf066debcd59ca81c7d486644c9aa88e746936a7509722879",
+    "format": "tgz",
+    "strip": 1,
+    "max_bytes": 157286400,
+    "unpacked_max_bytes": 943718400
+  },
+  "requires": {
+    "php_min": "8.3",
+    "extensions": [
+      "mysqli",
+      "json",
+      "mbstring",
+      "xml",
+      "ctype",
+      "iconv",
+      "intl",
+      "fileinfo"
+    ],
+    "recommended": [
+      "gd",
+      "apcu",
+      "curl"
+    ],
+    "db": true
+  },
+  "fields": [
+    {
+      "name": "site_title",
+      "label": "Wiki name",
+      "type": "text",
+      "min": 1,
+      "max": 100,
+      "pattern": "^[^<>{}\\[\\]|#:\\\\]+$",
+      "help": "Used as the project namespace: no colon, brackets or hash."
+    },
+    {
+      "name": "admin_user",
+      "label": "Admin username",
+      "type": "text",
+      "min": 2,
+      "max": 30,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "help": "Letters, numbers, dot, dash and underscore only."
+    },
+    {
+      "name": "admin_pass",
+      "label": "Admin password",
+      "type": "password",
+      "min": 10,
+      "max": 64
+    },
+    {
+      "name": "admin_email",
+      "label": "Admin email",
+      "type": "email",
+      "max": 100
+    }
+  ],
+  "setup": [
+    {
+      "script": "install.php",
+      "timeout": 900,
+      "env": [
+        "target_dir",
+        "site_url",
+        "site_title",
+        "admin_user",
+        "admin_pass",
+        "admin_email",
+        "db_host",
+        "db_name",
+        "db_user",
+        "db_pass"
+      ]
+    }
+  ],
+  "remove": []
+}
