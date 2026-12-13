@@ -1,6 +1,6 @@
 <?php
 /**
- * Clients / All Clients as Atlas cards: data island, hook, assets, JS safety, singleton reset.
+ * Clients / All Clients as Atlas rows (one horizontal row per client): data island, hook, assets, JS safety, singleton reset.
  * Source checks plus a JS syntax check when node is available (no Client object is built here).
  */
 declare(strict_types=1);
@@ -46,6 +46,7 @@ check(strpos($js, 'if (win.AtlasClients) { return; }') !== false, 'the script ha
 
 /* ---- CSS ---- */
 check(substr_count($css, 'body.atlas') > 40 && strpos($css, 'prefers-color-scheme: dark') !== false && strpos($css, '@media (max-width: 760px)') !== false, 'CSS is scoped to body.atlas, has dark and phone rules');
+check(strpos($css, '@container (min-width: 940px)') !== false && strpos($css, 'container-type: inline-size') !== false && strpos($css, 'grid-template-areas: "head meta ms sws acts"') !== false, 'each client is one horizontal row when wide (container query), two lines when narrow');
 check(strpos($css, '.cl-hide') !== false, 'legacy parts are hidden with .cl-hide, not removed');
 
 /* ---- syntax ---- */

@@ -363,12 +363,12 @@
 			if (!c.email) { em.classList.add('cl-dim'); }
 			who.appendChild(em);
 			head.appendChild(who);
-			var tp = el('span', 'cl-type ' + t[2], svg(t[1]));
-			tp.appendChild(doc.createTextNode(t[0]));
-			head.appendChild(tp);
 			el0.appendChild(head);
 
 			var meta = el('div', 'cl-meta');
+			var tp = el('span', 'cl-type ' + t[2], svg(t[1]));
+			tp.appendChild(doc.createTextNode(t[0]));
+			meta.appendChild(tp);
 			if (c.plan) { meta.appendChild(el('span', 'cl-chip', svg('layers'))).appendChild(doc.createTextNode(c.plan)); }
 			if (!c.on) { var d = el('span', 'cl-chip cl-chip-bad', svg('power')); d.appendChild(doc.createTextNode('Disabled')); meta.appendChild(d); }
 			if (w >= 100) { var o = el('span', 'cl-chip cl-chip-bad', svg('alert')); o.appendChild(doc.createTextNode('Over limit')); meta.appendChild(o); }

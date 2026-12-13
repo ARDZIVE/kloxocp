@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121312",
+        "date": "2026-12-13",
+        "items": [
+            {
+                "subject": "Redesign Atlas Clients interface to use a single horizontal row layout per client with responsive container queries",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121311",
         "date": "2026-12-13",
         "items": [
