@@ -1683,6 +1683,8 @@ class Domaind extends DomainBase
 	//	if ($php->phpini_flag_b->multiple_php_flag === 'on') {
 	//	if (file_exists('../etc/flag/enablemultiplephp.flg')) {
 		//	$alist['__v_dialog_phpini'] = "n=web&o=phpini&a=show";
+			// Click Install: one-step WordPress, DokuWiki, ... into this domain or a folder.
+			$alist[] = "n=web&a=show&sa=clickinstall";
 			$alist['__v_dialog_webbasics'] = "n=web&a=updateform&sa=webbasics";
 		//	$alist['__v_dialog_webselector'] = "n=web&a=updateform&sa=webselector";
 			$alist['__v_dialog_webfeatures'] = "n=web&a=updateform&sa=webfeatures";
@@ -1707,8 +1709,6 @@ class Domaind extends DomainBase
 		$alist['__v_dialog_dirin'] = "n=web&a=updateform&sa=dirindex";
 	*/
 		$alist[] = "n=web&a=show&l[class]=ffile&l[nname]=/";
-		// Click Install: one-step WordPress, DokuWiki, ... into this domain or a folder.
-		$alist[] = "n=web&a=show&sa=clickinstall";
 		try {
 			if (is_object($gbl) && method_exists($gbl, 'getSyncClass')) {
 				$gbl->getSyncClass($this->__masterserver, $this->syncserver, 'ftpuser');
