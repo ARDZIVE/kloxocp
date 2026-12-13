@@ -217,6 +217,11 @@ if php "$HERE/test_recovery_console.php"; then
 else
   bad "test_recovery_console.php"
 fi
+if php "$HERE/test_messages_page.php"; then
+  ok "test_messages_page.php"
+else
+  bad "test_messages_page.php"
+fi
 
 if php "$HERE/test_toast_value.php"; then
   ok "test_toast_value.php"

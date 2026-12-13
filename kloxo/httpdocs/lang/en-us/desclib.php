@@ -165,6 +165,7 @@ $__description["country"] = array("Country");
 $__description["telephone_no"] = array("Telephone No");
 $__description["fax"] = array("Fax");
 $__description["business_information"] = array("Business Information");
+$__description["read_by"] = array("Read By");
 $__description["recovery_console"] = array("Recovery Console");
 $__description["your_admin_password"] = array("Your Admin Password");
 $__description["recovery_console_address"] = array("Address");

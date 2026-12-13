@@ -1036,6 +1036,7 @@ $__information['general_delete_scope'] = array(
 	'mailaccount' => 'The mailbox and the messages in it are deleted.',
 	'all_mailaccount' => 'The mailbox and the messages in it are deleted.',
 	'cron' => 'Only the scheduled task is deleted.',
+	'smessage' => 'Only the message is deleted, for you and for everyone it was sent to.',
 );
 
 $__information['dnsslave_addform__pre'] = "<p>Add 'Slave Domain' for domain want to slaved and add their 'Master IP Address' where domain exists in primary location (must be 'allow-transfer' for this server IP address in their primary DNS server setting).</p>";

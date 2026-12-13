@@ -6256,10 +6256,14 @@ class HtmlLib
 			$atlasJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas.js"));
 			$atlasIconsJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-icons.js"));
 			$atlasHomeJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-home.js"));
+			$atlasMsgCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-messages.css"));
+			$atlasMsgJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-messages.js"));
 			$this->print_css_source($atlasCss);
 			$this->print_css_source($atlasDashCss);
+			$this->print_css_source($atlasMsgCss);
 			$this->print_jscript_source($atlasIconsJs);
 			$this->print_jscript_source($atlasHomeJs);
+			$this->print_jscript_source($atlasMsgJs);
 			$this->print_jscript_source($atlasJs, true);
 		}
 

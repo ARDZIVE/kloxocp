@@ -541,6 +541,7 @@ $__throw["only_alpha_numeric_characters_allowed"] = "Only alpha numeric characte
 $__throw["no_permission"] = "No permission";
 
 $__throw["could_not_connect_to_db"] = "Could not connect to DB";
+$__throw["message_needs_a_recipient"] = "Choose at least one recipient for the message";
 $__throw["recovery_console_admin_only"] = "The Recovery Console is only available to the admin account";
 $__throw["too_many_wrong_passwords_try_later"] = "Too many wrong passwords, try again in a few minutes";
 $__throw["database_missing_on_server"] = "This database is listed in the panel but does not exist on the MariaDB server, so there is nothing to back up. Delete the entry or add the database again.";

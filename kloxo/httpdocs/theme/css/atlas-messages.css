@@ -1,0 +1,210 @@
+/*
+ * Atlas "Messages": inbox cards, composer with recipient chips, message reader.
+ * Built by theme/js/atlas-messages.js on top of the legacy list/forms (which stay in the DOM).
+ * Every rule is scoped to body.atlas and uses the Atlas tokens (light / dark follow atlas.css).
+ */
+
+body.atlas .ms-hide { display: none !important; }
+body.atlas .ms [hidden] { display: none !important; }
+body.atlas .ms { margin: 6px 0 0; text-align: left; color: var(--ink); }
+body.atlas .ms * { box-sizing: border-box; }
+html.at-ms body.atlas .div_content .div_home_page:not(:has(.div_home_right > *)) { display: none; }
+
+/* ---- hero (reuses the Atlas .bk-hero look) ---- */
+body.atlas .ms-hero { margin-bottom: 14px; }
+body.atlas .ms-hero-act { flex: none; margin-left: auto; }
+html body.atlas .ms button.ms-new.ms-new {
+	display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px !important; border-radius: 999px !important; cursor: pointer;
+	background: var(--hero-seg-on-bg) !important; color: var(--hero-seg-on-ink) !important; border: 0 !important;
+	font: 650 14px/1 var(--font) !important; box-shadow: 0 8px 20px -10px rgb(0 0 0 / .55); transition: transform .15s ease, box-shadow .15s ease;
+}
+html body.atlas .ms button.ms-new.ms-new:hover { transform: translateY(-1px); box-shadow: 0 12px 24px -10px rgb(0 0 0 / .6); }
+html body.atlas .ms button.ms-new.ms-new.ms-new-on { background: var(--hero-seg-bg) !important; color: var(--hero-strong) !important; box-shadow: none; border: 1px solid var(--hero-line) !important; }
+body.atlas .ms .ms-ic { width: 17px; height: 17px; flex: none; }
+
+/* ---- avatars ---- */
+body.atlas .ms-av {
+	--av-h: 220; flex: none; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+	font-size: 13px; font-weight: 700; letter-spacing: .02em; color: hsl(var(--av-h) 55% 28%);
+	background: hsl(var(--av-h) 80% 88%); border: 2px solid var(--surface);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.atlas .ms-av { color: hsl(var(--av-h) 85% 86%); background: hsl(var(--av-h) 45% 26%); } }
+:root[data-theme="dark"] body.atlas .ms-av { color: hsl(var(--av-h) 85% 86%); background: hsl(var(--av-h) 45% 26%); }
+body.atlas .ms-av-sm { width: 24px; height: 24px; font-size: 10px; border-width: 1.5px; }
+body.atlas .ms-av-lg { width: 52px; height: 52px; font-size: 17px; }
+body.atlas .ms-avs { flex: none; display: inline-flex; align-items: center; min-width: 38px; padding-top: 2px; }
+body.atlas .ms-avs .ms-av + .ms-av { margin-left: -14px; }
+body.atlas .ms-av-more { background: var(--surface-2) !important; color: var(--muted) !important; font-size: 11px; }
+
+/* ---- toolbar ---- */
+body.atlas .ms-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; }
+body.atlas .ms-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+html body.atlas .ms button.ms-seg-b.ms-seg-b {
+	display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px !important; border: 0 !important; border-radius: 9px !important; cursor: pointer;
+	background: transparent !important; color: var(--muted) !important; font: 600 13px/1 var(--font) !important; box-shadow: none;
+}
+html body.atlas .ms button.ms-seg-b.ms-seg-b:hover { color: var(--ink) !important; background: var(--btn-ghost-hover) !important; }
+html body.atlas .ms button.ms-seg-b.ms-seg-on.ms-seg-on { background: var(--surface) !important; color: var(--ink) !important; box-shadow: 0 1px 2px rgb(13 22 38 / .12), 0 0 0 1px var(--line); }
+body.atlas .ms-seg-b i { font-style: normal; min-width: 20px; padding: 2px 6px; border-radius: 999px; font-size: 11px; line-height: 1; text-align: center; background: var(--line); color: var(--muted); }
+html body.atlas .ms button.ms-seg-on i { background: var(--btn-primary-tint); color: var(--btn-primary); }
+body.atlas .ms-search { position: relative; flex: 1 1 220px; max-width: 360px; margin: 0 0 0 auto; display: block; }
+body.atlas .ms-search .ms-ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; width: 16px; height: 16px; }
+html body.atlas .ms .ms-search input[type="search"] { width: 100%; min-height: 38px; padding-left: 34px !important; border-radius: 999px !important; margin: 0 !important; }
+body.atlas .ms-tools { display: inline-flex; gap: 6px; }
+html body.atlas .ms .ms-tool, html body.atlas .ms a.ms-tool {
+	display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 12px !important; border-radius: 999px !important; cursor: pointer; text-decoration: none !important;
+	background: transparent !important; color: var(--btn-text) !important; border: 1px solid var(--btn-border) !important; font: 550 13px/1 var(--font) !important; transition: background .15s, border-color .15s;
+}
+html body.atlas .ms .ms-tool:hover { background: var(--btn-ghost-hover) !important; border-color: color-mix(in srgb, var(--btn-primary) 40%, var(--btn-border)) !important; }
+html body.atlas .ms .ms-tool.ms-danger { color: var(--bad) !important; border-color: color-mix(in srgb, var(--bad) 45%, var(--btn-border)) !important; }
+html body.atlas .ms .ms-tool.ms-danger:hover { background: var(--bad-soft) !important; }
+body.atlas .ms-selbar {
+	position: sticky; top: calc(var(--at-top, 56px) + 8px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 12px;
+	border-radius: 14px; background: var(--btn-primary-tint); border: 1px solid color-mix(in srgb, var(--btn-primary) 30%, var(--line)); box-shadow: var(--shadow);
+}
+body.atlas .ms-sel-n { margin-right: auto; font-size: 13px; font-weight: 650; color: var(--btn-primary); }
+
+/* ---- list ---- */
+body.atlas .ms-list { display: flex; flex-direction: column; gap: 8px; }
+body.atlas .ms-group { margin: 12px 4px 2px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+body.atlas .ms-group:first-child { margin-top: 2px; }
+body.atlas .ms-item {
+	position: relative; display: flex; align-items: stretch; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+	box-shadow: 0 1px 2px rgb(13 22 38 / .04); transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+body.atlas .ms-item:hover { border-color: color-mix(in srgb, var(--btn-primary) 38%, var(--line)); box-shadow: var(--shadow); transform: translateY(-1px); }
+body.atlas .ms-item.ms-unread { border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); background: linear-gradient(90deg, var(--accent-soft), transparent 36%), var(--surface); }
+body.atlas .ms-item.ms-unread::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
+body.atlas .ms-item.ms-checked { border-color: var(--btn-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--btn-primary) 25%, transparent); }
+body.atlas .ms-sel { position: relative; flex: none; display: grid; place-items: center; width: 44px; cursor: pointer; margin: 0 !important; }
+body.atlas .ms-sel input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0 !important; min-height: 0 !important; width: 100%; height: 100%; }
+body.atlas .ms-tick { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--btn-border); background: var(--field-bg); color: transparent; transition: all .12s; }
+body.atlas .ms-tick .ms-ic { width: 13px; height: 13px; stroke-width: 2.6; }
+body.atlas .ms-sel input:checked + .ms-tick { background: var(--btn-primary); border-color: var(--btn-primary); color: #fff; }
+body.atlas .ms-sel input:focus-visible + .ms-tick { box-shadow: var(--focus-ring); }
+body.atlas .ms-item:hover .ms-tick { border-color: var(--btn-primary); }
+body.atlas .ms-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-start; gap: 14px; padding: 14px 18px 14px 0; text-decoration: none !important; color: inherit !important; }
+body.atlas .ms-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+body.atlas .ms-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+body.atlas .ms-from { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+body.atlas .ms-unread .ms-from { color: var(--ink); }
+body.atlas .ms-new-pill { flex: none; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #fff; background: var(--accent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.atlas .ms-new-pill { color: var(--accent-ink); } }
+:root[data-theme="dark"] body.atlas .ms-new-pill { color: var(--accent-ink); }
+body.atlas .ms-time { margin-left: auto; flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+body.atlas .ms-subj { font-size: 15px; line-height: 1.35; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.atlas .ms-unread .ms-subj { font-weight: 750; }
+body.atlas .ms-snip { font-size: 13px; line-height: 1.45; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+body.atlas .ms-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+body.atlas .ms-pill { padding: 2px 9px; border-radius: 999px; font-weight: 650; background: var(--surface-2); border: 1px solid var(--line); }
+body.atlas .ms-pill-sent { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+body.atlas .ms-read { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+body.atlas .ms-read .ms-ic { width: 15px; height: 15px; }
+body.atlas .ms-read-all { color: var(--ok); }
+body.atlas .ms-read-some { color: var(--warn); }
+body.atlas .ms-id { margin-left: auto; font-family: var(--mono); opacity: .7; }
+
+/* ---- empty ---- */
+body.atlas .ms-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 44px 16px; border: 1.5px dashed var(--line-2); border-radius: 18px; color: var(--muted); }
+body.atlas .ms-empty h3 { margin: 6px 0 0; font-size: 17px; color: var(--ink); }
+body.atlas .ms-empty p { margin: 0 0 8px; max-width: 42ch; font-size: 13.5px; line-height: 1.5; }
+body.atlas .ms-empty-ic { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; color: var(--accent); background: var(--accent-soft); }
+body.atlas .ms-empty-ic .ms-ic { width: 30px; height: 30px; }
+html body.atlas .ms .ms-empty button.ms-new.ms-new { background: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; }
+
+/* ---- composer ---- */
+body.atlas .ms-compose-wrap { margin: 0 0 16px; }
+body.atlas .ms-composer > div[style], body.atlas .ms-composer form > div[align="center"], body.atlas .ms-composer form > div > div[align="left"][style*="width"] { width: 100% !important; max-width: none !important; background: transparent !important; border: 0 !important; }
+body.atlas .ms-composer form { position: relative; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+body.atlas .ms-composer form::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--accent), transparent 85%); }
+body.atlas .ms-c-head { display: flex; align-items: center; gap: 12px; padding: 20px 20px 6px; }
+body.atlas .ms-c-ht b { display: block; font-size: 16px; font-weight: 700; color: var(--ink); }
+body.atlas .ms-c-ht span { font-size: 12.5px; color: var(--muted); }
+html body.atlas .ms-composer .ms-c-row { padding: 8px 20px !important; border: 0 !important; background: transparent !important; }
+body.atlas .ms-c-label { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+body.atlas .ms-c-label em { font-style: normal; letter-spacing: 0; text-transform: none; font-weight: 600; font-size: 12.5px; color: var(--accent); }
+body.atlas .ms-c-label.ms-bad, body.atlas .ms-c-label.ms-bad em { color: var(--bad); }
+body.atlas .ms-c-label.ms-bad ~ .ms-chips { animation: ms-shake .35s; }
+@keyframes ms-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { body.atlas .ms-c-label.ms-bad ~ .ms-chips { animation: none; } }
+html body.atlas .ms .ms-c-filter { width: 100%; max-width: 260px; min-height: 34px; margin: 0 0 8px !important; border-radius: 999px !important; padding-left: 14px !important; }
+body.atlas .ms-chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 148px; overflow: auto; padding: 2px; }
+html body.atlas .ms button.ms-chip.ms-chip {
+	position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 6px !important; border-radius: 999px !important; cursor: pointer;
+	background: var(--surface-2) !important; color: var(--ink) !important; border: 1px solid var(--line-2) !important; font: 600 13px/1 var(--font) !important; transition: all .14s ease;
+}
+html body.atlas .ms button.ms-chip-all.ms-chip-all { padding-left: 12px !important; }
+html body.atlas .ms button.ms-chip.ms-chip:hover { border-color: var(--btn-primary) !important; }
+html body.atlas .ms button.ms-chip.ms-on.ms-on { background: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; border-color: var(--btn-primary) !important; box-shadow: 0 6px 14px -8px var(--btn-primary); }
+body.atlas .ms-chip .ms-av { border-color: transparent; }
+body.atlas .ms-chip-x { display: none; font-style: normal; }
+body.atlas .ms-chip.ms-on .ms-chip-x { display: inline-grid; place-items: center; }
+body.atlas .ms-chip-x .ms-ic { width: 14px; height: 14px; stroke-width: 2.6; }
+body.atlas .ms-none { margin: 4px 0; font-size: 13px; color: var(--muted); }
+html body.atlas .ms-composer input.ms-c-subject { width: 100% !important; min-height: 44px; font-size: 16px !important; font-weight: 600 !important; border-radius: 12px !important; padding: 8px 14px !important; }
+html body.atlas .ms-composer textarea.ms-c-body { width: 100% !important; min-height: 190px; height: auto !important; border-radius: 12px !important; padding: 12px 14px !important; line-height: 1.55; resize: vertical; }
+body.atlas .ms-c-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 10px 20px 18px; }
+html body.atlas .ms-composer .ms-c-foot .ms-c-mail { padding: 0 !important; margin: 0; }
+body.atlas .ms-c-count { margin-left: auto; font-size: 12px; color: var(--muted); }
+html body.atlas .ms button.ms-send.ms-send {
+	display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 22px !important; border-radius: 999px !important; cursor: pointer;
+	background: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; border: 0 !important; font: 650 14px/1 var(--font) !important;
+	box-shadow: 0 10px 22px -12px var(--btn-primary); transition: transform .15s, background .15s;
+}
+html body.atlas .ms button.ms-send.ms-send:hover { background: var(--btn-primary-hover) !important; transform: translateY(-1px); }
+
+/* ---- reader ---- */
+body.atlas .ms-reader { max-width: 860px; margin: 6px auto 0; }
+body.atlas .ms-card { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 22px 26px 24px; overflow: hidden; }
+body.atlas .ms-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--accent), transparent 80%); }
+body.atlas .ms-r-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+body.atlas .ms-r-meta { flex: 1 1 220px; min-width: 0; }
+body.atlas .ms-r-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 14px; color: var(--ink); }
+body.atlas .ms-r-line b { font-weight: 700; }
+body.atlas .ms-r-arrow { display: inline-flex; color: var(--muted); }
+body.atlas .ms-r-to { color: var(--muted); overflow-wrap: anywhere; }
+body.atlas .ms-r-time { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+body.atlas .ms-r-nav { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; }
+html body.atlas .ms a.ms-nav { width: 34px; padding: 0 !important; justify-content: center; }
+html body.atlas .ms a.ms-nav.ms-off { opacity: .35; pointer-events: none; }
+body.atlas .ms-r-subj { margin: 22px 0 12px; font-size: 26px; line-height: 1.22; font-weight: 750; letter-spacing: -.015em; color: var(--ink); overflow-wrap: anywhere; }
+body.atlas .ms-r-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.7; color: var(--ink); padding: 4px 0 6px; }
+body.atlas .ms-r-recips { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+body.atlas .ms-r-recips h4 { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+body.atlas .ms-r-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+body.atlas .ms-rc { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 5px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+body.atlas .ms-rc i { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 12px; font-weight: 600; }
+body.atlas .ms-rc i em { font-style: normal; }
+body.atlas .ms-rc .ms-ic { width: 15px; height: 15px; }
+body.atlas .ms-rc-ok i { color: var(--ok); }
+body.atlas .ms-rc-no i { color: var(--muted); }
+body.atlas .ms-r-foot { margin-top: 20px; display: flex; gap: 8px; }
+body.atlas .ms-r-edit { margin-top: 14px; }
+body.atlas .ms-r-edit form { margin: 0; }
+html body.atlas .ms-r-edit .ms-form div[align="left"] { padding: 8px 0 !important; border: 0 !important; background: transparent !important; }
+html body.atlas .ms-r-edit textarea.ms-c-body { min-height: 160px; }
+
+@media (max-width: 680px) {
+	body.atlas .ms-search { max-width: none; margin-left: 0; flex-basis: 100%; }
+	body.atlas .ms-main { padding-right: 12px; gap: 10px; }
+	body.atlas .ms-sel { width: 36px; }
+	body.atlas .ms-avs .ms-av:nth-child(n+2) { display: none; }
+	body.atlas .ms-id { display: none; }
+	body.atlas .ms-card { padding: 18px 16px 20px; }
+	body.atlas .ms-r-subj { font-size: 21px; }
+	body.atlas .ms-c-head, body.atlas .ms-c-foot { padding-left: 14px; padding-right: 14px; }
+	html body.atlas .ms-composer .ms-c-row { padding-left: 14px !important; padding-right: 14px !important; }
+}
+@media (prefers-reduced-motion: reduce) { body.atlas .ms-item, html body.atlas .ms button.ms-new.ms-new, html body.atlas .ms button.ms-send.ms-send { transition: none; } body.atlas .ms-item:hover { transform: none; } }
+
+/* legacy pager moved below the list */
+body.atlas .ms-pager { display: flex; justify-content: center; margin: 16px 0 4px; }
+body.atlas .ms-pager table { width: auto !important; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+body.atlas .ms-pager td { background: transparent !important; font-size: 13px; color: var(--muted); }
+
+/* edit form folded inside the reader */
+body.atlas .ms-r-edit { padding-top: 16px; border-top: 1px solid var(--line); }
+html body.atlas .ms-r-edit form, html body.atlas .ms-r-edit form > div, html body.atlas .ms-r-edit form table, html body.atlas .ms-r-edit form div[align] { width: 100% !important; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; text-align: left !important; border: 0 !important; }
+html body.atlas .ms-r-edit textarea.ms-c-body { width: 100% !important; }
+html body.atlas .ms-r-edit .ms-form div[align="left"] { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+html body.atlas .ms-r-edit .ms-form div[align="left"] textarea { text-transform: none; letter-spacing: 0; font-weight: 400 !important; font-size: 15px !important; }

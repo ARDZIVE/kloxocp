@@ -1624,6 +1624,14 @@ function do_list_class($object, $cname)
 	}
 
 	$ghtml->printObjectTable(null, $object, $cname, $blist);
+	// Optional machine-readable companion data for a rebuilt list view (Messages inbox).
+	if (is_string($cname) && $cname === 'smessage' && is_callable(array('Smessage', 'printListExtra'))) {
+		try {
+			Smessage::printListExtra($object);
+		} catch (Throwable $e) {
+			log_log("error", "printListExtra: " . $e->getMessage());
+		}
+	}
 	$ghtml->print_information('post', 'list', $cname, "", "");
 }
 

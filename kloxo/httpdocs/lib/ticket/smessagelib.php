@@ -17,7 +17,8 @@ class Smessage extends Lxdb
 	static $__desc_unread_flag_f_v_off =   array("e", "",  "unread");
 	static $__desc_unread_flag_f_v_dull =   array("e", "",  "read");
 	static $__desc_ddate =   array("", "",  "date");
-	static $__desc_text_readby_cmlist =   array("", "",  "date");
+	static $__desc_text_readby_cmlist =   array("", "",  "read_by");
+	static $__desc_read_status_f =   array("", "",  "read_by");
 	static $__desc_text_description =   array("t", "",  "text_description");
 	static $__acdesc_update_update =   array("", "",  "message");
 
@@ -176,6 +177,14 @@ class Smessage extends Lxdb
 			$sent = $this->getParentO()->nname;
 		}
 
+		// The author sees who has opened the message (the reader page turns this into chips).
+		if ($this->getParentO()->getClName() === $this->made_by) {
+			$status = $this->readStatusText();
+			if ($status !== '') {
+				$vlist['read_status_f'] = array('M', $status);
+			}
+		}
+
 		$vlist['text_description'] = array('t', null);
 
 		if (!$this->isRightParent()) {
@@ -185,6 +194,111 @@ class Smessage extends Lxdb
 		return $vlist;
 	}
 
+	/** Recipient client names (without the class prefix) of this message. */
+	function recipientNames()
+	{
+		$out = array();
+		foreach (explode(',', (string) $this->text_sent_to_cmlist) as $cl) {
+			$cl = trim($cl);
+			if ($cl === '') {
+				continue;
+			}
+			list($pclass, $pname) = getParentNameAndClass($cl);
+			$out[$cl] = (string) $pname;
+		}
+
+		return $out;
+	}
+
+	/** "bob (read), jo_e (not read yet)": one entry per recipient, parsed by the reader page. */
+	function readStatusText()
+	{
+		$parts = array();
+		foreach ($this->recipientNames() as $cl => $name) {
+			$parts[] = $name . ' (' . (exists_in_coma((string) $this->text_readby_cmlist, $cl) ? 'read' : 'not read yet') . ')';
+		}
+
+		return implode(', ', $parts);
+	}
+
+	/**
+	 * Data for the inbox view of the Messages list (theme/js/atlas-messages.js): one record per
+	 * message this account sent or received, newest first. Plain data only; the page joins it
+	 * with the rows the legacy list printed (so paging, search and Delete keep working).
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	static function inboxData($parent, $max = 300)
+	{
+		$out = array();
+		$me = $parent->getClName();
+		$list = $parent->getList('smessage');
+		if (!is_array($list)) {
+			return $out;
+		}
+		krsort($list, SORT_NUMERIC);
+
+		foreach ($list as $m) {
+			if (count($out) >= $max) {
+				break;
+			}
+			if (!is_object($m)) {
+				continue;
+			}
+			try {
+				$mine = ((string) $m->made_by === $me);
+				$to = array_values($m->recipientNames());
+				$sentTo = exists_in_coma((string) $m->text_sent_to_cmlist, $me);
+				$readByMe = exists_in_coma((string) $m->text_readby_cmlist, $me);
+				$readCount = 0;
+				foreach ($m->recipientNames() as $cl => $name) {
+					if (exists_in_coma((string) $m->text_readby_cmlist, $cl)) {
+						$readCount++;
+					}
+				}
+				$text = trim((string) preg_replace('/\s+/u', ' ', strip_tags((string) $m->text_description)));
+				if (function_exists('mb_substr')) {
+					$text = mb_substr($text, 0, 180, 'UTF-8');
+				} else {
+					$text = substr($text, 0, 180);
+				}
+				$out[] = array(
+					'id' => (string) $m->nname,
+					'subject' => (string) $m->subject,
+					'snippet' => $text,
+					'from' => (string) $m->getParentName('made_by'),
+					'mine' => $mine,
+					'to' => $to,
+					'ts' => (int) $m->ddate,
+					'unread' => ($sentTo && !$readByMe),
+					'read' => $readCount,
+				);
+			} catch (Throwable $e) {
+				continue;
+			}
+		}
+
+		usort($out, static function (array $a, array $b): int {
+			return [$b['ts'], (int) $b['id']] <=> [$a['ts'], (int) $a['id']];
+		});
+
+		return $out;
+	}
+
+	/** Prints the data island next to the legacy list (see do_list_class). */
+	static function printListExtra($parent)
+	{
+		$data = self::inboxData($parent);
+		$json = json_encode(
+			array('me' => (string) $parent->nname, 'items' => $data),
+			JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+		);
+		if (!is_string($json)) {
+			return;
+		}
+		echo '<script type="application/json" id="kloxo-inbox-data">' . $json . '</script>';
+	}
+
 	static function getNameRep($q)
 	{
 		return "$q->nname ({$q->get__table()})";
@@ -192,6 +306,8 @@ class Smessage extends Lxdb
 
 	static function add($parent, $class, $param)
 	{
+		global $login;
+
 		$ticketconfig = $parent->getObject('ticketconfig');
 
 		$cmlist = explode(',', $param['text_sent_to_cmlist']);
@@ -210,6 +326,10 @@ class Smessage extends Lxdb
 					$list[$q->getClName()] = $q;
 				}
 			}
+		}
+
+		if (empty($list) || !is_array($list)) {
+			throw new lxException($login->getThrow('message_needs_a_recipient'), 'text_sent_to_cmlist');
 		}
 
 		$param['text_sent_to_cmlist'] = implode(',', array_keys($list));
