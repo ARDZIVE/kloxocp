@@ -411,6 +411,11 @@ if php "$HERE/test_apt.php"; then
 else
   bad "test_apt.php"
 fi
+if php "$HERE/test_apps.php"; then
+  ok "test_apps.php"
+else
+  bad "test_apps.php"
+fi
 if php "$HERE/test_recovery.php"; then
   ok "test_recovery.php"
 else

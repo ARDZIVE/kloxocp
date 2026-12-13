@@ -7,13 +7,14 @@ declare(strict_types=1);
  * The panel (root, through kloxo-backend) never extracts or writes into a
  * customer's web root itself: a customer who plants a symlink in their own
  * docroot could otherwise make root write anywhere. This file is piped to
- * `php` on stdin by KloxoApps::spawnWorker (so it does not depend on the user
- * being able to read the panel tree) and runs under `runuser -u <user>`.
+ * the site's php CLI on stdin by KloxoApps::spawnWorker (so it does not depend
+ * on the user being able to read the panel tree) and runs as that user
+ * (setpriv, else runuser).
  *
  * It is standalone: no panel includes, no database. Input is one JSON job
  * file (mode 0400, owned by the user, deleted on read). It extracts a
  * verified archive with its own tar/zip readers (symlinks, hard links,
- * absolute paths and `..` are refused), places the files, writes the rendered
+ * absolute paths and dot-dot segments are refused), places the files, writes the rendered
  * config files, runs the app's setup script and, on any failure, undoes
  * everything it did.
  *
@@ -671,7 +672,7 @@ final class KloxoAppsWorker
      */
     public static function run(array $job): array
     {
-        $state = array('placed' => array(), 'created' => array(), 'moved' => array(), 'private' => '', 'staging' => '');
+        $state = array('placed' => array(), 'created' => array(), 'moved' => array(), 'private' => '', 'staging' => '', 'target' => '', 'before' => array());
         $secrets = array();
         foreach ((array) ($job['secrets'] ?? array()) as $s) {
             if (is_string($s) && strlen($s) >= 4) {
@@ -735,7 +736,7 @@ final class KloxoAppsWorker
                 throw $bad($k);
             }
         }
-        if (preg_match('#^/(?:usr|opt)(?:/[A-Za-z0-9._-]+)*/php[0-9.]*$#', $j['php_bin']) !== 1) {
+        if (preg_match('#/php[0-9.]*$#', $j['php_bin']) !== 1 || !is_executable($j['php_bin'])) {
             throw $bad('php_bin');
         }
         $j['subdir'] = KloxoAppsPaths::cleanSubdir($str('subdir'));
@@ -849,6 +850,10 @@ final class KloxoAppsWorker
                 array('subdir' => 'This folder already has files. Choose an empty folder.')
             );
         }
+        // From here on a failure removes everything in the target that was not there now
+        // (files the setup script made included), never anything that was.
+        $state['target'] = $target;
+        $state['before'] = array_values(array_diff($existing, self::PLACEHOLDERS));
         foreach ($existing as $n) {
             if (in_array($n, self::PLACEHOLDERS, true)) {
                 $aside = $staging . '/placeholders';
@@ -955,6 +960,7 @@ final class KloxoAppsWorker
         $state['placed'] = array();
         $state['created'] = array();
         $state['private'] = '';
+        $state['target'] = '';
 
         return array(
             'files' => $stats['files'],
@@ -969,6 +975,15 @@ final class KloxoAppsWorker
     {
         foreach (array_reverse((array) ($state['placed'] ?? array())) as $p) {
             KloxoAppsPaths::rmTree((string) $p);
+        }
+        $target = (string) ($state['target'] ?? '');
+        if ($target !== '' && is_dir($target) && !is_link($target)) {
+            $keep = (array) ($state['before'] ?? array());
+            foreach ((array) scandir($target) as $n) {
+                if ($n !== '.' && $n !== '..' && !in_array($n, $keep, true)) {
+                    KloxoAppsPaths::rmTree($target . '/' . $n);
+                }
+            }
         }
         foreach ((array) ($state['moved'] ?? array()) as $pair) {
             if (is_array($pair) && file_exists((string) $pair[0]) && !file_exists((string) $pair[1])) {

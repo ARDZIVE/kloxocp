@@ -1,0 +1,1099 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Click Install: one-step install of open-source web apps (WordPress, ...) into
+ * a customer's domain, subdomain or folder.
+ *
+ * Design (see kloxo_apps_worker.php for the part that runs as the customer):
+ *  - The catalog is a set of manifests shipped in the repo (file/apps/<id>/).
+ *    Each pins an https download URL and its SHA-256. There is no remote
+ *    catalog and no customer-supplied script or URL.
+ *  - Root side (this file): validate the form, check the site's PHP, download
+ *    once into a root-owned cache and verify, create the MariaDB database,
+ *    render the config templates, then hand a job to the worker, which runs as
+ *    the site's Unix user. On any failure the database is dropped and the
+ *    worker has already removed what it placed.
+ *  - Secrets (DB password, admin password) reach the setup script only through
+ *    the process environment and a 0400 job file; never argv, never the registry.
+ *
+ * Not wired to the panel UI yet. Everything external (download, MariaDB,
+ * process spawn, PHP probe) is injectable through $deps so it is testable.
+ *
+ * Copyright (C) 2026 Kloxo CP contributors
+ * GNU Affero General Public License v3 or later. See LICENSE.txt.
+ */
+
+require_once __DIR__ . '/kloxo_apps_worker.php';
+
+final class KloxoAppsManifest
+{
+    /** Variables the installer defines itself; manifest fields/generators may not reuse them. */
+    public const SYSTEM_VARS = array(
+        'db_name', 'db_user', 'db_pass', 'db_host', 'domain', 'site_url',
+        'site_host', 'site_path', 'docroot', 'target_dir', 'private_dir',
+    );
+
+    public const CATEGORIES = array('cms', 'blog', 'shop', 'forum', 'cloud', 'analytics', 'wiki', 'learning', 'tools');
+
+    private static function bad(string $why): KloxoAppsException
+    {
+        return new KloxoAppsException('Invalid app manifest: ' . $why, 'bad_manifest');
+    }
+
+    private static function str(array $m, string $key, string $pattern, bool $required = true, string $default = ''): string
+    {
+        $v = $m[$key] ?? ($required ? null : $default);
+        if (!is_string($v) || ($v === '' && $required) || ($v !== '' && preg_match($pattern, $v) !== 1)) {
+            throw self::bad($key);
+        }
+
+        return $v;
+    }
+
+    /**
+     * @param array<string,mixed> $m decoded manifest.json
+     * @return array<string,mixed> normalised manifest
+     */
+    public static function validate(array $m): array
+    {
+        $out = array();
+        $out['id'] = self::str($m, 'id', '/^[a-z][a-z0-9-]{1,30}$/');
+        $out['name'] = self::str($m, 'name', '/^[\p{L}\p{N} ._+-]{1,60}$/u');
+        $out['category'] = self::str($m, 'category', '/^[a-z]{2,20}$/');
+        if (!in_array($out['category'], self::CATEGORIES, true)) {
+            throw self::bad('category');
+        }
+        $out['version'] = self::str($m, 'version', '/^[0-9][A-Za-z0-9._-]{0,30}$/');
+        $out['description'] = self::str($m, 'description', '/^[^\x00-\x1f]{1,300}$/u');
+        $out['homepage'] = self::str($m, 'homepage', '#^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~/%?=&-]*)?$#');
+        $out['license'] = self::str($m, 'license', '/^[A-Za-z0-9.+ -]{1,60}$/');
+        $out['icon'] = self::str($m, 'icon', '/^[a-z][a-z0-9-]{0,30}$/', false, $out['id']);
+        $out['admin_path'] = self::str($m, 'admin_path', '#^[A-Za-z0-9._/?=&-]{0,100}$#', false, '');
+        if (str_contains($out['admin_path'], '..') || str_starts_with($out['admin_path'], '/')) {
+            throw self::bad('admin_path');
+        }
+
+        $dl = $m['download'] ?? null;
+        if (!is_array($dl)) {
+            throw self::bad('download');
+        }
+        $url = self::str($dl, 'url', '#^https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?/[A-Za-z0-9._~/%+-]+$#');
+        $format = self::str($dl, 'format', '/^(zip|tgz)$/');
+        $strip = $dl['strip'] ?? 0;
+        $max = $dl['max_bytes'] ?? 0;
+        $unpacked = $dl['unpacked_max_bytes'] ?? 0;
+        if (!is_int($strip) || $strip < 0 || $strip > 3 || !is_int($max) || $max < 1024 || $max > 2147483648
+            || !is_int($unpacked) || $unpacked < $max || $unpacked > 4294967296) {
+            throw self::bad('download limits');
+        }
+        $out['download'] = array(
+            'url' => $url,
+            'sha256' => self::str($dl, 'sha256', '/^[a-f0-9]{64}$/'),
+            'format' => $format,
+            'strip' => $strip,
+            'max_bytes' => $max,
+            'unpacked_max_bytes' => $unpacked,
+        );
+
+        $rq = $m['requires'] ?? array();
+        if (!is_array($rq)) {
+            throw self::bad('requires');
+        }
+        $ext = static function ($list): array {
+            if (!is_array($list)) {
+                throw self::bad('extensions');
+            }
+            $o = array();
+            foreach ($list as $e) {
+                if (!is_string($e) || preg_match('/^[a-z0-9_]{2,30}$/', $e) !== 1) {
+                    throw self::bad('extension name');
+                }
+                $o[] = $e;
+            }
+
+            return $o;
+        };
+        $out['requires'] = array(
+            'php_min' => self::str($rq, 'php_min', '/^[0-9]+\.[0-9]+$/', false, '7.4'),
+            'php_below' => self::str($rq, 'php_below', '/^[0-9]+\.[0-9]+$/', false, ''),
+            'extensions' => $ext($rq['extensions'] ?? array()),
+            'recommended' => $ext($rq['recommended'] ?? array()),
+            'db' => !empty($rq['db']),
+        );
+
+        $out['private_dir'] = !empty($m['private_dir']);
+
+        $fields = $m['fields'] ?? array();
+        if (!is_array($fields) || count($fields) > 20) {
+            throw self::bad('fields');
+        }
+        $names = array();
+        $out['fields'] = array();
+        foreach ($fields as $f) {
+            if (!is_array($f)) {
+                throw self::bad('field');
+            }
+            $name = self::str($f, 'name', '/^[a-z][a-z0-9_]{0,40}$/');
+            if (in_array($name, self::SYSTEM_VARS, true) || isset($names[$name])) {
+                throw self::bad('field name ' . $name);
+            }
+            $type = self::str($f, 'type', '/^(text|email|password)$/');
+            $pattern = $f['pattern'] ?? '';
+            if (!is_string($pattern)) {
+                throw self::bad('pattern');
+            }
+            if ($pattern !== '' && @preg_match(self::regex($pattern), '') === false) {
+                throw self::bad('pattern of ' . $name);
+            }
+            $min = $f['min'] ?? ($type === 'password' ? 10 : 1);
+            $maxLen = $f['max'] ?? ($type === 'password' ? 64 : 100);
+            if (!is_int($min) || !is_int($maxLen) || $min < 0 || $maxLen < max(1, $min) || $maxLen > 500) {
+                throw self::bad('length of ' . $name);
+            }
+            $out['fields'][] = array(
+                'name' => $name,
+                'label' => self::str($f, 'label', '/^[^\x00-\x1f]{1,80}$/u'),
+                'type' => $type,
+                'required' => !array_key_exists('required', $f) || !empty($f['required']),
+                'default' => self::str($f, 'default', '/^[^\x00-\x1f]{0,100}$/u', false, ''),
+                'help' => self::str($f, 'help', '/^[^\x00-\x1f]{0,200}$/u', false, ''),
+                'pattern' => $pattern,
+                'min' => $min,
+                'max' => $maxLen,
+            );
+            $names[$name] = true;
+        }
+
+        $out['generate'] = array();
+        $gen = $m['generate'] ?? array();
+        if (!is_array($gen) || count($gen) > 30) {
+            throw self::bad('generate');
+        }
+        foreach ($gen as $name => $spec) {
+            if (!is_string($name) || preg_match('/^[a-z][a-z0-9_]{0,40}$/', $name) !== 1
+                || in_array($name, self::SYSTEM_VARS, true) || isset($names[$name])) {
+                throw self::bad('generate name');
+            }
+            $s = is_int($spec) ? array('length' => $spec) : $spec;
+            if (!is_array($s)) {
+                throw self::bad('generate spec');
+            }
+            $len = $s['length'] ?? 0;
+            $charset = $s['charset'] ?? 'alnum';
+            $prefix = $s['prefix'] ?? '';
+            $suffix = $s['suffix'] ?? '';
+            if (!is_int($len) || $len < 4 || $len > 128 || !in_array($charset, array('alnum', 'hex', 'lower'), true)
+                || !is_string($prefix) || preg_match('/^[a-z0-9_]{0,10}$/', $prefix) !== 1
+                || !is_string($suffix) || preg_match('/^[a-z0-9_]{0,10}$/', $suffix) !== 1) {
+                throw self::bad('generate spec of ' . $name);
+            }
+            $out['generate'][$name] = array('length' => $len, 'charset' => $charset, 'prefix' => $prefix, 'suffix' => $suffix);
+            $names[$name] = true;
+        }
+
+        $known = array_merge(self::SYSTEM_VARS, array_keys($names));
+        $out['config'] = array();
+        foreach ((array) ($m['config'] ?? array()) as $c) {
+            if (!is_array($c)) {
+                throw self::bad('config');
+            }
+            $mode = self::str($c, 'mode', '/^0(600|640|644)$/', false, '0640');
+            $out['config'][] = array(
+                'template' => self::str($c, 'template', '/^[A-Za-z0-9._-]{1,60}$/'),
+                'target' => self::relative($c['target'] ?? null, 'config target'),
+                'mode' => (int) octdec($mode),
+            );
+        }
+        $out['setup'] = array();
+        foreach ((array) ($m['setup'] ?? array()) as $s) {
+            if (!is_array($s)) {
+                throw self::bad('setup');
+            }
+            $env = $s['env'] ?? array();
+            if (!is_array($env)) {
+                throw self::bad('setup env');
+            }
+            foreach ($env as $v) {
+                if (!is_string($v) || !in_array($v, $known, true)) {
+                    throw self::bad('setup env variable');
+                }
+            }
+            $timeout = $s['timeout'] ?? 300;
+            if (!is_int($timeout) || $timeout < 10 || $timeout > 1800) {
+                throw self::bad('setup timeout');
+            }
+            $out['setup'][] = array(
+                'script' => self::str($s, 'script', '/^[A-Za-z0-9._-]{1,60}$/'),
+                'timeout' => $timeout,
+                'env' => array_values($env),
+            );
+        }
+        $out['remove'] = array();
+        foreach ((array) ($m['remove'] ?? array()) as $r) {
+            $out['remove'][] = self::relative($r, 'remove');
+        }
+        if ($out['requires']['db'] === false && in_array('db_pass', self::usedVars($out), true)) {
+            throw self::bad('uses db_pass but requires.db is false');
+        }
+
+        return $out;
+    }
+
+    /** @param array<string,mixed> $m */
+    private static function usedVars(array $m): array
+    {
+        $v = array();
+        foreach ($m['setup'] as $s) {
+            $v = array_merge($v, $s['env']);
+        }
+
+        return $v;
+    }
+
+    private static function relative($p, string $what): string
+    {
+        if (!is_string($p) || !KloxoAppsPaths::relativeOk($p)) {
+            throw self::bad($what);
+        }
+
+        return $p;
+    }
+
+    public static function regex(string $pattern): string
+    {
+        return '~' . str_replace('~', '\\~', $pattern) . '~u';
+    }
+}
+
+final class KloxoAppsTemplate
+{
+    /**
+     * Fill {{name|filter}} placeholders. Every placeholder needs a filter so a
+     * value can never land in a config file unescaped:
+     *   php   single-quoted PHP string literal (quotes included)
+     *   json  JSON string literal
+     *   html  htmlspecialchars
+     *   raw   only values of [A-Za-z0-9_.:/@-]
+     *
+     * @param array<string,string> $vars
+     */
+    public static function render(string $tpl, array $vars): string
+    {
+        $re = '/\{\{\s*([a-z][a-z0-9_]*)\s*\|\s*([a-z]+)\s*\}\}/';
+        $rest = preg_replace($re, '', $tpl) ?? '';
+        if (str_contains($rest, '{{') || str_contains($rest, '}}')) {
+            throw new KloxoAppsException('A config template has a malformed placeholder.', 'bad_manifest');
+        }
+
+        return (string) preg_replace_callback($re, static function (array $mm) use ($vars): string {
+            $name = $mm[1];
+            if (!array_key_exists($name, $vars)) {
+                throw new KloxoAppsException('A config template uses an unknown variable: ' . $name, 'bad_manifest');
+            }
+            $v = $vars[$name];
+            switch ($mm[2]) {
+                case 'php':
+                    if (preg_match('/[\x00-\x08\x0a-\x1f\x7f]/', $v) === 1) {
+                        throw new KloxoAppsException('A value contains control characters.', 'bad_value');
+                    }
+
+                    return "'" . addcslashes($v, "'\\") . "'";
+                case 'json':
+                    return json_encode($v, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                case 'html':
+                    return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                case 'raw':
+                    if (preg_match('/^[A-Za-z0-9_.:\/@-]*$/', $v) !== 1) {
+                        throw new KloxoAppsException('A value is not safe to write unescaped.', 'bad_value');
+                    }
+
+                    return $v;
+            }
+            throw new KloxoAppsException('A config template uses an unknown filter: ' . $mm[2], 'bad_manifest');
+        }, $tpl);
+    }
+}
+
+/** Download once into a root-owned cache; verify size and SHA-256; reuse on later installs. */
+final class KloxoAppsFetch
+{
+    public static string $cacheDir = '/var/cache/kloxo-apps';
+
+    /** @param array<string,mixed> $dl normalised manifest download block */
+    public static function ensureArchive(array $dl): string
+    {
+        $dir = rtrim(self::$cacheDir, '/');
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            throw new KloxoAppsException('Could not create the download cache.', 'download_failed');
+        }
+        @chmod($dir, 0755); // the site user reads the archive; a daemon umask must not hide it
+        $path = $dir . '/' . $dl['sha256'] . '.' . $dl['format'];
+        if (is_file($path)) {
+            $h = @hash_file('sha256', $path);
+            if (is_string($h) && hash_equals($dl['sha256'], $h)) {
+                return $path;
+            }
+            @unlink($path);
+        }
+        $part = $path . '.part' . getmypid();
+        try {
+            self::download((string) $dl['url'], $part, (int) $dl['max_bytes']);
+            $h = @hash_file('sha256', $part);
+            if (!is_string($h) || !hash_equals($dl['sha256'], $h)) {
+                throw new KloxoAppsException('The downloaded file does not match its checksum. Nothing was installed.', 'checksum');
+            }
+            @chmod($part, 0644);
+            if (!@rename($part, $path)) {
+                throw new KloxoAppsException('Could not store the download.', 'download_failed');
+            }
+        } finally {
+            if (is_file($part)) {
+                @unlink($part);
+            }
+        }
+
+        return $path;
+    }
+
+    public static function download(string $url, string $dest, int $maxBytes): void
+    {
+        $p = parse_url($url);
+        if (!is_array($p) || ($p['scheme'] ?? '') !== 'https' || empty($p['host']) || isset($p['user']) || isset($p['pass'])) {
+            throw new KloxoAppsException('Only https downloads are allowed.', 'download_failed');
+        }
+        $ctx = stream_context_create(array(
+            'http' => array(
+                'method' => 'GET',
+                'follow_location' => 1,
+                'max_redirects' => 5,
+                'timeout' => 60,
+                'user_agent' => 'KloxoCP-ClickInstall/1',
+                'ignore_errors' => true,
+            ),
+            'ssl' => array('verify_peer' => true, 'verify_peer_name' => true),
+        ));
+        $in = @fopen($url, 'rb', false, $ctx);
+        if ($in === false) {
+            throw new KloxoAppsException('Could not download ' . $p['host'] . '.', 'download_failed');
+        }
+        $status = 0;
+        $meta = stream_get_meta_data($in);
+        foreach ((array) ($meta['wrapper_data'] ?? array()) as $line) {
+            if (is_string($line) && preg_match('#^HTTP/\S+\s+(\d{3})#', $line, $mm) === 1) {
+                $status = (int) $mm[1];
+            }
+        }
+        if ($status !== 200) {
+            fclose($in);
+            throw new KloxoAppsException('The download server answered ' . $status . '.', 'download_failed');
+        }
+        $out = @fopen($dest, 'wb');
+        if ($out === false) {
+            fclose($in);
+            throw new KloxoAppsException('Could not write the download.', 'download_failed');
+        }
+        $total = 0;
+        $deadline = time() + 900;
+        try {
+            while (!feof($in)) {
+                $chunk = fread($in, 262144);
+                if ($chunk === false) {
+                    throw new KloxoAppsException('The download was interrupted.', 'download_failed');
+                }
+                $total += strlen($chunk);
+                if ($total > $maxBytes) {
+                    throw new KloxoAppsException('The download is larger than expected.', 'download_failed');
+                }
+                if (time() > $deadline) {
+                    throw new KloxoAppsException('The download took too long.', 'download_failed');
+                }
+                if ($chunk !== '' && fwrite($out, $chunk) !== strlen($chunk)) {
+                    throw new KloxoAppsException('Disk is full.', 'download_failed');
+                }
+            }
+        } finally {
+            fclose($in);
+            fclose($out);
+        }
+    }
+}
+
+/** What is installed where. A small JSON file, written atomically under a lock. */
+final class KloxoAppsRegistry
+{
+    public static string $path = '';
+
+    private static function file(): string
+    {
+        return self::$path !== '' ? self::$path : dirname(__DIR__, 3) . '/etc/conf/apps-installed.json';
+    }
+
+    /** @return list<array<string,mixed>> */
+    public static function all(): array
+    {
+        $raw = @file_get_contents(self::file());
+        $j = is_string($raw) ? json_decode($raw, true) : null;
+        $list = is_array($j) && isset($j['installs']) && is_array($j['installs']) ? $j['installs'] : array();
+
+        return array_values(array_filter($list, 'is_array'));
+    }
+
+    /** @return list<array<string,mixed>> */
+    public static function forOwner(string $owner): array
+    {
+        return array_values(array_filter(self::all(), static fn(array $r): bool => ($r['owner'] ?? '') === $owner));
+    }
+
+    /** @return array<string,mixed>|null */
+    public static function findTarget(string $domain, string $subdir): ?array
+    {
+        foreach (self::all() as $r) {
+            if (($r['domain'] ?? '') === $domain && ($r['subdir'] ?? '') === $subdir) {
+                return $r;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param array<string,mixed> $record */
+    public static function add(array $record): void
+    {
+        self::mutate(static function (array $list) use ($record): array {
+            foreach ($list as $r) {
+                if (($r['domain'] ?? '') === ($record['domain'] ?? '') && ($r['subdir'] ?? '') === ($record['subdir'] ?? '')) {
+                    throw new KloxoAppsException('An app is already installed there.', 'already_installed');
+                }
+            }
+            $list[] = $record;
+
+            return $list;
+        });
+    }
+
+    public static function remove(string $id): void
+    {
+        self::mutate(static fn(array $list): array => array_values(array_filter($list, static fn(array $r): bool => ($r['id'] ?? '') !== $id)));
+    }
+
+    /** @param callable(list<array<string,mixed>>):list<array<string,mixed>> $fn */
+    private static function mutate(callable $fn): void
+    {
+        $file = self::file();
+        $dir = dirname($file);
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            throw new KloxoAppsException('Could not create ' . $dir, 'registry_failed');
+        }
+        $lock = fopen($file . '.lock', 'c');
+        if ($lock === false || !flock($lock, LOCK_EX)) {
+            throw new KloxoAppsException('Could not lock the app list.', 'registry_failed');
+        }
+        try {
+            $new = $fn(self::all());
+            $tmp = $file . '.tmp' . getmypid();
+            $json = json_encode(array('version' => 1, 'installs' => array_values($new)), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            if (file_put_contents($tmp, $json . "\n") === false || !@rename($tmp, $file)) {
+                @unlink($tmp);
+                throw new KloxoAppsException('Could not save the app list.', 'registry_failed');
+            }
+            @chmod($file, 0644);
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+}
+
+final class KloxoApps
+{
+    /** Directory with <id>/manifest.json; tests point it elsewhere. */
+    public static string $catalogDir = '';
+
+    /** Absolute PHP CLI paths the panel accepts (Ubuntu: /usr/bin/phpX.Y). Tests widen it; never set from input. */
+    public static string $phpBinPattern = '#^/(?:usr|opt)(?:/[A-Za-z0-9._-]+)*/php[0-9.]*$#';
+
+    /** Host the apps use to reach MariaDB (socket). Tests point it at a throw-away server. */
+    public static string $dbHost = 'localhost';
+
+    public static function catalogDir(): string
+    {
+        return self::$catalogDir !== '' ? self::$catalogDir : dirname(__DIR__, 3) . '/file/apps';
+    }
+
+    // ---- catalog ------------------------------------------------------
+
+    /**
+     * @param array<string,string>|null $errors filled with id => reason for broken manifests
+     * @return list<array<string,mixed>> summaries for the UI, sorted by name
+     */
+    public static function catalog(?array &$errors = null): array
+    {
+        $errors = array();
+        $out = array();
+        foreach ((array) glob(self::catalogDir() . '/*/manifest.json') as $file) {
+            $id = basename(dirname((string) $file));
+            try {
+                $m = self::manifest($id);
+            } catch (Throwable $e) {
+                $errors[$id] = $e->getMessage();
+                continue;
+            }
+            $out[] = array(
+                'id' => $m['id'],
+                'name' => $m['name'],
+                'category' => $m['category'],
+                'version' => $m['version'],
+                'description' => $m['description'],
+                'homepage' => $m['homepage'],
+                'license' => $m['license'],
+                'icon' => $m['icon'],
+                'fields' => $m['fields'],
+                'needs_db' => $m['requires']['db'],
+            );
+        }
+        usort($out, static fn(array $a, array $b): int => strcasecmp((string) $a['name'], (string) $b['name']));
+
+        return $out;
+    }
+
+    /** @return array<string,mixed> */
+    public static function manifest(string $id): array
+    {
+        if (preg_match('/^[a-z][a-z0-9-]{1,30}$/', $id) !== 1) {
+            throw new KloxoAppsException('Unknown app.', 'unknown_app');
+        }
+        $file = self::catalogDir() . '/' . $id . '/manifest.json';
+        $raw = is_file($file) ? file_get_contents($file) : false;
+        if (!is_string($raw)) {
+            throw new KloxoAppsException('Unknown app.', 'unknown_app');
+        }
+        $j = json_decode($raw, true);
+        if (!is_array($j)) {
+            throw new KloxoAppsException('Invalid app manifest: not JSON', 'bad_manifest');
+        }
+        $m = KloxoAppsManifest::validate($j);
+        if ($m['id'] !== $id) {
+            throw new KloxoAppsException('Invalid app manifest: id does not match its folder', 'bad_manifest');
+        }
+
+        return $m;
+    }
+
+    // ---- form --------------------------------------------------------
+
+    /**
+     * Values to prefill the form so the customer only presses Install.
+     *
+     * @param array<string,mixed> $m
+     * @param array{domain?:string,owner?:string,email?:string} $ctx
+     * @return array<string,string>
+     */
+    public static function suggest(array $m, array $ctx): array
+    {
+        $domain = strtolower((string) ($ctx['domain'] ?? ''));
+        $label = ucfirst(explode('.', $domain)[0] ?? '');
+        $user = preg_replace('/[^a-z0-9]/', '', strtolower((string) ($ctx['owner'] ?? ''))) ?? '';
+        if (strlen($user) < 4) {
+            $user = 'siteadmin';
+        }
+        $out = array();
+        foreach ($m['fields'] as $f) {
+            $v = $f['default'];
+            switch ($f['name']) {
+                case 'site_title':
+                    $v = $label !== '' ? $label : $v;
+                    break;
+                case 'admin_user':
+                    $v = substr($user, 0, 20);
+                    break;
+                case 'admin_email':
+                    $v = (string) ($ctx['email'] ?? '');
+                    break;
+                case 'admin_pass':
+                    $v = self::randomString(16, 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789');
+                    break;
+            }
+            $out[$f['name']] = $v;
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param array<string,mixed> $m
+     * @param array<string,mixed> $input
+     * @return array<string,string>
+     */
+    public static function validateFields(array $m, array $input): array
+    {
+        $out = array();
+        $err = array();
+        $len = static fn(string $s): int => function_exists('mb_strlen') ? mb_strlen($s, 'UTF-8') : strlen($s);
+        foreach ($m['fields'] as $f) {
+            $name = $f['name'];
+            $v = isset($input[$name]) && is_string($input[$name]) ? $input[$name] : '';
+            if ($f['type'] !== 'password') {
+                $v = trim($v);
+            }
+            if ($v === '') {
+                if ($f['required']) {
+                    $err[$name] = $f['label'] . ' is required.';
+                } else {
+                    $out[$name] = $f['default'];
+                }
+                continue;
+            }
+            if (preg_match('/[\x00-\x1f\x7f]/', $v) === 1) {
+                $err[$name] = $f['label'] . ' has characters that are not allowed.';
+            } elseif ($len($v) < $f['min'] || $len($v) > $f['max']) {
+                $err[$name] = $f['label'] . ' must be ' . $f['min'] . ' to ' . $f['max'] . ' characters.';
+            } elseif ($f['type'] === 'email' && (filter_var($v, FILTER_VALIDATE_EMAIL) === false || strlen($v) > 254)) {
+                $err[$name] = 'Enter a valid email address.';
+            } elseif ($f['pattern'] !== '' && preg_match(KloxoAppsManifest::regex($f['pattern']), $v) !== 1) {
+                $err[$name] = $f['label'] . ($f['help'] !== '' ? ': ' . $f['help'] : ' has an invalid format.');
+            }
+            $out[$name] = $v;
+        }
+        if ($err !== array()) {
+            throw new KloxoAppsException('Please check the form.', 'invalid_fields', $err);
+        }
+
+        return $out;
+    }
+
+    // ---- checks -------------------------------------------------------
+
+    /**
+     * @param array<string,mixed> $m
+     * @param array{version:string,extensions:list<string>} $php
+     * @return list<string> warnings (recommended extensions that are missing)
+     */
+    public static function checkRequirements(array $m, array $php): array
+    {
+        $rq = $m['requires'];
+        $series = self::phpSeries($php['version']);
+        if (version_compare($series, $rq['php_min'], '<')) {
+            throw new KloxoAppsException(
+                $m['name'] . ' needs PHP ' . $rq['php_min'] . ' or newer; this site uses PHP ' . $series . '. Choose a newer PHP for the site first.',
+                'php_too_old'
+            );
+        }
+        if ($rq['php_below'] !== '' && version_compare($series, $rq['php_below'], '>=')) {
+            throw new KloxoAppsException(
+                $m['name'] . ' does not support PHP ' . $series . ' yet. Choose an older PHP (below ' . $rq['php_below'] . ') for the site first.',
+                'php_too_new'
+            );
+        }
+        $have = array_map('strtolower', $php['extensions']);
+        $missing = array_values(array_filter($rq['extensions'], static fn(string $e): bool => !in_array($e, $have, true)));
+        if ($missing !== array()) {
+            throw new KloxoAppsException(
+                'PHP ' . $series . ' is missing: ' . implode(', ', $missing) . '. Install ' . implode(' ', self::extensionPackages($series, $missing)) . ' and try again.',
+                'php_missing_extensions'
+            );
+        }
+        $warn = array();
+        foreach ($rq['recommended'] as $e) {
+            if (!in_array($e, $have, true)) {
+                $warn[] = 'PHP extension ' . $e . ' is not installed; some features of ' . $m['name'] . ' may be limited.';
+            }
+        }
+
+        return $warn;
+    }
+
+    public static function phpSeries(string $version): string
+    {
+        return preg_match('/^(\d+\.\d+)/', $version, $mm) === 1 ? $mm[1] : '0.0';
+    }
+
+    /** @param list<string> $ext @return list<string> */
+    public static function extensionPackages(string $series, array $ext): array
+    {
+        $map = array(
+            'mysqli' => 'mysql', 'pdo_mysql' => 'mysql', 'mysqlnd' => 'mysql',
+            'dom' => 'xml', 'simplexml' => 'xml', 'xmlreader' => 'xml', 'xmlwriter' => 'xml', 'xml' => 'xml',
+        );
+        $pk = array();
+        foreach ($ext as $e) {
+            $pk['php' . $series . '-' . ($map[$e] ?? $e)] = true;
+        }
+
+        return array_keys($pk);
+    }
+
+    /** @return array{domain:string,docroot:string,subdir:string,unix_user:string,home:string,scheme:string,php_bin:string,owner:string} */
+    public static function checkRequest(array $req): array
+    {
+        $domain = strtolower(trim((string) ($req['domain'] ?? '')));
+        if (preg_match('/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/', $domain) !== 1) {
+            throw new KloxoAppsException('Choose a valid domain.', 'bad_target', array('domain' => 'Choose a valid domain.'));
+        }
+        $docroot = (string) ($req['docroot'] ?? '');
+        if (!KloxoAppsPaths::absoluteOk($docroot) || substr_count($docroot, '/') < 3) {
+            throw new KloxoAppsException('The domain folder is not valid.', 'bad_target');
+        }
+        $user = (string) ($req['unix_user'] ?? '');
+        if (preg_match('/^[a-z_][a-z0-9_-]{0,31}$/', $user) !== 1 || $user === 'root') {
+            throw new KloxoAppsException('The site user is not valid.', 'bad_target');
+        }
+        $home = (string) ($req['home'] ?? '');
+        if ($home === '' && function_exists('posix_getpwnam')) {
+            $pw = posix_getpwnam($user);
+            $home = is_array($pw) ? (string) $pw['dir'] : '';
+        }
+        if (!KloxoAppsPaths::absoluteOk($home) || substr_count($home, '/') < 2) {
+            throw new KloxoAppsException('The site home folder is not valid.', 'bad_target');
+        }
+        $phpBin = (string) ($req['php_bin'] ?? '');
+        if (preg_match(self::$phpBinPattern, $phpBin) !== 1) {
+            throw new KloxoAppsException('The site PHP is not valid.', 'bad_target');
+        }
+        $scheme = (string) ($req['scheme'] ?? 'http');
+        if (!in_array($scheme, array('http', 'https'), true)) {
+            throw new KloxoAppsException('Scheme must be http or https.', 'bad_target');
+        }
+
+        return array(
+            'domain' => $domain,
+            'docroot' => rtrim($docroot, '/'),
+            'subdir' => KloxoAppsPaths::cleanSubdir((string) ($req['subdir'] ?? '')),
+            'unix_user' => $user,
+            'home' => rtrim($home, '/'),
+            'scheme' => $scheme,
+            'php_bin' => $phpBin,
+            'owner' => preg_replace('/[^A-Za-z0-9._@-]/', '', (string) ($req['owner'] ?? '')) ?? '',
+        );
+    }
+
+    // ---- helpers -----------------------------------------------------
+
+    public static function randomString(int $len, string $alphabet): string
+    {
+        $out = '';
+        $max = strlen($alphabet) - 1;
+        for ($i = 0; $i < $len; $i++) {
+            $out .= $alphabet[random_int(0, $max)];
+        }
+
+        return $out;
+    }
+
+    /** @return array{0:string,1:string} database name and user (the same, <= 32 chars) and password */
+    public static function dbNames(string $owner, string $appId): array
+    {
+        $o = substr(preg_replace('/[^a-z0-9]/', '', strtolower($owner)) ?? '', 0, 12);
+        $a = substr(preg_replace('/[^a-z0-9]/', '', strtolower($appId)) ?? '', 0, 6);
+        $name = ($o !== '' ? $o : 'site') . '_' . ($a !== '' ? $a : 'app') . '_' . self::randomString(6, '0123456789abcdef');
+
+        return array($name, self::randomString(24, 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'));
+    }
+
+    /** @param array<string,mixed> $spec */
+    private static function generate(array $spec): string
+    {
+        $alpha = array(
+            'alnum' => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+            'hex' => '0123456789abcdef',
+            'lower' => 'abcdefghijklmnopqrstuvwxyz',
+        );
+
+        return $spec['prefix'] . self::randomString((int) $spec['length'], $alpha[$spec['charset']]) . $spec['suffix'];
+    }
+
+    // ---- default dependencies ----------------------------------------
+
+    /** @return array<string,callable> */
+    public static function defaultDeps(): array
+    {
+        return array(
+            'phpInfo' => array(self::class, 'probePhp'),
+            'fetch' => array(KloxoAppsFetch::class, 'ensureArchive'),
+            'createDb' => static function (string $db, string $user, string $pass): void {
+                if (!class_exists('KloxoMariadb', false)) {
+                    require_once __DIR__ . '/kloxo_mariadb.php';
+                }
+                KloxoMariadb::connectAdmin()->createDatabase($db, $user, $pass);
+            },
+            'dropDb' => static function (string $db, string $user): void {
+                if (!class_exists('KloxoMariadb', false)) {
+                    require_once __DIR__ . '/kloxo_mariadb.php';
+                }
+                KloxoMariadb::connectAdmin()->dropDatabase($db, $user);
+            },
+            'spawn' => array(self::class, 'spawnWorker'),
+        );
+    }
+
+    /** @return array{version:string,extensions:list<string>} */
+    public static function probePhp(string $phpBin): array
+    {
+        $r = KloxoAppsProc::run(
+            array($phpBin, '-r', 'echo json_encode([PHP_VERSION, array_map("strtolower", get_loaded_extensions())]);'),
+            array('PATH' => '/usr/bin:/bin', 'LC_ALL' => 'C'),
+            null,
+            20
+        );
+        $j = $r['code'] === 0 ? json_decode(trim($r['out']), true) : null;
+        if (!is_array($j) || !is_string($j[0] ?? null) || !is_array($j[1] ?? null)) {
+            throw new KloxoAppsException('Could not run the site PHP (' . basename($phpBin) . ').', 'php_unusable');
+        }
+
+        return array('version' => $j[0], 'extensions' => array_values(array_filter($j[1], 'is_string')));
+    }
+
+    /**
+     * Run the worker as the site's Unix user (setpriv, else runuser; directly
+     * when the panel is not root, as in tests).
+     *
+     * @param array<string,mixed> $job
+     * @return array<string,mixed> the worker's result
+     */
+    public static function spawnWorker(array $job, string $user, string $phpBin): array
+    {
+        $code = file_get_contents(__DIR__ . '/kloxo_apps_worker.php');
+        if (!is_string($code)) {
+            throw new KloxoAppsException('The installer worker is missing.', 'failed');
+        }
+        $script = $code . "\nexit(KloxoAppsWorker::main(\$argv));\n";
+        $jobFile = tempnam(sys_get_temp_dir(), 'kapp-');
+        if ($jobFile === false) {
+            throw new KloxoAppsException('Could not create the install job.', 'failed');
+        }
+        try {
+            @chmod($jobFile, 0600);
+            if (file_put_contents($jobFile, json_encode($job, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) === false) {
+                throw new KloxoAppsException('Could not write the install job.', 'failed');
+            }
+            $prefix = array();
+            $isRoot = function_exists('posix_geteuid') && posix_geteuid() === 0;
+            if ($isRoot) {
+                $pw = function_exists('posix_getpwnam') ? posix_getpwnam($user) : false;
+                if (!is_array($pw) || (int) $pw['uid'] === 0) {
+                    throw new KloxoAppsException('The site user does not exist.', 'bad_target');
+                }
+                @chown($jobFile, (int) $pw['uid']);
+                @chgrp($jobFile, (int) $pw['gid']);
+                $setpriv = self::firstExecutable(array('/usr/bin/setpriv', '/bin/setpriv'));
+                $runuser = self::firstExecutable(array('/usr/sbin/runuser', '/sbin/runuser', '/usr/bin/runuser'));
+                if ($setpriv !== '') {
+                    $prefix = array($setpriv, '--reuid=' . (int) $pw['uid'], '--regid=' . (int) $pw['gid'], '--init-groups', '--');
+                } elseif ($runuser !== '') {
+                    $prefix = array($runuser, '-u', $user, '--');
+                } else {
+                    throw new KloxoAppsException('Cannot switch to the site user (setpriv/runuser missing).', 'failed');
+                }
+            }
+            @chmod($jobFile, 0400);
+            $argv = array_merge($prefix, array($phpBin, '-d', 'display_errors=stderr', '--', $jobFile));
+            $r = KloxoAppsProc::run(
+                $argv,
+                array('PATH' => '/usr/local/bin:/usr/bin:/bin', 'LC_ALL' => 'C', 'HOME' => (string) ($job['home'] ?? '/tmp')),
+                '/',
+                3600,
+                $script
+            );
+        } finally {
+            @unlink($jobFile);
+        }
+        $lines = preg_split('/\R/', trim($r['out'])) ?: array();
+        $last = (string) end($lines);
+        $res = json_decode($last, true);
+        if (!is_array($res) || !array_key_exists('ok', $res)) {
+            $tail = trim($r['err'] !== '' ? $r['err'] : $r['out']);
+
+            return array(
+                'ok' => false,
+                'code' => $r['timeout'] ? 'setup_timeout' : 'failed',
+                'error' => $r['timeout'] ? 'The install took too long and was stopped.' : 'The installer stopped unexpectedly' . ($tail !== '' ? ': ' . substr($tail, -300) : '.'),
+                'field_errors' => array(),
+            );
+        }
+
+        return $res;
+    }
+
+    /** @param list<string> $paths */
+    private static function firstExecutable(array $paths): string
+    {
+        foreach ($paths as $p) {
+            if (is_executable($p)) {
+                return $p;
+            }
+        }
+
+        return '';
+    }
+
+    // ---- install -------------------------------------------------------
+
+    /**
+     * Install an app. Throws KloxoAppsException with a customer-readable message
+     * (and fieldErrors for the form). On any failure nothing is left behind.
+     *
+     * @param array<string,mixed> $req app, owner, domain, docroot, subdir, unix_user, home, scheme, php_bin, fields
+     * @param array<string,callable> $deps overrides for tests
+     * @return array<string,mixed>
+     */
+    public static function install(array $req, array $deps = array()): array
+    {
+        $deps = $deps + self::defaultDeps();
+        $m = self::manifest((string) ($req['app'] ?? ''));
+        $t = self::checkRequest($req);
+        $fields = self::validateFields($m, (array) ($req['fields'] ?? array()));
+
+        $php = $deps['phpInfo']($t['php_bin']);
+        $warnings = self::checkRequirements($m, $php);
+
+        if (KloxoAppsRegistry::findTarget($t['domain'], $t['subdir']) !== null) {
+            throw new KloxoAppsException(
+                'An app is already installed there.',
+                'already_installed',
+                array('subdir' => 'An app is already installed in this location.')
+            );
+        }
+
+        // Download and verify first, so a bad network leaves no database behind.
+        $archive = (string) $deps['fetch']($m['download']);
+
+        $jobId = bin2hex(random_bytes(6));
+        $path = '/' . ($t['subdir'] !== '' ? $t['subdir'] . '/' : '');
+        $siteUrl = $t['scheme'] . '://' . $t['domain'] . $path;
+        $targetDir = $t['subdir'] === '' ? $t['docroot'] : $t['docroot'] . '/' . $t['subdir'];
+        $privateDir = $m['private_dir'] ? $t['home'] . '/.kloxo-apps/data/' . $jobId : '';
+
+        $vars = $fields + array(
+            'domain' => $t['domain'],
+            'site_url' => $siteUrl,
+            'site_host' => $t['domain'],
+            'site_path' => $path,
+            'docroot' => $t['docroot'],
+            'target_dir' => $targetDir,
+            'private_dir' => $privateDir,
+            'db_host' => self::$dbHost,
+            'db_name' => '',
+            'db_user' => '',
+            'db_pass' => '',
+        );
+        foreach ($m['generate'] as $name => $spec) {
+            $vars[$name] = self::generate($spec);
+        }
+
+        $dbCreated = false;
+        if ($m['requires']['db']) {
+            list($dbName, $dbPass) = self::dbNames($t['owner'] !== '' ? $t['owner'] : $t['unix_user'], $m['id']);
+            $vars['db_name'] = $dbName;
+            $vars['db_user'] = $dbName;
+            $vars['db_pass'] = $dbPass;
+        }
+
+        $configs = array();
+        foreach ($m['config'] as $c) {
+            $tpl = self::catalogDir() . '/' . $m['id'] . '/' . $c['template'];
+            $body = is_file($tpl) ? file_get_contents($tpl) : false;
+            if (!is_string($body)) {
+                throw new KloxoAppsException('The app is incomplete: missing ' . $c['template'], 'bad_manifest');
+            }
+            $configs[] = array('target' => $c['target'], 'mode' => $c['mode'], 'content' => KloxoAppsTemplate::render($body, $vars));
+        }
+        $setup = array();
+        foreach ($m['setup'] as $s) {
+            $file = self::catalogDir() . '/' . $m['id'] . '/' . $s['script'];
+            $body = is_file($file) ? file_get_contents($file) : false;
+            if (!is_string($body)) {
+                throw new KloxoAppsException('The app is incomplete: missing ' . $s['script'], 'bad_manifest');
+            }
+            $env = array();
+            foreach ($s['env'] as $name) {
+                $env['KLOXO_' . strtoupper($name)] = (string) $vars[$name];
+            }
+            $setup[] = array('script' => $body, 'timeout' => $s['timeout'], 'env' => $env);
+        }
+
+        $secrets = array();
+        foreach (array('db_pass', 'admin_pass') as $k) {
+            if (isset($vars[$k]) && $vars[$k] !== '') {
+                $secrets[] = $vars[$k];
+            }
+        }
+
+        try {
+            if ($m['requires']['db']) {
+                // Marked first: a createDb that fails half-way (database made, grant failed) is dropped too.
+                $dbCreated = true;
+                $deps['createDb']($vars['db_name'], $vars['db_user'], $vars['db_pass']);
+            }
+            $job = array(
+                'job_id' => $jobId,
+                'home' => $t['home'],
+                'docroot' => $t['docroot'],
+                'subdir' => $t['subdir'],
+                'php_bin' => $t['php_bin'],
+                'archive' => $archive,
+                'sha256' => $m['download']['sha256'],
+                'format' => $m['download']['format'],
+                'strip' => $m['download']['strip'],
+                'max_bytes' => $m['download']['unpacked_max_bytes'],
+                'private' => $m['private_dir'],
+                'configs' => $configs,
+                'setup' => $setup,
+                'remove' => $m['remove'],
+                'secrets' => $secrets,
+            );
+            $res = $deps['spawn']($job, $t['unix_user'], $t['php_bin']);
+            if (empty($res['ok'])) {
+                throw new KloxoAppsException(
+                    (string) ($res['error'] ?? 'The install failed.'),
+                    (string) ($res['code'] ?? 'failed'),
+                    is_array($res['field_errors'] ?? null) ? $res['field_errors'] : array()
+                );
+            }
+        } catch (Throwable $e) {
+            if ($dbCreated) {
+                try {
+                    $deps['dropDb']($vars['db_name'], $vars['db_user']);
+                } catch (Throwable $e2) {
+                    // The original failure is the useful one; the leftover database is named in the log.
+                    if (function_exists('log_log')) {
+                        log_log('error', 'click-install: could not drop ' . $vars['db_name'] . ': ' . $e2->getMessage());
+                    }
+                }
+            }
+            throw $e;
+        }
+
+        $record = array(
+            'id' => $jobId,
+            'app' => $m['id'],
+            'name' => $m['name'],
+            'version' => $m['version'],
+            'owner' => $t['owner'],
+            'unix_user' => $t['unix_user'],
+            'domain' => $t['domain'],
+            'subdir' => $t['subdir'],
+            'docroot' => $t['docroot'],
+            'target_dir' => $targetDir,
+            'url' => $siteUrl,
+            'admin_url' => $siteUrl . $m['admin_path'],
+            'db_name' => $vars['db_name'],
+            'db_user' => $vars['db_user'],
+            'private_dir' => (string) ($res['private_dir'] ?? ''),
+            'installed_at' => time(),
+        );
+        KloxoAppsRegistry::add($record);
+
+        return array(
+            'ok' => true,
+            'id' => $jobId,
+            'app' => $m['id'],
+            'name' => $m['name'],
+            'url' => $record['url'],
+            'admin_url' => $record['admin_url'],
+            'admin_user' => (string) ($fields['admin_user'] ?? ''),
+            'db_name' => $record['db_name'],
+            'files' => (int) ($res['files'] ?? 0),
+            'warnings' => $warnings,
+        );
+    }
+}
