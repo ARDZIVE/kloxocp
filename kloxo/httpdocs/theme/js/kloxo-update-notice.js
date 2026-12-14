@@ -105,21 +105,41 @@
 		lastKey = '';
 	}
 
+	// Newest token the server gave us on a status poll (the page's own may be stale).
+	var freshToken = '';
+
+	function postAck(token) {
+		return win.fetch(URL, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+			body: 'action=ack&frm_token=' + encodeURIComponent(token)
+		}).then(function (r) {
+			return r.json().then(function (j) {
+				return { ok: r.ok, status: r.status, j: j };
+			});
+		});
+	}
+
 	function ack(btn, errBox) {
 		if (ackBusy) {
 			return;
 		}
 		ackBusy = true;
 		btn.disabled = true;
-		var body = 'action=ack&frm_token=' + encodeURIComponent(win.kloxoCsrfToken || '');
-		win.fetch(URL, {
-			method: 'POST',
-			credentials: 'same-origin',
-			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-			body: body
-		}).then(function (r) {
-			return r.json().then(function (j) {
-				return { ok: r.ok, j: j };
+		postAck(freshToken || win.kloxoCsrfToken || '').then(function (res) {
+			if (res.ok || res.status !== 403 || !res.j || res.j.error !== 'refused') {
+				return res;
+			}
+			// Token mismatch: ask for the session's current token once and try again.
+			return win.fetch(URL, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+				return r.json();
+			}).then(function (j) {
+				if (j && typeof j.token === 'string' && j.token !== '') {
+					freshToken = j.token;
+					return postAck(freshToken);
+				}
+				return res;
 			});
 		}).then(function (res) {
 			ackBusy = false;
@@ -253,6 +273,9 @@
 				return;
 			}
 			if (j && j.ok) {
+				if (typeof j.token === 'string' && j.token !== '') {
+					freshToken = j.token;
+				}
 				apply(j);
 			} else {
 				schedule(POLL_RUNNING * 2);

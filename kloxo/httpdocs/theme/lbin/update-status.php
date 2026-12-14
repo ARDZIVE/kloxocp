@@ -78,4 +78,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     kloxo_update_status_out(kloxo_update_status_view($got));
 }
 
-kloxo_update_status_out(kloxo_update_status_view(KloxoSelfUpdate::status()));
+// The page's token can be older than the session's (a request that started before the token
+// was stored writes the session back without it). Hand the admin's current one out on this
+// same-origin, admin-only GET so the acknowledge POST always carries a matching token.
+$view = kloxo_update_status_view(KloxoSelfUpdate::status());
+$view['token'] = function_exists('getCSRFToken') ? (string) getCSRFToken() : '';
+kloxo_update_status_out($view);

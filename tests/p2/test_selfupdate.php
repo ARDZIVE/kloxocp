@@ -225,6 +225,8 @@ check(str_contains($ep, 'isAdmin()') && str_contains($ep, 'isCSRFTokenMatch()') 
 check(str_contains($ep, ', false)'), 'endpoint: no local fallback for the backend call');
 $js = file_get_contents($repo . '/kloxo/httpdocs/theme/js/kloxo-update-notice.js');
 check(!str_contains($js, 'innerHTML') && str_contains($js, 'Acknowledge') && !str_contains($js, "'Escape'"), 'JS: textContent only, Acknowledge, no Esc close');
+check(str_contains($ep, "\$view['token'] = ") && str_contains($ep, 'getCSRFToken()'), 'endpoint: GET hands the admin the current CSRF token');
+check(str_contains($js, 'freshToken = j.token') && str_contains($js, "res.j.error !== 'refused'") && str_contains($js, 'postAck(freshToken)'), 'JS: ack uses the polled token and retries once on a refused token');
 check(str_contains(file_get_contents($repo . '/kloxo/httpdocs/theme/htmllib.php'), 'kloxo-update-notice.js'), 'JS is printed on panel pages');
 check(str_contains(file_get_contents($repo . '/kloxo/init/kloxo-selfupdate.service'), 'kloxo-selfupdate auto')
 	&& str_contains(file_get_contents($repo . '/kloxo/init/kloxo-selfupdate.timer'), 'OnCalendar=*-*-* 03:30:00'), 'systemd service + nightly timer shipped');

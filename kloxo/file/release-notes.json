@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121402",
+        "date": "2026-12-14",
+        "items": [
+            {
+                "subject": "Fix update notice CSRF token mismatch by refreshing tokens via status poll and retrying update acknowledgments",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121401",
         "date": "2026-12-14",
         "items": [
