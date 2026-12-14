@@ -19,31 +19,6 @@ function is_openvz()
 	return lxfile_exists("/proc/user_beancounters");
 }
 
-function auto_update()
-{
-	global $sgbl, $login;
-
-	$gen = $login->getObject('general');
-
-	if ($gen->generalmisc_b->isOn('autoupdate')) {
-		dprint("Auto Updating\n");
-
-		if (!checkIfLatest()) {
-			// argv (security JJ2).
-			exec_with_all_closed(array('lxphp.exe', '../bin/update.php'));
-		}
-	} else {
-		// Follow the panel timezone (Server > Timezone), not a hard-coded UTC.
-		KloxoTimezone::apply();
-
-		if ((date('d') == 10) && !checkIfLatest()) {
-			$latest = getLatestVersion();
-			$msg = "New Version $latest Available for {$sgbl->__var_program_name}";
-			send_mail_to_admin($msg, $msg);
-		}
-	}
-}
-
 function getIncrementedValueFromTable($table, $column)
 {
 	// Identifier allow-list (security LL3 / VV5 / WW5 / XX5 / YY5 / ZZ5 / AAA5 / BBB5 / CCC5 / DDD5 / EEE5 / FFF5 / GGG5 / HHH5 / III5 / JJJ5 / KKK5 / LLL5 / MMM5 / NNN5).
@@ -3211,7 +3186,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2026121402';
+	return '10.1-2026121403';
 }
 
 function getDownloadServer()

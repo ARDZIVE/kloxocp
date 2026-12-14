@@ -292,6 +292,13 @@ class General extends Lxdb
 	{
 		global $gbl, $sgbl, $login, $ghtml;
 
+		$before = array(
+			(string) ($this->portconfig_b->sslport ?? ''),
+			(string) ($this->portconfig_b->nonsslport ?? ''),
+			(string) ($this->portconfig_b->redirecttodomain ?? ''),
+			(string) ($this->portconfig_b->redirectnonssl_flag ?? ''),
+		);
+
 		$sslport = $this->portconfig_b->sslport = $param['portconfig_b-sslport'];
 		$nonsslport = $this->portconfig_b->nonsslport = $param['portconfig_b-nonsslport'];
 		$redirect_to_domain = $this->portconfig_b->redirecttodomain = $param['portconfig_b-redirecttodomain'];
@@ -319,6 +326,16 @@ class General extends Lxdb
 			@unlink("{$loginpath}/redirect-to-domain");
 		}
 
+		// Only a change of ports / redirects needs the panel restarted; the Login
+		// Message alone must not.
+		$after = array(
+			(string) $param['portconfig_b-sslport'],
+			(string) $param['portconfig_b-nonsslport'],
+			(string) $redirect_to_domain,
+			(string) $redirect_to_ssl,
+		);
+		$this->__ports_changed = ($before !== $after);
+
 		return $param;
 	}
 
@@ -330,16 +347,14 @@ class General extends Lxdb
 		$this->write();
 
 		if ($this->subaction === 'generalsetting') {
-			// Separate argv runs — never chained shell (security EE5).
-			if (function_exists('kloxo_exec_argv')) {
-				kloxo_exec_argv(array('sh', '/script/fixphp', '--server=all'));
-				kloxo_exec_argv(array('sh', '/script/fixweb', '--server=all'));
-			}
-
 			// EasyInstaller always forced off (security NN2).
 			$this->generalmisc_b->disableeasyinstaller = 'on';
 			touch("../etc/flag/disableeasyinstaller.flg");
 		} elseif ($this->subaction === 'portconfig') {
+			if (isset($this->__ports_changed) && $this->__ports_changed === false) {
+				return;
+			}
+
 			$host = $_SERVER["HTTP_HOST"];
 			$splitter = explode(":", $host);
 
@@ -458,6 +473,10 @@ class General extends Lxdb
 				$vlist['portconfig_b-redirectnonssl_flag'] = null;
 				$vlist['portconfig_b-redirecttodomain'] = null;
 
+				// Sign-in page welcome text (was on General Settings).
+				$this->setDefaultValue('login_pre', self::defaultLoginMessage());
+				$vlist['login_pre'] = null;
+
 				break;
 
 			case "download_config":
@@ -477,42 +496,13 @@ class General extends Lxdb
 				break;
 
 			case "generalsetting":
-				$vlist['generalmisc_b-autoupdate'] = null;
-
-				if ($sgbl->isHyperVM()) {
-					if (!isset($this->generalmisc_b->installkloxo)) {
-						$this->generalmisc_b->installkloxo = 'on';
-					}
-
-					$vlist['generalmisc_b-installkloxo'] = null;
-					$vlist['generalmisc_b-openvzincrement'] = null;
-					$vlist['generalmisc_b-xenimportdriver'] = null;
-					$vlist['generalmisc_b-rebuild_time_limit'] = null;
-					$vlist['generalmisc_b-no_console_user'] = null;
-					$vlist['generalmisc_b-disable_hostname_change'] = null;
-				}
-
-				if ($sgbl->isKloxo()) {
-					$vlist['generalmisc_b-extrabasedir'] = null;
-					$list = array("awstats", "webalizer");
-					$list = add_disabled($list);
-					$this->generalmisc_b->setDefaultValue('webstatisticsprogram', 'awstats');
-					$vlist['generalmisc_b-webstatisticsprogram'] = array('s', $list);
-
-					// EasyInstaller UI removed; flag always on (security NN2).
-					$this->generalmisc_b->disableeasyinstaller = 'on';
-					touch("../etc/flag/disableeasyinstaller.flg");
-
-					$list = mmail::getWebmailProgList();
-					$this->generalmisc_b->setDefaultValue('webmail_system_default', 'roundcube');
-					$vlist['generalmisc_b-webmail_system_default'] = array('s', $list);
-				}
-
-				$vlist['generalmisc_b-htmltitle'] = null;
-				$vlist['generalmisc_b-ticket_url'] = null;
-
-				$this->setDefaultValue('login_pre', self::defaultLoginMessage());
-				$vlist['login_pre'] = null;
+				// Only the global Cron switch is left here. Extra Basedir is on Webserver
+				// Configure, Login Message on Control Panel Configure and HelpDesk URL on
+				// HelpDesk Configuration; Auto Update, Web Statistics Program, Webmail
+				// System Default and Html Title had no working effect and were removed.
+				// EasyInstaller UI removed; flag always on (security NN2).
+				$this->generalmisc_b->disableeasyinstaller = 'on';
+				touch("../etc/flag/disableeasyinstaller.flg");
 
 				$cronFlag = "../etc/flag/enablecronforall.flg";
 				// Install seeds enablecronforall.flg so this is checked by default.

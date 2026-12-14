@@ -46,7 +46,7 @@ $root = __DIR__ . '/../../kloxo/httpdocs/';
 $inc = (string) file_get_contents($root . 'lib/html/include.php');
 $lib = (string) file_get_contents($root . 'lib/html/lib.php');
 check(preg_match('~storage/bootstrap\.php";\s*\nKloxoTimezone::apply\(\);~', $inc) === 1, 'bootstrap applies the panel timezone right after the storage layer loads');
-check(!str_contains($lib, 'date_default_timezone_set("UTC")'), 'auto_update no longer forces UTC');
+check(!str_contains($lib, 'date_default_timezone_set("UTC")'), 'lib.php never forces UTC');
 $clock = (string) file_get_contents($root . 'theme/skin/simplicity/default/js/clock.js');
 check(str_contains($clock, 'kloxoClockDelta') && str_contains($clock, 'SERVER time'), 'clock keeps the server-rendered time as its base, not the browser zone');
 $lin = (string) file_get_contents($root . 'driver/pserver/pserver__linuxlib.php');

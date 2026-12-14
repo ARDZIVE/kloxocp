@@ -19,6 +19,8 @@ class serverweb extends lxdb
 	static $__desc_fix_chownchmod = array("", "", "fix_chownchmod");
 	static $__desc_fix_chownchmod_user = array("", "", "fix_chownchmod");
 
+	static $__desc_extrabasedir = array("", "", "extra basedir");
+
 	static $__desc_php_branch = array("", "", "php_branch");
 	static $__desc_php_used = array("", "", "php_used");
 
@@ -209,6 +211,7 @@ class serverweb extends lxdb
 		$uflist['multiple_php_install'] = null;
 		$uflist['multiple_php_remove'] = null;
 		$uflist['php_type'] = null;
+		$uflist['extrabasedir'] = null;
 		$uflist['apache_optimize'] = null;
 		$uflist['mysql_convert'] = null;
 		$uflist['fix_chownchmod'] = null;
@@ -271,6 +274,13 @@ class serverweb extends lxdb
 					$s = (preg_match('/^keepalive on/mi', $txt) === 1) ? 'on' : 'off';
 				}
 				$this->setDefaultValue('enable_keepalive', $s);
+
+				break;
+			case "extrabasedir":
+				$gg = self::extraBasedirStore();
+				$this->extrabasedir = ($gg !== null && isset($gg->generalmisc_b->extrabasedir))
+					? (string) $gg->generalmisc_b->extrabasedir : '';
+				$vlist['extrabasedir'] = null;
 
 				break;
 			case "mysql_convert":
@@ -425,12 +435,62 @@ class serverweb extends lxdb
 		return $vlist;
 	}
 
+	/** The panel-wide settings object (admin only); Extra Basedir lives there. */
+	static function extraBasedirStore()
+	{
+		global $login;
+
+		if (!is_object($login) || !method_exists($login, 'isAdmin') || !$login->isAdmin()) {
+			return null;
+		}
+		$gg = $login->getObject('general');
+
+		return (is_object($gg) && isset($gg->generalmisc_b) && is_object($gg->generalmisc_b)) ? $gg : null;
+	}
+
+	/**
+	 * Absolute paths separated by ':'. Blank clears the setting.
+	 *
+	 * @return string normalised list
+	 */
+	static function cleanExtraBasedir($value)
+	{
+		global $login;
+
+		$out = array();
+		foreach (explode(':', trim((string) $value)) as $p) {
+			$p = trim($p);
+			if ($p === '') {
+				continue;
+			}
+			if (strlen($p) > 255 || preg_match('#^/[A-Za-z0-9._/@+-]*$#', $p) !== 1
+				|| strpos($p, '..') !== false || strpos($p, '//') !== false) {
+				throw new lxException($login->getThrow('invalid_extra_basedir'), 'extrabasedir', $p);
+			}
+			$out[$p] = $p;
+		}
+
+		return implode(':', $out);
+	}
+
 	function update($subaction, $param)
 	{
 		global $login;
 
 		if (!is_array($param)) {
 			$param = array();
+		}
+		if ($subaction === 'extrabasedir') {
+			$gg = self::extraBasedirStore();
+			if ($gg === null) {
+				throw new lxException($login->getThrow('only_admin_can_modify_general'), '', '');
+			}
+			$param['extrabasedir'] = self::cleanExtraBasedir($param['extrabasedir'] ?? '');
+			// Saved with the panel-wide settings (the sites' pools read it from there);
+			// the serverweb table has no such column.
+			$gg->generalmisc_b->extrabasedir = $param['extrabasedir'];
+			$gg->setUpdateSubaction();
+			$gg->write();
 		}
 		if ($subaction === 'multiple_php_install' || $subaction === 'multiple_php_remove') {
 			include_once dirname(__DIR__, 2) . '/lib/php/kloxo_phpver.php';

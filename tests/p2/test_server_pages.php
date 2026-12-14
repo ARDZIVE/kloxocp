@@ -4520,8 +4520,16 @@ if (is_object($genObj) && method_exists($genObj, 'updateform')) {
 		}
 		$genObj->login_pre = '';
 		$vlist = $genObj->updateform('generalsetting', array());
-		$genFormOk = is_array($vlist) && array_key_exists('login_pre', $vlist)
-			&& array_key_exists('enable_cronforall', $vlist);
+		// Only the cron switch is left; the other fields moved or were removed.
+		$genFormOk = is_array($vlist) && array_key_exists('enable_cronforall', $vlist)
+			&& count($vlist) === 1;
+		$genObj->login_pre = '';
+		if (!isset($genObj->portconfig_b) || !is_object($genObj->portconfig_b)) {
+			$genObj->portconfig_b = new portconfig_b(null, null, 'general');
+		}
+		$pv = $genObj->updateform('portconfig', array());
+		$genFormOk = $genFormOk && is_array($pv) && array_key_exists('login_pre', $pv)
+			&& array_key_exists('portconfig_b-sslport', $pv);
 		$genCronOn = isset($genObj->enable_cronforall) && $genObj->enable_cronforall === 'on';
 		$genLoginOk = isset($genObj->login_pre) && is_string($genObj->login_pre)
 			&& str_contains($genObj->login_pre, '<%programname%>')
@@ -4571,37 +4579,26 @@ $wmOk = is_array($wmAvail) && is_array($wmList)
 	&& !in_array('rainloop', $wmAvail, true)
 	&& !in_array('squirrelmail', $wmAvail, true)
 	&& !in_array('telaen', $wmAvail, true);
-$wmFormList = array();
-$wmDefault = null;
+$wmFormOk = true;
 if (is_object($genObj) && method_exists($genObj, 'updateform') && $genFormOk) {
 	try {
-		if (isset($ghtml) && is_object($ghtml)) {
-			$ghtml->frm_subaction = 'generalsetting';
-		}
 		$wmV = $genObj->updateform('generalsetting', array());
-		$wmFormList = (isset($wmV['generalmisc_b-webmail_system_default'][1])
-			&& is_array($wmV['generalmisc_b-webmail_system_default'][1]))
-			? $wmV['generalmisc_b-webmail_system_default'][1] : array();
-		if (is_object($genObj->generalmisc_b)
-			&& isset($genObj->generalmisc_b->webmail_system_default)) {
-			$wmDefault = $genObj->generalmisc_b->webmail_system_default;
+		foreach (array('generalmisc_b-webmail_system_default', 'generalmisc_b-webstatisticsprogram',
+			'generalmisc_b-autoupdate', 'generalmisc_b-htmltitle', 'generalmisc_b-extrabasedir',
+			'generalmisc_b-ticket_url', 'login_pre') as $gone) {
+			if (is_array($wmV) && array_key_exists($gone, $wmV)) {
+				$wmFormOk = false;
+			}
 		}
 	} catch (Throwable $e) {
-		$wmFormList = array();
+		$wmFormOk = false;
 	}
 }
-$wmFormOk = in_array('roundcube', $wmFormList, true)
-	&& !in_array('--chooser--', $wmFormList, true)
-	&& !in_array('rainloop', $wmFormList, true)
-	&& !in_array('afterlogic', $wmFormList, true)
-	&& $wmDefault === 'roundcube';
 if ($wmOk && $wmFormOk) {
-	ok('General Settings Webmail System Default is Roundcube only');
+	ok('General Settings keeps only the cron switch; Webmail list is Roundcube only');
 } else {
-	bad('General Settings Webmail System Default is Roundcube only',
-		'list=' . implode(',', (array) $wmList)
-			. ' form=' . implode(',', (array) $wmFormList)
-			. ' default=' . (string) $wmDefault);
+	bad('General Settings keeps only the cron switch; Webmail list is Roundcube only',
+		'list=' . implode(',', (array) $wmList));
 }
 
 $smPrevLogin = $login ?? null;

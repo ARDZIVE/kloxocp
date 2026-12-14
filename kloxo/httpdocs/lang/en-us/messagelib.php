@@ -212,7 +212,8 @@ $__information['blockedip_addform__pre'] = "<p>This is only meant for blocking a
 $__information['general_updateform_portconfig_pre'] = "<p>This page is primarily meant to configure the ports of Kloxo CP.</p>".
 	"<p>Leave the fields blank to revert to default ports. Need restart panel with <b>sh /script/restart</b> if auto restart failed.</p>".
 	"<p>Run '<b>sh /script/defaultport; sh /script/restart</b>' and the ports will be reset to the default.</p>".
-	"<p>Choose <b>kloxo.exe</b> if need low memory usage for panel itself.</p>";
+	"<p>Choose <b>kloxo.exe</b> if need low memory usage for panel itself.</p>".
+	"<p><b>Login Message</b> is the welcome text on the sign-in page; changing only that does not restart the panel.</p>";
 
 $__information['lxbackup_updateform_schedule_conf_pre'] = "<p>Please note that only the scheduled backups, that is, ".
 	"backups that start with the name <b>kloxo-scheduled-</b>, will be rotated.</p>".
@@ -268,10 +269,7 @@ $__information['lxguard_updateform_update_pre'] = "<p>Lxguard protects you again
 	"<p>If an IP is found in the whitelist, it won't be blocked, even if it has crossed the threshold of failed attempts.</p>".
 	"<p>To remove the warnings you get about Lxguard please click on the agreement checkbox below. </p>";
 
-$__information['general_updateform_generalsetting_pre'] = "<p>Add multiple paths for 'Extra basedir' with separated by ':'. Example: /var/log/:/var/qmail:/opt/configs</p>" .
-	"<p>The 'HelpDesk URL' is a link to your HelpDesk, ".
-	"which will be used in place of the default help desk built into the software.</p>".
-	"<p>Community URL is the link the client will see on his left page, and in normal cases can point to your forum.</p>";
+$__information['general_updateform_generalsetting_pre'] = "<p>Turn on <b>Enable Cron For All Users</b> to let clients use Cron Tasks (they also need the Cron privilege on their plan).</p>";
 
 $__information['custombutton_addform__pre'] = "<p>In 'URL', you can use %nname%, which will be substituted with the name of the client.</p>".
 	"<p>You can use %default_domain% for the default domain of the client.</p>";
@@ -337,7 +335,8 @@ $__information['dskshortcut_a_list__pre'] = "<p>To add a page to the favorites, 
 	"<p>You can click on the <b>description</b> header, and the list will be sorted by that field, and then refresh the entire frame.</p>".
 	"<p>The actual favorite list on the left panel will exactly reflect the order that's visible here.</p>";
 
-$__information['ticketconfig_updateform_ticketconfig_pre'] = "<p>The mailgate is an account from which Kloxo CP will download mails at particular intervals, ".
+$__information['ticketconfig_updateform_ticketconfig_pre'] = "<p>The <b>HelpDesk URL</b> is a link to your own HelpDesk; when set, the Ticket button opens it instead of the HelpDesk built into the panel.</p>".
+	"<p>The mailgate is an account from which Kloxo CP will download mails at particular intervals, ".
 	"and will be parsed and added to the helpdesk.</p>".
 	"<p>When sending out mails, Kloxo CP will send the mails as originating from the address you configure. ".
 	"The address is of the form <b>account@domain.com</b>. Server is the pop server from which to download the mail.<b>server.com</b>.</p>".
@@ -908,6 +907,8 @@ $__information['sslcert_addform_startapi_pre'] = "<p>You can use <b>StartSSL API
 $__information['sslcert_addform_link_pre'] = "<p>For wildcards ('*') or 'Let's Encrypt' SSL, SSL for subdomain just link to their parent SSL";
 
 $__information['serverweb_updateform_edit_pre'] = $__information['webserver_config'];
+
+$__information['serverweb_updateform_extrabasedir_pre'] = "<p><b>Extra Basedir</b> adds folders every site's PHP may open besides its own home. Give absolute paths separated by ':' (example: /var/log/:/opt/shared). Leave it blank for none. Saving rebuilds the sites' PHP-FPM pools.</p>";
 
 $__information['ftpuser_addform__pre'] = $__information['ftpuser_admin'];
 

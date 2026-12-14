@@ -33,6 +33,13 @@ class serverweb__ extends lxDriverClass
 				$this->set_mysql_convert();
 
 				break;
+			case "extrabasedir":
+				// The sites' PHP-FPM pools take open_basedir from the panel settings; rebuild them.
+				lxshell_return("sh", "/script/fixphp", "--nolog");
+				lxshell_return("sh", "/script/fixweb", "--nolog");
+				createRestartFile("restart-php-fpm");
+
+				break;
 			case "php_type":
 				$this->set_php_type();
 

@@ -90,8 +90,8 @@ function scavenge_main() {
 	lxguard::collect_lxguard();
 	log_shell("Scavenge: Fix MySQL root password");
 	fix_all_mysql_root_password();
-	log_shell("Scavenge: Auto update Kloxo CP");
-	auto_update();
+	// Updates are handled by kloxo-selfupdate (Update page); only keep the panel timezone here.
+	KloxoTimezone::apply();
 
 	$endtime = date('Y/m/d H:i:s', time());
 
