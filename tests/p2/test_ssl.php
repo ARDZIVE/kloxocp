@@ -390,6 +390,18 @@ $sslSrc = (string) file_get_contents($repo . '/kloxo/httpdocs/driver/pserver/ssl
 check(str_contains($sslSrc, '{$d} www.{$d} webmail.{$d}')
 	|| str_contains($sslSrc, "{\$d} www.{\$d} webmail.{\$d}"),
 	'default LE SAN is domain + www + webmail');
+check(preg_match('/sslDomainIsSubdomain\(\$dom\)\)\s*\{\s*\$san = \$d;/', $sslSrc) === 1,
+	'default LE SAN for a subdomain is only its own name');
+if (preg_match('/static function sslDomainIsSubdomain\(\$dom\)\s*\{.*?\n\t\}\n/s', $sslSrc, $mm)) {
+	eval('final class KSslSubProbe { ' . $mm[0] . ' }');
+	$fakeSub = new class { public $dtype = 'subdomain'; };
+	$fakeMain = new class { public $dtype = 'maindomain'; };
+	check(KSslSubProbe::sslDomainIsSubdomain($fakeSub) === true, 'subdomain object is detected');
+	check(KSslSubProbe::sslDomainIsSubdomain($fakeMain) === false, 'main domain is not a subdomain');
+	check(KSslSubProbe::sslDomainIsSubdomain(null) === false, 'missing domain is not a subdomain');
+} else {
+	check(false, 'sslDomainIsSubdomain helper found');
+}
 check(!str_contains($sslSrc, 'webmail.{$d} mail.{$d}'),
 	'default LE SAN does not force mail with webmail');
 check(str_contains($sslSrc, 'getFullDocRoot'), 'createLetsencrypt passes docroot');

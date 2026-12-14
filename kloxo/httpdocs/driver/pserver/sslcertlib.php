@@ -75,6 +75,19 @@ class SslCert extends Lxdb
 		return '';
 	}
 
+	/** True when the domain object is a subdomain (dtype 'subdomain'). */
+	static function sslDomainIsSubdomain($dom)
+	{
+		if (!is_object($dom)) {
+			return false;
+		}
+		if (isset($dom->dtype) && $dom->dtype === 'subdomain') {
+			return true;
+		}
+
+		return method_exists($dom, 'isClass') && $dom->isClass('subdomain');
+	}
+
 	static function sslDttypeVal($typetd)
 	{
 		if (is_array($typetd) && isset($typetd['val']) && is_string($typetd['val'])) {
@@ -895,14 +908,25 @@ class SslCert extends Lxdb
 				$vlist['nname'] = $nname;
 				$vlist['ssl_data_b_s_key_bits_r'] = $keybits;
 
-				// Default: apex + www + webmail (mail/cp/stats stay off the list;
-				// they often lack DNS or share another vhost and fail HTTP-01).
-				$san = $d !== '' ? "{$d} www.{$d} webmail.{$d}" : '';
-
 				$parked = array();
+				$dom = null;
 				try {
 					$dom = (is_object($parent) && method_exists($parent, 'getParentO'))
 						? $parent->getParentO() : null;
+				} catch (Throwable $e) {
+					$dom = null;
+				}
+
+				// Default: apex + www + webmail (mail/cp/stats stay off the list;
+				// they often lack DNS or share another vhost and fail HTTP-01).
+				// A subdomain gets only its own name; the user adds more if needed.
+				$san = $d !== '' ? "{$d} www.{$d} webmail.{$d}" : '';
+				if ($d !== '' && self::sslDomainIsSubdomain($dom)) {
+					$san = $d;
+					$dom = null;
+				}
+
+				try {
 					if (is_object($dom) && method_exists($dom, 'getList')) {
 						$got = $dom->getList('addondomain');
 						if (is_array($got)) {

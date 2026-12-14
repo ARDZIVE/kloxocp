@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121401",
+        "date": "2026-12-14",
+        "items": [
+            {
+                "subject": "Limit default Let's Encrypt SAN for subdomains to only their own name and update docs and tests",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121316",
         "date": "2026-12-14",
         "items": [
