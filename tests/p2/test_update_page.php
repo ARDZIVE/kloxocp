@@ -56,6 +56,8 @@ check(str_contains($js, 'if (html != null) { n.innerHTML = html; }') && str_cont
 check(substr_count($js, '.innerHTML =') === 2, 'exactly two innerHTML assignments');
 check(str_contains($js, 'function paint') && str_contains($js, 'function poll') && str_contains($js, 'cache: \'no-store\''), 'live paint + poll against update-status.php');
 check(str_contains($js, "job.state === 'running'") && str_contains($js, 'pageshow'), 'running jobs and bfcache pageshow re-fetch status');
+check(str_contains($js, 'reloadWhenSettled') && str_contains($js, 'sawRunning'), 'the page reloads once the running job has finished');
+check(str_contains($ul, 'http-equiv="refresh"') && str_contains($ul, "\$data['running']"), 'a running job also meta-refreshes the show page');
 check(str_contains($js, 'ui.h2.textContent = v.title') && str_contains($js, 'ui.p.textContent = v.sub'), 'status text uses textContent');
 
 echo "== CSS\n";

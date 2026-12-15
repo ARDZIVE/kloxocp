@@ -120,6 +120,10 @@ $h = fopen($tmp . '/prog/var/update/job.lock', 'c');
 flock($h, LOCK_EX | LOCK_NB);
 $s = KloxoSelfUpdate::status();
 check($s['job']['state'] === 'running' && $s['needs_ack'] === false, 'lock held -> still running, nothing to acknowledge');
+file_put_contents($tmp . '/prog/bin/kloxoversion', "10.1-2026121101\n");
+$s = KloxoSelfUpdate::status();
+check($s['job']['state'] === 'done' && $s['job']['ok'] === true && $s['installed'] === '10.1-2026121101', 'installed already at job.to is finished even if the lock is still held');
+file_put_contents($tmp . '/prog/bin/kloxoversion', "10.1-2026121005\n");
 flock($h, LOCK_UN);
 fclose($h);
 KloxoSelfUpdate::$now = 1000000 + 5000; // lock free and old -> the process died

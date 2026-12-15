@@ -75,6 +75,9 @@ class Lxupdate extends lxClass
 			return;
 		}
 		echo '<script type="application/json" id="kloxo-up-board">' . $json . '</script>';
+		if (!empty($data['running'])) {
+			echo '<meta http-equiv="refresh" content="8">';
+		}
 	}
 
 	function createShowPropertyList(&$alist)
@@ -270,7 +273,7 @@ class Lxupdate extends lxClass
 			$upversion = getInstalledVersion();
 		}
 
-		return ($upversion !== '') ? $upversion : '10.1-2026121515';
+		return ($upversion !== '') ? $upversion : '10.1-2026121516';
 	}
 
 	static function initThisObject($parent, $class, $name = null)

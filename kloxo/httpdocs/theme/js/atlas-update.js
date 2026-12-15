@@ -44,11 +44,15 @@
 	var URL = '/theme/lbin/update-status.php';
 	var POLL_RUNNING = 2500;
 	var POLL_IDLE = 8000;
+	var FETCH_MS = 10000;
 	var ui = null;
 	var data = null;
 	var timer = null;
 	var inflight = false;
 	var stopped = false;
+	var ctrl = null;
+	var sawRunning = false;
+	var failN = 0;
 
 	function ago(ts) {
 		ts = Number(ts) || 0;
@@ -145,6 +149,16 @@
 		data.job_ok = !!job.ok;
 		data.rolled_back = !!job.rolled_back;
 		data.job_error = typeof job.error === 'string' ? job.error : '';
+		if (data.running && data.installed && data.to && data.installed === data.to) {
+			data.running = false;
+			data.available = false;
+			data.job_state = 'done';
+			data.job_ok = true;
+		}
+	}
+
+	function reloadWhenSettled() {
+		try { win.location.reload(); } catch (e) { win.location.href = win.location.href; }
 	}
 
 	function schedule(ms) {
@@ -154,30 +168,55 @@
 
 	function poll() {
 		if (stopped || inflight || !win.fetch) { return; }
-		if (doc.hidden && !(data && data.running)) {
+		if (doc.hidden && !(data && data.running) && !sawRunning) {
 			schedule(POLL_IDLE);
 			return;
 		}
 		inflight = true;
-		win.fetch(URL, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+		if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+		ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+		var abortTimer = null;
+		if (ctrl) { abortTimer = win.setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, FETCH_MS); }
+		win.fetch(URL, { credentials: 'same-origin', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined }).then(function (r) {
+			if (abortTimer) { win.clearTimeout(abortTimer); }
 			if (r.status === 403) {
+				if (sawRunning || (data && data.running)) {
+					failN++;
+					return null;
+				}
 				stopped = true;
+				return null;
+			}
+			var ct = (r.headers && r.headers.get('content-type')) || '';
+			if (ct.indexOf('json') === -1) {
+				failN++;
 				return null;
 			}
 			return r.json();
 		}).then(function (j) {
 			inflight = false;
-			if (stopped || !j || !j.ok) {
-				if (!stopped) { schedule(POLL_RUNNING * 2); }
+			if (stopped) { return; }
+			if (!j || !j.ok) {
+				if (sawRunning && failN >= 4) { reloadWhenSettled(); return; }
+				schedule(POLL_RUNNING);
 				return;
 			}
+			failN = 0;
+			var was = !!(data && data.running) || sawRunning;
 			mergePoll(j);
+			if (data.running) { sawRunning = true; }
+			if (was && !data.running) {
+				reloadWhenSettled();
+				return;
+			}
 			paint();
 			schedule(data.running ? POLL_RUNNING : POLL_IDLE);
 		}).catch(function () {
 			inflight = false;
-			// Panel restarts while it updates: keep the spinner and try again.
+			if (abortTimer) { win.clearTimeout(abortTimer); }
+			failN++;
 			if (data && data.running) { paint(); }
+			if (sawRunning && failN >= 6) { reloadWhenSettled(); return; }
 			schedule(POLL_RUNNING);
 		});
 	}
@@ -191,6 +230,7 @@
 		var dataEl = doc.getElementById('kloxo-up-board');
 		if (!dataEl) { return; }
 		try { data = JSON.parse(dataEl.textContent || '{}'); } catch (e) { return; }
+		if (data && data.running) { sawRunning = true; }
 
 		var form = null;
 		var saveAuto = doc.querySelector('input[name="frm_lxupdate_c_saveauto"]');
@@ -244,6 +284,7 @@
 				data.from = data.installed || '';
 				data.to = data.latest || '';
 				data.job_state = 'running';
+				sawRunning = true;
 				paint();
 				schedule(POLL_RUNNING);
 			});

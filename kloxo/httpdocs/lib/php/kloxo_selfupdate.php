@@ -208,7 +208,17 @@ final class KloxoSelfUpdate
         $st['installed'] = self::installedVersion() ?: (string) $st['installed'];
         $st['available'] = $st['latest'] !== '' && self::isNewer((string) $st['latest'], (string) $st['installed']);
         $job = $st['job'];
-        if ($job['state'] === 'running' && !self::jobAlive($job)) {
+        // upcp writes bin/kloxoversion before the job process can save "done" (it often dies
+        // across the panel restart). Treat that as finished so the Update page is not stuck.
+        if ($job['state'] === 'running' && $job['to'] !== '' && $st['installed'] === $job['to']) {
+            $job['state'] = 'done';
+            $job['ok'] = true;
+            $job['error'] = '';
+            $job['finished_at'] = $job['finished_at'] ?: self::now();
+            $job['acked'] = false;
+            $st['job'] = $job;
+            $st['available'] = $st['latest'] !== '' && self::isNewer((string) $st['latest'], (string) $st['installed']);
+        } elseif ($job['state'] === 'running' && !self::jobAlive($job)) {
             $job['state'] = 'done';
             $job['ok'] = false;
             $job['error'] = $job['error'] !== '' ? $job['error'] : 'The update process ended without reporting a result. Check /var/log/kloxo-update.log.';
