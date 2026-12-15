@@ -1581,6 +1581,10 @@ function make_sure_directory_is_lxlabs($file)
 
 function addToUtmp($ses, $dbaction)
 {
+	if (!is_object($ses) || trim((string) ($ses->parent_clname ?? '')) === '') {
+		return;
+	}
+
 	$nname = implode('_', array($ses->nname, $ses->parent_clname));
 	$nname = str_replace(array(",", ":"), "_", $nname);
 	$utmp = new Utmp(null, null, $nname);
@@ -3186,7 +3190,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2026121510';
+	return '10.1-2026121511';
 }
 
 function getDownloadServer()

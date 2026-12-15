@@ -1802,7 +1802,12 @@ abstract class Lxclass
 
 			$db = new Sqlite($this->__masterserver, $this->getTheTable($rclass));
 
-			$countquery = $query;
+			$dummyPred = "nname != '__dummy__dummy__'";
+			if ($query) {
+				$countquery = $query . " AND {$dummyPred}";
+			} else {
+				$countquery = " where {$dummyPred}";
+			}
 
 			$table = $this->getTheTable($rclass);
 
@@ -1933,8 +1938,12 @@ abstract class Lxclass
 			return;
 		}
 
+		$al = array();
 		foreach ($result as $row) {
 			if (!is_array($row) || !isset($row['nname'])) {
+				continue;
+			}
+			if ((string) $row['nname'] === '__dummy__dummy__') {
 				continue;
 			}
 			$al[$row['nname']] = new $rclass($masterserver, $readserver, $row['nname']);

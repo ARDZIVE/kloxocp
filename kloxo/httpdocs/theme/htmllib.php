@@ -5090,7 +5090,9 @@ class HtmlLib
 			$upper = $pagesize * $cgi_pagenum;
 		}
 
-		$total_page = (int) strtil((string) ($total_num / $pagesize), '.') + 1;
+		$total_page = function_exists('kloxo_list_total_pages')
+			? kloxo_list_total_pages($total_num, $pagesize)
+			: max(1, (int) ceil($total_num / max(1, $pagesize)));
 		// Numeric range only (security LLL2).
 		$perpageof = ((int) $lower) . ' to ' . ((int) $upper) . ' of ';
 
@@ -5429,6 +5431,14 @@ class HtmlLib
 
 		foreach ((array)$obj_list as $okey => $obj) {
 			if (!$obj) {
+				continue;
+			}
+
+			if ((string) ($obj->nname ?? '') === '__dummy__dummy__') {
+				continue;
+			}
+			if (strtolower((string) $class) === 'utmp'
+				&& trim((string) ($obj->parent_clname ?? '')) === '') {
 				continue;
 			}
 

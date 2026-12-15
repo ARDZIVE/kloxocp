@@ -35,18 +35,39 @@ class Utmp extends Lxdb
 	function isSelect() { return false; }
 	function isSync() { return false; }
 
+	function isDisplay($filter = null)
+	{
+		if ((string) $this->nname === '__dummy__dummy__') {
+			return false;
+		}
+		if (trim((string) ($this->parent_clname ?? '')) === '') {
+			return false;
+		}
+
+		return parent::isDisplay($filter);
+	}
+
 	function display($var)
 	{
 		$o = $this;
 
 		if ($var === "logintime") {
+			if ($o->$var === '' || $o->$var === null || $o->$var === false) {
+				return '-';
+			}
+
 			return lxgettime($o->$var);
 		}
 
 		if ($var === 'logouttime') {
-			if ($o->$var !== 'Still Logged') {
-				return lxgettime($o->$var);
+			if ($o->$var === 'Still Logged') {
+				return $o->$var;
 			}
+			if ($o->$var === '' || $o->$var === null || $o->$var === false) {
+				return '-';
+			}
+
+			return lxgettime($o->$var);
 		}
 
 		return parent::display($var);
@@ -77,17 +98,37 @@ class Utmp extends Lxdb
 		}
 	}
 
+	/**
+	 * Schema dummy rows and unfinished session writes have empty NAME/IP/times.
+	 * They still occupy a list slot (checkbox, no text) unless the SQL omits them.
+	 *
+	 * @return array<int, array<int, string>|string>
+	 */
+	static function listAliveRule()
+	{
+		return array(
+			array('nname', '!=', "'__dummy__dummy__'"),
+			'AND',
+			array('parent_clname', '!=', "''"),
+		);
+	}
+
 	static function initThisListRule($parent, $class)
 	{
+		$alive = self::listAliveRule();
+
 		if ($parent->isAdmin()) {
-			if(isset($parent->__session_timeout) && $parent->__session_timeout) {
-				return array('logouttime', '=', "'Still Logged'");
+			if (isset($parent->__session_timeout) && $parent->__session_timeout) {
+				return array_merge(
+					array(array('logouttime', '=', "'Still Logged'"), 'AND'),
+					$alive
+				);
 			}
 
-			return "__v_table";
-		} else {
-			return array("parent_clname", '=', "'{$parent->getClName()}'");
+			return $alive;
 		}
+
+		return array("parent_clname", '=', "'{$parent->getClName()}'");
 	}
 
 }

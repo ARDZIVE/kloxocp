@@ -2054,6 +2054,17 @@ function kloxo_implode($separator, $list)
 	return (string)$list;
 }
 
+function kloxo_list_total_pages(int $total, int $pagesize): int
+{
+	$pagesize = max(1, $pagesize);
+	$total = max(0, $total);
+	if ($total === 0) {
+		return 1;
+	}
+
+	return (int) ceil($total / $pagesize);
+}
+
 function kloxo_list_from($v)
 {
 	if (is_array($v)) {
