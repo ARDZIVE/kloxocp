@@ -78,18 +78,37 @@
 		content.classList.add('at-fm');
 		doc.documentElement.classList.add('at-fm');
 	}
+	function isListingPage() {
+		if (doc.querySelector('.div_showhide a[href*="zip_file"], .div_showhide a[href*="sa=newdir"]')) { return true; }
+		if (doc.querySelector('table.table_list, table.table_list_content')) { return true; }
+		var help = doc.querySelector('.kloxo-help-box');
+		if (help && /file manager/i.test(help.textContent || '')) { return true; }
+		return false;
+	}
 	function kind() {
 		var d = data();
-		if (d.view && d.view !== 'list' && d.view !== 'show' && d.view !== 'diskspace') { return d.view; }
+		var v = String(d.view || '').toLowerCase();
+		if (v === 'thumbnail') { v = 'thumb'; }
+		if (v === 'upload_s') { v = 'upload'; }
+		if (v === 'diskspace') { return 'diskspace'; }
+		if (v === 'perm' || v === 'own' || v === 'upload' || v === 'thumb'
+			|| v === 'newdir' || v === 'newfile' || v === 'rename') {
+			return v;
+		}
 		if (doc.querySelector('form[name="chmod"]')) { return 'perm'; }
 		if (doc.querySelector('form[name="chown"]')) { return 'own'; }
-		if (doc.querySelector('input.filebox[type="file"]') && doc.querySelector('input[name$="download_url_f"], input[name$="download_ftp_f"]')) { return 'upload'; }
 		if (doc.querySelector('input[name$="image_width"]')) { return 'thumb'; }
 		if (doc.querySelector('input[name$="newfolder_f"]')) { return 'newdir'; }
 		if (doc.querySelector('input[name$="newfile_f"]')) { return 'newfile'; }
 		if (doc.querySelector('input[name$="new_name_f"]')) { return 'rename'; }
-		if (doc.querySelector('tr[id^="tr"] input[type="checkbox"]') && doc.querySelector('.kloxo-help-box, legend')) { return 'list'; }
-		return '';
+		// Directory show prints a local-upload form for the drop zone. That is still
+		// the listing (including an empty folder with no checkboxes).
+		if (v === 'list' || v === 'show' || isListingPage()) { return 'list'; }
+		if (doc.querySelector('input.filebox[type="file"]')
+			&& doc.querySelector('input[name$="download_url_f"], input[name$="download_ftp_f"]')) {
+			return 'upload';
+		}
+		return v || '';
 	}
 	function tabLinks() {
 		return Array.prototype.slice.call(doc.querySelectorAll('.div_tab_block a, .div_tab_block .verb, .div_tab_block .verb3')).filter(function (a) {
