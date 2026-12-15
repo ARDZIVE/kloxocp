@@ -44,15 +44,19 @@ check(str_contains($ul, 'function showRawPrint') && str_contains($ul, 'printShow
 check(str_contains($js, "getElementById('kloxo-up-board')") && str_contains($js, 'up-hero-act'), 'JS reads the island and puts actions in the hero');
 check(str_contains($js, "name=\"frm_submit\"") && str_contains($js, 'frm_lxupdate_c_installnow'), 'the real Check and Update now buttons are moved, not copied');
 check(!str_contains($js, 'cloneNode'), 'no cloned form fields');
-check(str_contains($ul, "if (\$st['available'])") && str_contains($ul, "'label' => 'Update Now'") && !str_contains($ul, "'disabled' => !\$st['available']"), 'Update Now is omitted until a version is waiting');
+check(str_contains($ul, "'label' => 'Update Now'") && str_contains($ul, '__v_extra_buttons') && !str_contains($ul, "'disabled' => !\$st['available']"), 'Update Now is always in the form so live status can show it');
+check(str_contains($js, "nowBtn.hidden") && str_contains($js, '/theme/lbin/update-status.php') && str_contains($js, 'POLL_RUNNING'), 'Update now is hidden until live status says a version is waiting; the page polls');
 
 echo "== easier behaviour\n";
 check(str_contains($ul, "\$__desc_saveauto") && str_contains($ul, "saveauto") && str_contains($ul, "redirectBack('update_autosaved'"), 'Nightly switch can save without checking the repository');
 check(str_contains($js, "saveAuto.value = '1'") && str_contains($js, "requestSubmit"), 'toggling Nightly posts saveauto');
 check(str_contains($js, 'win.confirm') && str_contains($js, 'Install '), 'Update now asks before it starts');
 check(str_contains($msg, "update_autosaved") && str_contains($msg, 'Nightly automatic updates'), 'toast for a Nightly save');
-check(preg_match_all('/\.innerHTML\s*=/', $js) === 1 && str_contains($js, 'if (html != null) { n.innerHTML = html; }'), 'a single innerHTML assignment, in the static-markup helper');
-check(str_contains($js, 'hero.querySelector(\'h2\').textContent') && str_contains($js, 'textContent = sub'), 'status text uses textContent');
+check(str_contains($js, 'if (html != null) { n.innerHTML = html; }') && str_contains($js, 'ui.badge.innerHTML = svg'), 'innerHTML is only the static-markup helper and the badge SVG');
+check(substr_count($js, '.innerHTML =') === 2, 'exactly two innerHTML assignments');
+check(str_contains($js, 'function paint') && str_contains($js, 'function poll') && str_contains($js, 'cache: \'no-store\''), 'live paint + poll against update-status.php');
+check(str_contains($js, "job.state === 'running'") && str_contains($js, 'pageshow'), 'running jobs and bfcache pageshow re-fetch status');
+check(str_contains($js, 'ui.h2.textContent = v.title') && str_contains($js, 'ui.p.textContent = v.sub'), 'status text uses textContent');
 
 echo "== CSS\n";
 check(preg_match('/^(?=[^\s])(?!body\.atlas|html body\.atlas|@|\}|\/|:root|\*)/m', $css) !== 1, 'rules are scoped to body.atlas');

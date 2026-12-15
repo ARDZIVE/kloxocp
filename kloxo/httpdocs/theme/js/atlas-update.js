@@ -3,20 +3,21 @@
  *
  * The legacy form stays in the DOM (hidden). The REAL Check For Update, Update Now, Nightly
  * switch and hidden fields are moved into the new layout, so the posted names are unchanged.
- * Update now is only in the form when a newer version is waiting. The Nightly switch saves on
+ * Update now is hidden until a newer version is waiting. The Nightly switch saves on
  * its own (hidden saveauto) and does not check the repository. If anything throws, the legacy
  * form stays as it was and the error is written to html[data-at-error-up].
  *
- * Data: JSON island #kloxo-up-board printed by Lxupdate::printShowExtra (JSON_HEX_*).
- * Server text is inserted with textContent.
+ * Data: JSON island #kloxo-up-board printed by Lxupdate::printShowExtra (JSON_HEX_*), then
+ * live polls of /theme/lbin/update-status.php so Check / a running upcp / the finished
+ * version show without a manual reload. Server text is inserted with textContent.
  *
  * Copyright (C) 2026 Kloxo CP contributors. GNU Affero General Public License v3 or later.
  */
 (function () {
 	'use strict';
 	var win = window, doc = document;
-	if (win.AtlasUpdate) { return; }
-	win.AtlasUpdate = { version: 1 };
+	if (win.AtlasUpdate && win.AtlasUpdate.ready && doc.querySelector('form[data-up]')) { return; }
+	win.AtlasUpdate = { version: 2 };
 
 	function el(tag, cls, html) {
 		var n = doc.createElement(tag);
@@ -40,6 +41,15 @@
 		return '<svg class="' + (cls || 'up-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[name] || IC.info) + '</svg>';
 	}
 
+	var URL = '/theme/lbin/update-status.php';
+	var POLL_RUNNING = 2500;
+	var POLL_IDLE = 8000;
+	var ui = null;
+	var data = null;
+	var timer = null;
+	var inflight = false;
+	var stopped = false;
+
 	function ago(ts) {
 		ts = Number(ts) || 0;
 		if (ts <= 0) { return 'Never checked'; }
@@ -52,101 +62,215 @@
 		return d === 1 ? 'Yesterday' : d + ' days ago';
 	}
 
+	function viewOf(d) {
+		var running = !!d.running;
+		var available = !!d.available;
+		var never = !(Number(d.checked_at) > 0) && !d.check_error;
+		var failed = !running && d.job_state === 'done' && d.job_ok === false;
+		var tone = running ? 'run' : (d.check_error || failed ? 'bad' : (available ? 'ready' : (never ? 'info' : 'ok')));
+		var icon = running ? 'refresh' : (d.check_error || failed ? 'alert' : (available ? 'download' : (never ? 'info' : 'shield')));
+		var title = 'You\'re up to date';
+		var sub = d.installed ? ('Installed version ' + d.installed + '.') : 'No version is recorded yet.';
+		if (running) {
+			title = 'Updating…';
+			sub = (d.from && d.to) ? (d.from + ' → ' + d.to + '. The panel may restart for a minute.') : 'The panel is updating in the background.';
+		} else if (failed) {
+			title = d.rolled_back ? 'Update rolled back' : 'Update failed';
+			sub = d.job_error || 'The update did not finish. Check /var/log/kloxo-update.log.';
+		} else if (d.check_error) {
+			title = 'Could not check';
+			sub = d.check_error;
+		} else if (never) {
+			title = 'Panel updates';
+			sub = 'Check the repository for a newer version. Nothing is installed until you press Update now.';
+		} else if (available && d.major) {
+			title = 'Major update ready';
+			sub = d.latest + ' is waiting. Major versions are never installed at night — press Update now.';
+		} else if (available) {
+			title = 'Update ready';
+			sub = d.auto
+				? (d.latest + ' will install around 03:30, or press Update now.')
+				: (d.latest + ' is waiting. Press Update now, or turn on nightly updates.');
+		}
+		return { running: running, available: available, never: never, tone: tone, icon: icon, title: title, sub: sub };
+	}
+
+	function paint() {
+		if (!ui || !data) { return; }
+		var v = viewOf(data);
+		ui.sec.className = 'up up-' + v.tone;
+		ui.hero.className = 'bk-hero up-hero up-hero-' + v.tone;
+		if (ui.badge) { ui.badge.innerHTML = svg(v.icon, 'bk-ic'); }
+		ui.h2.textContent = v.title;
+		ui.p.textContent = v.sub;
+		if (ui.checkBtn) {
+			ui.checkBtn.hidden = !!v.running;
+			ui.checkBtn.value = v.available || v.running ? 'Check again' : 'Check for updates';
+		}
+		if (ui.nowBtn) {
+			ui.nowBtn.hidden = !v.available || !!v.running;
+		}
+		if (ui.spin) { ui.spin.hidden = !v.running; }
+		if (ui.runLbl) { ui.runLbl.hidden = !v.running; }
+		if (ui.factInst) { ui.factInst.textContent = data.installed || data.detected || '—'; }
+		if (ui.factLatest) { ui.factLatest.textContent = data.latest ? data.latest : (v.never ? 'Not checked yet' : '—'); }
+		if (ui.factLast) { ui.factLast.textContent = ago(data.checked_at); }
+		if (ui.factLastSmall) {
+			if (Number(data.checked_at) > 0) {
+				ui.factLastSmall.hidden = false;
+				ui.factLastSmall.textContent = new Date(data.checked_at * 1000).toLocaleString();
+			} else {
+				ui.factLastSmall.hidden = true;
+			}
+		}
+		if (ui.autoSw && typeof data.auto === 'boolean' && ui.autoSw.checked !== !!data.auto) {
+			ui.autoSw.checked = !!data.auto;
+		}
+	}
+
+	function mergePoll(j) {
+		if (!data) { data = {}; }
+		var job = j.job && typeof j.job === 'object' ? j.job : {};
+		if (typeof j.installed === 'string') { data.installed = j.installed; }
+		if (typeof j.latest === 'string') { data.latest = j.latest; }
+		data.available = !!j.available;
+		data.major = !!j.major;
+		if (j.auto !== undefined) { data.auto = !!j.auto; }
+		if (typeof j.check_error === 'string') { data.check_error = j.check_error; }
+		if (typeof j.checked_at === 'number') { data.checked_at = j.checked_at; }
+		data.running = job.state === 'running';
+		data.from = typeof job.from === 'string' ? job.from : '';
+		data.to = typeof job.to === 'string' ? job.to : '';
+		data.job_state = typeof job.state === 'string' ? job.state : '';
+		data.job_ok = !!job.ok;
+		data.rolled_back = !!job.rolled_back;
+		data.job_error = typeof job.error === 'string' ? job.error : '';
+	}
+
+	function schedule(ms) {
+		if (timer) { win.clearTimeout(timer); }
+		timer = win.setTimeout(poll, ms);
+	}
+
+	function poll() {
+		if (stopped || inflight || !win.fetch) { return; }
+		if (doc.hidden && !(data && data.running)) {
+			schedule(POLL_IDLE);
+			return;
+		}
+		inflight = true;
+		win.fetch(URL, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+			if (r.status === 403) {
+				stopped = true;
+				return null;
+			}
+			return r.json();
+		}).then(function (j) {
+			inflight = false;
+			if (stopped || !j || !j.ok) {
+				if (!stopped) { schedule(POLL_RUNNING * 2); }
+				return;
+			}
+			mergePoll(j);
+			paint();
+			schedule(data.running ? POLL_RUNNING : POLL_IDLE);
+		}).catch(function () {
+			inflight = false;
+			// Panel restarts while it updates: keep the spinner and try again.
+			if (data && data.running) { paint(); }
+			schedule(POLL_RUNNING);
+		});
+	}
+
+	function startPoll() {
+		if (stopped) { return; }
+		poll();
+	}
+
 	function build() {
 		var dataEl = doc.getElementById('kloxo-up-board');
 		if (!dataEl) { return; }
-		var data;
 		try { data = JSON.parse(dataEl.textContent || '{}'); } catch (e) { return; }
 
 		var form = null;
 		var saveAuto = doc.querySelector('input[name="frm_lxupdate_c_saveauto"]');
 		if (saveAuto) { form = saveAuto.form; }
 		if (!form) { form = doc.querySelector('form[id*="lxupdateinfo"]'); }
-		if (!form || form.getAttribute('data-up')) { return; }
+		if (!form) { return; }
+
+		if (form.getAttribute('data-up') && ui) {
+			paint();
+			return;
+		}
 
 		var checkBtn = form.querySelector('input.submitbutton[name="frm_submit"]');
 		var nowBtn = form.querySelector('input[name="frm_lxupdate_c_installnow"]');
 		var autoSw = form.querySelector('input.kloxo-switch[name*="autoupdate"]');
 		var autoRow = autoSw ? autoSw.closest('div[align="left"]') : null;
 
-		var running = !!data.running;
-		var available = !!data.available;
-		var never = !(Number(data.checked_at) > 0) && !data.check_error;
-		var tone = running ? 'run' : (data.check_error ? 'bad' : (available ? 'ready' : (never ? 'info' : 'ok')));
-		var icon = running ? 'refresh' : (data.check_error ? 'alert' : (available ? 'download' : (never ? 'info' : 'shield')));
+		var v = viewOf(data);
 
-		var title = 'You\'re up to date';
-		var sub = data.installed ? ('Installed version ' + data.installed + '.') : 'No version is recorded yet.';
-		if (running) {
-			title = 'Updating…';
-			sub = (data.from && data.to) ? (data.from + ' → ' + data.to + '. The panel may restart for a minute.') : 'The panel is updating in the background.';
-		} else if (data.check_error) {
-			title = 'Could not check';
-			sub = data.check_error;
-		} else if (never) {
-			title = 'Panel updates';
-			sub = 'Check the repository for a newer version. Nothing is installed until you press Update now.';
-		} else if (available && data.major) {
-			title = 'Major update ready';
-			sub = data.latest + ' is waiting. Major versions are never installed at night — press Update now.';
-		} else if (available) {
-			title = 'Update ready';
-			sub = data.auto
-				? (data.latest + ' will install around 03:30, or press Update now.')
-				: (data.latest + ' is waiting. Press Update now, or turn on nightly updates.');
-		}
-
-		var sec = el('section', 'up up-' + tone);
-		var hero = el('div', 'bk-hero up-hero up-hero-' + tone,
-			'<div class="bk-hero-top"><div class="bk-hero-badge">' + svg(icon, 'bk-ic') + '</div>' +
+		var sec = el('section', 'up up-' + v.tone);
+		var hero = el('div', 'bk-hero up-hero up-hero-' + v.tone,
+			'<div class="bk-hero-top"><div class="bk-hero-badge">' + svg(v.icon, 'bk-ic') + '</div>' +
 			'<div class="bk-hero-txt"><h2></h2><p></p></div><div class="up-hero-act"></div></div>');
-		hero.querySelector('h2').textContent = title;
-		hero.querySelector('p').textContent = sub;
+		var h2 = hero.querySelector('h2');
+		var p = hero.querySelector('p');
+		h2.textContent = v.title;
+		p.textContent = v.sub;
 		var acts = hero.querySelector('.up-hero-act');
+		var badge = hero.querySelector('.bk-hero-badge');
 
 		if (checkBtn) {
 			checkBtn.classList.add('up-btn', 'up-btn-check');
-			checkBtn.value = available || running ? 'Check again' : 'Check for updates';
 			checkBtn.removeAttribute('style');
-			if (running) { checkBtn.hidden = true; }
-			checkBtn.addEventListener('click', function () { form.setAttribute('data-kloxo-busy', 'Checking for updates…'); });
+			checkBtn.hidden = !!v.running;
+			checkBtn.value = v.available || v.running ? 'Check again' : 'Check for updates';
+			checkBtn.addEventListener('click', function () {
+				form.setAttribute('data-kloxo-busy', 'Checking for updates…');
+			});
 			acts.appendChild(checkBtn);
 		}
 		if (nowBtn) {
 			nowBtn.classList.add('up-btn', 'up-btn-now');
 			nowBtn.value = 'Update now';
 			nowBtn.removeAttribute('style');
-			if (running) { nowBtn.hidden = true; }
+			nowBtn.hidden = !v.available || !!v.running;
 			nowBtn.addEventListener('click', function (ev) {
 				var msg = 'Install ' + (data.latest || 'the new version') + ' now? The panel updates in the background and may restart for a minute.';
 				if (!win.confirm(msg)) { ev.preventDefault(); return; }
 				form.setAttribute('data-kloxo-busy', 'Starting the update…');
+				data.running = true;
+				data.from = data.installed || '';
+				data.to = data.latest || '';
+				data.job_state = 'running';
+				paint();
+				schedule(POLL_RUNNING);
 			});
 			acts.appendChild(nowBtn);
 		}
-		if (running) {
-			acts.appendChild(el('span', 'up-spin', svg('refresh')));
-			var runLbl = txt('span', 'up-run-l', 'Updating in the background');
-			acts.appendChild(runLbl);
-		}
+		var spin = el('span', 'up-spin', svg('refresh'));
+		var runLbl = txt('span', 'up-run-l', 'Updating in the background');
+		spin.hidden = !v.running;
+		runLbl.hidden = !v.running;
+		acts.appendChild(spin);
+		acts.appendChild(runLbl);
 		sec.appendChild(hero);
 
 		var facts = el('div', 'up-facts');
-		function fact(k, v, extra) {
+		function fact(k, vtxt, extra) {
 			var d = el('div', 'up-fact');
 			d.appendChild(txt('em', null, k));
-			var b = txt('b', extra ? 'up-mono' : null, v);
+			var b = txt('b', extra ? 'up-mono' : null, vtxt);
 			d.appendChild(b);
 			facts.appendChild(d);
-			return d;
+			return { wrap: d, b: b };
 		}
-		var inst = data.installed || data.detected || '—';
-		fact('Installed', inst, true);
-		fact('Latest in repository', data.latest ? data.latest : (never ? 'Not checked yet' : '—'), true);
+		var inst = fact('Installed', data.installed || data.detected || '—', true);
+		var lat = fact('Latest in repository', data.latest ? data.latest : (v.never ? 'Not checked yet' : '—'), true);
 		var last = fact('Last checked', ago(data.checked_at));
-		if (Number(data.checked_at) > 0) {
-			last.appendChild(txt('small', null, new Date(data.checked_at * 1000).toLocaleString()));
-		}
+		var lastSmall = txt('small', null, '');
+		last.wrap.appendChild(lastSmall);
 		if (data.name || data.note) {
 			fact('Release', ((data.name || 'Kloxo CP') + (data.note ? ' · ' + data.note : '')));
 		}
@@ -164,7 +288,8 @@
 		}
 		sec.appendChild(autoCard);
 
-		if (autoSw && saveAuto && !running) {
+		if (autoSw && saveAuto && !autoSw.getAttribute('data-up-bound')) {
+			autoSw.setAttribute('data-up-bound', '1');
 			autoSw.addEventListener('change', function () {
 				saveAuto.value = '1';
 				form.setAttribute('data-kloxo-busy', 'Saving…');
@@ -174,7 +299,6 @@
 			});
 		}
 
-		/* ---------- mount: hide the old stacked fields, keep the real form ---------- */
 		var inner = form.querySelector('div[align="left"][style*="600px"], div[align="left"][style*="border"]');
 		form.insertBefore(sec, form.firstChild);
 		Array.prototype.forEach.call(form.querySelectorAll('div[align="left"]'), function (row) {
@@ -190,13 +314,29 @@
 
 		form.setAttribute('data-up', '1');
 		doc.documentElement.classList.add('at-up');
+
+		ui = {
+			sec: sec, hero: hero, h2: h2, p: p, badge: badge, acts: acts,
+			checkBtn: checkBtn, nowBtn: nowBtn, spin: spin, runLbl: runLbl,
+			factInst: inst.b, factLatest: lat.b, factLast: last.b, factLastSmall: lastSmall,
+			autoSw: autoSw
+		};
+		paint();
 		win.AtlasUpdate.ready = true;
+		win.AtlasUpdate.paint = paint;
+		win.AtlasUpdate.poll = poll;
 	}
 
 	function run() {
 		if (!doc.body || !doc.body.classList.contains('atlas')) { return; }
-		try { build(); } catch (e) { doc.documentElement.setAttribute('data-at-error-up', String(e && e.message)); }
+		try {
+			build();
+			if (win.AtlasUpdate.ready) { startPoll(); }
+		} catch (e) { doc.documentElement.setAttribute('data-at-error-up', String(e && e.message)); }
 	}
 	if (doc.readyState === 'loading') { doc.addEventListener('DOMContentLoaded', function () { win.setTimeout(run, 0); }); }
 	else { win.setTimeout(run, 0); }
+	win.addEventListener('pageshow', function (e) {
+		if (e.persisted && win.AtlasUpdate && win.AtlasUpdate.ready) { poll(); }
+	});
 })();

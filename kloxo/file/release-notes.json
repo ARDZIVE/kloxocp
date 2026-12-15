@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121515",
+        "date": "2026-12-15",
+        "items": [
+            {
+                "subject": "Add live status polling and dynamic update button visibility to the Atlas update page, with PHP stat cache clearing",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121514",
         "date": "2026-12-15",
         "items": [

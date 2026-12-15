@@ -226,6 +226,8 @@ check(str_contains($ep, ', false)'), 'endpoint: no local fallback for the backen
 $js = file_get_contents($repo . '/kloxo/httpdocs/theme/js/kloxo-update-notice.js');
 check(!str_contains($js, 'innerHTML') && str_contains($js, 'Acknowledge') && !str_contains($js, "'Escape'"), 'JS: textContent only, Acknowledge, no Esc close');
 check(str_contains($ep, "\$view['token'] = ") && str_contains($ep, 'getCSRFToken()'), 'endpoint: GET hands the admin the current CSRF token');
+check(str_contains($ep, "'checked_at'") && str_contains($ep, "'check_error'") && str_contains($ep, "'major'") && str_contains($ep, "'auto'"), 'endpoint: Update page poll fields (checked_at, error, major, auto)');
+check(str_contains($src, 'clearstatcache(true, $f)') && str_contains($src, 'clearstatcache(true, $lock)'), 'status() drops the PHP stat cache so a Check redirect reads the file the backend just wrote');
 check(str_contains($js, 'freshToken = j.token') && str_contains($js, "res.j.error !== 'refused'") && str_contains($js, 'postAck(freshToken)'), 'JS: ack uses the polled token and retries once on a refused token');
 check(str_contains(file_get_contents($repo . '/kloxo/httpdocs/theme/htmllib.php'), 'kloxo-update-notice.js'), 'JS is printed on panel pages');
 check(str_contains(file_get_contents($repo . '/kloxo/init/kloxo-selfupdate.service'), 'kloxo-selfupdate auto')
@@ -233,7 +235,7 @@ check(str_contains(file_get_contents($repo . '/kloxo/init/kloxo-selfupdate.servi
 check(str_contains(file_get_contents($repo . '/install.sh'), 'install_selfupdate_timer'), 'install.sh installs the timer');
 
 $ul = file_get_contents($repo . '/kloxo/httpdocs/driver/pserver/lxupdatelib.php');
-check(str_contains($ul, '"Check For Update"') && !str_contains($ul, 'Check Now') && str_contains($ul, "'label' => 'Update Now'") && str_contains($ul, 'if ($st[\'available\'])'), 'Update page: Check For Update button + Update Now only when a version is waiting');
+check(str_contains($ul, '"Check For Update"') && !str_contains($ul, 'Check Now') && str_contains($ul, "'label' => 'Update Now'") && str_contains($ul, '__v_extra_buttons'), 'Update page: Check For Update + Update Now in the form (Atlas shows Update Now when a version is waiting)');
 check(str_contains($ul, '$__desc_installnow') && str_contains(file_get_contents($repo . '/kloxo/httpdocs/theme/coredisplaylib.php'), '__v_extra_buttons'), 'Update Now is a declared form variable (security_check allows it)');
 check(str_contains($ul, "selfUpdateCall('check')") && str_contains($ul, "selfUpdateCall('start', array('manual'))") && str_contains($ul, "redirectBack('update_autosaved'"), 'Check only checks; Update Now starts; Nightly saves on its own');
 

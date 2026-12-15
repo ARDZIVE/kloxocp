@@ -88,6 +88,7 @@ final class KloxoSelfUpdate
     public static function installedVersion(): string
     {
         $f = self::root() . '/bin/kloxoversion';
+        clearstatcache(true, $f);
         $v = is_file($f) ? trim((string) @file_get_contents($f)) : '';
 
         return preg_match(self::VERSION_RE, $v) === 1 ? $v : '';
@@ -132,6 +133,7 @@ final class KloxoSelfUpdate
     {
         $cfg = ['auto' => true];
         $f = self::configPath();
+        clearstatcache(true, $f);
         if (is_file($f)) {
             $d = json_decode((string) @file_get_contents($f), true);
             if (is_array($d) && array_key_exists('auto', $d)) {
@@ -173,6 +175,9 @@ final class KloxoSelfUpdate
         $st = ['installed' => '', 'latest' => '', 'available' => false, 'checked_at' => 0, 'check_error' => '',
             'failed_target' => '', 'job' => self::blankJob()];
         $f = self::statePath();
+        // Another process (kloxo-backend, systemd-run upcp) writes this file; FPM workers
+        // keep a stat cache across requests, so a Check/Update redirect used to re-read the old snapshot.
+        clearstatcache(true, $f);
         if (is_file($f)) {
             $d = json_decode((string) @file_get_contents($f), true);
             if (is_array($d)) {
@@ -222,6 +227,7 @@ final class KloxoSelfUpdate
     private static function jobAlive(array $job): bool
     {
         $lock = self::lockPath();
+        clearstatcache(true, $lock);
         if (is_file($lock)) {
             $h = @fopen($lock, 'c');
             if ($h !== false) {

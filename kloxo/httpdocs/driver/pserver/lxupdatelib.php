@@ -134,17 +134,12 @@ class Lxupdate extends lxClass
 				$vlist['autoupdate'] = null;
 				$vlist['saveauto'] = array('h', '');
 
-				if ($st['job']['state'] === 'running') {
-					$vlist['__v_button'] = array();
-				} else {
-					$vlist['__v_button'] = "Check For Update";
-					// Update Now only when a newer version is waiting (a disabled button was confusing).
-					if ($st['available']) {
-						$vlist['__v_extra_buttons'] = array(
-							array('name' => 'frm_lxupdate_c_installnow', 'label' => 'Update Now'),
-						);
-					}
-				}
+				// Always print both so Atlas can show/hide them as live status changes
+				// (a Check that finds a version, or a job that finishes, without a reload).
+				$vlist['__v_button'] = "Check For Update";
+				$vlist['__v_extra_buttons'] = array(
+					array('name' => 'frm_lxupdate_c_installnow', 'label' => 'Update Now'),
+				);
 
 				return $vlist;
 			case "bugs":
@@ -275,7 +270,7 @@ class Lxupdate extends lxClass
 			$upversion = getInstalledVersion();
 		}
 
-		return ($upversion !== '') ? $upversion : '10.1-2026121514';
+		return ($upversion !== '') ? $upversion : '10.1-2026121515';
 	}
 
 	static function initThisObject($parent, $class, $name = null)

@@ -47,6 +47,10 @@ function kloxo_update_status_view(array $st): array
         'latest' => (string) ($st['latest'] ?? ''),
         'available' => !empty($st['available']),
         'needs_ack' => !empty($st['needs_ack']),
+        'checked_at' => (int) ($st['checked_at'] ?? 0),
+        'check_error' => (string) ($st['check_error'] ?? ''),
+        'major' => !empty($st['major']),
+        'auto' => !array_key_exists('auto', $st) || !empty($st['auto']),
         'job' => [
             'state' => (string) ($job['state'] ?? 'idle'),
             'from' => (string) ($job['from'] ?? ''),
