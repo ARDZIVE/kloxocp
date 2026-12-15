@@ -857,6 +857,13 @@
 
 	doc.addEventListener('submit', function (ev) {
 		formNav(ev.target);
+		// A later handler (field validation, a confirm that replays the submit) may cancel it:
+		// then nothing is loading, so the modal must not stay up.
+		win.setTimeout(function () {
+			if (ev.defaultPrevented) {
+				clearBusyNow();
+			}
+		}, 0);
 	}, true);
 
 	// form.submit() fires no submit event (the Restore / tree "Next" and "Finish" buttons, many

@@ -6264,18 +6264,22 @@ class HtmlLib
 			$atlasIpJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-ipaddr.js"));
 			$atlasClCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-clients.css"));
 			$atlasClJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-clients.js"));
+			$atlasLmCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-limits.css"));
+			$atlasLmJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-limits.js"));
 			$this->print_css_source($atlasCss);
 			$this->print_css_source($atlasDashCss);
 			$this->print_css_source($atlasMsgCss);
 			$this->print_css_source($atlasHdCss);
 			$this->print_css_source($atlasIpCss);
 			$this->print_css_source($atlasClCss);
+			$this->print_css_source($atlasLmCss);
 			$this->print_jscript_source($atlasIconsJs);
 			$this->print_jscript_source($atlasHomeJs);
 			$this->print_jscript_source($atlasMsgJs);
 			$this->print_jscript_source($atlasHdJs);
 			$this->print_jscript_source($atlasIpJs);
 			$this->print_jscript_source($atlasClJs);
+			$this->print_jscript_source($atlasLmJs);
 			$this->print_jscript_source($atlasJs, true);
 		}
 
@@ -8713,6 +8717,10 @@ class HtmlLib
 		$textNameJs = preg_replace('/[^A-Za-z0-9_]/', '', (string) $variable->text->name) ?: 'tx';
 		$cbValJs = json_encode(trim((string) $variable->checkbox->value), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
 		$textValJs = json_encode((string) $variable->text->value, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
+		// json_encode() wraps strings in raw double quotes; inside onclick="..." those closed the
+		// attribute and cut the handler off (syntax error, Unlimited did nothing). Attribute-escape them.
+		$cbValJs = htmlspecialchars($cbValJs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$textValJs = htmlspecialchars($textValJs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 		$descEsc = $esc($variable_description);
 ?>
 

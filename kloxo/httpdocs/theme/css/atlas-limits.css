@@ -1,0 +1,157 @@
+/*
+ * Atlas "Limits": plan-builder look of the Limit form (Resource Plan / client limits).
+ * Built by theme/js/atlas-limits.js; the real inputs live inside these cards.
+ * Every rule is scoped to body.atlas and uses the Atlas tokens, so light and dark follow atlas.css.
+ */
+
+body.atlas .lm-hide { display: none !important; }
+body.atlas .lm [hidden] { display: none !important; }
+body.atlas .lm { max-width: 1080px; margin: 6px auto 0; text-align: left; color: var(--ink); }
+body.atlas .lm * { box-sizing: border-box; }
+body.atlas .lm .lm-ic { width: 16px; height: 16px; flex: none; }
+body.atlas .lm .lm-vh { position: absolute !important; width: 1px; height: 1px; margin: -1px !important; padding: 0 !important; overflow: hidden; clip: rect(0 0 0 0); border: 0 !important; opacity: 0; pointer-events: none; }
+body.atlas .lm-leftover { margin-top: 18px; }
+
+/* ---- hero ---- */
+body.atlas .lm-hero { margin-bottom: 14px; }
+body.atlas .lm-hero .bk-chip { min-width: 130px; }
+
+/* ---- toolbar ---- */
+body.atlas .lm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
+body.atlas .lm-search { position: relative; flex: 1 1 260px; max-width: 380px; display: block; margin: 0; }
+body.atlas .lm-search .lm-ic { position: absolute; left: 12px; top: 50%; margin-top: -8px; color: var(--muted); pointer-events: none; }
+html body.atlas .lm .lm-search input[type="search"] {
+	width: 100%; height: 40px; padding: 0 12px 0 36px !important; margin: 0 !important; border: 1px solid var(--btn-border) !important; border-radius: 999px !important;
+	background: var(--field-bg) !important; color: var(--ink); font-size: 14px; outline: 0; box-shadow: 0 1px 2px rgb(15 26 46 / .04);
+}
+html body.atlas .lm .lm-search input[type="search"]:focus { border-color: var(--btn-primary) !important; box-shadow: var(--focus-ring) !important; }
+html body.atlas .lm button.lm-tool {
+	display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px !important; border-radius: 999px !important; cursor: pointer; margin: 0 !important;
+	background: transparent !important; color: var(--btn-text) !important; border: 1px solid var(--btn-border) !important; font: 550 13px/1 var(--font) !important; box-shadow: none;
+	transition: background .15s, border-color .15s, opacity .15s;
+}
+html body.atlas .lm button.lm-tool:hover:not(:disabled) { background: var(--btn-ghost-hover) !important; border-color: color-mix(in srgb, var(--btn-primary) 40%, var(--btn-border)) !important; }
+html body.atlas .lm button.lm-tool:disabled { opacity: .45; cursor: default; }
+body.atlas .lm-tool .lm-ic { width: 15px; height: 15px; }
+
+/* ---- blocks and groups ---- */
+body.atlas .lm-groups { display: flex; flex-direction: column; gap: 26px; }
+body.atlas .lm-block { display: flex; flex-direction: column; gap: 18px; }
+body.atlas .lm-btitle { margin: 0; padding: 0 2px 8px; font: 750 12px/1 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+body.atlas .lm-ghead { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 0 2px; }
+body.atlas .lm-gico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; color: var(--accent); background: var(--accent-soft); }
+body.atlas .lm-gico .lm-ic { width: 15px; height: 15px; }
+body.atlas .lm-ghead h3 { margin: 0; font: 700 15px/1.2 var(--font); letter-spacing: -.005em; color: var(--ink); }
+body.atlas .lm-gcount { font-size: 12px; color: var(--muted); }
+body.atlas .lm-gact { margin-left: auto; display: inline-flex; gap: 4px; }
+html body.atlas .lm button.lm-link {
+	min-height: 28px; padding: 0 10px !important; margin: 0 !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; cursor: pointer;
+	color: var(--accent) !important; font: 600 12.5px/1 var(--font) !important; box-shadow: none;
+}
+html body.atlas .lm button.lm-link:hover { background: var(--accent-soft) !important; }
+body.atlas .lm-gbody { display: grid; gap: 12px; }
+body.atlas .lm-gbody-q { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); }
+body.atlas .lm-gbody-f { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+
+/* ---- cards ---- */
+body.atlas .lm-card {
+	position: relative; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+	box-shadow: 0 1px 2px rgb(13 22 38 / .04); transition: border-color .15s, box-shadow .15s, background .15s;
+}
+body.atlas .lm-card:hover { border-color: color-mix(in srgb, var(--btn-primary) 32%, var(--line)); box-shadow: var(--shadow); }
+body.atlas .lm-cico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; color: var(--accent); background: var(--accent-soft); }
+body.atlas .lm-cico .lm-ic { width: 18px; height: 18px; }
+body.atlas .lm-ctitle { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+body.atlas .lm-ctitle b { font: 650 14px/1.25 var(--font); color: var(--ink); }
+body.atlas .lm-ctitle small { font-size: 12px; line-height: 1.4; color: var(--muted); }
+body.atlas .lm-chead { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+body.atlas .lm-chead .lm-ctitle { flex: 1 1 140px; }
+
+/* limit cards */
+body.atlas .lm-q { border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); }
+body.atlas .lm-q.lm-unl { background: var(--surface-2); border-color: var(--line); box-shadow: none; }
+body.atlas .lm-q.lm-unl .lm-cico { color: var(--muted); background: var(--line); }
+body.atlas .lm-q.lm-bad { border-color: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
+body.atlas .lm-seg { flex: none; display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--line); }
+body.atlas .lm-q.lm-unl .lm-seg { background: var(--surface); }
+html body.atlas .lm button.lm-b.lm-b {
+	min-height: 28px; padding: 0 11px !important; margin: 0 !important; border: 0 !important; border-radius: 8px !important; cursor: pointer; white-space: nowrap;
+	background: transparent !important; color: var(--muted) !important; font: 600 12.5px/1 var(--font) !important; box-shadow: none; transition: background .15s, color .15s;
+}
+html body.atlas .lm button.lm-b.lm-b:hover { color: var(--ink) !important; }
+html body.atlas .lm button.lm-b.lm-b[aria-pressed="true"] { background: var(--surface) !important; color: var(--ink) !important; box-shadow: 0 1px 2px rgb(13 22 38 / .12), 0 0 0 1px var(--line); }
+html body.atlas .lm .lm-unl button.lm-b.lm-b[aria-pressed="true"] { background: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; box-shadow: none; }
+body.atlas .lm-cbody { min-height: 56px; display: flex; flex-direction: column; justify-content: center; }
+body.atlas .lm-inf { display: none; align-items: center; gap: 12px; }
+body.atlas .lm-unl .lm-inf { display: flex; }
+body.atlas .lm-unl .lm-fld, body.atlas .lm-unl .lm-chips { display: none; }
+body.atlas .lm-infty { font: 700 44px/1 var(--font); color: var(--accent); }
+body.atlas .lm-inf-t { font-size: 13.5px; color: var(--muted); }
+body.atlas .lm-fld { display: flex; flex-direction: column; gap: 6px; }
+body.atlas .lm-num { position: relative; }
+html body.atlas .lm input.lm-input.lm-input {
+	width: 100%; height: 48px; margin: 0 !important; padding: 0 64px 0 14px !important; border: 1px solid var(--btn-border) !important; border-radius: 12px !important;
+	background: var(--field-bg) !important; color: var(--ink) !important; font: 700 22px/1 var(--font) !important; font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+	outline: 0; box-shadow: none; -moz-appearance: textfield; appearance: textfield; cursor: text;
+}
+html body.atlas .lm input.lm-input::-webkit-outer-spin-button, html body.atlas .lm input.lm-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+html body.atlas .lm input.lm-input::placeholder { color: var(--muted); font-weight: 500; opacity: .55; }
+html body.atlas .lm input.lm-input:focus { border-color: var(--btn-primary) !important; box-shadow: var(--focus-ring) !important; }
+body.atlas .lm-q.lm-bad input.lm-input { border-color: var(--bad) !important; }
+body.atlas .lm-unit { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font: 600 12.5px/1 var(--font); color: var(--muted); pointer-events: none; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.atlas .lm-hint { min-height: 17px; font-size: 12.5px; font-weight: 600; color: var(--accent); }
+body.atlas .lm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+html body.atlas .lm button.lm-chip {
+	min-height: 26px; padding: 0 10px !important; margin: 0 !important; border: 1px solid var(--line) !important; border-radius: 999px !important; cursor: pointer;
+	background: var(--surface-2) !important; color: var(--muted) !important; font: 600 12px/1 var(--font) !important; box-shadow: none; transition: background .15s, color .15s, border-color .15s;
+}
+html body.atlas .lm button.lm-chip:hover { color: var(--ink) !important; border-color: color-mix(in srgb, var(--btn-primary) 45%, var(--line)) !important; }
+html body.atlas .lm button.lm-chip.lm-on { background: var(--btn-primary-tint) !important; color: var(--btn-primary) !important; border-color: color-mix(in srgb, var(--btn-primary) 50%, transparent) !important; }
+body.atlas .lm-err { min-height: 0; font-size: 12.5px; font-weight: 600; color: var(--bad); }
+body.atlas .lm-err:empty { display: none; }
+
+/* permission cards */
+body.atlas .lm-f { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; user-select: none; }
+body.atlas .lm-f.lm-on { background: color-mix(in srgb, var(--accent) 6%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); }
+body.atlas .lm-f:not(.lm-on) .lm-cico { color: var(--muted); background: var(--surface-2); }
+body.atlas .lm-f:not(.lm-on) .lm-ctitle b { color: var(--muted); }
+body.atlas .lm-f input.kloxo-switch { margin: 0 0 0 auto; flex: none; }
+body.atlas .lm-f:focus-within { box-shadow: var(--focus-ring); }
+
+/* ---- empty ---- */
+body.atlas .lm-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 16px; text-align: center; border: 1px dashed var(--line-2); border-radius: 16px; }
+body.atlas .lm-empty h3 { margin: 4px 0 0; font: 700 16px/1.2 var(--font); color: var(--ink); }
+body.atlas .lm-empty p { margin: 0; color: var(--muted); font-size: 13.5px; }
+body.atlas .lm-empty-ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; color: var(--accent); background: var(--accent-soft); }
+body.atlas .lm-empty-ico .lm-ic { width: 24px; height: 24px; }
+
+/* ---- sticky save bar (sits above the bottom dock) ---- */
+body.atlas .lm-save {
+	position: sticky; bottom: 88px; z-index: 6; display: flex; align-items: center; gap: 10px; margin: 24px 0 8px; padding: 10px 10px 10px 18px; border-radius: 18px;
+	background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line); box-shadow: var(--shadow); backdrop-filter: blur(10px);
+	transition: border-color .2s, box-shadow .2s;
+}
+body.atlas .lm-save.lm-dirty { border-color: color-mix(in srgb, var(--warn) 60%, var(--line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 18%, transparent), var(--shadow); }
+body.atlas .lm-save-msg { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; color: var(--muted); min-width: 0; }
+body.atlas .lm-save.lm-dirty .lm-save-msg { color: var(--ink); }
+body.atlas .lm-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--idle); transition: background .2s, box-shadow .2s; }
+body.atlas .lm-save.lm-dirty .lm-dot { background: var(--warn); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 25%, transparent); }
+html body.atlas .lm input.lm-submit.lm-submit {
+	min-height: 40px; padding: 0 26px !important; margin: 0 !important; border: 0 !important; border-radius: 999px !important; cursor: pointer;
+	background: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; font: 650 14px/1 var(--font) !important; box-shadow: none; transition: transform .12s, background .15s;
+}
+html body.atlas .lm input.lm-submit.lm-submit:hover { background: var(--btn-primary-hover) !important; transform: translateY(-1px); }
+
+/* ---- narrow ---- */
+@media (max-width: 760px) {
+	body.atlas .lm-gbody-q, body.atlas .lm-gbody-f { grid-template-columns: 1fr; }
+	body.atlas .lm-hero .bk-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	body.atlas .lm-hero .bk-chip { min-width: 0; }
+	body.atlas .lm-search { max-width: none; flex-basis: 100%; }
+	body.atlas .lm-save { bottom: 76px; padding-left: 14px; }
+	body.atlas .lm-save .lm-discard span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+	body.atlas .lm-card, body.atlas .lm-save, body.atlas .lm-dot, html body.atlas .lm button.lm-b.lm-b, html body.atlas .lm input.lm-submit.lm-submit { transition: none; }
+	html body.atlas .lm input.lm-submit.lm-submit:hover { transform: none; }
+}
