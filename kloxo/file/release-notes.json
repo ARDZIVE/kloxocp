@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121519",
+        "date": "2026-12-15",
+        "items": [
+            {
+                "subject": "Improve Atlas File Manager form labels by hiding leftover legacy captions and adding test coverage",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121518",
         "date": "2026-12-15",
         "items": [

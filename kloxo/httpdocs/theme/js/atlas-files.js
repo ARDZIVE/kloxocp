@@ -905,13 +905,32 @@
 		Array.prototype.forEach.call(form.querySelectorAll('div[style*="width: 400px"], div[style*="width:400px"]'), function (n) {
 			n.classList.add('fm-hide');
 		});
-		var nameMap = { rename: ['New name', 'new_name_f'], newdir: ['Folder name', 'newfolder_f'], newfile: ['File name', 'newfile_f'] };
+		var nameMap = { rename: ['New Name', 'new_name_f'], newdir: ['Folder name', 'newfolder_f'], newfile: ['File name', 'newfile_f'] };
 		var nm = nameMap[view];
 		if (nm) {
 			var nameInp = form.querySelector('input[name$="' + nm[1] + '"], textarea[name$="' + nm[1] + '"]');
 			if (nameInp && !nameInp.closest('.fm-field')) {
+				var caption = nm[0];
+				var row = nameInp.closest('div[align="left"]') || nameInp.parentNode;
+				Array.prototype.slice.call(row.childNodes).forEach(function (n) {
+					if (n === nameInp || (n.nodeType === 1 && n.contains && n.contains(nameInp))) { return; }
+					if (n.nodeType === 1 && n.querySelector && n.querySelector('input, select, textarea, button')) { return; }
+					if (n.nodeType === 3) {
+						var t = clean(n.textContent);
+						if (t) { caption = t; }
+						n.parentNode.removeChild(n);
+						return;
+					}
+					if (n.nodeType === 1) {
+						var t2 = clean(n.textContent);
+						if (n.tagName === 'BR' || (t2 && t2.length < 48)) {
+							if (t2) { caption = t2; }
+							n.classList.add('fm-hide');
+						}
+					}
+				});
 				var lab = el('label', 'fm-field');
-				lab.appendChild(txt('span', null, nm[0]));
+				lab.appendChild(txt('span', null, caption));
 				nameInp.parentNode.insertBefore(lab, nameInp);
 				lab.appendChild(nameInp);
 			}
