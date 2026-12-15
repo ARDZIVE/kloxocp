@@ -1277,7 +1277,8 @@ if (strpos($loginas, "@") !== false) {
 		}
 
 		// The admin has All Clients instead of the Clients list (still a tab on that page); resellers keep Clients.
-		if (!$login->isAdmin()) {
+		// While the admin looks at a client, Kloxo-MR's two-link Clients entry (admin / that client) is kept.
+		if (!$login->isAdmin() || $clientquery !== "") {
 		if ($clientquery === "") {
 ?>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=client"><?=kloxo_menu_title("a=list&c=client");?></a><br/>

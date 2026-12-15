@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121503",
+        "date": "2026-12-15",
+        "items": [
+            {
+                "subject": "Restore Kloxo-MR two-link Clients menu entry for admin viewing a client and update tests",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121502",
         "date": "2026-12-15",
         "items": [

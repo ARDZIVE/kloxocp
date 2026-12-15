@@ -54,4 +54,6 @@ check(kloxo_menu_domain_owner('') === '', 'empty domain -> empty');
 
 check(strpos($src, '$clientFromDomain = true;') !== false, 'owner sets the client query for domain-rooted pages');
 check(strpos($src, "if (\$clientquery === '' || \$clientFromDomain) {") !== false, 'SSL entry keeps the domain-scoped link');
+check(strpos($src, '!$login->isAdmin() || $clientquery !== ""') !== false, 'admin viewing a client keeps the two-link Clients entry');
+check(strpos($src, 'menu-scope login=') !== false, 'menu-scope diagnostic comment is printed');
 exit($fail === 0 ? 0 : 1);
