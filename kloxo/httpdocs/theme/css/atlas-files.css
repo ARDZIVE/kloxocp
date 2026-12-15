@@ -190,8 +190,15 @@ html body.atlas .fm button.fm-pre b { font-family: ui-monospace, SFMono-Regular,
 html body.atlas .fm button.fm-pre span { font-size: 11px; color: var(--muted); }
 body.atlas .fm-extra { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 0 0 16px; }
 body.atlas .fm-field { display: flex; flex-direction: column; gap: 6px; min-width: 180px; font-size: 13px; font-weight: 650; }
-html body.atlas .fm .fm-field select, html body.atlas .fm .fm-card input[type="text"], html body.atlas .fm .fm-card input[type="number"] {
-	min-height: 38px; border-radius: 10px !important;
+html body.atlas .fm .fm-field select, html body.atlas .fm .fm-card input[type="text"], html body.atlas .fm .fm-card input[type="number"], html body.atlas .fm .fm-card input.textbox {
+	min-height: 38px; width: 100% !important; max-width: 100% !important; border-radius: 10px !important;
+	box-sizing: border-box; padding: 8px 12px !important; font-size: 14px !important;
+}
+html body.atlas .fm .fm-card form { width: 100% !important; max-width: 100% !important; }
+html body.atlas .fm .fm-card input.submitbutton {
+	display: inline-flex; align-items: center; min-height: 42px; padding: 0 22px !important; margin-top: 12px !important;
+	border: 0 !important; border-radius: 12px !important; cursor: pointer;
+	background: var(--btn-primary) !important; color: #fff !important; font: 650 14px/1 var(--font) !important;
 }
 body.atlas .fm-switch { display: flex; align-items: center; gap: 10px; font-size: 13.5px; cursor: pointer; }
 body.atlas .fm-actions { display: flex; justify-content: flex-end; }

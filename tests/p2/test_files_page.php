@@ -65,6 +65,7 @@ check(str_contains($css, 'fm-drop') && str_contains($css, 'fm-bit-on') && str_co
 check(str_contains($css, 'at-fm-page') && str_contains($css, 'animation: fm-reveal') && str_contains($core, 'class="at-fm-page"'), 'legacy File Manager is hidden from the first paint');
 check(str_contains($js, 'showLegacy') && str_contains($js, "addEventListener('DOMContentLoaded', run)") && !str_contains($js, 'setTimeout(run'), 'rebuild runs at DOMContentLoaded with no extra delay');
 check(str_contains($js, 'function isListingPage') && str_contains($js, "v === 'list' || v === 'show'") && str_contains($js, 'no checkboxes'), 'an empty folder listing still mounts the Atlas list (not the old page)');
+check(str_contains($js, 'function isSwitchForm') && str_contains($js, 'topjumpselect') && str_contains($js, 'new_name_f'), 'Rename uses the new-name form, not Switch To Another');
 check(str_contains($ff, 'function isPanelFileManagerRequest') && str_contains($ff, 'at-fm-page'), 'PHP marks client File Manager pages on <html>');
 check(str_contains($busy, "'AtlasFiles'") && str_contains($busy, "'AtlasLimits'") && str_contains($busy, "'AtlasUpdate'"), 'document.write after a fetched icon first forgets AtlasFiles');
 

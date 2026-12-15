@@ -839,20 +839,41 @@
 	}
 
 	/* ---------- thumbnail / new dir / new file / rename ---------- */
+	function isSwitchForm(f) {
+		return !!(f && (f.getAttribute('name') === 'topjumpselect' || (f.closest && f.closest('.div_select_switch'))));
+	}
+	function formWith(sel) {
+		var nodes = doc.querySelectorAll(sel);
+		for (var i = 0; i < nodes.length; i++) {
+			var f = nodes[i].form;
+			if (f && !isSwitchForm(f)) { return f; }
+		}
+		return null;
+	}
 	function buildSimple(view) {
 		var content = contentEl();
 		if (!content || content.querySelector('.fm')) { return; }
-		var form = content.querySelector('form[method], form[action]');
+		var need = {
+			thumb: 'input[name$="image_width"]',
+			newdir: 'input[name$="newfolder_f"]',
+			newfile: 'input[name$="newfile_f"]',
+			rename: 'input[name$="new_name_f"], textarea[name$="new_name_f"]'
+		}[view];
+		var form = need ? formWith(need) : null;
 		if (!form) {
-			var inp = content.querySelector('input[name$="image_width"], input[name$="newfolder_f"], input[name$="newfile_f"], input[name$="new_name_f"]');
-			form = inp ? inp.form : null;
+			var cand = content.querySelectorAll('form[method], form[action]');
+			for (var ci = 0; ci < cand.length; ci++) {
+				if (!isSwitchForm(cand[ci])) { form = cand[ci]; break; }
+			}
 		}
-		if (!form) { return; }
+		if (!form || isSwitchForm(form)) { return; }
+		var d = data();
+		var cur = String(d.path || d.base || '').replace(/^.*\//, '');
 		var meta = {
 			thumb: ['imageSize', 'Thumbnails', 'How wide and tall the small previews should be (pixels).'],
 			newdir: ['folderPlus', 'New folder', 'A new folder in this directory.'],
 			newfile: ['filePlus', 'New file', 'An empty file in this directory.'],
-			rename: ['pen', 'Rename', 'The new name, in this same folder.']
+			rename: ['pen', 'Rename', cur ? ('Rename “' + cur + '” in this folder.') : 'The new name, in this same folder.']
 		}[view] || ['file', 'File Manager', ''];
 		var sec = el('section', 'fm fm-form');
 		var hero = el('div', 'fm-hero');
@@ -880,6 +901,20 @@
 				presets.appendChild(b);
 			});
 			card.appendChild(presets);
+		}
+		Array.prototype.forEach.call(form.querySelectorAll('div[style*="width: 400px"], div[style*="width:400px"]'), function (n) {
+			n.classList.add('fm-hide');
+		});
+		var nameMap = { rename: ['New name', 'new_name_f'], newdir: ['Folder name', 'newfolder_f'], newfile: ['File name', 'newfile_f'] };
+		var nm = nameMap[view];
+		if (nm) {
+			var nameInp = form.querySelector('input[name$="' + nm[1] + '"], textarea[name$="' + nm[1] + '"]');
+			if (nameInp && !nameInp.closest('.fm-field')) {
+				var lab = el('label', 'fm-field');
+				lab.appendChild(txt('span', null, nm[0]));
+				nameInp.parentNode.insertBefore(lab, nameInp);
+				lab.appendChild(nameInp);
+			}
 		}
 		card.appendChild(form);
 		sec.appendChild(card);

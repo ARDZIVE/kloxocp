@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121518",
+        "date": "2026-12-15",
+        "items": [
+            {
+                "subject": "Refine Atlas File Manager simple views (rename, new folder/file, thumbnail) to correctly target forms and inputs instead of the switch selector",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121517",
         "date": "2026-12-15",
         "items": [
