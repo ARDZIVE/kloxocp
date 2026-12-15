@@ -811,6 +811,10 @@ class Ffile extends Lxclass
 		if ($this->isShowHeader()) {
 			$this->printFullUrl();
 		}
+		$view = is_string($subaction) && $subaction !== '' ? $subaction : 'show';
+		if ($view !== 'show' && $view !== 'diskspace') {
+			self::printBoard($this, $view);
+		}
 	}
 
 	function printFullUrl()
@@ -1455,6 +1459,12 @@ class Ffile extends Lxclass
 	function createShowUpdateform()
 	{
 		if ($this->is_dir()) {
+			// Hidden by Atlas and used as the real drop-zone POST. If atlas-files.js
+			// never runs, the legacy Upload form sits under the file list.
+			if ($this->isPanelFileManager() && !$this->isOn('readonly')) {
+				return array('upload_s' => null);
+			}
+
 			return null;
 		} else if ($this->is_zip()) {
 			$uflist['zipextract'] = null;
@@ -1463,6 +1473,150 @@ class Ffile extends Lxclass
 			$uflist['content'] = null;
 			return $uflist;
 		}
+	}
+
+	/**
+	 * Client/domain File Manager (not Backup File Manager, Log Manager, or the folder picker).
+	 */
+	function isPanelFileManager()
+	{
+		if ($this->isLogManagerView()) {
+			return false;
+		}
+		if ($this->isOn('browsebackup') || $this->isOn('ostemplate')) {
+			return false;
+		}
+		if ($this->base === '__backup' || basename(rtrim((string) $this->root, '/')) === '__backup') {
+			return false;
+		}
+		try {
+			$po = $this->getParentO();
+			if (is_object($po) && method_exists($po, 'isClass') && $po->isClass('lxbackup')) {
+				return false;
+			}
+			if (is_object($po) && method_exists($po, 'getClass')
+				&& strtolower((string) $po->getClass()) === 'mailinglist') {
+				return false;
+			}
+		} catch (Throwable $e) {
+		}
+
+		return true;
+	}
+
+	/**
+	 * JSON island for theme/js/atlas-files.js (plain data, JSON_HEX_*).
+	 */
+	static function printListExtra($parent)
+	{
+		if (!is_object($parent) || !method_exists($parent, 'getClass')
+			|| strtolower((string) $parent->getClass()) !== 'ffile') {
+			return;
+		}
+		self::printBoard($parent, 'list');
+	}
+
+	static function printBoard($ffile, $view)
+	{
+		static $printed = false;
+		if ($printed) {
+			return;
+		}
+		$json = json_encode(
+			self::boardData($ffile, (string) $view),
+			JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+			| JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+		);
+		if (is_string($json)) {
+			echo '<script type="application/json" id="kloxo-fm-data">' . $json . '</script>';
+			$printed = true;
+		}
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	static function boardData($ffile, $view = 'list')
+	{
+		global $gbl, $ghtml;
+
+		$path = (is_object($ffile) && isset($ffile->nname)) ? (string) $ffile->nname : '/';
+		if ($path === '') {
+			$path = '/';
+		}
+		$panel = is_object($ffile) && method_exists($ffile, 'isPanelFileManager')
+			&& $ffile->isPanelFileManager();
+		$readonly = is_object($ffile) && method_exists($ffile, 'isOn') && $ffile->isOn('readonly');
+		$disk = self::listShowsDiskUsage($ffile);
+		$clip = null;
+		if (is_object($gbl) && method_exists($gbl, 'getSessionV')) {
+			try {
+				$list = $gbl->getSessionV('frm_clip_list');
+				$act = $gbl->getSessionV('frm_clip_action');
+				if (is_array($list) && $list) {
+					$names = array();
+					foreach ($list as $item) {
+						$n = kloxo_string($item);
+						if ($n !== '') {
+							$names[] = $n;
+						}
+					}
+					if ($names) {
+						$clip = array(
+							'action' => is_string($act) ? $act : '',
+							'names' => $names,
+						);
+					}
+				}
+			} catch (Throwable $e) {
+			}
+		}
+		$crumbs = array();
+		$parts = explode('/', $path);
+		$acc = array();
+		foreach ($parts as $i => $seg) {
+			$acc[] = $seg;
+			$newname = implode('/', $acc);
+			if ($newname === '') {
+				$newname = '/';
+			}
+			$href = '';
+			if (is_object($ghtml) && method_exists($ghtml, 'getFullUrl')) {
+				try {
+					$href = $ghtml->getFullUrl('a=show&l[class]=ffile&l[nname]=' . $newname);
+				} catch (Throwable $e) {
+					$href = '';
+				}
+			}
+			$crumbs[] = array(
+				'name' => ($i === 0 && $seg === '') ? '/' : (string) $seg,
+				'href' => $href,
+			);
+		}
+		$parentLabel = '';
+		try {
+			$po = is_object($ffile) && method_exists($ffile, 'getParentO') ? $ffile->getParentO() : null;
+			if (is_object($po) && method_exists($po, 'getId')) {
+				$parentLabel = kloxo_string($po->getId());
+			}
+		} catch (Throwable $e) {
+		}
+
+		return array(
+			'view' => (string) $view,
+			'path' => $path,
+			'base' => is_object($ffile) && isset($ffile->base) ? (string) $ffile->base : '',
+			'parent' => $parentLabel,
+			'crumbs' => $crumbs,
+			'clip' => $clip,
+			'readonly' => $readonly,
+			'disk' => $disk,
+			'panel' => $panel,
+			'canWrite' => $panel && !$readonly,
+			'mode' => is_object($ffile) && isset($ffile->mode) ? (string) $ffile->mode : '',
+			'owner' => is_object($ffile) && isset($ffile->other_username)
+				? (string) $ffile->other_username : '',
+		);
 	}
 
 

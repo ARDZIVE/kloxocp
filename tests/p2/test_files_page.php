@@ -1,0 +1,67 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Atlas File Manager: every tab rebuilt over the legacy ffile pages.
+ * php-cli source checks; browser behaviour is checked separately in headless Chrome.
+ */
+
+$root = dirname(__DIR__, 2) . '/kloxo/httpdocs/';
+$fail = 0;
+$ok = 0;
+
+function check(bool $cond, string $msg): void
+{
+	global $fail, $ok;
+	if ($cond) {
+		echo "  ok   $msg\n";
+		$ok++;
+	} else {
+		echo "  FAIL $msg\n";
+		$fail++;
+	}
+}
+
+$js = (string) file_get_contents($root . 'theme/js/atlas-files.js');
+$css = (string) file_get_contents($root . 'theme/css/atlas-files.css');
+$html = (string) file_get_contents($root . 'theme/htmllib.php');
+$core = (string) file_get_contents($root . 'theme/coredisplaylib.php');
+$ff = (string) file_get_contents($root . 'driver/pserver/ffilelib.php');
+$busy = (string) file_get_contents($root . 'theme/js/kloxo-busy.js');
+
+echo "== assets\n";
+check(str_contains($html, 'atlas-files.css') && str_contains($html, 'atlas-files.js'), 'assets are loaded in the Atlas block');
+$node = trim((string) @shell_exec('command -v node 2>/dev/null'));
+if ($node !== '') {
+	exec(escapeshellarg($node) . ' --check ' . escapeshellarg($root . 'theme/js/atlas-files.js') . ' 2>&1', $out, $rc);
+	check($rc === 0, 'atlas-files.js passes node --check');
+}
+check(!preg_match('/\beval\s*\(|new Function|document\.write/', $js), 'no eval / Function / document.write');
+check(str_contains($js, 'data-at-error-fm') && str_contains($js, "classList.contains('atlas')"), 'Atlas-only, failures are recorded on <html>');
+
+echo "== island and skip\n";
+check(str_contains($ff, 'id="kloxo-fm-data"') && str_contains($ff, 'JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT'), 'data island is printed and JSON_HEX_* encoded');
+check(str_contains($ff, 'function isPanelFileManager') && str_contains($ff, 'browsebackup') && str_contains($ff, 'lxbackup'), 'Backup File Manager is not a panel File Manager');
+check(str_contains($core, "\$cname === 'ffile'") && str_contains($core, 'Ffile::printListExtra'), 'do_list_class prints the island next to the legacy list');
+check(str_contains($core, "Ffile::printBoard(\$object, 'perm')") && str_contains($core, "Ffile::printBoard(\$object, 'own')"), 'Permissions and Ownership print the island');
+check(str_contains($js, "getElementById('kloxo-fm-data')") && str_contains($js, 'd0.panel === false') && str_contains($js, 'at-embed'), 'JS skips Backup, Log Manager and the folder picker');
+check(str_contains($ff, 'static $printed = false'), 'the island is printed once');
+
+echo "== list, upload, permissions\n";
+check(str_contains($js, 'Drop files here to upload') && str_contains($js, 'DataTransfer') && str_contains($js, 'startUploading'), 'list drop zone fills the real file input');
+check(str_contains($ff, "array('upload_s' => null)") && str_contains($ff, 'isPanelFileManager()'), 'directory show keeps a hidden local-upload form for the drop zone');
+check(str_contains($js, 'Apply permissions') && str_contains($js, 'sendchmod') && str_contains($js, "['755', 'Folders']") && str_contains($js, 'keepInForm'), 'Permissions uses rwx buttons and presets on the real chmod form');
+check(str_contains($js, 'Apply ownership') && str_contains($js, 'sendchown'), 'Ownership submits through sendchown');
+check(str_contains($js, 'From this computer') && str_contains($js, 'From a URL') && str_contains($js, 'From FTP'), 'Upload keeps the three real forms');
+check(str_contains($js, "['20', 'Tiny']") && str_contains($js, 'New folder') && str_contains($js, 'Rename'), 'Thumbnail, New folder and Rename wrap the real form');
+check(!str_contains($js, 'cloneNode'), 'no cloned form fields');
+check(preg_match_all('/\.innerHTML\s*=/', $js) === 1 && str_contains($js, 'if (html != null) { n.innerHTML = html; }'), 'a single innerHTML assignment, in the static-markup helper');
+
+echo "== CSS and busy reset\n";
+check(preg_match('/^(?!body\.atlas|html body\.atlas|@|\}|\s|\/|:root|\*)/m', $css) !== 1, 'rules are scoped to body.atlas');
+check(str_contains($css, 'prefers-reduced-motion') && str_contains($css, '@media (max-width: 900px)'), 'reduced motion and phone layout');
+check(str_contains($css, 'fm-drop') && str_contains($css, 'fm-bit-on') && str_contains($css, 'fm-up'), 'drop zone, permission bits and upload cards have styles');
+check(str_contains($busy, "'AtlasFiles'") && str_contains($busy, "'AtlasLimits'") && str_contains($busy, "'AtlasUpdate'"), 'document.write after a fetched icon first forgets AtlasFiles');
+
+echo "\n$ok passed, $fail failed\n";
+exit($fail === 0 ? 0 : 1);

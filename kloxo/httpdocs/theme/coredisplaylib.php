@@ -1650,6 +1650,13 @@ function do_list_class($object, $cname)
 			log_log("error", "printListExtra ipaddress: " . $e->getMessage());
 		}
 	}
+	if (is_string($cname) && $cname === 'ffile' && is_callable(array('Ffile', 'printListExtra'))) {
+		try {
+			Ffile::printListExtra($object);
+		} catch (Throwable $e) {
+			log_log("error", "printListExtra ffile: " . $e->getMessage());
+		}
+	}
 	$ghtml->print_information('post', 'list', $cname, "", "");
 }
 
@@ -2197,12 +2204,18 @@ function do_updateform($object, $subaction)
 		// Hack Hack Hack... Cannot handle file permissions neatly now... Just calling the whole thing..
 		if (isset($vlist['file_permission_f'])) {
 			$ghtml->print_file_permissions($object);
+			if (class_exists('Ffile') && is_callable(array('Ffile', 'printBoard'))) {
+				Ffile::printBoard($object, 'perm');
+			}
 
 			return;
 		}
 
 		if (isset($vlist['file_ownership_f'])) {
 			$ghtml->print_file_ownership($object);
+			if (class_exists('Ffile') && is_callable(array('Ffile', 'printBoard'))) {
+				Ffile::printBoard($object, 'own');
+			}
 
 			return;
 		}

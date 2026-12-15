@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121512",
+        "date": "2026-12-15",
+        "items": [
+            {
+                "subject": "Redesign File Manager interface into an Atlas UI with path crumbs, drop zone, permissions, ownership, and disk usage views",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121511",
         "date": "2026-12-15",
         "items": [

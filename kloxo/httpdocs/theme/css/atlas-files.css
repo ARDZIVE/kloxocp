@@ -1,0 +1,213 @@
+/*
+ * Atlas File Manager. Built by theme/js/atlas-files.js over the legacy ffile pages.
+ * Every rule is scoped to body.atlas (and html.at-fm) so light and dark follow atlas.css.
+ */
+
+body.atlas .fm-hide { display: none !important; }
+body.atlas .fm [hidden] { display: none !important; }
+body.atlas .fm { margin: 4px 0 0; text-align: left; color: var(--ink); }
+body.atlas .fm * { box-sizing: border-box; }
+body.atlas .div_content.at-fm .div_home_page:not(:has(.div_home_right > *)) { display: none; }
+body.atlas .fm .fm-ic { width: 16px; height: 16px; flex: none; }
+
+body.atlas .fm-hero {
+	display: flex; flex-wrap: wrap; align-items: center; gap: 14px 16px;
+	margin: 0 0 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px;
+	background: var(--surface); box-shadow: var(--shadow);
+}
+body.atlas .fm-badge {
+	flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
+	color: var(--btn-primary); background: var(--btn-primary-tint);
+}
+body.atlas .fm-badge .fm-ic { width: 24px; height: 24px; }
+body.atlas .fm-hero-txt { flex: 1 1 180px; min-width: 0; }
+body.atlas .fm-hero-txt h2 { margin: 0 0 4px; font: 750 20px/1.2 var(--font); color: var(--ink); }
+body.atlas .fm-hero-txt p { margin: 0; font-size: 13.5px; color: var(--muted); }
+body.atlas .fm-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; }
+html body.atlas .fm a.fm-cr { color: var(--btn-primary); text-decoration: none; }
+html body.atlas .fm a.fm-cr:hover { text-decoration: underline; }
+body.atlas .fm-cr-now { color: var(--ink); font-weight: 650; }
+body.atlas .fm-cr-s { color: var(--muted); }
+body.atlas .fm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+body.atlas .fm-chip {
+	display: flex; flex-direction: column; gap: 1px; min-width: 72px; padding: 8px 12px;
+	border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line);
+}
+body.atlas .fm-chip em { font-style: normal; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+body.atlas .fm-chip b { font-size: 16px; font-weight: 750; }
+body.atlas .fm-chip.fm-on { border-color: color-mix(in srgb, var(--btn-primary) 40%, var(--line)); background: var(--btn-primary-tint); }
+body.atlas .fm-octal { margin-left: auto; text-align: right; }
+body.atlas .fm-octal em { display: block; font-style: normal; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+body.atlas .fm-octal b { font: 800 28px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; color: var(--btn-primary); }
+
+body.atlas .fm-seg {
+	display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 14px; padding: 4px;
+	border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line);
+}
+html body.atlas .fm a.fm-seg-b {
+	display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 10px;
+	color: var(--muted); text-decoration: none; font: 600 13px/1 var(--font);
+}
+html body.atlas .fm a.fm-seg-b:hover { color: var(--ink); background: var(--btn-ghost-hover); }
+html body.atlas .fm a.fm-seg-on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(13 22 38 / .12); }
+
+body.atlas .fm-drop {
+	display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 16px 18px;
+	border: 1.5px dashed var(--line); border-radius: 16px; background: var(--surface-2); cursor: pointer;
+	transition: border-color .15s, background .15s;
+}
+body.atlas .fm-drop:hover, body.atlas .fm-drop-over {
+	border-color: var(--btn-primary); background: var(--btn-primary-tint);
+}
+body.atlas .fm-drop-ic { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: var(--btn-primary); background: var(--surface); }
+body.atlas .fm-drop-ic .fm-ic { width: 22px; height: 22px; }
+body.atlas .fm-drop-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+body.atlas .fm-drop-t b { font-size: 14px; }
+body.atlas .fm-drop-t span { font-size: 12.5px; color: var(--muted); }
+body.atlas .fm-drop-mini { cursor: default; }
+body.atlas .fm-prog { flex: 1 1 160px; min-width: 140px; }
+body.atlas .fm-prog-bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+body.atlas .fm-prog-bar i { display: block; height: 100%; width: 30%; border-radius: inherit; background: var(--btn-primary); animation: fm-slide 1s ease infinite; }
+@keyframes fm-slide { 0% { transform: translateX(-80%); } 100% { transform: translateX(280%); } }
+body.atlas .fm-prog-lab { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+body.atlas .fm-drop-busy { pointer-events: none; }
+
+body.atlas .fm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+html body.atlas .fm button.fm-tool {
+	display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px !important;
+	border-radius: 999px !important; cursor: pointer; background: transparent !important; color: var(--btn-text) !important;
+	border: 1px solid var(--btn-border) !important; font: 550 13px/1 var(--font) !important;
+}
+html body.atlas .fm button.fm-tool:hover { background: var(--btn-ghost-hover) !important; }
+html body.atlas .fm button.fm-tool.fm-off, html body.atlas .fm button.fm-tool:disabled {
+	opacity: .45; cursor: not-allowed;
+}
+html body.atlas .fm button.fm-danger { color: var(--bad) !important; border-color: color-mix(in srgb, var(--bad) 45%, var(--btn-border)) !important; }
+html body.atlas .fm button.fm-danger:hover { background: var(--bad-soft) !important; }
+body.atlas .fm-search { position: relative; flex: 1 1 180px; min-width: 160px; max-width: 280px; margin-left: auto; display: block; }
+body.atlas .fm-search .fm-ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+html body.atlas .fm .fm-search input[type="search"] {
+	width: 100%; min-height: 36px; padding-left: 34px !important; border-radius: 999px !important; margin: 0 !important;
+}
+
+body.atlas .fm-selbar {
+	position: sticky; top: calc(var(--at-top, 56px) + 8px); z-index: 5;
+	display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 12px;
+	border-radius: 14px; background: var(--btn-primary-tint);
+	border: 1px solid color-mix(in srgb, var(--btn-primary) 30%, var(--line)); box-shadow: var(--shadow);
+}
+body.atlas .fm-sel-n { margin-right: auto; font-size: 13px; font-weight: 650; color: var(--btn-primary); }
+
+body.atlas .fm-head, body.atlas .fm-row {
+	display: grid; grid-template-columns: 40px 36px minmax(0, 1.4fr) 72px 150px 110px 72px 72px;
+	align-items: center; gap: 8px; padding: 0 10px;
+}
+body.atlas .fm-head-du, body.atlas .fm-row-du {
+	grid-template-columns: 40px 36px minmax(0, 1.2fr) 72px 90px 140px 110px 72px 72px;
+}
+body.atlas .fm-head {
+	min-height: 32px; margin-bottom: 4px; font-size: 11px; font-weight: 650; letter-spacing: .04em;
+	text-transform: uppercase; color: var(--muted);
+}
+body.atlas .fm-list { display: flex; flex-direction: column; gap: 4px; }
+body.atlas .fm-row {
+	min-height: 48px; padding: 6px 10px; background: var(--surface); border: 1px solid var(--line);
+	border-radius: 12px; cursor: pointer; transition: border-color .12s, background .12s;
+}
+body.atlas .fm-row:hover { border-color: color-mix(in srgb, var(--btn-primary) 38%, var(--line)); background: color-mix(in srgb, var(--btn-primary) 5%, var(--surface)); }
+body.atlas .fm-row.fm-checked { border-color: var(--btn-primary); background: color-mix(in srgb, var(--btn-primary) 8%, var(--surface)); }
+body.atlas .fm-row-off { opacity: .7; }
+body.atlas .fm-tick { position: relative; display: grid; place-items: center; width: 36px; height: 36px; margin: 0; cursor: pointer; }
+body.atlas .fm-tick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0 !important; min-height: 0 !important; width: 100%; height: 100%; }
+body.atlas .fm-tick-i {
+	width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--line-2); background: var(--surface);
+	display: grid; place-items: center; color: transparent;
+}
+body.atlas .fm-tick-i .fm-ic { width: 12px; height: 12px; }
+body.atlas .fm-checked .fm-tick-i { background: var(--btn-primary); border-color: var(--btn-primary); color: #fff; }
+body.atlas .fm-type { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--surface-2); color: var(--muted); }
+body.atlas .fm-k-folder .fm-type { color: var(--btn-primary); background: var(--btn-primary-tint); }
+body.atlas .fm-k-zip .fm-type { color: var(--warn); }
+body.atlas .fm-k-image .fm-type { color: var(--ok); }
+body.atlas .fm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; color: var(--ink) !important; text-decoration: none !important; }
+html body.atlas .fm a.fm-name:hover { color: var(--btn-primary) !important; }
+body.atlas .fm-size, body.atlas .fm-time, body.atlas .fm-own, body.atlas .fm-mode { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body.atlas .fm a.fm-mode { color: var(--btn-primary); text-decoration: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+body.atlas .fm-du { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+body.atlas .fm-du-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+body.atlas .fm-du-bar i { display: block; height: 100%; background: var(--btn-primary); }
+body.atlas .fm-du em { font-style: normal; font-size: 11px; color: var(--muted); }
+body.atlas .fm-acts { display: flex; justify-content: flex-end; gap: 2px; }
+html body.atlas .fm a.fm-act {
+	display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: var(--muted); text-decoration: none;
+}
+html body.atlas .fm a.fm-act:hover { background: var(--btn-ghost-hover); color: var(--btn-primary); }
+body.atlas .fm-empty { display: grid; justify-items: center; gap: 4px; padding: 36px 12px; text-align: center; color: var(--muted); }
+body.atlas .fm-empty .fm-ic { width: 36px; height: 36px; }
+body.atlas .fm-empty b { color: var(--ink); font-size: 15px; }
+body.atlas .fm-pager { margin-top: 12px; }
+
+body.atlas .fm-form .fm-card {
+	padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
+}
+body.atlas .fm-card-h { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+body.atlas .fm-card-h .fm-ic { width: 22px; height: 22px; color: var(--btn-primary); margin-top: 2px; }
+body.atlas .fm-card-h h3 { margin: 0 0 2px; font-size: 16px; }
+body.atlas .fm-card-h p { margin: 0; font-size: 13px; color: var(--muted); }
+body.atlas .fm-perm { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
+body.atlas .fm-role {
+	display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--surface);
+	border: 1px solid var(--line); border-radius: 16px;
+}
+body.atlas .fm-role h3 { margin: 0 0 4px; font-size: 14px; }
+html body.atlas .fm button.fm-bit {
+	display: flex; align-items: center; justify-content: space-between; min-height: 42px; padding: 0 12px !important;
+	border-radius: 10px !important; border: 1px solid var(--line) !important; background: var(--surface-2) !important;
+	color: var(--ink) !important; cursor: pointer; font: 600 13px/1 var(--font) !important;
+}
+html body.atlas .fm button.fm-bit span { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+html body.atlas .fm button.fm-bit-on {
+	background: var(--btn-primary-tint) !important; border-color: var(--btn-primary) !important; color: var(--btn-primary) !important;
+}
+body.atlas .fm-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+body.atlas .fm-presets > span { font-size: 12px; color: var(--muted); margin-right: 4px; }
+html body.atlas .fm button.fm-pre {
+	display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 44px; padding: 6px 12px !important;
+	border-radius: 12px !important; border: 1px solid var(--line) !important; background: var(--surface) !important;
+	color: var(--ink) !important; cursor: pointer;
+}
+html body.atlas .fm button.fm-pre:hover { border-color: var(--btn-primary); }
+html body.atlas .fm button.fm-pre b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
+html body.atlas .fm button.fm-pre span { font-size: 11px; color: var(--muted); }
+body.atlas .fm-extra { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 0 0 16px; }
+body.atlas .fm-field { display: flex; flex-direction: column; gap: 6px; min-width: 180px; font-size: 13px; font-weight: 650; }
+html body.atlas .fm .fm-field select, html body.atlas .fm .fm-card input[type="text"], html body.atlas .fm .fm-card input[type="number"] {
+	min-height: 38px; border-radius: 10px !important;
+}
+body.atlas .fm-switch { display: flex; align-items: center; gap: 10px; font-size: 13.5px; cursor: pointer; }
+body.atlas .fm-actions { display: flex; justify-content: flex-end; }
+html body.atlas .fm button.fm-save {
+	display: inline-flex; align-items: center; min-height: 42px; padding: 0 22px !important; border: 0 !important;
+	border-radius: 12px !important; cursor: pointer; background: var(--btn-primary) !important; color: #fff !important;
+	font: 650 14px/1 var(--font) !important;
+}
+html body.atlas .fm button.fm-save:hover { filter: brightness(1.05); }
+body.atlas .fm-up { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+body.atlas .fm-up-card form { margin: 0; }
+
+@media (max-width: 900px) {
+	body.atlas .fm-head, body.atlas .fm-row, body.atlas .fm-head-du, body.atlas .fm-row-du {
+		grid-template-columns: 36px 32px minmax(0, 1fr) auto;
+	}
+	body.atlas .fm-head span:nth-child(n+4),
+	body.atlas .fm-row > .fm-size,
+	body.atlas .fm-row > .fm-du,
+	body.atlas .fm-row > .fm-time,
+	body.atlas .fm-row > .fm-own,
+	body.atlas .fm-row > .fm-mode { display: none; }
+	body.atlas .fm-perm { grid-template-columns: 1fr; }
+	body.atlas .fm-chips { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+	body.atlas .fm-prog-bar i { animation: none; width: 40%; }
+}
