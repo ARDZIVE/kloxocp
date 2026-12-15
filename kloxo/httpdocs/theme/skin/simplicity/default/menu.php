@@ -656,7 +656,6 @@ if (strpos($loginas, "@") !== false) {
 	if ($login->isAdmin()) {
 ?>
 						&#x00bb;&nbsp;<a href="/display.php?frm_action=updateform&frm_subaction=scavengetime&frm_o_o[0][class]=general"><?=kloxo_menu_title("a=updateform&sa=scavengetime&o=general");?></a><br/>
-						&#x00bb;&nbsp;<a href="/display.php?frm_action=updateform&frm_subaction=generalsetting&frm_o_o[0][class]=general"><?=kloxo_menu_title("a=updateform&sa=generalsetting&o=general");?></a><br/>
 						&#x00bb;&nbsp;<a href="/display.php?frm_action=updateform&frm_subaction=selfbackupconfig&frm_o_o[0][class]=general"><?=kloxo_menu_title("a=updateform&sa=selfbackupconfig&o=general");?></a><br/>
 						&#x00bb;&nbsp;<a href="/display.php?frm_action=list&frm_o_o[0][class]=genlist&frm_o_cname=dirindexlist_a"><?=kloxo_menu_title("a=list&o=genlist&c=dirindexlist_a");?></a><br/>
 						&#x00bb;&nbsp;<a href="/display.php?frm_action=updateform&frm_subaction=portconfig&frm_o_o[0][class]=general"><?=kloxo_menu_title("a=updateform&sa=portconfig&o=general");?></a><br/>

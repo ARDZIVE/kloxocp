@@ -89,12 +89,40 @@ class Cron extends Lxdb
 		return $x;
 	}
 
+	/**
+	 * Cron Tasks are available to the admin and to accounts whose Resource Plan
+	 * has the "Enable Cron" option (cron_manage_flag) on. Cron runs commands as
+	 * the client's Unix user, so the answer is false when the account is unknown.
+	 */
+	static function cronAllowed($account = null): bool
+	{
+		global $login;
+
+		if ($account === null) {
+			$account = $login;
+		}
+		if (!is_object($account)) {
+			return false;
+		}
+		if (isset($account->nname) && $account->nname === 'admin') {
+			return true;
+		}
+		if (method_exists($account, 'isAdmin') && $account->isAdmin()) {
+			return true;
+		}
+		if (!isset($account->priv) || !is_object($account->priv)) {
+			return false;
+		}
+
+		return (bool) $account->priv->isOn('cron_manage_flag');
+	}
+
 	static function createListAlist($parent, $class)
 	{
 		global $gbl, $sgbl, $login, $ghtml;
 
 		if ($parent->getClass() !== 'pserver') {
-			if (!file_exists("../etc/flag/enablecronforall.flg")) {
+			if (!self::cronAllowed()) {
 				return array();
 			}
 		}
@@ -302,9 +330,9 @@ class Cron extends Lxdb
 	{
 		global $gbl, $sgbl, $login, $ghtml;
 
-		// MR --- for security reason, only enable for admin
-		if (!file_exists("../etc/flag/enablecronforall.flg")) {
-			if ($login->nname !== 'admin') { return; }
+		// Cron is the admin's, or a client whose Resource Plan has "Enable Cron" on.
+		if (!self::cronAllowed()) {
+			return;
 		}
 
 		$parent = $this->getParentO();
@@ -370,11 +398,9 @@ class Cron extends Lxdb
 
 		$empty = array('variable' => array(), 'action' => 'add');
 
-		// MR --- for security reason, only enable for admin
-		if (!file_exists("../etc/flag/enablecronforall.flg")) {
-			if (!is_object($login) || $login->nname !== 'admin') {
-				return $empty;
-			}
+		// Cron is the admin's, or a client whose Resource Plan has "Enable Cron" on.
+		if (!self::cronAllowed()) {
+			return $empty;
 		}
 
 		if (!is_object($parent)) {

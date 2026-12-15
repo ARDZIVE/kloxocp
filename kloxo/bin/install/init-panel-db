@@ -533,6 +533,7 @@ TXT;
         $this->syncAdminContactEmail($pdo);
         $this->seedAdminHome();
         $this->seedAdminPriv($pdo);
+        $this->migrateCronForAllToPlans($pdo);
         $this->seedResourceplan($pdo);
         $this->seedGeneral($pdo);
         $this->seedHelpdesk($pdo);
@@ -1686,20 +1687,54 @@ TXT;
                 $stmt->execute([$loginPre]);
             }
         }
-        $this->seedEnableCronForAllFlag();
     }
 
-    private function seedEnableCronForAllFlag(): void
+    /**
+     * The global "Enable Cron For All Users" flag file is gone: Cron Tasks are the
+     * Resource Plan option cron_manage_flag ("Enable Cron Tasks"). Upgrade rule: an
+     * install whose flag file was absent (the admin had switched cron off for clients)
+     * keeps cron off in every plan and client until the admin enables it per plan.
+     * Runs once (marker file). On a fresh install nothing exists yet, so nothing changes.
+     */
+    private function migrateCronForAllToPlans(PDO $pdo): void
     {
         $dir = $this->root . '/etc/flag';
+        $flag = $dir . '/enablecronforall.flg';
+        $marker = $dir . '/cron-per-plan.done';
+        if (is_file($marker)) {
+            @unlink($flag);
+            return;
+        }
         if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
             throw new IpdbException('Cannot create ' . $dir);
         }
-        $flag = $dir . '/enablecronforall.flg';
+
         if (!is_file($flag)) {
-            if (@file_put_contents($flag, '') === false) {
-                throw new IpdbException('Cannot write ' . $flag);
+            $on = 's:16:"cron_manage_flag";s:2:"on";';
+            $off = 's:16:"cron_manage_flag";s:3:"off";';
+            $upd = $pdo->prepare('UPDATE resourceplan SET ser_priv = ? WHERE nname = ?');
+            foreach ($pdo->query('SELECT nname, ser_priv FROM resourceplan')->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $raw = base64_decode((string)$row['ser_priv'], true);
+                if ($raw === false || !str_contains($raw, $on)) {
+                    continue;
+                }
+                $upd->execute([base64_encode(str_replace($on, $off, $raw)), $row['nname']]);
             }
+            $hasCol = false;
+            foreach ($pdo->query('PRAGMA table_info(client)')->fetchAll(PDO::FETCH_ASSOC) as $col) {
+                if ($col['name'] === 'priv_q_cron_manage_flag') {
+                    $hasCol = true;
+                }
+            }
+            if ($hasCol) {
+                $pdo->exec("UPDATE client SET priv_q_cron_manage_flag = 'off'
+                            WHERE nname != 'admin' AND priv_q_cron_manage_flag = 'on'");
+            }
+        }
+
+        @unlink($flag);
+        if (@file_put_contents($marker, '') === false) {
+            throw new IpdbException('Cannot write ' . $marker);
         }
     }
 

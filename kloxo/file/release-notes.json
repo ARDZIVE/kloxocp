@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121508",
+        "date": "2026-12-15",
+        "items": [
+            {
+                "subject": "Remove the global General Settings page and migrate cron task permissions to Resource Plans with upgrade migration",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121507",
         "date": "2026-12-15",
         "items": [

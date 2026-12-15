@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * General Settings was cut down: Extra Basedir moved to Webserver Configure, Login Message to
+ * General Settings was cut down, then removed (Cron is a Resource Plan option): Extra Basedir moved to Webserver Configure, Login Message to
  * Control Panel Configure, HelpDesk URL to HelpDesk Configuration; Auto Update, Web Statistics
  * Program, Webmail System Default and Html Title are gone. php-cli only; no live panel.
  */
@@ -57,14 +57,12 @@ $swd = (string) file_get_contents($h . 'driver/web/serverweb__lib.php');
 $lib = (string) file_get_contents($h . 'lib/html/lib.php');
 $scav = (string) file_get_contents($root . '/kloxo/bin/scavenge.php');
 
-echo "== General Settings form\n";
-preg_match('/case "generalsetting":(.*?)case "hostdiscovery":/s', $gen, $mm);
-$form = $mm[1] ?? '';
-check($form !== '' && str_contains($form, "\$vlist['enable_cronforall']"), 'General Settings keeps Enable Cron For All Users');
-foreach (['autoupdate', 'extrabasedir', 'webstatisticsprogram', 'webmail_system_default', 'htmltitle', 'ticket_url', 'login_pre'] as $gone) {
-	check(!str_contains($form, $gone), "General Settings no longer has $gone");
-}
-check(!str_contains($gen, "'/script/fixphp', '--server=all'"), 'saving General Settings no longer rebuilds all sites');
+echo "== General Settings page is gone\n";
+check(!str_contains($gen, 'case "generalsetting":') && !str_contains($gen, 'updateGeneralsetting'), 'no generalsetting form or update');
+check(!str_contains($gen, 'enable_cronforall'), 'no Enable Cron For All Users field');
+check(str_contains($gen, "if (\$subaction === 'generalsetting')") && str_contains($gen, 'has been removed'), 'a typed-in URL says the page was removed');
+check(!str_contains($gen, 'function generalPropertyTabs'), 'no General Settings tab list');
+check(!str_contains($gen, "'/script/fixphp', '--server=all'"), 'saving settings no longer rebuilds all sites');
 
 echo "== Login Message on Control Panel Configure\n";
 preg_match('/case "portconfig":(.*?)case "download_config":/s', $gen, $mm);

@@ -805,7 +805,7 @@ $__description["enable_frontpage"] = array("Enable Frontpage");
 $__description["enable_cgi"] = array("Enable CGI");
 $__description["enable_php"] = array("Enable PHP");
 $__description["can_manage_dns"] = array("Can Manage DNS");
-$__description["allow_scheduler_management"] = array("Allow Scheduler Management");
+$__description["allow_scheduler_management"] = array("Enable Cron Tasks");
 $__description["enable_asp.net_(ignored_on_linux)"] = array("Enable Asp.net (ignored On Linux)");
 $__description["mysql_database_server_pool"] = array("MySQL Database Server Pool");
 $__description["mssql_database_server_pool"] = array("MSSQL Database Server Pool");
@@ -1518,7 +1518,6 @@ $__description["smtp_relay"] = array("SMTP Relay");
 $__description["scavenge_sendmail"] = array("Send mail when scavenge completes");
 
 $__description["disable_notify"] = array("Disable notify");
-$__description["enable_cronforall"] = array("Enable Cron For All Users");
 
 $__description["date_timezone"] = array("Timezone");
 

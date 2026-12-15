@@ -191,8 +191,6 @@ class Client extends ClientBase
 			$alist['property'][] = "a=updateform&sa=default_domain";
 		} elseif ($ghtml->frm_subaction === 'scavengetime') {
 			$alist['property'][] = "a=updateform&sa=scavengetime&o=general";
-		} elseif ($ghtml->frm_subaction === 'generalsetting') {
-			$alist['property'][] = "a=updateform&sa=generalsetting&o=general";
 		} elseif ($ghtml->frm_subaction === 'maintenance') {
 			$alist['property'][] = "a=updateform&sa=maintenance&o=general";
 		} elseif ($ghtml->frm_subaction === 'selfbackupconfig') {
@@ -571,12 +569,9 @@ class Client extends ClientBase
 		$alist['__v_dialog_info'] = "a=updateform&sa=information";
 
 		if ($this->checkButton('webhosting_flag')) {
+			// Cron Tasks follow the Resource Plan option "Enable Cron" (cron_manage_flag).
 			if ($this->checkButton('cron_manage_flag') && $this->isCustomer()) {
-				if (file_exists("../etc/flag/enablecronforall.flg")) {
-					$alist[] = "a=list&c=cron";
-				}
-		//	} else {
-		//		$alist[] = "a=list&c=cron";
+				$alist[] = "a=list&c=cron";
 			}
 		}
 
@@ -702,7 +697,7 @@ class Client extends ClientBase
 			$alist[] = "a=show&l[class]=ffile&l[nname]=/";
 			$alist['__v_dialog_defd'] = "a=updateform&sa=default_domain";
 
-			if (($this->isAdmin() || file_exists("../etc/flag/enablecronforall.flg"))
+			if (($this->isAdmin() || $this->checkButton('cron_manage_flag'))
 				&& !in_array("a=list&c=cron", $alist, true)) {
 				$alist[] = "a=list&c=cron";
 			}
@@ -743,7 +738,6 @@ class Client extends ClientBase
 		$alist['__title_advanced'] = $login->getKeywordUc('advanced');
 		if ($this->isAdmin()) {
 			$alist['__v_dialog_sca'] = "o=general&a=updateform&sa=scavengetime";
-			$alist['__v_dialog_gen'] = "o=general&a=updateform&sa=generalsetting";
 			$alist['__v_dialog_main'] = "o=general&a=updateform&sa=maintenance";
 			$alist['__v_dialog_self'] = "o=general&a=updateform&sa=selfbackupconfig";
 			$alist['__v_dialog_download'] = "o=general&a=updateform&sa=download_config";

@@ -870,11 +870,6 @@ function kloxo_print_object_property_tabs($object)
 		$prlist['property'] = phpini::phpiniPropertyTabs();
 	}
 
-	if ($class === 'general' && ($sa === 'generalsetting' || $sa === '')
-		&& class_exists('General') && is_callable(array('General', 'generalPropertyTabs'))) {
-		$prlist['property'] = General::generalPropertyTabs();
-	}
-
 	$disablePolicyForced = false;
 	if (($class === 'client' || $class === 'lxclient') && $sa === 'disable_per'
 		&& class_exists('Lxclient') && is_callable(array('Lxclient', 'disablePolicyPropertyTabs'))) {
@@ -968,7 +963,6 @@ function kloxo_print_object_property_tabs($object)
 		$prlist['property'] = $tabs;
 	}
 
-	$generalForced = ($class === 'general' && ($sa === 'generalsetting' || $sa === ''));
 	if (!$prlist['property'] && $class !== 'phpini' && !$phpiniUrl && $class !== 'sshconfig'
 		&& $class !== 'lxguard' && $class !== 'ufwfirewall' && $class !== 'fail2ban' && $class !== 'logwatch'
 		&& $class !== 'lxbackup' && !$isBackupPage && !$backupUrl

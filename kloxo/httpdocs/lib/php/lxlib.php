@@ -6413,11 +6413,7 @@ function kloxo_content_tab_label($str, $url = '')
 	if ($sa === 'rebuild') {
 		return 'Rebuild';
 	}
-	if ($sa === 'parameter' || $sa === 'generalsetting') {
-		return 'General Settings';
-	}
-	if ($str === 'Update_generalsetting' || $str === 'Update _generalsetting'
-		|| $str === 'generalsetting' || $str === 'Generalsetting') {
+	if ($sa === 'parameter') {
 		return 'General Settings';
 	}
 	if ($act === 'hardrefresh') {

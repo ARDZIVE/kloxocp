@@ -269,8 +269,6 @@ $__information['lxguard_updateform_update_pre'] = "<p>Lxguard protects you again
 	"<p>If an IP is found in the whitelist, it won't be blocked, even if it has crossed the threshold of failed attempts.</p>".
 	"<p>To remove the warnings you get about Lxguard please click on the agreement checkbox below. </p>";
 
-$__information['general_updateform_generalsetting_pre'] = "<p>Turn on <b>Enable Cron For All Users</b> to let clients use Cron Tasks (they also need the Cron privilege on their plan).</p>";
-
 $__information['custombutton_addform__pre'] = "<p>In 'URL', you can use %nname%, which will be substituted with the name of the client.</p>".
 	"<p>You can use %default_domain% for the default domain of the client.</p>";
 
@@ -993,7 +991,7 @@ $__information['mailinglist_updateform_editfile_pre'] = "<p>No information...</p
 $__information['listsubscribe_addform__pre'] = "<p>No information...</p>";
 
 $__information['updateform_cron_mailto_pre'] = "<p>Cron task will reported to 'Mail To'.</p>" .
-	"<p><b>Note</b>: add '/opt/kloxo/etc/flag/enablecronforall.flg' to enable Cron for all clients.</p>";
+	"<p><b>Note</b>: Cron Tasks for a client are switched on with <b>Enable Cron Tasks</b> in the client's Resource Plan.</p>";
 
 $__information['cron_addform_simple_pre'] = "<p>Add something like 'sh /script/restart-all' in 'Command'.</p>".
 	"<p>You can see cron activity in 'Log Manager'.</p>";

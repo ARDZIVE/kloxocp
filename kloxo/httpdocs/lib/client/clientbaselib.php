@@ -391,7 +391,6 @@ class ClientBase extends ClientCore
 		//	$alist['__v_dialog_tick'] = "a=updateform&sa=ticketconfig&o=ticketconfig";
 		//	$alist[] = "o=general&c=helpdeskcategory_a&a=list";
 			$alist['__v_dialog_sca'] = "o=general&a=updateform&sa=scavengetime";
-			$alist['__v_dialog_gen'] = "o=general&a=updateform&sa=generalsetting";
 			$alist['__v_dialog_main'] = "o=general&a=updateform&sa=maintenance";
 			$alist['__v_dialog_self'] = "o=general&a=updateform&sa=selfbackupconfig";
 		//	$alist['__v_dialog_ssh'] = "o=general&a=updateform&sa=ssh_config";

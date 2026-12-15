@@ -143,8 +143,6 @@ class General extends Lxdb
 	static $__desc_generalmisc_b = array("", "", "general");
 	static $__desc_text_maintenance_message = array("", "", "Message");
 
-	static $__desc_enable_cronforall = array("", "", "enable_cronforall");
-
 	static $__acdesc_update_multi = array("", "", "multiple_servers");
 	static $__acdesc_update_ssh_config = array("", "", "ssh_config");
 	static $__acdesc_update_npercentage = array("", "", "notify_policy");
@@ -152,7 +150,6 @@ class General extends Lxdb
 	static $__acdesc_update_attempts = array("", "", "security_policy");
 	static $__acdesc_update_historytime = array("", "", "history_clearing_policy");
 	static $__acdesc_update_scavengetime = array("", "", "scavenge_time");
-	static $__acdesc_update_generalsetting = array("", "", "General Settings");
 	static $__acdesc_update_maintenance = array("", "", "system_under_maintenance");
 	static $__acdesc_update_reversedns = array("", "", "dns_config");
 	static $__acdesc_update_kloxo_config = array("", "", "kloxo_config");
@@ -170,13 +167,6 @@ class General extends Lxdb
 	static function defaultLoginMessage()
 	{
 		return "<p> Welcome to <%programname%>  </p><p>Use a valid username and password to gain access to the console. </p>";
-	}
-
-	static function generalPropertyTabs()
-	{
-		return array(
-			'a=updateform&sa=generalsetting',
-		);
 	}
 
 	static function disablePolicyPropertyTabs()
@@ -241,12 +231,6 @@ class General extends Lxdb
 			$alist['property'][] = 'goback=1&a=list&c=centralbackupserver';
 			$alist['property'][] = 'goback=1&a=addform&c=centralbackupserver';
 			$alist['property'][] = 'a=updateform&sa=browsebackup';
-
-			return $alist;
-		}
-
-		if ($ghtml->frm_subaction === 'generalsetting') {
-			$alist['property'] = self::generalPropertyTabs();
 
 			return $alist;
 		}
@@ -347,11 +331,7 @@ class General extends Lxdb
 		// We need to write because reads everything from the database.
 		$this->write();
 
-		if ($this->subaction === 'generalsetting') {
-			// EasyInstaller always forced off (security NN2).
-			$this->generalmisc_b->disableeasyinstaller = 'on';
-			touch("../etc/flag/disableeasyinstaller.flg");
-		} elseif ($this->subaction === 'portconfig') {
+		if ($this->subaction === 'portconfig') {
 			if (isset($this->__ports_changed) && $this->__ports_changed === false) {
 				return;
 			}
@@ -389,24 +369,14 @@ class General extends Lxdb
 		}
 	}
 
-	function updateGeneralsetting($param)
-	{
-		$f = "../etc/flag/enablecronforall.flg";
-
-		if ($param['enable_cronforall'] === 'on') {
-			touch($f);
-		} else {
-			if (file_exists($f)) {
-				unlink($f);
-			}
-		}
-
-		return $param;
-	}
-
 	function updateform($subaction, $param)
 	{
 		global $gbl, $sgbl, $login, $ghtml;
+
+		// The General Settings page is gone (its only switch, Cron, is a Resource Plan option now).
+		if ($subaction === 'generalsetting') {
+			throw new lxException('The General Settings page has been removed. Cron is enabled per Resource Plan.', '');
+		}
 
 		$progname = $sgbl->__var_program_name;
 
@@ -493,22 +463,6 @@ class General extends Lxdb
 			case "maintenance":
 				$vlist['generalmisc_b-maintenance_flag'] = null;
 				$vlist['text_maintenance_message'] = array('t', null);
-
-				break;
-
-			case "generalsetting":
-				// Only the global Cron switch is left here. Extra Basedir is on Webserver
-				// Configure, Login Message on Control Panel Configure and HelpDesk URL on
-				// HelpDesk Configuration; Auto Update, Web Statistics Program, Webmail
-				// System Default and Html Title had no working effect and were removed.
-				// EasyInstaller UI removed; flag always on (security NN2).
-				$this->generalmisc_b->disableeasyinstaller = 'on';
-				touch("../etc/flag/disableeasyinstaller.flg");
-
-				$cronFlag = "../etc/flag/enablecronforall.flg";
-				// Install seeds enablecronforall.flg so this is checked by default.
-				$this->enable_cronforall = file_exists($cronFlag) ? 'on' : 'off';
-				$vlist['enable_cronforall'] = array('f', array('on', 'off'));
 
 				break;
 

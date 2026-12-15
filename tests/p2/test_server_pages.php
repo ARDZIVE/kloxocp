@@ -4480,90 +4480,58 @@ if (str_contains($ufwPserver, 'a=show&o=ufwfirewall')
 }
 $login = $ufwPrevLogin;
 
-$genTab = function_exists('kloxo_content_tab_label')
-	? kloxo_content_tab_label('General Settings', 'a=updateform&sa=generalsetting&o=general')
-	: '';
-$genTabSa = function_exists('kloxo_content_tab_label')
-	? kloxo_content_tab_label('', 'a=updateform&sa=generalsetting')
-	: '';
-$genTabUgly = function_exists('kloxo_content_tab_label')
-	? kloxo_content_tab_label('Update_generalsetting', 'a=updateform&sa=generalsetting')
-	: '';
-$genTabs = class_exists('General') && is_callable(array('General', 'generalPropertyTabs'))
-	? General::generalPropertyTabs() : array();
 $genLogin = class_exists('General') && is_callable(array('General', 'defaultLoginMessage'))
 	? General::defaultLoginMessage() : '';
 $genObj = class_exists('General') ? new General(null, null, 'admin') : null;
 $genFormOk = false;
-$genCronOn = false;
 $genLoginOk = false;
-$genPropOk = false;
+$genGoneOk = false;
 $genFormErr = '';
-$genFlagPath = $root . '/etc/flag/enablecronforall.flg';
-$genFlagExisted = is_file($genFlagPath);
 if (is_object($genObj) && method_exists($genObj, 'updateform')) {
 	try {
 		global $ghtml, $sgbl, $login;
 		if (!is_object($ghtml)) {
 			$ghtml = class_exists('HtmlLib') ? new HtmlLib() : null;
 		}
-		if (is_object($ghtml)) {
-			$ghtml->frm_subaction = 'generalsetting';
-		}
 		if (!isset($genObj->generalmisc_b) || !is_object($genObj->generalmisc_b)) {
 			$genObj->generalmisc_b = class_exists('generalmisc_b')
 				? new generalmisc_b(null, null, 'general') : (object) array();
 		}
-		@mkdir(dirname($genFlagPath), 0755, true);
-		if (!$genFlagExisted) {
-			@file_put_contents($genFlagPath, '');
-		}
-		$genObj->login_pre = '';
-		$vlist = $genObj->updateform('generalsetting', array());
-		// Only the cron switch is left; the other fields moved or were removed.
-		$genFormOk = is_array($vlist) && array_key_exists('enable_cronforall', $vlist)
-			&& count($vlist) === 1;
 		$genObj->login_pre = '';
 		if (!isset($genObj->portconfig_b) || !is_object($genObj->portconfig_b)) {
 			$genObj->portconfig_b = new portconfig_b(null, null, 'general');
 		}
 		$pv = $genObj->updateform('portconfig', array());
-		$genFormOk = $genFormOk && is_array($pv) && array_key_exists('login_pre', $pv)
+		$genFormOk = is_array($pv) && array_key_exists('login_pre', $pv)
 			&& array_key_exists('portconfig_b-sslport', $pv);
-		$genCronOn = isset($genObj->enable_cronforall) && $genObj->enable_cronforall === 'on';
 		$genLoginOk = isset($genObj->login_pre) && is_string($genObj->login_pre)
 			&& str_contains($genObj->login_pre, '<%programname%>')
 			&& str_contains($genObj->login_pre, 'Use a valid username and password');
-		$props = array('property' => array());
-		$genObj->createShowPropertyList($props);
-		$genPropOk = is_array($props['property'] ?? null)
-			&& ($props['property'][0] ?? '') === 'a=updateform&sa=generalsetting';
+		// The General Settings page is gone: the form refuses, no tab list, no cron switch.
+		try {
+			$genObj->updateform('generalsetting', array());
+		} catch (Throwable $e) {
+			$genGoneOk = str_contains($e->getMessage(), 'removed');
+		}
+		$genGoneOk = $genGoneOk
+			&& !is_callable(array('General', 'generalPropertyTabs'))
+			&& !property_exists('General', '__desc_enable_cronforall');
 	} catch (Throwable $e) {
 		$genFormOk = false;
 		$genFormErr = $e->getMessage();
 	}
-	if (!$genFlagExisted && is_file($genFlagPath)) {
-		@unlink($genFlagPath);
-	}
 }
-$genDesc = @file_get_contents(__DIR__ . '/../../kloxo/httpdocs/lang/en-us/desclib.php');
-$genDescOk = is_string($genDesc) && str_contains($genDesc, 'Enable Cron For All Users');
 $genSeedSrc = @file_get_contents(__DIR__ . '/../../kloxo/bin/install/init-panel-db');
-$genSeedOk = is_string($genSeedSrc) && str_contains($genSeedSrc, 'enablecronforall.flg')
-	&& str_contains($genSeedSrc, 'defaultLoginMessage');
-if ($genTab === 'General Settings' && $genTabSa === 'General Settings'
-	&& $genTabUgly === 'General Settings'
-	&& is_array($genTabs) && ($genTabs[0] ?? '') === 'a=updateform&sa=generalsetting'
-	&& is_string($genLogin) && str_contains($genLogin, '<%programname%>')
-	&& $genFormOk && $genCronOn && $genLoginOk && $genPropOk && $genDescOk && $genSeedOk) {
-	ok('General Settings tab, cron default on, and login message default');
+$genSeedOk = is_string($genSeedSrc) && str_contains($genSeedSrc, 'defaultLoginMessage')
+	&& !str_contains($genSeedSrc, 'seedEnableCronForAllFlag');
+if (is_string($genLogin) && str_contains($genLogin, '<%programname%>')
+	&& $genFormOk && $genLoginOk && $genGoneOk && $genSeedOk) {
+	ok('General Settings page removed; Control Panel Configure keeps the login message default');
 } else {
-	bad('General Settings tab, cron default on, and login message default',
-		'tab=' . $genTab . ' sa=' . $genTabSa . ' ugly=' . $genTabUgly
-			. ' cron=' . ($genCronOn ? 'on' : 'off')
-			. ' login=' . ($genLoginOk ? 'ok' : 'no')
+	bad('General Settings page removed; Control Panel Configure keeps the login message default',
+		'login=' . ($genLoginOk ? 'ok' : 'no')
 			. ' form=' . ($genFormOk ? 'ok' : 'no')
-			. ' prop=' . ($genPropOk ? 'ok' : 'no')
+			. ' gone=' . ($genGoneOk ? 'ok' : 'no')
 			. ' seed=' . ($genSeedOk ? 'ok' : 'no')
 			. ' err=' . $genFormErr);
 }
@@ -4579,26 +4547,10 @@ $wmOk = is_array($wmAvail) && is_array($wmList)
 	&& !in_array('rainloop', $wmAvail, true)
 	&& !in_array('squirrelmail', $wmAvail, true)
 	&& !in_array('telaen', $wmAvail, true);
-$wmFormOk = true;
-if (is_object($genObj) && method_exists($genObj, 'updateform') && $genFormOk) {
-	try {
-		$wmV = $genObj->updateform('generalsetting', array());
-		foreach (array('generalmisc_b-webmail_system_default', 'generalmisc_b-webstatisticsprogram',
-			'generalmisc_b-autoupdate', 'generalmisc_b-htmltitle', 'generalmisc_b-extrabasedir',
-			'generalmisc_b-ticket_url', 'login_pre') as $gone) {
-			if (is_array($wmV) && array_key_exists($gone, $wmV)) {
-				$wmFormOk = false;
-			}
-		}
-	} catch (Throwable $e) {
-		$wmFormOk = false;
-	}
-}
-if ($wmOk && $wmFormOk) {
-	ok('General Settings keeps only the cron switch; Webmail list is Roundcube only');
+if ($wmOk) {
+	ok('Webmail list is Roundcube only');
 } else {
-	bad('General Settings keeps only the cron switch; Webmail list is Roundcube only',
-		'list=' . implode(',', (array) $wmList));
+	bad('Webmail list is Roundcube only', 'list=' . implode(',', (array) $wmList));
 }
 
 $smPrevLogin = $login ?? null;
