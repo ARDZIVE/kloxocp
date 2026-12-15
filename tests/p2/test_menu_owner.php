@@ -56,4 +56,5 @@ check(strpos($src, '$clientFromDomain = true;') !== false, 'owner sets the clien
 check(strpos($src, "if (\$clientquery === '' || \$clientFromDomain) {") !== false, 'SSL entry keeps the domain-scoped link');
 check(strpos($src, '!$login->isAdmin() || $clientquery !== ""') !== false, 'admin viewing a client keeps the two-link Clients entry');
 check(strpos($src, 'menu-scope login=') !== false, 'menu-scope diagnostic comment is printed');
+check(strpos($src, "if (\$clientquery !== '' && (string) \$clientid === (string) \$loginas) {") !== false, 'path admin > client uses the next client, not admin twice');
 exit($fail === 0 ? 0 : 1);

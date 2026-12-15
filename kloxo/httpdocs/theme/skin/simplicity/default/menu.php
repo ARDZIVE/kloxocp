@@ -126,6 +126,22 @@ if (isset($ghtml->frm_o_o[0]['class']) && ($ghtml->frm_o_o[0]['class'] === 'clie
 }
 $clientFromDomain = false;
 
+// Path that starts with the logged-in account (admin > client mesrob): the
+// client being viewed is the next client in the path, otherwise both links
+// read "admin" and the menu shows no admin / client choice at all.
+if ($clientquery !== '' && (string) $clientid === (string) $loginas) {
+	for ($pathIdx = 1; $pathIdx < 4; $pathIdx++) {
+		if (isset($ghtml->frm_o_o[$pathIdx]['class'], $ghtml->frm_o_o[$pathIdx]['nname'])
+			&& $ghtml->frm_o_o[$pathIdx]['class'] === 'client'
+			&& (string) $ghtml->frm_o_o[$pathIdx]['nname'] !== (string) $loginas) {
+			$clientid = $ghtml->frm_o_o[$pathIdx]['nname'];
+			$clientidEsc = htmlspecialchars((string) $clientid, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+			$clientquery = "frm_o_o[0][class]=client&frm_o_o[0][nname]=" . rawurlencode((string) $clientid) . "&";
+			break;
+		}
+	}
+}
+
 // Page rooted somewhere other than the client (domain first, or a path such as
 // pserver > domain): take the owner of the first domain in the path as the
 // client, so the entries still offer both the account and the client link.
