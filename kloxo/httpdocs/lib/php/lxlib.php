@@ -3260,6 +3260,42 @@ function check_if_disabled_and_exit()
 	exit(0);
 }
 
+/**
+ * Session timeout in seconds for every account. The admin decides it for all
+ * clients on the Login Options page (general > generalmisc_b > session_timeout);
+ * an unset value falls back to the admin's own stored value, then 18000. Floor 100.
+ */
+function kloxo_session_timeout($account = null)
+{
+	global $login;
+
+	$seconds = 0;
+
+	try {
+		$holder = is_object($login) ? $login : $account;
+		if (is_object($holder)) {
+			$gen = $holder->getObject('general')->generalmisc_b;
+			$seconds = (int) ($gen->session_timeout ?? 0);
+		}
+	} catch (Throwable $e) {
+		$seconds = 0;
+	}
+
+	if ($seconds <= 0 && is_object($account) && method_exists($account, 'isAdmin') && $account->isAdmin()) {
+		try {
+			$seconds = (int) $account->getSpecialObject('sp_specialplay')->ssession_timeout;
+		} catch (Throwable $e) {
+			$seconds = 0;
+		}
+	}
+
+	if ($seconds <= 0) {
+		$seconds = 18000;
+	}
+
+	return $seconds < 100 ? 100 : $seconds;
+}
+
 function delete_expired_ssessions()
 {
 	global $gbl, $sgbl, $login, $ghtml;
@@ -3271,8 +3307,7 @@ function delete_expired_ssessions()
 			if (!is_object($s)) {
 				continue;
 			}
-			$timeout = (int) $s->last_access
-				+ (int) $login->getSpecialObject('sp_specialplay')->ssession_timeout;
+			$timeout = (int) $s->last_access + kloxo_session_timeout($login);
 			dprint($s->nname);
 			if ($timeout < time()) {
 				$s->delete();
@@ -3429,15 +3464,9 @@ function initProgramlib($ctype = null)
 		}
 	}
 
-	if (intval($login->getSpecialObject('sp_specialplay')->ssession_timeout) <= 100) {
-		$login->getSpecialObject('sp_specialplay')->ssession_timeout = 100;
-		$login->setUpdateSubaction();
-	}
-
-	// last_access / ssession_timeout are often strings from SQLite; PHP 8
-	// throws "Unsupported operand types: string + int" for '' + N.
-	$timeout = (int) $sessobj->last_access
-		+ (int) $login->getSpecialObject('sp_specialplay')->ssession_timeout;
+	// last_access is often a string from SQLite; PHP 8 throws
+	// "Unsupported operand types: string + int" for '' + N.
+	$timeout = (int) $sessobj->last_access + kloxo_session_timeout($login);
 	$sessobj->timeout = $timeout;
 	//$timeout  =  $sessobj->last_access + 4;
 	$sessobj->last_access = time();
@@ -3544,11 +3573,7 @@ function initSession($object, $ssl_param, $consuming_parent)
 	$sessa['auxiliary_id'] = $object->getAuxiliaryId();
 	$sessa['ssl_param'] = $ssl_param;
 
-	if (intval($object->getSpecialObject('sp_specialplay')->ssession_timeout) <= 100) {
-		$timeout = 100;
-	} else {
-		$timeout = $object->getSpecialObject('sp_specialplay')->ssession_timeout;
-	}
+	$timeout = kloxo_session_timeout($object);
 
 	$sessa['timeout'] = time() + $timeout;
 	$sessa['last_access'] = time();

@@ -57,5 +57,5 @@ check(strpos($src, "if (\$clientquery === '' || \$clientFromDomain) {") !== fals
 check(strpos($src, '!$login->isAdmin() || $clientquery !== ""') !== false, 'admin viewing a client keeps the two-link Clients entry');
 check(strpos($src, 'menu-scope login=') !== false, 'menu-scope diagnostic comment is printed');
 check(strpos($src, "if (\$clientquery !== '' && (string) \$clientid === (string) \$loginas) {") !== false, 'path admin > client uses the next client, not admin twice');
-check(substr_count($src, 'frm_action=updateform&frm_subaction=login_options&') === 3 && strpos($src, 'frm_action=updateform&frm_o_o[0][class]=sp_specialplay') === false && strpos($src, 'frm_action=updateform&<?=$clientquery;?>frm_o_o[1][class]=sp_specialplay') === false, 'every Login Options link names frm_subaction=login_options');
+check(substr_count($src, 'frm_action=updateform&frm_subaction=login_options&') === 2 && strpos($src, 'frm_action=updateform&frm_o_o[0][class]=sp_specialplay') === false && strpos($src, 'frm_action=updateform&<?=$clientquery;?>frm_o_o[1][class]=sp_specialplay') === false, 'every Login Options link names frm_subaction=login_options');
 exit($fail === 0 ? 0 : 1);

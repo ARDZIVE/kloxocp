@@ -99,6 +99,7 @@ class generalmisc_b extends Lxaclass
 	static $__desc_npercentage = array("", "", "notify_policy");
 	static $__desc_extrabasedir = array("", "", "extra basedir");
 	static $__desc_disableipcheck = array("f", "", "disable_ip_check");
+	static $__desc_session_timeout = array("", "", "session_timeout");
 	static $__desc_usenmapforping = array("f", "", "use_nmap_for_ping");
 	static $__desc_masterdownload = array("f", "", "download_via_master");
 	static $__desc_disable_hostname_change = array("f", "", "disable_vps_owners_ability_to_change_hostname");

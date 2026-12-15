@@ -685,12 +685,10 @@ if (strpos($loginas, "@") !== false) {
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=show&frm_o_o[0][class]=notification"><?=$loginasEsc;?></a>
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=show&<?=$clientquery;?>frm_o_o[1][class]=notification"><?=$clientidEsc;?></a><br/>
 <?php
+		// Login Options is panel-wide and the admin's own page only (no per-client link).
 		if ($login->isAdmin()) {
 ?>
-						&#x00bb;&nbsp;<?=kloxo_menu_title("a=updateform&sa=login_options&o=sp_specialplay");?>
-
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=login_options&frm_o_o[0][class]=sp_specialplay"><?=$loginasEsc;?></a>
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=login_options&<?=$clientquery;?>frm_o_o[1][class]=sp_specialplay"><?=$clientidEsc;?></a><br/>
+						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=login_options&frm_o_o[0][class]=sp_specialplay"><?=kloxo_menu_title("a=updateform&sa=login_options&o=sp_specialplay");?></a><br/>
 <?php
 		}
 ?>

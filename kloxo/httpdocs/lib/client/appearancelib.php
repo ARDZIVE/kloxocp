@@ -206,13 +206,16 @@ class sp_basespecialplay extends LxspecialClass
 				break;
 
 			case "login_options":
-				// Disable IP Check is panel-wide: only on the admin's own page, not on a client's form.
-				if ($login->isAdmin() && $this->getParentO()->isLogin()) {
-					$gen = $login->getObject('general')->generalmisc_b;
-					$this->specialplay_b->disableipcheck = $gen->disableipcheck;
-					$vlist['specialplay_b-disableipcheck'] = null;
+				// Panel-wide: the admin decides the session timeout and IP check for every account,
+				// so the form exists only on the admin's own page, never on a client's.
+				if (!$this->getParentO()->isLogin()) {
+					throw new lxException('Login Options apply to all accounts: change them from the administrator\'s own Login Options page.', '');
 				}
 
+				$gen = $login->getObject('general')->generalmisc_b;
+				$this->specialplay_b->disableipcheck = $gen->disableipcheck;
+				$this->specialplay_b->ssession_timeout = kloxo_session_timeout($login);
+				$vlist['specialplay_b-disableipcheck'] = null;
 				$vlist['specialplay_b-ssession_timeout'] = null;
 
 				break;
@@ -238,17 +241,21 @@ class sp_basespecialplay extends LxspecialClass
 			throw new lxException('Login Options is only available to the administrator.', '');
 		}
 
-		if ($login->isAdmin() && isset($param['specialplay_b-disableipcheck'])) {
-			$gg = $login->getObject('general');
-			$gen = $gg->generalmisc_b;
-			$gen->disableipcheck = $param['specialplay_b-disableipcheck'];
-			$gg->setUpdateSubaction();
-			$gg->write();
+		$timeout = intval($param['specialplay_b-ssession_timeout'] ?? 0);
+		if ($timeout < 100) {
+			$timeout = 100;
 		}
+		$param['specialplay_b-ssession_timeout'] = $timeout;
 
-		if (intval($param['specialplay_b-ssession_timeout']) < 100) {
-			$param['specialplay_b-ssession_timeout'] = 100;
+		// Stored once, panel-wide (general > generalmisc_b), and read for every account at login.
+		$gg = $login->getObject('general');
+		$gen = $gg->generalmisc_b;
+		if (isset($param['specialplay_b-disableipcheck'])) {
+			$gen->disableipcheck = $param['specialplay_b-disableipcheck'];
 		}
+		$gen->session_timeout = $timeout;
+		$gg->setUpdateSubaction();
+		$gg->write();
 
 		return $param;
 	}

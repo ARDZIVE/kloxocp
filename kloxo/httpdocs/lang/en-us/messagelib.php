@@ -280,7 +280,7 @@ $__information['updateform_download_config_pre'] = "<p>Normally, when downloadin
 	"<p>If you enable this, Kloxo CP will instead route the file via the master itself.</p>".
 	"<p>This is useful if you have given private ips for slaves, and the slaves are not accessible from the outside world.</p>";
 
-$__information['updateform_login_options_pre'] = "<p><b>Note:</b> session timeout cannot be less than 100 and if less, will be automatically set to 100.</p>";
+$__information['updateform_login_options_pre'] = "<p>These login options apply to <b>every account</b> on this panel, clients included; clients cannot change them.</p><p><b>Note:</b> session timeout cannot be less than 100 and if less, will be automatically set to 100.</p>";
 
 $__information['resourceplan_show__pre'] = "<p><b>Note:</b> ".
 	"If you change the values here, every account that uses this plan will be updated with the new values.</p>".
