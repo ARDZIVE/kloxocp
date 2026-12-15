@@ -325,8 +325,45 @@ class ffile__common
 	}
 
 
+	static function zipDirName()
+	{
+		return '__zip';
+	}
+
 	/**
-	 * Visible archive name in the current folder: selected-item-YYYY-mm-dd-HHMMSS.zip
+	 * Disk folder that holds every File Manager zip (like __backup).
+	 */
+	static function zipStoreDir($fullpath)
+	{
+		$fullpath = rtrim(str_replace('\\', '/', (string) $fullpath), '/');
+		if ($fullpath === '') {
+			$fullpath = '/';
+		}
+		if (basename($fullpath) === self::zipDirName()) {
+			return $fullpath;
+		}
+
+		return $fullpath . '/' . self::zipDirName();
+	}
+
+	/**
+	 * Panel ffile nname of that folder (redirect target).
+	 */
+	static function zipFolderNname($nname)
+	{
+		$n = '/' . trim(str_replace('\\', '/', (string) $nname), '/');
+		if (basename($n) === self::zipDirName()) {
+			return $n;
+		}
+		if ($n === '/') {
+			return '/' . self::zipDirName();
+		}
+
+		return $n . '/' . self::zipDirName();
+	}
+
+	/**
+	 * Visible archive name: selected-item-YYYY-mm-dd-HHMMSS.zip
 	 *
 	 * @param array<int, string> $names
 	 */
@@ -380,9 +417,10 @@ class ffile__common
 
 		$names = array();
 		$list = isset($this->main->zip_file_list) ? $this->main->zip_file_list : array();
+		$skip = self::zipDirName();
 		foreach ((array) $list as $f) {
 			$b = basename(str_replace('\\', '/', (string) $f));
-			if ($b === '' || $b === '.' || $b === '..' || str_contains($b, "\0")) {
+			if ($b === '' || $b === '.' || $b === '..' || $b === $skip || str_contains($b, "\0")) {
 				continue;
 			}
 			$src = $fullpath . '/' . $b;
@@ -395,17 +433,29 @@ class ffile__common
 			throw new lxException($login->getThrow('please_select_an_entry'));
 		}
 
+		$store = self::zipStoreDir($fullpath);
+		if (!is_dir($store)) {
+			if (function_exists('lxfile_mkdir')) {
+				lxfile_mkdir($store);
+			} else {
+				@mkdir($store, 0755, true);
+			}
+		}
+		if (!is_dir($store)) {
+			throw new lxException($login->getThrow('could_not_zip_file'), '', $store);
+		}
+
 		$archive = self::zipSafeBasename(isset($this->main->zip_file_f) ? $this->main->zip_file_f : '');
 		if ($archive === '') {
 			$archive = self::zipArchiveBasename($names);
 		}
-		$dest = $fullpath . '/' . $archive;
+		$dest = $store . '/' . $archive;
 		if (in_array($archive, $names, true)) {
 			$names = array_values(array_diff($names, array($archive)));
 		}
 		if (file_exists($dest)) {
 			$archive = self::zipArchiveBasename($names);
-			$dest = $fullpath . '/' . $archive;
+			$dest = $store . '/' . $archive;
 		}
 
 		$ok = $this->zipWriteArchive($fullpath, $dest, $names);
@@ -416,6 +466,7 @@ class ffile__common
 
 		$user = isset($this->main->__username_o) ? (string) $this->main->__username_o : '';
 		if ($user !== '' && $user !== 'root' && $user !== '__system__') {
+			lxfile_generic_chown($store, $user . ':' . $user);
 			lxfile_generic_chown($dest, $user . ':' . $user);
 		}
 		if (function_exists('lxfile_generic_chmod')) {

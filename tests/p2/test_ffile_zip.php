@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * File Manager Zip: named archive in the current folder, ZipArchive write, no path escape.
+ * File Manager Zip: archives go in __zip/, ZipArchive write, no path escape.
  */
 
 $root = dirname(__DIR__, 2) . '/kloxo/httpdocs/';
@@ -90,7 +90,10 @@ if (!class_exists('ZipArchive')) {
 		'__username_o' => '',
 	);
 	$dest = $aux->zipFile();
-	check(is_string($dest) && is_file($dest) && basename($dest) === 'hello-test.zip', 'zipFile writes the named archive in this folder');
+	$zipDir = $dir . '/__zip';
+	check(is_string($dest) && is_file($dest) && basename($dest) === 'hello-test.zip'
+		&& dirname($dest) === $zipDir && is_dir($zipDir), 'zipFile writes the named archive into __zip/');
+	check(!is_file($dir . '/hello-test.zip'), 'the zip is not left in the parent folder');
 	$z = new ZipArchive();
 	$opened = $z->open($dest) === true;
 	check($opened && $z->locateName('hello.txt') !== false && $z->locateName('sub/a.txt') !== false, 'archive contains the selected files');
@@ -133,10 +136,11 @@ $js = (string) file_get_contents($root . 'theme/js/atlas-files.js');
 $css = (string) file_get_contents($root . 'theme/css/atlas-files.css');
 $msg = (string) file_get_contents($root . 'lang/en-us/messagelib.php');
 echo "== listing\n";
-check(str_contains($ff, 'frm_smessage=file_zipped') && str_contains($ff, 'zippedDownload'), 'Zip redirects to this folder with the archive name');
-check(str_contains($js, 'fm-zip-ready') && str_contains($js, 'Created in this folder') && str_contains($js, 'fm-new'), 'Atlas shows the new zip and a Download button');
+check(str_contains($ff, 'frm_smessage=file_zipped') && str_contains($ff, 'zipFolderNname') && str_contains($ff, 'zippedDownload'), 'Zip redirects into the __zip folder');
+check(str_contains($js, 'fm-zip-ready') && str_contains($js, 'Zipped files') && str_contains($js, 'fm-new'), 'Atlas labels __zip as Zipped files and shows Download');
 check(str_contains($css, 'fm-zip-ready') && str_contains($css, 'fm-row.fm-new'), 'new zip row and banner have styles');
-check(str_contains($msg, 'file_zipped') && str_contains($msg, 'Archive ready'), 'toast names the archive');
+check(str_contains($msg, 'file_zipped') && str_contains($msg, 'Saved in __zip'), 'toast names the __zip folder');
+check(ffile__common::zipFolderNname('/') === '/__zip' && ffile__common::zipFolderNname('/w2.mesrob.com') === '/w2.mesrob.com/__zip' && ffile__common::zipStoreDir('/home/mesrob') === '/home/mesrob/__zip', '__zip path is the current folder plus __zip');
 
 echo "\n$ok passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

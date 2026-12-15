@@ -257,13 +257,14 @@
 		var crumbs = d.crumbs || [];
 		var title = crumbs.length ? crumbs[crumbs.length - 1].name : (d.path || 'Files');
 		if (title === '/' || title === '') { title = d.parent ? d.parent : 'Home'; }
+		if (title === '__zip') { title = 'Zipped files'; }
 		ht.appendChild(txt('h2', null, title));
 		var crumb = el('nav', 'fm-crumbs');
 		crumb.setAttribute('aria-label', 'Path');
 		if (crumbs.length) {
 			crumbs.forEach(function (c, i) {
 				if (i) { crumb.appendChild(txt('span', 'fm-cr-s', '/')); }
-				var lab = c.name === '/' || c.name === '' ? 'Home' : c.name;
+				var lab = c.name === '/' || c.name === '' ? 'Home' : (c.name === '__zip' ? 'Zipped files' : c.name);
 				if (c.href && i < crumbs.length - 1) {
 					var a = el('a', 'fm-cr');
 					a.href = c.href;
@@ -286,6 +287,9 @@
 			chips.appendChild(c);
 		}
 		chip('Items', rows.length, rows.length > 0);
+		if (d.base === '__zip' || /\/__zip$/.test(String(d.path || ''))) {
+			chip('Folder', '__zip', true);
+		}
 		if (d.clip && d.clip.names && d.clip.names.length) {
 			chip(d.clip.action === 'cut' ? 'Cut' : 'Copied', d.clip.names.length, true);
 		}
@@ -447,7 +451,7 @@
 			ready.appendChild(el('span', 'fm-zip-ic', svg('zip')));
 			var zt = el('div', 'fm-zip-txt');
 			zt.appendChild(txt('strong', null, zname));
-			zt.appendChild(txt('span', null, 'Created in this folder — download it here.'));
+			zt.appendChild(txt('span', null, 'Every Zip is saved in the __zip folder. Download it here, or open __zip any time from File Manager.'));
 			ready.appendChild(zt);
 			var zhit = rows.filter(function (r) { return isZippedRow(r, zname); })[0];
 			var zdl = (zhit && zhit.downloadHref) ? zhit.downloadHref : String(d.zippedDownload || '');
@@ -484,7 +488,7 @@
 		rows.forEach(function (r) {
 			var row = el('div', 'fm-row fm-k-' + r.kind + (disk ? ' fm-row-du' : '') + (r.disabled ? ' fm-row-off' : ''));
 			row._row = r;
-			row._hay = [r.name, r.owner, r.mode, r.kind].join(' ').toLowerCase();
+			row._hay = [r.name, r.name === '__zip' ? 'zipped files zip' : '', r.owner, r.mode, r.kind].join(' ').toLowerCase();
 			var lab = el('label', 'fm-tick');
 			var cb = el('input');
 			cb.type = 'checkbox';
@@ -500,7 +504,7 @@
 				nm = el('a', 'fm-name');
 				nm.href = r.href;
 			} else { nm = el('span', 'fm-name'); }
-			nm.textContent = r.name || r.id;
+			nm.textContent = (r.name === '__zip' && r.kind === 'folder') ? 'Zipped files' : (r.name || r.id);
 			row.appendChild(nm);
 			row.appendChild(txt('span', 'fm-size', r.size || '—'));
 			if (disk) {

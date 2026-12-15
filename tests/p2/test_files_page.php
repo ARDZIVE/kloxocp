@@ -55,7 +55,7 @@ check(str_contains($js, 'Apply ownership') && str_contains($js, 'sendchown'), 'O
 check(str_contains($js, 'From this computer') && str_contains($js, 'From a URL') && str_contains($js, 'From FTP'), 'Upload keeps the three real forms');
 check(str_contains($js, 'fm-alert') && str_contains($js, '#fdd') && str_contains($css, 'fm-alert') && str_contains($css, 'width: 100% !important'), 'Upload fields fill the card and the overwrite warning uses the Atlas alert');
 check(str_contains($js, "['20', 'Tiny']") && str_contains($js, 'New folder') && str_contains($js, 'Rename'), 'Thumbnail, New folder and Rename wrap the real form');
-check(str_contains($js, 'fm-zip-ready') && str_contains($js, 'file_zipped') && str_contains($css, 'fm-zip-dl'), 'after Zip the archive sits at the top with a Download button');
+check(str_contains($js, 'fm-zip-ready') && str_contains($js, 'file_zipped') && str_contains($js, 'Zipped files') && str_contains($css, 'fm-zip-dl'), 'after Zip the archive is in __zip with a Download button');
 check(!str_contains($js, 'cloneNode'), 'no cloned form fields');
 check(preg_match_all('/\.innerHTML\s*=/', $js) === 1 && str_contains($js, 'if (html != null) { n.innerHTML = html; }'), 'a single innerHTML assignment, in the static-markup helper');
 

@@ -685,7 +685,9 @@ class Ffile extends Lxclass
 			throw new lxException($login->getThrow('please_select_an_entry'));
 		}
 		$this->zip_file_f = ffile__common::zipArchiveBasename($names);
-		$url = $this->getCurDirUrl();
+		$url = $this->getDirUrl(ffile__common::zipFolderNname(
+			isset($this->nname) ? (string) $this->nname : '/'
+		));
 		$sep = (strpos((string) $url, '?') === false) ? '?' : '&';
 		$gbl->__this_redirect = $url . $sep
 			. 'frm_smessage=file_zipped'
