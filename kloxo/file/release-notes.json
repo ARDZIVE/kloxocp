@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121501",
+        "date": "2026-12-15",
+        "items": [
+            {
+                "subject": "Enable two-link menu entries for domains opened directly by resolving their owner client in the Atlas flyout",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121403",
         "date": "2026-12-15",
         "items": [

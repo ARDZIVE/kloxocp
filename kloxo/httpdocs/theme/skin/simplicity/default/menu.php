@@ -58,6 +58,46 @@ if (!function_exists('kloxo_menu_post_link')) {
 	}
 }
 
+
+// Owner client of a domain opened directly (frm_o_o[0] = domain, e.g. from the
+// admin's All Domains list): Kloxo-MR menu entries offer the viewing account
+// and the owning client as two links, but only when the URL started with the
+// client. Empty string when the owner cannot be found or is the viewer.
+if (!function_exists('kloxo_menu_domain_owner')) {
+	function kloxo_menu_domain_owner($domain)
+	{
+		global $login;
+
+		if (!is_object($login) || !is_string($domain) || $domain === '' || !isset($login->nname)) {
+			return '';
+		}
+		// The page itself already passed the access check for this domain; this
+		// only reads the owner's name (the virtual list object has no columns).
+		$p = '';
+		try {
+			if (!class_exists('Sqlite') || !function_exists('kloxo_sql_eq')) {
+				return '';
+			}
+			$sq = new Sqlite(null, 'domain');
+			$rows = $sq->getRowsWhere(kloxo_sql_eq('nname', $domain), array('parent_clname'));
+			if (is_array($rows) && isset($rows[0]['parent_clname'])) {
+				$p = (string) $rows[0]['parent_clname'];
+			}
+		} catch (Throwable $e) {
+			return '';
+		}
+		if (strpos($p, 'client-') !== 0) {
+			return '';
+		}
+		$name = substr($p, 7);
+		if (!preg_match('/^[A-Za-z0-9._@-]{1,64}$/', $name) || $name === (string) $login->nname) {
+			return '';
+		}
+
+		return $name;
+	}
+}
+
 $syncserver = $login->syncserver;
 
 $loginas = $login->nname;
@@ -84,6 +124,7 @@ if (isset($ghtml->frm_o_o[0]['class']) && ($ghtml->frm_o_o[0]['class'] === 'clie
 } else {
 	$clientquery = "";
 }
+$clientFromDomain = false;
 
 if (isset($ghtml->frm_o_o[1]['class']) && ($ghtml->frm_o_o[1]['class'] === 'client')) {
 	$clientid2 = $ghtml->frm_o_o[1]['nname'];
@@ -103,6 +144,17 @@ if (isset($ghtml->frm_o_o[0]['class']) && ($ghtml->frm_o_o[0]['class'] === 'doma
 	$domainidEsc = htmlspecialchars((string) $domainid, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 	$domainquery = "frm_o_o[0][class]=client&frm_o_o[0][nname]=" . rawurlencode((string) $clientid) . "&";
+
+	// Domain opened without its client in the URL: still offer the owner's link.
+	if ($clientquery === '') {
+		$ownerClient = kloxo_menu_domain_owner((string) $domainid);
+		if ($ownerClient !== '') {
+			$clientid = $ownerClient;
+			$clientidEsc = htmlspecialchars($ownerClient, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+			$clientquery = "frm_o_o[0][class]=client&frm_o_o[0][nname]=" . rawurlencode($ownerClient) . "&";
+			$clientFromDomain = true;
+		}
+	}
 } else {
 	$domainquery = "";
 	$domainidEsc = '';
@@ -410,7 +462,7 @@ if (strpos($loginas, "@") !== false) {
 					</div>
 
 <?php
-	if ($clientquery === '') {
+	if ($clientquery === '' || $clientFromDomain) {
 		if ($domainquery === '') {
 ?>
 					<div class="dropmenu">
