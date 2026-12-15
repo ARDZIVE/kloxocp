@@ -1,6 +1,7 @@
 <?php
 
 include_once "lib/php/coreffilelib.php";
+include_once "driver/pserver/ffile__commonlib.php";
 
 class Ffile extends Lxclass
 {
@@ -668,7 +669,27 @@ class Ffile extends Lxclass
 
 	function updatezip_file($param)
 	{
+		global $gbl, $login, $ghtml;
+
 		$this->updateAccountSel($param, 'zip_file');
+		$names = array();
+		if (isset($this->zip_file_list) && is_array($this->zip_file_list)) {
+			foreach ($this->zip_file_list as $f) {
+				$b = basename(str_replace('\\', '/', (string) $f));
+				if ($b !== '' && $b !== '.' && $b !== '..') {
+					$names[] = $b;
+				}
+			}
+		}
+		if ($names === array()) {
+			throw new lxException($login->getThrow('please_select_an_entry'));
+		}
+		$this->zip_file_f = ffile__common::zipArchiveBasename($names);
+		$url = $this->getCurDirUrl();
+		$sep = (strpos((string) $url, '?') === false) ? '?' : '&';
+		$gbl->__this_redirect = $url . $sep
+			. 'frm_smessage=file_zipped'
+			. '&frm_m_smessage_data=' . rawurlencode($this->zip_file_f);
 
 		return null;
 	}
@@ -1665,6 +1686,27 @@ class Ffile extends Lxclass
 		} catch (Throwable $e) {
 		}
 
+		$zipped = '';
+		$zippedDownload = '';
+		if (is_object($ghtml)) {
+			$msg = isset($ghtml->frm_smessage) ? (string) $ghtml->frm_smessage : '';
+			$data = isset($ghtml->frm_m_smessage_data) ? (string) $ghtml->frm_m_smessage_data : '';
+			if ($msg === 'file_zipped') {
+				$zipped = ffile__common::zipSafeBasename($data);
+			}
+		}
+		if ($zipped !== '' && is_object($ghtml) && method_exists($ghtml, 'getFullUrl')) {
+			$dir = rtrim($path, '/');
+			$nname = ($dir === '' || $dir === '/') ? '/' . $zipped : $dir . '/' . $zipped;
+			try {
+				$zippedDownload = $ghtml->getFullUrl(
+					'a=update&sa=download&l[class]=ffile&l[nname]=' . $nname
+				);
+			} catch (Throwable $e) {
+				$zippedDownload = '';
+			}
+		}
+
 		return array(
 			'view' => (string) $view,
 			'path' => $path,
@@ -1679,6 +1721,8 @@ class Ffile extends Lxclass
 			'mode' => is_object($ffile) && isset($ffile->mode) ? (string) $ffile->mode : '',
 			'owner' => is_object($ffile) && isset($ffile->other_username)
 				? (string) $ffile->other_username : '',
+			'zipped' => $zipped,
+			'zippedDownload' => $zippedDownload,
 		);
 	}
 

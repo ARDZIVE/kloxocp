@@ -2,6 +2,10 @@
 
 class ffile__common
 {
+	function __construct($a = null, $b = null, $c = null)
+	{
+	}
+
 	static function clearFromTrash($root, $name)
 	{
 		if (basename($name)) {
@@ -321,34 +325,157 @@ class ffile__common
 	}
 
 
+	/**
+	 * Visible archive name in the current folder: selected-item-YYYY-mm-dd-HHMMSS.zip
+	 *
+	 * @param array<int, string> $names
+	 */
+	static function zipArchiveBasename($names)
+	{
+		$stamp = date('Y-m-d-His');
+		$clean = array();
+		foreach ((array) $names as $n) {
+			$b = basename(str_replace('\\', '/', (string) $n));
+			if ($b === '' || $b === '.' || $b === '..') {
+				continue;
+			}
+			$clean[] = $b;
+		}
+		if (count($clean) === 1) {
+			$base = preg_replace('/[^A-Za-z0-9._-]+/', '_', $clean[0]);
+			$base = trim((string) $base, '._-');
+			$base = preg_replace('/\.zip$/i', '', (string) $base);
+			if ($base === '') {
+				$base = 'Archive';
+			}
+
+			return $base . '-' . $stamp . '.zip';
+		}
+
+		return 'Archive-' . $stamp . '.zip';
+	}
+
+	static function zipSafeBasename($name)
+	{
+		$b = basename(str_replace('\\', '/', (string) $name));
+		if ($b === '' || $b === '.' || $b === '..') {
+			return '';
+		}
+		if (!preg_match('/^[A-Za-z0-9._-]+\.zip$/', $b)) {
+			return '';
+		}
+
+		return $b;
+	}
+
 	function zipFile()
 	{
 		global $login;
 
-		foreach ($this->main->zip_file_list as &$_t_f) {
-			$_t_f = coreFfile::removeLeadingSlash($_t_f);
-			$_t_f = basename($_t_f);
-			$_t_f = "\"$_t_f\"";
-		}
-		
-		$list = implode(" ", $this->main->zip_file_list);
-		$oldir = getcwd();
 		$fullpath = expand_real_root($this->main->fullpath);
-	/*
-		$fz = $fullpath . "/" . $this->main->zip_file_f;
-	
-		if (lxfile_exists($fz)) {
-			throw new lxException($login->getThrow('file_exists'), '', $fullpath);
+		if (!is_string($fullpath) || $fullpath === '' || !is_dir($fullpath)) {
+			throw new lxException($login->getThrow('could_not_zip_file'), '',
+				is_string($fullpath) ? $fullpath : '');
 		}
-	*/
-	//	$date = date("M-d-H");
-		$date = date("Y-m-d-h-i-s");
-	//	check_file_if_owned_by_and_throw("NewArchive_$date.zip", $this->main->__username_o);
 
-	//	$ret = new_process_cmd($this->main->__username_o, $fullpath, "zip -qu -r NewArchive_$date $list");
-		$ret = new_process_cmd('__system__', $fullpath, "zip -qu -r NewArchive_$date $list");
+		$names = array();
+		$list = isset($this->main->zip_file_list) ? $this->main->zip_file_list : array();
+		foreach ((array) $list as $f) {
+			$b = basename(str_replace('\\', '/', (string) $f));
+			if ($b === '' || $b === '.' || $b === '..' || str_contains($b, "\0")) {
+				continue;
+			}
+			$src = $fullpath . '/' . $b;
+			if (!file_exists($src) || is_link($src)) {
+				continue;
+			}
+			$names[] = $b;
+		}
+		if ($names === array()) {
+			throw new lxException($login->getThrow('please_select_an_entry'));
+		}
 
-		return "$fullpath/NewArchive_$date.zip";
+		$archive = self::zipSafeBasename(isset($this->main->zip_file_f) ? $this->main->zip_file_f : '');
+		if ($archive === '') {
+			$archive = self::zipArchiveBasename($names);
+		}
+		$dest = $fullpath . '/' . $archive;
+		if (in_array($archive, $names, true)) {
+			$names = array_values(array_diff($names, array($archive)));
+		}
+		if (file_exists($dest)) {
+			$archive = self::zipArchiveBasename($names);
+			$dest = $fullpath . '/' . $archive;
+		}
+
+		$ok = $this->zipWriteArchive($fullpath, $dest, $names);
+		if (!$ok || !is_file($dest) || filesize($dest) < 22) {
+			@unlink($dest);
+			throw new lxException($login->getThrow('could_not_zip_file'), '', $archive);
+		}
+
+		$user = isset($this->main->__username_o) ? (string) $this->main->__username_o : '';
+		if ($user !== '' && $user !== 'root' && $user !== '__system__') {
+			lxfile_generic_chown($dest, $user . ':' . $user);
+		}
+		if (function_exists('lxfile_generic_chmod')) {
+			lxfile_generic_chmod($dest, '0644');
+		}
+
+		return $dest;
+	}
+
+	/**
+	 * @param array<int, string> $names Basenames in $dir
+	 */
+	function zipWriteArchive($dir, $dest, $names)
+	{
+		if (class_exists('ZipArchive')) {
+			$zip = new ZipArchive();
+			if ($zip->open($dest, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
+				foreach ($names as $n) {
+					$this->zipAddPath($zip, $dir . '/' . $n, $n);
+				}
+				$nfiles = $zip->numFiles;
+				$zip->close();
+				return $nfiles > 0 && is_file($dest);
+			}
+		}
+
+		$bin = is_file('/usr/bin/zip') ? '/usr/bin/zip' : 'zip';
+		$cmd = array($bin, '-qr', $dest);
+		foreach ($names as $n) {
+			$cmd[] = $n;
+		}
+		$ret = new_process_cmd('__system__', $dir, $cmd);
+
+		return (int) $ret === 0 && is_file($dest);
+	}
+
+	function zipAddPath($zip, $abs, $local)
+	{
+		if ($local === '' || str_contains($local, "\0") || is_link($abs)) {
+			return;
+		}
+		if (is_dir($abs)) {
+			$zip->addEmptyDir($local);
+			$dh = @opendir($abs);
+			if ($dh === false) {
+				return;
+			}
+			while (($e = readdir($dh)) !== false) {
+				if ($e === '.' || $e === '..') {
+					continue;
+				}
+				$this->zipAddPath($zip, $abs . '/' . $e, $local . '/' . $e);
+			}
+			closedir($dh);
+
+			return;
+		}
+		if (is_file($abs)) {
+			$zip->addFile($abs, $local);
+		}
 	}
 
 	function newDir()

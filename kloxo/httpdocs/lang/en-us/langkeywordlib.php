@@ -395,6 +395,8 @@ $__throw["could_not_execute_reboot"] = "Could not reboot or power off the server
 $__throw["no_object_under_current_user"] = "No object under current user";
 
 $__throw["could_not_unzip_file"] = "Could not unzip file";
+$__throw["could_not_zip_file"] = "Could not create the zip file";
+$__throw["please_select_an_entry"] = "Please select a file or folder";
 $__throw["could_not_download_here"] = "Could not download here";
 
 $__throw["need_to_select_pserver"] = "Need to select pserver";

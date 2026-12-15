@@ -32,7 +32,8 @@
 # Knot DNS packaged and prepared (disabled; BIND stays default on 53),
 # Apache packaged and prepared (disabled; Nginx stays default on 80/443),
 # MariaDB enabled as the default SQL (mysqld/mysql aliases not separately enabled),
-# imagemagick for File Manager Thumbnail, Exim + Dovecot + Rspamd on --profile=full
+# imagemagick for File Manager Thumbnail, zip/unzip/php-zip for File Manager Zip,
+# Exim + Dovecot + Rspamd on --profile=full
 # (SpamAssassin is not installed; Switch Program spam is none/rspamd only;
 # Postfix is not co-installed — Switch Program installs Postfix),
 # certbot packaged (Let's Encrypt from SSL Certificates; default SAN apex+www+webmail),
@@ -56,7 +57,7 @@ KLOXO_GIT_URL="${KLOXO_GIT_URL:-https://github.com/ARDZIVE/kloxocp.git}"
 KLOXO_GIT_BRANCH="${KLOXO_GIT_BRANCH:-main}"
 KLOXO_SRC_DEFAULT="/usr/local/src/kloxo-cp"
 KLOXO_ROOT_DEFAULT="/opt/kloxo"
-KCP_VERSION="10.1-2026121520"
+KCP_VERSION="10.1-2026121521"
 
 # Default is full (Exim/Dovecot/Rspamd). Use --profile=core for a panel-only host.
 PROFILE="full"
@@ -728,9 +729,10 @@ apt_update
 # Sqlite class is mysqli); slave-db.db is PHP serialize — do not apt-install sqlite.
 wait_for_apt_locks
 apt-get install -y ca-certificates git curl openssl rsync \
-  php-cli php-fpm php-mysql php-sqlite3 php-xml php-mbstring php-curl \
+  php-cli php-fpm php-mysql php-sqlite3 php-xml php-mbstring php-curl php-zip \
   mariadb-server nginx apache2 bind9 knot knot-dnsutils knot-dnssecutils \
   pure-ftpd redis-server iproute2 traceroute iputils-tracepath ufw imagemagick \
+  zip unzip \
   fail2ban python3-systemd nftables logwatch certbot \
   build-essential cmake make gcc pkg-config libssl-dev zlib1g-dev
 

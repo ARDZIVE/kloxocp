@@ -200,6 +200,7 @@ if (function_exists('kloxo_toast_plain')) {
 		&& kloxo_toast_kind('traceroute_completed', 's') === 'success'
 		&& kloxo_toast_kind('readipaddress_done_successfully', 's') === 'success'
 		&& kloxo_toast_kind('file_uploaded', 's') === 'success'
+		&& kloxo_toast_kind('file_zipped', 's') === 'success'
 		&& kloxo_toast_kind('backup_completed', 's') === 'success'
 		&& kloxo_toast_kind('restore_completed', 's') === 'success'
 		&& kloxo_toast_kind('upload_saving_refresh', 's') === 'warning'
@@ -255,6 +256,7 @@ if (str_contains($msgLib, "[%s] saved.")
 	&& str_contains($msgLib, "[%s] enabled.")
 	&& str_contains($msgLib, "update_failed")
 	&& str_contains($msgLib, "file_uploaded")
+	&& str_contains($msgLib, "file_zipped")
 	&& !preg_match('/\\$__emessage\\[\'smtp_server_not_running\'\\]\\s*=\\s*\'[^\']{101,}\'/', $msgLib)) {
 	ok('messagelib toast strings name the form/item and stay short');
 } else {

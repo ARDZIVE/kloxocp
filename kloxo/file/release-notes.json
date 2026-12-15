@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121521",
+        "date": "2026-12-15",
+        "items": [
+            {
+                "subject": "Add File Manager Zip archive creation, download action, and top-of-list highlighting UI in Atlas theme",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121520",
         "date": "2026-12-15",
         "items": [

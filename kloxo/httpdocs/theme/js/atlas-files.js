@@ -427,6 +427,40 @@
 		sbtn('Trash', function () { clickLegacy(tools.trash); }, true);
 		sec.appendChild(sel);
 
+		function zippedName() {
+			var z = String((d.zipped || '')).trim();
+			if (z) { return z; }
+			try {
+				var q = new URLSearchParams(win.location.search);
+				if (q.get('frm_smessage') === 'file_zipped') {
+					return String(q.get('frm_m_smessage_data') || '').trim();
+				}
+			} catch (e0) { }
+			return '';
+		}
+		function isZippedRow(r, z) {
+			return !!z && (r.name === z || String(r.id).split('/').pop() === z);
+		}
+		var zname = zippedName();
+		if (zname) {
+			var ready = el('div', 'fm-zip-ready');
+			ready.appendChild(el('span', 'fm-zip-ic', svg('zip')));
+			var zt = el('div', 'fm-zip-txt');
+			zt.appendChild(txt('strong', null, zname));
+			zt.appendChild(txt('span', null, 'Created in this folder — download it here.'));
+			ready.appendChild(zt);
+			var zhit = rows.filter(function (r) { return isZippedRow(r, zname); })[0];
+			var zdl = (zhit && zhit.downloadHref) ? zhit.downloadHref : String(d.zippedDownload || '');
+			if (zdl) {
+				var za = el('a', 'fm-zip-dl');
+				za.href = zdl;
+				za.setAttribute('data-kloxo-nobusy', '');
+				za.textContent = 'Download';
+				ready.appendChild(za);
+			}
+			sec.appendChild(ready);
+		}
+
 		var head = el('div', 'fm-head' + (disk ? ' fm-head-du' : ''));
 		['', '', 'Name', 'Size'].forEach(function (h) { head.appendChild(txt('span', null, h)); });
 		if (disk) { head.appendChild(txt('span', null, 'Of total')); }
@@ -495,10 +529,11 @@
 				acts.appendChild(rn);
 			}
 			if (r.downloadHref) {
-				var dn = el('a', 'fm-act', svg('download'));
+				var dn = el('a', r.kind === 'zip' ? 'fm-act fm-dl' : 'fm-act', svg('download'));
 				dn.href = r.downloadHref;
 				dn.title = 'Download';
 				dn.setAttribute('data-kloxo-nobusy', '');
+				if (r.kind === 'zip') { dn.appendChild(txt('span', null, 'Download')); }
 				acts.appendChild(dn);
 			}
 			if (r.permHref) {
@@ -534,6 +569,18 @@
 			rowEls.push(row);
 			list.appendChild(row);
 		});
+		if (zname) {
+			for (var zi = 0; zi < rows.length; zi++) {
+				if (!isZippedRow(rows[zi], zname)) { continue; }
+				var hit = rowEls[zi];
+				hit.classList.add('fm-new');
+				list.insertBefore(hit, list.firstChild);
+				hit._cb.checked = true;
+				rows[zi].cb.checked = true;
+				updateSel();
+				break;
+			}
+		}
 		sec.appendChild(list);
 		sec.appendChild(empty);
 		sin.addEventListener('input', function () {
