@@ -1,11 +1,20 @@
 /*
  * Atlas File Manager. Built by theme/js/atlas-files.js over the legacy ffile pages.
- * Every rule is scoped to body.atlas (and html.at-fm) so light and dark follow atlas.css.
+ * Every rule is scoped to body.atlas (and html.at-fm / html.at-fm-page) so light and dark follow atlas.css.
  */
 
 body.atlas .fm-hide { display: none !important; }
 body.atlas .fm [hidden] { display: none !important; }
-body.atlas .fm { margin: 4px 0 0; text-align: left; color: var(--ink); }
+/* Legacy table/toolbar/tabs stay in the DOM (real POST) but must not paint.
+   html.at-fm-page is set on <html> from PHP; html.at-fm is set when the new UI is mounted.
+   A 2.5s CSS timer reveals the old page if the script never runs. */
+html.at-js.at-fm-page:not(.at-fm):not(.at-embed) body.atlas .div_content,
+html.at-js.at-fm-page:not(.at-fm):not(.at-embed) body.atlas .div_tab_block {
+	visibility: hidden !important;
+	animation: fm-reveal 0s 2.5s forwards;
+}
+@keyframes fm-reveal { to { visibility: visible; } }
+body.atlas .fm { margin: 4px 0 0; text-align: left; color: var(--ink); visibility: visible !important; }
 body.atlas .fm * { box-sizing: border-box; }
 body.atlas .div_content.at-fm .div_home_page:not(:has(.div_home_right > *)) { display: none; }
 body.atlas .fm .fm-ic { width: 16px; height: 16px; flex: none; }

@@ -846,11 +846,14 @@
 		hideTabs();
 	}
 
+	function showLegacy() {
+		doc.documentElement.classList.remove('at-fm-page');
+	}
 	function run() {
-		if (!doc.body || !doc.body.classList.contains('atlas')) { return; }
-		if (doc.documentElement.classList.contains('at-embed')) { return; }
+		if (!doc.body || !doc.body.classList.contains('atlas')) { showLegacy(); return; }
+		if (doc.documentElement.classList.contains('at-embed')) { showLegacy(); return; }
 		var d0 = data();
-		if (d0.panel === false) { return; }
+		if (d0.panel === false) { showLegacy(); return; }
 		try {
 			var k = kind();
 			if (k === 'list' || k === 'diskspace' || k === 'show') { buildList(); }
@@ -861,10 +864,12 @@
 			else if (k === 'newdir') { buildSimple('newdir'); }
 			else if (k === 'newfile') { buildSimple('newfile'); }
 			else if (k === 'rename') { buildSimple('rename'); }
+			if (!doc.documentElement.classList.contains('at-fm')) { showLegacy(); }
 		} catch (e) {
 			doc.documentElement.setAttribute('data-at-error-fm', String(e && e.message));
+			showLegacy();
 		}
 	}
-	if (doc.readyState === 'loading') { doc.addEventListener('DOMContentLoaded', function () { win.setTimeout(run, 0); }); }
-	else { win.setTimeout(run, 0); }
+	if (doc.readyState === 'loading') { doc.addEventListener('DOMContentLoaded', run); }
+	else { run(); }
 })();

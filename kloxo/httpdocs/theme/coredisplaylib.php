@@ -1617,6 +1617,13 @@ function do_list_class($object, $cname)
 		}
 	}
 
+	if (is_string($cname) && $cname === 'ffile' && is_callable(array('Ffile', 'printListExtra'))) {
+		try {
+			Ffile::printListExtra($object);
+		} catch (Throwable $e) {
+			log_log("error", "printListExtra ffile: " . $e->getMessage());
+		}
+	}
 	$ghtml->printObjectTable(null, $object, $cname, $blist);
 	// Optional machine-readable companion data for a rebuilt list view (Messages inbox).
 	if (is_string($cname) && $cname === 'smessage' && is_callable(array('Smessage', 'printListExtra'))) {
@@ -1648,13 +1655,6 @@ function do_list_class($object, $cname)
 			Ipaddress::printListExtra($object);
 		} catch (Throwable $e) {
 			log_log("error", "printListExtra ipaddress: " . $e->getMessage());
-		}
-	}
-	if (is_string($cname) && $cname === 'ffile' && is_callable(array('Ffile', 'printListExtra'))) {
-		try {
-			Ffile::printListExtra($object);
-		} catch (Throwable $e) {
-			log_log("error", "printListExtra ffile: " . $e->getMessage());
 		}
 	}
 	$ghtml->print_information('post', 'list', $cname, "", "");
@@ -3651,7 +3651,11 @@ function kloxo_print_display_chrome(): void
 	$buttontype = $login->getSpecialObject('sp_specialplay')->button_type;
 ?>
 <!DOCTYPE html>
-	<html>
+	<html<?php
+		$fmPage = class_exists('Ffile') && is_callable(array('Ffile', 'isPanelFileManagerRequest'))
+			&& Ffile::isPanelFileManagerRequest();
+		echo $fmPage ? ' class="at-fm-page"' : '';
+	?>>
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

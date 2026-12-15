@@ -58,9 +58,12 @@ check(!str_contains($js, 'cloneNode'), 'no cloned form fields');
 check(preg_match_all('/\.innerHTML\s*=/', $js) === 1 && str_contains($js, 'if (html != null) { n.innerHTML = html; }'), 'a single innerHTML assignment, in the static-markup helper');
 
 echo "== CSS and busy reset\n";
-check(preg_match('/^(?!body\.atlas|html body\.atlas|@|\}|\s|\/|:root|\*)/m', $css) !== 1, 'rules are scoped to body.atlas');
+check(preg_match('/^(?!body\.atlas|html body\.atlas|html\.at-js|@|\}|\s|\/|:root|\*)/m', $css) !== 1, 'rules are scoped to body.atlas');
 check(str_contains($css, 'prefers-reduced-motion') && str_contains($css, '@media (max-width: 900px)'), 'reduced motion and phone layout');
 check(str_contains($css, 'fm-drop') && str_contains($css, 'fm-bit-on') && str_contains($css, 'fm-up'), 'drop zone, permission bits and upload cards have styles');
+check(str_contains($css, 'at-fm-page') && str_contains($css, 'animation: fm-reveal') && str_contains($core, 'class="at-fm-page"'), 'legacy File Manager is hidden from the first paint');
+check(str_contains($js, 'showLegacy') && str_contains($js, "addEventListener('DOMContentLoaded', run)") && !str_contains($js, 'setTimeout(run'), 'rebuild runs at DOMContentLoaded with no extra delay');
+check(str_contains($ff, 'function isPanelFileManagerRequest') && str_contains($ff, 'at-fm-page'), 'PHP marks client File Manager pages on <html>');
 check(str_contains($busy, "'AtlasFiles'") && str_contains($busy, "'AtlasLimits'") && str_contains($busy, "'AtlasUpdate'"), 'document.write after a fetched icon first forgets AtlasFiles');
 
 echo "\n$ok passed, $fail failed\n";

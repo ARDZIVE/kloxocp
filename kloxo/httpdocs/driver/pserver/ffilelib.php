@@ -808,12 +808,13 @@ class Ffile extends Lxclass
 
 	function showRawPrint($subaction = null)
 	{
+		$view = is_string($subaction) && $subaction !== '' ? $subaction : 'show';
+		// Island first so Atlas CSS can hide the legacy table before it paints.
+		if ($this->isPanelFileManager()) {
+			self::printBoard($this, $view);
+		}
 		if ($this->isShowHeader()) {
 			$this->printFullUrl();
-		}
-		$view = is_string($subaction) && $subaction !== '' ? $subaction : 'show';
-		if ($view !== 'show' && $view !== 'diskspace') {
-			self::printBoard($this, $view);
 		}
 	}
 
@@ -1505,12 +1506,70 @@ class Ffile extends Lxclass
 	}
 
 	/**
+	 * True when this request is the client/domain File Manager (not Backup, logs, picker).
+	 * Used to hide the legacy table from the first paint (html.at-fm-page).
+	 */
+	static function isPanelFileManagerRequest($html = null)
+	{
+		global $ghtml;
+
+		$h = is_object($html) ? $html : (is_object($ghtml) ? $ghtml : null);
+		if (!is_object($h)) {
+			return false;
+		}
+		if (method_exists($h, 'isSelectShow') && $h->isSelectShow()) {
+			return false;
+		}
+		$v = (isset($h->__http_vars) && is_array($h->__http_vars)) ? $h->__http_vars : array();
+		$action = isset($v['frm_action']) ? strtolower((string) $v['frm_action']) : '';
+		if ($action === 'selectshow') {
+			return false;
+		}
+		$classes = array();
+		$names = array();
+		if (!empty($v['frm_o_cname'])) {
+			$classes[] = strtolower((string) $v['frm_o_cname']);
+		}
+		if (!empty($v['frm_o_o']) && is_array($v['frm_o_o'])) {
+			foreach ($v['frm_o_o'] as $row) {
+				if (!is_array($row)) {
+					continue;
+				}
+				if (isset($row['class'])) {
+					$classes[] = strtolower((string) $row['class']);
+				}
+				if (isset($row['nname'])) {
+					$names[] = (string) $row['nname'];
+				}
+			}
+		}
+		if (!in_array('ffile', $classes, true)) {
+			return false;
+		}
+		foreach (array('lxbackup', 'mailinglist', 'llog') as $skip) {
+			if (in_array($skip, $classes, true)) {
+				return false;
+			}
+		}
+		foreach ($names as $n) {
+			if ($n === '__backup' || str_contains($n, '/__backup') || str_ends_with($n, '__backup')) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
 	 * JSON island for theme/js/atlas-files.js (plain data, JSON_HEX_*).
 	 */
 	static function printListExtra($parent)
 	{
 		if (!is_object($parent) || !method_exists($parent, 'getClass')
 			|| strtolower((string) $parent->getClass()) !== 'ffile') {
+			return;
+		}
+		if (method_exists($parent, 'isPanelFileManager') && !$parent->isPanelFileManager()) {
 			return;
 		}
 		self::printBoard($parent, 'list');
@@ -1520,6 +1579,10 @@ class Ffile extends Lxclass
 	{
 		static $printed = false;
 		if ($printed) {
+			return;
+		}
+		if (is_object($ffile) && method_exists($ffile, 'isPanelFileManager')
+			&& !$ffile->isPanelFileManager()) {
 			return;
 		}
 		$json = json_encode(
