@@ -875,7 +875,7 @@
 			newfile: ['filePlus', 'New file', 'An empty file in this directory.'],
 			rename: ['pen', 'Rename', cur ? ('Rename “' + cur + '” in this folder.') : 'The new name, in this same folder.']
 		}[view] || ['file', 'File Manager', ''];
-		var sec = el('section', 'fm fm-form');
+		var sec = el('section', 'fm fm-form' + (view === 'thumb' ? ' fm-thumb' : ''));
 		var hero = el('div', 'fm-hero');
 		hero.appendChild(el('div', 'fm-badge', svg(meta[0], 'fm-ic')));
 		var ht = el('div', 'fm-hero-txt');

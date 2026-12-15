@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121520",
+        "date": "2026-12-15",
+        "items": [
+            {
+                "subject": "Center Atlas File Manager thumbnail size preset chips and improve layout styling",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121519",
         "date": "2026-12-15",
         "items": [
