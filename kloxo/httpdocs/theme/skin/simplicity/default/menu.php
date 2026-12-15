@@ -126,6 +126,24 @@ if (isset($ghtml->frm_o_o[0]['class']) && ($ghtml->frm_o_o[0]['class'] === 'clie
 }
 $clientFromDomain = false;
 
+// Page rooted somewhere other than the client (domain first, or a path such as
+// pserver > domain): take the owner of the first domain in the path as the
+// client, so the entries still offer both the account and the client link.
+if ($clientquery === '') {
+	for ($pathIdx = 0; $pathIdx < 4; $pathIdx++) {
+		if (isset($ghtml->frm_o_o[$pathIdx]['class']) && $ghtml->frm_o_o[$pathIdx]['class'] === 'domain' && isset($ghtml->frm_o_o[$pathIdx]['nname'])) {
+			$ownerClient = kloxo_menu_domain_owner((string) $ghtml->frm_o_o[$pathIdx]['nname']);
+			if ($ownerClient !== '') {
+				$clientid = $ownerClient;
+				$clientidEsc = htmlspecialchars($ownerClient, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+				$clientquery = "frm_o_o[0][class]=client&frm_o_o[0][nname]=" . rawurlencode($ownerClient) . "&";
+				$clientFromDomain = true;
+			}
+			break;
+		}
+	}
+}
+
 if (isset($ghtml->frm_o_o[1]['class']) && ($ghtml->frm_o_o[1]['class'] === 'client')) {
 	$clientid2 = $ghtml->frm_o_o[1]['nname'];
 	$clientid2Esc = htmlspecialchars((string) $clientid2, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -145,16 +163,6 @@ if (isset($ghtml->frm_o_o[0]['class']) && ($ghtml->frm_o_o[0]['class'] === 'doma
 
 	$domainquery = "frm_o_o[0][class]=client&frm_o_o[0][nname]=" . rawurlencode((string) $clientid) . "&";
 
-	// Domain opened without its client in the URL: still offer the owner's link.
-	if ($clientquery === '') {
-		$ownerClient = kloxo_menu_domain_owner((string) $domainid);
-		if ($ownerClient !== '') {
-			$clientid = $ownerClient;
-			$clientidEsc = htmlspecialchars($ownerClient, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-			$clientquery = "frm_o_o[0][class]=client&frm_o_o[0][nname]=" . rawurlencode($ownerClient) . "&";
-			$clientFromDomain = true;
-		}
-	}
 } else {
 	$domainquery = "";
 	$domainidEsc = '';
@@ -178,6 +186,7 @@ if (($clientquery !== '') || ($syncserver !== 'localhost')) {
 
 ?>
 <!-- 'BEGIN: Simplicity menu' -->
+<!-- menu-scope login=<?=htmlspecialchars((string) $loginas, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');?> client=<?=$clientidEsc;?> path=<?php for ($pi = 0; $pi < 4; $pi++) { if (isset($ghtml->frm_o_o[$pi]['class'])) { print(htmlspecialchars((string) $ghtml->frm_o_o[$pi]['class'] . ':' . (string) ($ghtml->frm_o_o[$pi]['nname'] ?? '') . ' ', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')); } } ?> from-domain=<?=$clientFromDomain ? '1' : '0';?> -->
 <?php
 	if (file_exists(getcwd() . "/theme/skin/simplicity/default/css/custom.menu.css")) {
 		$menu_css = "/theme/skin/simplicity/default/css/custom.menu.css";
