@@ -18,6 +18,8 @@ class Lxupdate extends lxClass
 	static $__desc_autoupdate = array("f", "",  "automatic_updates");
 	// Posted by the Update Now button (a settable variable, or the form is refused).
 	static $__desc_installnow = array("", "",  "update_now");
+	// Posted when the Nightly switch is saved on its own (no repository check).
+	static $__desc_saveauto = array("", "",  "save_auto");
 
 	static $__desc_buglist_f = array("T", "",  "bugs_in_this_version");
 
@@ -38,6 +40,42 @@ class Lxupdate extends lxClass
 
 	function get(){}
 	function write(){}
+
+	function showRawPrint($subaction = null)
+	{
+		self::printShowExtra();
+	}
+
+	/**
+	 * JSON island for theme/js/atlas-update.js (plain data, JSON_HEX_* so it cannot close the script tag).
+	 */
+	static function printShowExtra()
+	{
+		global $sgbl;
+
+		$st = self::selfUpdateStatus();
+		$job = is_array($st['job']) ? $st['job'] : array();
+		$data = array(
+			'name' => (isset($sgbl->__ver_name) ? (string) $sgbl->__ver_name : ''),
+			'note' => (isset($sgbl->__ver_note) ? (string) $sgbl->__ver_note : ''),
+			'detected' => (isset($sgbl->__ver_full) ? (string) $sgbl->__ver_full : ''),
+			'installed' => (string) $st['installed'],
+			'latest' => (string) $st['latest'],
+			'checked_at' => (int) $st['checked_at'],
+			'available' => !empty($st['available']),
+			'major' => !empty($st['major']),
+			'auto' => !empty($st['auto']),
+			'check_error' => (string) $st['check_error'],
+			'running' => (isset($job['state']) && $job['state'] === 'running'),
+			'from' => isset($job['from']) ? (string) $job['from'] : '',
+			'to' => isset($job['to']) ? (string) $job['to'] : '',
+		);
+		$json = json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+		if (!is_string($json)) {
+			return;
+		}
+		echo '<script type="application/json" id="kloxo-up-board">' . $json . '</script>';
+	}
 
 	function createShowPropertyList(&$alist)
 	{
@@ -94,15 +132,18 @@ class Lxupdate extends lxClass
 				}
 				$this->autoupdate = $st['auto'] ? 'on' : 'off';
 				$vlist['autoupdate'] = null;
+				$vlist['saveauto'] = array('h', '');
 
 				if ($st['job']['state'] === 'running') {
 					$vlist['__v_button'] = array();
 				} else {
 					$vlist['__v_button'] = "Check For Update";
-					// Update Now is only enabled once a check has found a newer version.
-					$vlist['__v_extra_buttons'] = array(
-						array('name' => 'frm_lxupdate_c_installnow', 'label' => 'Update Now', 'disabled' => !$st['available']),
-					);
+					// Update Now only when a newer version is waiting (a disabled button was confusing).
+					if ($st['available']) {
+						$vlist['__v_extra_buttons'] = array(
+							array('name' => 'frm_lxupdate_c_installnow', 'label' => 'Update Now'),
+						);
+					}
 				}
 
 				return $vlist;
@@ -166,6 +207,13 @@ class Lxupdate extends lxClass
 		}
 
 		$install = is_array($param) && isset($param['installnow']) && $param['installnow'] !== '';
+		$saveAuto = is_array($param) && isset($param['saveauto']) && $param['saveauto'] !== '' && $param['saveauto'] !== '0';
+
+		if ($saveAuto && !$install) {
+			$this->redirectBack('update_autosaved', $auto ? 'on' : 'off');
+
+			return null;
+		}
 
 		if ($install) {
 			// Update Now: start `kloxocp upcp` in the background (start() checks the repository again).
@@ -227,7 +275,7 @@ class Lxupdate extends lxClass
 			$upversion = getInstalledVersion();
 		}
 
-		return ($upversion !== '') ? $upversion : '10.1-2026121509';
+		return ($upversion !== '') ? $upversion : '10.1-2026121510';
 	}
 
 	static function initThisObject($parent, $class, $name = null)

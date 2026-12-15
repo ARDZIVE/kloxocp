@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Update page: Check / Update now in the hero, Nightly saves on its own, JSON island.
+ * php-cli source checks; browser behaviour is checked separately in headless Chrome.
+ */
+
+$root = dirname(__DIR__, 2) . '/kloxo/httpdocs/';
+$fail = 0;
+$ok = 0;
+
+function check(bool $cond, string $msg): void
+{
+	global $fail, $ok;
+	if ($cond) {
+		echo "  ok   $msg\n";
+		$ok++;
+	} else {
+		echo "  FAIL $msg\n";
+		$fail++;
+	}
+}
+
+$js = (string) file_get_contents($root . 'theme/js/atlas-update.js');
+$css = (string) file_get_contents($root . 'theme/css/atlas-update.css');
+$html = (string) file_get_contents($root . 'theme/htmllib.php');
+$ul = (string) file_get_contents($root . 'driver/pserver/lxupdatelib.php');
+$msg = (string) file_get_contents($root . 'lang/en-us/messagelib.php');
+
+echo "== assets\n";
+check(str_contains($html, 'atlas-update.css') && str_contains($html, 'atlas-update.js'), 'assets are loaded in the Atlas block');
+$node = trim((string) @shell_exec('command -v node 2>/dev/null'));
+if ($node !== '') {
+	exec(escapeshellarg($node) . ' --check ' . escapeshellarg($root . 'theme/js/atlas-update.js') . ' 2>&1', $out, $rc);
+	check($rc === 0, 'atlas-update.js passes node --check');
+}
+check(!preg_match('/\beval\s*\(|new Function|document\.write/', $js), 'no eval / Function / document.write');
+check(str_contains($js, 'data-at-error-up') && str_contains($js, "classList.contains('atlas')"), 'Atlas-only, failures are recorded on <html>');
+
+echo "== island and buttons\n";
+check(str_contains($ul, 'id="kloxo-up-board"') && str_contains($ul, 'JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT'), 'data island is printed and JSON_HEX_* encoded');
+check(str_contains($ul, 'function showRawPrint') && str_contains($ul, 'printShowExtra'), 'island is printed from showRawPrint');
+check(str_contains($js, "getElementById('kloxo-up-board')") && str_contains($js, 'up-hero-act'), 'JS reads the island and puts actions in the hero');
+check(str_contains($js, "name=\"frm_submit\"") && str_contains($js, 'frm_lxupdate_c_installnow'), 'the real Check and Update now buttons are moved, not copied');
+check(!str_contains($js, 'cloneNode'), 'no cloned form fields');
+check(str_contains($ul, "if (\$st['available'])") && str_contains($ul, "'label' => 'Update Now'") && !str_contains($ul, "'disabled' => !\$st['available']"), 'Update Now is omitted until a version is waiting');
+
+echo "== easier behaviour\n";
+check(str_contains($ul, "\$__desc_saveauto") && str_contains($ul, "saveauto") && str_contains($ul, "redirectBack('update_autosaved'"), 'Nightly switch can save without checking the repository');
+check(str_contains($js, "saveAuto.value = '1'") && str_contains($js, "requestSubmit"), 'toggling Nightly posts saveauto');
+check(str_contains($js, 'win.confirm') && str_contains($js, 'Install '), 'Update now asks before it starts');
+check(str_contains($msg, "update_autosaved") && str_contains($msg, 'Nightly automatic updates'), 'toast for a Nightly save');
+check(preg_match_all('/\.innerHTML\s*=/', $js) === 1 && str_contains($js, 'if (html != null) { n.innerHTML = html; }'), 'a single innerHTML assignment, in the static-markup helper');
+check(str_contains($js, 'hero.querySelector(\'h2\').textContent') && str_contains($js, 'textContent = sub'), 'status text uses textContent');
+
+echo "== CSS\n";
+check(preg_match('/^(?=[^\s])(?!body\.atlas|html body\.atlas|@|\}|\/|:root|\*)/m', $css) !== 1, 'rules are scoped to body.atlas');
+check(str_contains($css, 'up-hero-act') && str_contains($css, 'justify-content: flex-end'), 'actions sit on the right of the hero');
+check(str_contains($css, '@media (max-width: 760px)') && str_contains($css, 'prefers-reduced-motion'), 'phone layout and reduced motion');
+
+echo "\n$ok passed, $fail failed\n";
+exit($fail === 0 ? 0 : 1);

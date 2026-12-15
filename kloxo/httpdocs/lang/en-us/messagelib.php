@@ -90,6 +90,7 @@ $__emessage['ufw_enabled'] = 'UFW firewall enabled.';
 $__emessage['update_uptodate'] = 'Kloxo CP is up to date ([%s]).';
 $__emessage['update_available'] = 'A new version is available: [%s]. Press Update Now to install it.';
 $__emessage['update_started'] = 'Updating Kloxo CP from [%s] in the background.';
+$__emessage['update_autosaved'] = 'Nightly automatic updates: [%s].';
 $__emessage['ufw_disabled'] = 'UFW firewall disabled.';
 $__emessage['ufw_defaults_set'] = 'UFW defaults set: [%s]';
 $__emessage['f2b_banned'] = 'Banned: [%s]';
@@ -754,8 +755,7 @@ $__information['sp_specialplay_updateform_skin_pre'] = "<p>Base 'Appearance' is 
 	"<p><b>Example:</b> 'Feather' skin doesn't have 'background image' feature.</p>".
 	"<p><b>Note:</b> Simplicity skin may not work in old browser version. Found 'menu' problem in IE 8 or less version.</p>";
 
-$__information['lxupdate_updateform_lxupdateinfo_pre'] = "<p>Click 'Update Now' for update. Update process will be run in background. The same way with <b>'sh /script/cleanup'</b>.</p>".
-	"<p>If Kloxo CP panel not able to access after update, need running 'sh /script/restart' from ssh.</p>";
+$__information['lxupdate_updateform_lxupdateinfo_pre'] = "<p><b>Check for updates</b> looks at the repository. <b>Update now</b> installs a waiting version in the background (snapshot and automatic rollback). Nightly automatic updates install <b>minor</b> versions around 03:30; a major version always waits for Update now.</p>";
 
 $__information['releasenote_list__pre'] = "<p>Information about Kloxo CP release since first release.</p>";
 
