@@ -53,6 +53,7 @@ check(str_contains($ff, "array('upload_s' => null)") && str_contains($ff, 'isPan
 check(str_contains($js, 'Apply permissions') && str_contains($js, 'sendchmod') && str_contains($js, "['755', 'Folders']") && str_contains($js, 'keepInForm'), 'Permissions uses rwx buttons and presets on the real chmod form');
 check(str_contains($js, 'Apply ownership') && str_contains($js, 'sendchown'), 'Ownership submits through sendchown');
 check(str_contains($js, 'From this computer') && str_contains($js, 'From a URL') && str_contains($js, 'From FTP'), 'Upload keeps the three real forms');
+check(str_contains($js, 'fm-alert') && str_contains($js, '#fdd') && str_contains($css, 'fm-alert') && str_contains($css, 'width: 100% !important'), 'Upload fields fill the card and the overwrite warning uses the Atlas alert');
 check(str_contains($js, "['20', 'Tiny']") && str_contains($js, 'New folder') && str_contains($js, 'Rename'), 'Thumbnail, New folder and Rename wrap the real form');
 check(!str_contains($js, 'cloneNode'), 'no cloned form fields');
 check(preg_match_all('/\.innerHTML\s*=/', $js) === 1 && str_contains($js, 'if (html != null) { n.innerHTML = html; }'), 'a single innerHTML assignment, in the static-markup helper');

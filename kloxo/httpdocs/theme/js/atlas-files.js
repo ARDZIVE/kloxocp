@@ -50,7 +50,8 @@
 		ftp: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 10h18M8 16h8"/>',
 		imageSize: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 14h8M12 10v8"/>',
 		x: '<path d="M6 6l12 12M18 6 6 18"/>',
-		home: '<path d="M4 12 12 4l8 8"/><path d="M6 11v9h12v-9"/>'
+		home: '<path d="M4 12 12 4l8 8"/><path d="M6 11v9h12v-9"/>',
+		warn: '<path d="M12 3 2.5 20h19L12 3z"/><path d="M12 9v6M12 17.5h.01"/>'
 	};
 	function svg(name, cls) {
 		return '<svg class="' + (cls || 'fm-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[name] || IC.file) + '</svg>';
@@ -753,8 +754,29 @@
 		sec.appendChild(hero);
 		addTabs(sec);
 		var grid = el('div', 'fm-up');
+		function dressForm(form) {
+			Array.prototype.forEach.call(form.querySelectorAll('div[style*="width: 400px"], div[style*="width:400px"]'), function (n) {
+				n.classList.add('fm-hide');
+			});
+			var warnBox = form.querySelector('div[style*="#fdd"], div[style*="background-color: #fdd"], div[style*="background-color:#fdd"]');
+			var warnLab = form.querySelector('span[style*="#f22"]');
+			if (warnBox && !form.querySelector('.fm-alert')) {
+				var alert = el('div', 'fm-alert');
+				alert.setAttribute('role', 'status');
+				alert.appendChild(el('span', 'fm-alert-ic', svg('warn')));
+				var body = el('div');
+				var title = warnLab ? clean(warnLab.textContent) : 'Overwrite';
+				body.appendChild(txt('strong', null, title));
+				body.appendChild(txt('p', null, clean(warnBox.textContent).replace(/^WARNING:\s*/i, '')));
+				alert.appendChild(body);
+				warnBox.parentNode.insertBefore(alert, warnLab || warnBox);
+				if (warnLab) { warnLab.classList.add('fm-hide'); }
+				warnBox.classList.add('fm-hide');
+			}
+		}
 		function card(icon, title, sub, form) {
 			if (!form) { return; }
+			dressForm(form);
 			var c = el('div', 'fm-card fm-up-card');
 			c.appendChild(el('div', 'fm-card-h', svg(icon) + '<div><h3></h3><p></p></div>'));
 			c.querySelector('h3').textContent = title;

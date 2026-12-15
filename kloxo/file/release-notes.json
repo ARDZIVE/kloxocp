@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121514",
+        "date": "2026-12-15",
+        "items": [
+            {
+                "subject": "Refine File Manager upload section UI with full-width fields and Atlas-styled overwrite warnings",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121513",
         "date": "2026-12-15",
         "items": [

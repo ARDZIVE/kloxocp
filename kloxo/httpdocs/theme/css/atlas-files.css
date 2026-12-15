@@ -201,8 +201,28 @@ html body.atlas .fm button.fm-save {
 	font: 650 14px/1 var(--font) !important;
 }
 html body.atlas .fm button.fm-save:hover { filter: brightness(1.05); }
-body.atlas .fm-up { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
-body.atlas .fm-up-card form { margin: 0; }
+body.atlas .fm-up { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+body.atlas .fm-up-card { min-width: 0; }
+body.atlas .fm-up-card form { margin: 0; width: 100% !important; }
+body.atlas .fm-up-card form > div,
+body.atlas .fm-up-card form div[style*="width"] { width: 100% !important; max-width: 100% !important; box-sizing: border-box; border-color: transparent !important; background: transparent !important; }
+html body.atlas .fm-up-card :is(input[type="text"], input[type="password"], input[type="url"], input.textbox, input.filebox, input[type="file"]) {
+	width: 100% !important; max-width: 100% !important; min-height: 42px !important; box-sizing: border-box;
+	border-radius: 10px !important; padding: 8px 12px !important; font-size: 14px !important;
+}
+html body.atlas .fm-up-card input[type="file"] { padding: 8px !important; }
+body.atlas .fm-up-card #progress_info,
+body.atlas .fm-up-card #progress_data,
+body.atlas .fm-up-card #progress_base { width: 100% !important; max-width: 100% !important; }
+body.atlas .fm-alert {
+	display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; padding: 12px 14px;
+	border-radius: 12px; background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 32%, var(--line));
+	border-left: 4px solid var(--warn); color: var(--ink);
+}
+body.atlas .fm-alert-ic { flex: none; width: 22px; height: 22px; color: var(--warn); margin-top: 1px; }
+body.atlas .fm-alert-ic .fm-ic { width: 22px; height: 22px; }
+body.atlas .fm-alert strong { display: block; font-size: 13px; font-weight: 750; margin-bottom: 2px; color: var(--ink); }
+body.atlas .fm-alert p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); font-weight: 400; }
 
 @media (max-width: 900px) {
 	body.atlas .fm-head, body.atlas .fm-row, body.atlas .fm-head-du, body.atlas .fm-row-du {
@@ -216,6 +236,10 @@ body.atlas .fm-up-card form { margin: 0; }
 	body.atlas .fm-row > .fm-mode { display: none; }
 	body.atlas .fm-perm { grid-template-columns: 1fr; }
 	body.atlas .fm-chips { margin-left: 0; width: 100%; }
+	body.atlas .fm-up { grid-template-columns: 1fr; }
+}
+@media (max-width: 1180px) and (min-width: 901px) {
+	body.atlas .fm-up { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
 	body.atlas .fm-prog-bar i { animation: none; width: 40%; }
