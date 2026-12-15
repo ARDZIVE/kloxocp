@@ -142,6 +142,11 @@ class sp_basespecialplay extends LxspecialClass
 			throw new lxException('The Appearance page has been removed.', '');
 		}
 
+		// Login Options is decided by the administrator (own page and each client's page); other accounts get a plain refusal.
+		if ($subaction === 'login_options' && !$login->isAdmin()) {
+			throw new lxException('Login Options is only available to the administrator.', '');
+		}
+
 		switch ($subaction) {
 			case "skin":
 				// ACtually the skin_color list should be dependent on the skin_name,
@@ -201,7 +206,8 @@ class sp_basespecialplay extends LxspecialClass
 				break;
 
 			case "login_options":
-				if ($login->isAdmin()) {
+				// Disable IP Check is panel-wide: only on the admin's own page, not on a client's form.
+				if ($login->isAdmin() && $this->getParentO()->isLogin()) {
 					$gen = $login->getObject('general')->generalmisc_b;
 					$this->specialplay_b->disableipcheck = $gen->disableipcheck;
 					$vlist['specialplay_b-disableipcheck'] = null;
@@ -228,7 +234,11 @@ class sp_basespecialplay extends LxspecialClass
 	{
 		global $gbl, $sgbl, $login, $ghtml;
 
-		if ($login->isAdmin()) {
+		if (!$login->isAdmin()) {
+			throw new lxException('Login Options is only available to the administrator.', '');
+		}
+
+		if ($login->isAdmin() && isset($param['specialplay_b-disableipcheck'])) {
 			$gg = $login->getObject('general');
 			$gen = $gg->generalmisc_b;
 			$gen->disableipcheck = $param['specialplay_b-disableipcheck'];

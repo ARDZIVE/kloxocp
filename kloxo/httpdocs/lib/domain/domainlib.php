@@ -1944,7 +1944,7 @@ class Domaind extends DomainBase
 			}
 		}
 
-		if ($this->isLogin()) {
+		if ($this->isLogin() && $login->isAdmin()) {
 			$alist['__v_dialog_login'] = "o=sp_specialplay&a=updateform&sa=login_options";
 		}
 

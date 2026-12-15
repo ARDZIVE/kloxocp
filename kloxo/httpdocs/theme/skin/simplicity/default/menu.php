@@ -669,7 +669,14 @@ if (strpos($loginas, "@") !== false) {
 	if ($clientquery === "") {
 ?>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=show&frm_o_o[0][class]=notification"><?=kloxo_menu_title("a=show&o=notification");?></a><br/>
+<?php
+		// Login Options is decided by the admin only (own page here, each client's page below).
+		if ($login->isAdmin()) {
+?>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=login_options&frm_o_o[0][class]=sp_specialplay"><?=kloxo_menu_title("a=updateform&sa=login_options&o=sp_specialplay");?></a><br/>
+<?php
+		}
+?>
 <?php
 	} else {
 ?>
@@ -677,10 +684,16 @@ if (strpos($loginas, "@") !== false) {
 
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=show&frm_o_o[0][class]=notification"><?=$loginasEsc;?></a>
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=show&<?=$clientquery;?>frm_o_o[1][class]=notification"><?=$clientidEsc;?></a><br/>
+<?php
+		if ($login->isAdmin()) {
+?>
 						&#x00bb;&nbsp;<?=kloxo_menu_title("a=updateform&sa=login_options&o=sp_specialplay");?>
 
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=login_options&frm_o_o[0][class]=sp_specialplay"><?=$loginasEsc;?></a>
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=login_options&<?=$clientquery;?>frm_o_o[1][class]=sp_specialplay"><?=$clientidEsc;?></a><br/>
+<?php
+		}
+?>
 <?php
 	}
 ?>
