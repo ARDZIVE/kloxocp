@@ -76,6 +76,7 @@ check(str_contains($css, 'fm-badge-folder') && str_contains($css, '#f59e0b') && 
 check(str_contains($js, 'function openFmModal') && str_contains($js, 'DOMParser') && str_contains($js, 'importNode') && str_contains($js, 'data-kloxo-nobusy') && str_contains($js, "bindFileModal(rn, 'rename'") && str_contains($js, "bindFileModal(pm, 'perm'") && str_contains($js, "openFmModal('perm'"), 'rename and permissions icons open in a modal');
 check(str_contains($css, '.fm-modal') && str_contains($js, 'function bindFileModal') && str_contains($js, 'function ensureSendChmod'), 'the modal keeps the real chmod and rename forms');
 check(str_contains($js, "tbtn('dot', 'eye', 'Hidden')") && str_contains($js, 'fill="currentColor" stroke="none"') && !str_contains($js, 's4-7 10-7'), 'the Hidden button uses an eye, not the mark that looked like @');
+check(str_contains($js, 'function parentUp') && str_contains($js, "upA.textContent = '..'") && str_contains($js, 'list.insertBefore(upRow, list.firstChild)') && str_contains($css, '.fm-k-up'), 'the first list line goes up when the folder has a parent');
 
 echo "\n$ok passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

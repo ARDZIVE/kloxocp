@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121604",
+        "date": "2026-12-16",
+        "items": [
+            {
+                "subject": "Add \"..\" parent directory navigation row at the top of Atlas File Manager lists with corresponding styling and test coverage",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121603",
         "date": "2026-12-16",
         "items": [

@@ -139,6 +139,15 @@
 	}
 
 	/* ---------- list ---------- */
+	function parentUp(d) {
+		var path = String((d && d.path) || '');
+		if (path === '' || path === '/') { return null; }
+		var crumbs = (d && d.crumbs) || [];
+		if (crumbs.length < 2) { return null; }
+		var prev = crumbs[crumbs.length - 2];
+		if (!prev || !prev.href) { return null; }
+		return prev;
+	}
 	function fileKind(title, name) {
 		var t = (title || '').toLowerCase();
 		var n = (name || '').toLowerCase();
@@ -471,6 +480,30 @@
 		['Modified', 'Owner', 'Perms', ''].forEach(function (h) { head.appendChild(txt('span', null, h)); });
 		sec.appendChild(head);
 
+		var up = parentUp(d);
+		var upRow = null;
+		if (up) {
+			upRow = el('div', 'fm-row fm-k-up' + (disk ? ' fm-row-du' : ''));
+			upRow.appendChild(el('span', 'fm-tick'));
+			upRow.appendChild(el('span', 'fm-type', svg('up')));
+			var upA = el('a', 'fm-name');
+			upA.href = up.href;
+			upA.textContent = '..';
+			upA.title = 'Up';
+			upRow.appendChild(upA);
+			upRow.appendChild(txt('span', 'fm-size', ''));
+			if (disk) { upRow.appendChild(el('span', 'fm-du')); }
+			upRow.appendChild(txt('span', 'fm-time', ''));
+			upRow.appendChild(txt('span', 'fm-own', ''));
+			upRow.appendChild(txt('span', 'fm-mode', ''));
+			upRow.appendChild(el('span', 'fm-acts'));
+			upRow.addEventListener('click', function (ev) {
+				if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) { return; }
+				if (ev.target.closest && ev.target.closest('a')) { return; }
+				win.location = up.href;
+			});
+		}
+
 		var list = el('div', 'fm-list');
 		var empty = el('div', 'fm-empty', svg('folder') + '<b>This folder is empty</b><span>Drop files here, or create a folder.</span>');
 		empty.hidden = rows.length > 0;
@@ -586,6 +619,7 @@
 				break;
 			}
 		}
+		if (upRow) { list.insertBefore(upRow, list.firstChild); }
 		sec.appendChild(list);
 		sec.appendChild(empty);
 		sin.addEventListener('input', function () {
