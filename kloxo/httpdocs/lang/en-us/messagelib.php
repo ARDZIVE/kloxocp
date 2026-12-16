@@ -146,6 +146,7 @@ $__emessage['phpini_not_set_client'] = 'Update PHP Configure for this client.';
 
 
 $__emessage['session_timeout'] = 'Session timeout.';
+$__emessage['page_token_expired'] = 'This page was open too long. It has been reloaded. Press the button again.';
 
 // ------------------------ //
 

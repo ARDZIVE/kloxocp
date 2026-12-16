@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/kloxo_session_csrf.php';
+
 class Ssession extends Lxclass
 {
 	static $__ttype = "transient";
@@ -30,29 +32,85 @@ class Ssession extends Lxclass
 
 	function get()
 	{
-		if (!lxfile_exists("__path_program_root/session/{$this->nname}")) {
+		$file = "__path_program_root/session/{$this->nname}";
+		if (!lxfile_exists($file)) {
 			$this->dbaction = 'add';
 			return;
 		}
 
-		$rmt = lfile_get_json_unserialize("__path_program_root/session/{$this->nname}");
+		// A poll can read the file mid-write. Retry, and never treat a torn
+		// read as an empty session (that dropped the CSRF token).
+		$rmt = null;
+		for ($try = 0; $try < 3; $try++) {
+			$raw = lfile_get_contents($file);
+			if (is_string($raw) && $raw !== '') {
+				$decoded = json_decode($raw, true);
+				if (is_array($decoded)) {
+					$rmt = $decoded;
+					break;
+				}
+			}
+			if ($try < 2) {
+				usleep(20000);
+			}
+		}
+		if (!is_array($rmt)) {
+			$this->__kloxo_load_failed = true;
+			$this->dbaction = 'clean';
+			return;
+		}
+
 		$this->modify($rmt, 'clean');
 		$this->dbaction = 'clean';
 	}
 
 	function write()
 	{
+		if (!empty($this->__kloxo_load_failed)) {
+			return;
+		}
+
 		lxfile_mkdir("__path_program_root/session");
+		$file = "__path_program_root/session/{$this->nname}";
 
 		if ($this->isDeleted()) {
-			lunlink("__path_program_root/session/{$this->nname}");
-		} else {
-			foreach($this as $k => $v) {
-				if (is_object($v)) { continue; }
-				$array[$k] = $v;
-			}
+			lunlink($file);
+			return;
+		}
 
-			lfile_put_json_serialize("__path_program_root/session/{$this->nname}", $array);
+		$array = array();
+		foreach ($this as $k => $v) {
+			if (is_object($v)) {
+				continue;
+			}
+			if (is_string($k) && strncmp($k, '__kloxo_', 9) === 0) {
+				continue;
+			}
+			$array[$k] = $v;
+		}
+
+		$raw = null;
+		if (lxfile_exists($file)) {
+			$got = lfile_get_contents($file);
+			$raw = is_string($got) ? $got : '';
+		}
+		$kept = kloxo_session_keep_csrf($raw, $array);
+		if (!is_array($kept)) {
+			return;
+		}
+		$json = json_encode($kept);
+		if (!is_string($json) || $json === '') {
+			return;
+		}
+
+		// Rename into place so a reader never sees a half-written file.
+		$tmp = $file . '.' . getmypid() . '.tmp';
+		if (lfile_put_contents($tmp, $json) === false) {
+			return;
+		}
+		if (!lrename($tmp, $file)) {
+			lfile_put_contents($file, $json);
+			lunlink($tmp);
 		}
 	}
 

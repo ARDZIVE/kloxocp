@@ -3448,6 +3448,16 @@ function initProgramlib($ctype = null)
 
 	$gbl->c_session = $sessobj;
 
+	if (!empty($sessobj->__kloxo_load_failed)) {
+		if (!headers_sent()) {
+			http_response_code(503);
+			header('Retry-After: 1');
+			header('Content-Type: text/html; charset=utf-8');
+		}
+		echo '<p>The panel session was busy. Reload the page. If this stays, <a href="/login/">sign in</a> again.</p>';
+		exit;
+	}
+
 	if ($login->getClName() !== $sessobj->parent_clname) {
 		dprint_r($login->ssession_l);
 		dprint(" <br> $session_id <br> <br> <br> ");

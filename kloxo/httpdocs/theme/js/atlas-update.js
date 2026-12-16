@@ -17,7 +17,7 @@
 	'use strict';
 	var win = window, doc = document;
 	if (win.AtlasUpdate && win.AtlasUpdate.ready && doc.querySelector('form[data-up]')) { return; }
-	win.AtlasUpdate = { version: 2 };
+	win.AtlasUpdate = { version: 3 };
 
 	function el(tag, cls, html) {
 		var n = doc.createElement(tag);
@@ -53,6 +53,46 @@
 	var ctrl = null;
 	var sawRunning = false;
 	var failN = 0;
+	var liveForm = null;
+
+	function tokenOk(v) {
+		return typeof v === 'string' && /^[A-Za-z0-9]{32,128}$/.test(v);
+	}
+	function applyToken(j) {
+		if (!liveForm || !j || !tokenOk(j.token)) { return; }
+		var inp = liveForm.querySelector('input[name="frm_token"]');
+		if (inp && inp.value !== j.token) { inp.value = j.token; }
+	}
+	function pullToken() {
+		return win.fetch(URL, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+			var ct = (r.headers && r.headers.get('content-type')) || '';
+			if (ct.indexOf('json') === -1) { return null; }
+			return r.json();
+		}).then(function (j) {
+			applyToken(j);
+			return j;
+		}).catch(function () { return null; });
+	}
+	// The form token is from when the page was rendered. After a long idle the
+	// session token can be a newer one; posting the old one used to blank the
+	// page. Fetch the current token, then submit.
+	function submitFresh(submitter, busy) {
+		if (!liveForm) { return; }
+		liveForm.setAttribute('data-kloxo-busy', busy);
+		pullToken().then(function () {
+			if (submitter) { submitter.setAttribute('data-up-go', '1'); }
+			try {
+				if (liveForm.requestSubmit) {
+					if (submitter) { liveForm.requestSubmit(submitter); }
+					else { liveForm.requestSubmit(); }
+				} else {
+					liveForm.submit();
+				}
+			} catch (e) {
+				liveForm.submit();
+			}
+		});
+	}
 
 	function ago(ts) {
 		ts = Number(ts) || 0;
@@ -202,6 +242,7 @@
 				return;
 			}
 			failN = 0;
+			applyToken(j);
 			var was = !!(data && data.running) || sawRunning;
 			mergePoll(j);
 			if (data.running) { sawRunning = true; }
@@ -237,6 +278,7 @@
 		if (saveAuto) { form = saveAuto.form; }
 		if (!form) { form = doc.querySelector('form[id*="lxupdateinfo"]'); }
 		if (!form) { return; }
+		liveForm = form;
 
 		if (form.getAttribute('data-up') && ui) {
 			paint();
@@ -266,8 +308,14 @@
 			checkBtn.removeAttribute('style');
 			checkBtn.hidden = !!v.running;
 			checkBtn.value = v.available || v.running ? 'Check again' : 'Check for updates';
-			checkBtn.addEventListener('click', function () {
-				form.setAttribute('data-kloxo-busy', 'Checking for updates…');
+			checkBtn.addEventListener('click', function (ev) {
+				if (checkBtn.getAttribute('data-up-go') === '1') {
+					checkBtn.removeAttribute('data-up-go');
+					form.setAttribute('data-kloxo-busy', 'Checking for updates…');
+					return;
+				}
+				ev.preventDefault();
+				submitFresh(checkBtn, 'Checking for updates…');
 			});
 			acts.appendChild(checkBtn);
 		}
@@ -277,9 +325,22 @@
 			nowBtn.removeAttribute('style');
 			nowBtn.hidden = !v.available || !!v.running;
 			nowBtn.addEventListener('click', function (ev) {
+				if (nowBtn.getAttribute('data-up-go') === '1') {
+					nowBtn.removeAttribute('data-up-go');
+					form.setAttribute('data-kloxo-busy', 'Starting the update…');
+					data.running = true;
+					data.from = data.installed || '';
+					data.to = data.latest || '';
+					data.job_state = 'running';
+					sawRunning = true;
+					paint();
+					schedule(POLL_RUNNING);
+					return;
+				}
 				var msg = 'Install ' + (data.latest || 'the new version') + ' now? The panel updates in the background and may restart for a minute.';
 				if (!win.confirm(msg)) { ev.preventDefault(); return; }
-				form.setAttribute('data-kloxo-busy', 'Starting the update…');
+				ev.preventDefault();
+				submitFresh(nowBtn, 'Starting the update…');
 				data.running = true;
 				data.from = data.installed || '';
 				data.to = data.latest || '';
@@ -332,11 +393,12 @@
 		if (autoSw && saveAuto && !autoSw.getAttribute('data-up-bound')) {
 			autoSw.setAttribute('data-up-bound', '1');
 			autoSw.addEventListener('change', function () {
+				if (autoSw.getAttribute('data-up-go') === '1') {
+					autoSw.removeAttribute('data-up-go');
+					return;
+				}
 				saveAuto.value = '1';
-				form.setAttribute('data-kloxo-busy', 'Saving…');
-				try {
-					if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
-				} catch (e) { form.submit(); }
+				submitFresh(null, 'Saving…');
 			});
 		}
 

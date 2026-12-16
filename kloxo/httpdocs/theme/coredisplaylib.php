@@ -3841,6 +3841,35 @@ function display_init()
 	do_display_exec();
 }
 
+/**
+ * A stale form (the Update page left open, a token the session no longer has)
+ * used to die with a blank "Post token not match" page. Send the browser back
+ * to the same screen, which is rendered with a current token. The action is
+ * not run.
+ */
+function kloxo_csrf_mismatch_redirect()
+{
+	global $ghtml;
+
+	if (!function_exists('kloxo_csrf_return_url')) {
+		require_once dirname(__DIR__) . '/lib/php/kloxo_session_csrf.php';
+	}
+	$host = isset($_SERVER['HTTP_HOST']) ? (string) $_SERVER['HTTP_HOST'] : '';
+	$ref = isset($_SERVER['HTTP_REFERER']) ? (string) $_SERVER['HTTP_REFERER'] : '';
+	$url = kloxo_csrf_return_url($ref, $host);
+	if (is_object($ghtml) && method_exists($ghtml, 'print_redirect')) {
+		$ghtml->print_redirect($url);
+	}
+	if (!headers_sent()) {
+		header('Content-Type: text/html; charset=utf-8');
+		http_response_code(200);
+	}
+	$esc = htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	echo '<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url='
+		. $esc . '"></head><body><a href="' . $esc . '">Continue</a></body></html>';
+	exit;
+}
+
 function lx_frm_inc()
 {
 	global $gbl, $sgbl, $login, $ghtml;
@@ -3856,7 +3885,7 @@ function lx_frm_inc()
 	// CSRF is always enforced (security N12). The legacy not_use_token.flg
 	// kill-switch is ignored so a single flag cannot disable protection.
 	if (!isCSRFTokenMatch()) {
-		display_die('Post token not match or using get instead post');
+		kloxo_csrf_mismatch_redirect();
 	}
 
 	$caction = $ghtml->frm_action;

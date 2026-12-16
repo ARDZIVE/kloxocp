@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121605",
+        "date": "2026-12-16",
+        "items": [
+            {
+                "subject": "Improve session handling and CSRF validation with automatic token refreshing and graceful redirection for stale pages",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121604",
         "date": "2026-12-16",
         "items": [

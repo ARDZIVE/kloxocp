@@ -55,6 +55,11 @@ check(str_contains($msg, "update_autosaved") && str_contains($msg, 'Nightly auto
 check(str_contains($js, 'if (html != null) { n.innerHTML = html; }') && str_contains($js, 'ui.badge.innerHTML = svg'), 'innerHTML is only the static-markup helper and the badge SVG');
 check(substr_count($js, '.innerHTML =') === 2, 'exactly two innerHTML assignments');
 check(str_contains($js, 'function paint') && str_contains($js, 'function poll') && str_contains($js, 'cache: \'no-store\''), 'live paint + poll against update-status.php');
+check(str_contains($js, 'function applyToken') && str_contains($js, 'function submitFresh') && str_contains($js, 'data-up-go'), 'Check fetches the current token before it posts');
+check(str_contains($js, 'input[name="frm_token"]') && str_contains($js, 'applyToken(j)'), 'the poll writes the session token into the open form');
+$core = (string) file_get_contents($root . 'theme/coredisplaylib.php');
+check(str_contains($core, 'function kloxo_csrf_mismatch_redirect') && str_contains($core, 'kloxo_csrf_mismatch_redirect()') && !str_contains($core, "display_die('Post token not match"), 'a stale token reloads the page instead of a blank error');
+check(str_contains($msg, "page_token_expired"), 'toast for a page that was open too long');
 check(str_contains($js, "job.state === 'running'") && str_contains($js, 'pageshow'), 'running jobs and bfcache pageshow re-fetch status');
 check(str_contains($js, 'reloadWhenSettled') && str_contains($js, 'sawRunning'), 'the page reloads once the running job has finished');
 check(str_contains($ul, 'http-equiv="refresh"') && str_contains($ul, "\$data['running']"), 'a running job also meta-refreshes the show page');
