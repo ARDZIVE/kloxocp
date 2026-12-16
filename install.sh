@@ -57,7 +57,7 @@ KLOXO_GIT_URL="${KLOXO_GIT_URL:-https://github.com/ARDZIVE/kloxocp.git}"
 KLOXO_GIT_BRANCH="${KLOXO_GIT_BRANCH:-main}"
 KLOXO_SRC_DEFAULT="/usr/local/src/kloxo-cp"
 KLOXO_ROOT_DEFAULT="/opt/kloxo"
-KCP_VERSION="10.1-2026121601"
+KCP_VERSION="10.1-2026121602"
 
 # Default is full (Exim/Dovecot/Rspamd). Use --profile=core for a panel-only host.
 PROFILE="full"
@@ -243,7 +243,7 @@ print_access_box() {
   box "First login requires Change Password, then Mail Setup"
   box "(admin email + dotted mail-server hostname)."
   box ""
-  box "If the page does not load, allow TCP 7777 (and 7778) in the firewall."
+  box "If the page does not load, allow TCP 7777 in the firewall."
   box "Password file: /root/kloxo-admin-password (0600)."
   if [[ -n "$rec" ]]; then
     box ""
@@ -951,8 +951,9 @@ wait_mariadb() {
 }
 
 enable_ufw() {
-  # Host firewall on by default: UFW over nftables/iptables-nft. Allow panel
-  # ports first so install does not lock out 7777/7778.
+  # Host firewall on by default: UFW over nftables/iptables-nft. Allow the
+  # public panel port 7777 first. 7778 stays listening for the local watchdog
+  # and is allowed only from localhost.
   if ! command -v ufw >/dev/null 2>&1; then
     log "warn: ufw not installed; skip enable"
     return 0
@@ -961,18 +962,28 @@ enable_ufw() {
   if [[ -f "$ufw_php" ]] && command -v php >/dev/null 2>&1; then
     if php -r 'require $argv[1]; $r = KloxoUfw::enable(); fwrite(STDOUT, (string)($r["out"] ?? "")); exit(!empty($r["ok"]) ? 0 : 1);' \
       "$ufw_php"; then
-      log "UFW enabled (protected ports allowed first)"
+      log "UFW enabled (7777 public, 7778 localhost only)"
       return 0
     fi
     log "warn: KloxoUfw::enable failed; trying ufw CLI"
   fi
-  for p in 21 22 25 80 110 143 443 465 587 993 995 7777 7778 8080 30080; do
+  local p n i
+  for p in 21 22 25 80 110 143 443 465 587 993 995 7777 8080 30080; do
     ufw allow "${p}/tcp" >/dev/null 2>&1 || true
   done
   ufw allow 53/tcp >/dev/null 2>&1 || true
   ufw allow 53/udp >/dev/null 2>&1 || true
+  ufw allow from 127.0.0.1 to any port 7778 proto tcp comment 'Kloxo CP panel HTTP, localhost only' >/dev/null 2>&1 || true
+  ufw allow from ::1 to any port 7778 proto tcp comment 'Kloxo CP panel HTTP, localhost only' >/dev/null 2>&1 || true
+  for i in 1 2 3 4 5 6 7 8; do
+    n="$(ufw status numbered 2>/dev/null | sed -n 's/^\[\{0,1\}[[:space:]]*\([0-9][0-9]*\)\].*7778\/tcp.*ALLOW IN.*Anywhere.*/\1/p' | head -1)"
+    if [[ -z "$n" ]]; then
+      break
+    fi
+    ufw --force delete "$n" >/dev/null 2>&1 || break
+  done
   if ufw --force enable >/dev/null 2>&1; then
-    log "UFW enabled via CLI"
+    log "UFW enabled via CLI (7777 public, 7778 localhost only)"
   else
     log "warn: ufw --force enable failed"
   fi

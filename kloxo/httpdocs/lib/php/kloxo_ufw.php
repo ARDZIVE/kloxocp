@@ -4,8 +4,9 @@ declare(strict_types=1);
 /**
  * Ubuntu UFW frontend. Argument-array process execution only.
  *
- * Enable always allows panel ports 7777/7778 (and SSH/web/mail/FTP/DNS)
- * first so the host does not lock out the panel. Never builds a shell string.
+ * Enable always allows panel port 7777, SSH, web, mail, FTP and DNS first
+ * so the host does not lock out the panel. Port 7778 stays listening for the
+ * local watchdog and is allowed only from localhost. Never builds a shell string.
  *
  * Copyright (C) 2026 Kloxo CP contributors
  * GNU Affero General Public License v3 or later. See LICENSE.txt.
@@ -46,7 +47,7 @@ final class KloxoUfw
             '993/tcp' => 'IMAPS, mail access over TLS',
             '995/tcp' => 'POP3S, mail download over TLS',
             '7777/tcp' => 'Kloxo CP panel HTTPS',
-            '7778/tcp' => 'Kloxo CP panel HTTP',
+            '7778/tcp' => 'Kloxo CP panel HTTP, localhost only',
             '8080/tcp' => 'Webcache frontend, Nginx',
             '30080/tcp' => 'Webproxy frontend, Nginx',
         ];
@@ -59,6 +60,31 @@ final class KloxoUfw
         $key = trim($port) . '/' . strtolower(trim($proto));
 
         return $map[$key] ?? '';
+    }
+
+    /**
+     * Sources for a default allow. Empty means Anywhere.
+     * 7778 is the plain-HTTP panel port: the process must keep listening
+     * (the watchdog probes 127.0.0.1:7778) and the port stays off the internet.
+     *
+     * @return list<string>
+     */
+    public static function defaultFroms(string $port, string $proto): array
+    {
+        if ($port === '7778' && strtolower($proto) === 'tcp') {
+            return ['127.0.0.1', '::1'];
+        }
+
+        return [];
+    }
+
+    /** True for an allow that matches every address (UFW "Anywhere"). */
+    public static function isWorldFrom(string $from): bool
+    {
+        $f = trim((string) (preg_replace('/\s*\(v6\)\s*$/i', '', trim($from)) ?? trim($from)));
+        $low = strtolower($f);
+
+        return $f === '' || $low === 'anywhere' || $low === 'any' || $f === '0.0.0.0/0' || $low === '::/0';
     }
 
     /** @return list<int> */
@@ -861,12 +887,78 @@ final class KloxoUfw
         $pairs[] = ['53', 'udp'];
         foreach ($pairs as $pair) {
             // Each default rule carries its purpose as the UFW comment.
-            $rule = self::addRuleArgv('allow', $pair[1], $pair[0], '', self::defaultComment($pair[0], $pair[1]));
-            $p = self::run(array_merge([$bin], $rule));
-            $out .= $p['out'] . $p['err'];
+            // 7778 is inserted once per localhost source, never from Anywhere.
+            $froms = self::defaultFroms($pair[0], $pair[1]);
+            if ($froms === []) {
+                $froms = [''];
+            }
+            $comment = self::defaultComment($pair[0], $pair[1]);
+            foreach ($froms as $from) {
+                $rule = self::addRuleArgv('allow', $pair[1], $pair[0], $from, $comment);
+                $p = self::run(array_merge([$bin], $rule));
+                $out .= $p['out'] . $p['err'];
+            }
+        }
+        $closed = self::closePublicPanelHttp();
+        $out .= (string) ($closed['out'] ?? '');
+        if (empty($closed['ok'])) {
+            return [
+                'ok' => false,
+                'out' => $out,
+                'error' => (string) ($closed['error'] ?? 'ufw_close_7778_failed'),
+            ];
         }
 
         return ['ok' => true, 'out' => $out];
+    }
+
+    /**
+     * Remove a world-open allow for plain panel HTTP (7778/tcp) once a
+     * localhost allow exists. A narrower From (an office address) is left as
+     * the admin set it. 7777 is not touched.
+     *
+     * @return array{ok:bool, out:string, error?:string}
+     */
+    public static function closePublicPanelHttp(): array
+    {
+        if (!self::isInstalled()) {
+            return ['ok' => false, 'out' => '', 'error' => 'ufw_not_installed'];
+        }
+        $st = self::status();
+        $local = false;
+        $drop = [];
+        foreach ($st['rules'] as $r) {
+            $parsed = self::parseRuleTo((string) ($r['to'] ?? ''));
+            if ($parsed['port'] !== '7778' || $parsed['proto'] !== 'tcp') {
+                continue;
+            }
+            if (!self::ruleIsAllow($r)) {
+                continue;
+            }
+            $from = (string) ($r['from'] ?? '');
+            if (self::isLocalPanelHttpFrom($from)) {
+                $local = true;
+                continue;
+            }
+            if (self::isWorldFrom($from)) {
+                $drop[] = (int) $r['number'];
+            }
+        }
+        if (!$local || $drop === []) {
+            return ['ok' => true, 'out' => ''];
+        }
+        try {
+            return self::deleteRules($drop);
+        } catch (InvalidArgumentException $e) {
+            return ['ok' => false, 'out' => '', 'error' => $e->getMessage()];
+        }
+    }
+
+    private static function isLocalPanelHttpFrom(string $from): bool
+    {
+        $f = strtolower(trim($from));
+
+        return $f === '127.0.0.1' || $f === '::1';
     }
 
     /**
@@ -882,6 +974,13 @@ final class KloxoUfw
         $out = (string) ($prep['out'] ?? '') . $done['out'] . $done['err'];
         if ($done['code'] !== 0) {
             return ['ok' => false, 'out' => $out, 'error' => 'ufw_enable_failed'];
+        }
+        if (empty($prep['ok'])) {
+            return [
+                'ok' => false,
+                'out' => $out,
+                'error' => (string) ($prep['error'] ?? 'ufw_close_7778_failed'),
+            ];
         }
 
         return ['ok' => true, 'out' => $out];

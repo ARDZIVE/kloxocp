@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121602",
+        "date": "2026-12-16",
+        "items": [
+            {
+                "subject": "Restrict UFW firewall port 7778 for panel plain HTTP to localhost only, keeping port 7777 public",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121601",
         "date": "2026-12-16",
         "items": [

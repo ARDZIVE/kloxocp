@@ -496,11 +496,71 @@ foreach (KloxoUfw::defaultComments() as $k => $c) {
 		$defWhy = 'stray default comment ' . $k;
 	}
 }
+$from7778 = array();
+foreach ($fakeRules() as $r) {
+	if (preg_match('/^7778\/tcp/', (string) $r['to']) === 1) {
+		$from7778[] = (string) $r['from'];
+	}
+}
+sort($from7778);
+if ($from7778 !== array('127.0.0.1', '::1')) {
+	$defOk = false;
+	$defWhy = '7778 from ' . implode(',', $from7778);
+}
 if (!empty($prep['ok']) && $defOk && KloxoUfw::defaultComment('22', 'TCP') === 'SSH remote administration'
-	&& KloxoUfw::defaultComment('2222', 'tcp') === '') {
+	&& KloxoUfw::defaultComment('2222', 'tcp') === ''
+	&& KloxoUfw::defaultFroms('7778', 'tcp') === array('127.0.0.1', '::1')
+	&& KloxoUfw::defaultFroms('7777', 'tcp') === array()
+	&& KloxoUfw::isWorldFrom('Anywhere') && KloxoUfw::isWorldFrom('Anywhere (v6)')
+	&& !KloxoUfw::isWorldFrom('127.0.0.1')) {
 	ok('ensureProtectedPorts adds every default rule with its purpose comment (fake ufw)');
 } else {
 	bad('ensureProtectedPorts adds every default rule with its purpose comment (fake ufw)', $defWhy);
+}
+
+file_put_contents($tmp . '/state.json', json_encode(array(
+	array('to' => '7777/tcp', 'action' => 'ALLOW IN', 'from' => 'Anywhere', 'comment' => 'Kloxo CP panel HTTPS'),
+	array('to' => '7777/tcp (v6)', 'action' => 'ALLOW IN', 'from' => 'Anywhere (v6)', 'comment' => 'Kloxo CP panel HTTPS'),
+	array('to' => '7778/tcp', 'action' => 'ALLOW IN', 'from' => 'Anywhere', 'comment' => 'Kloxo CP panel HTTP'),
+	array('to' => '7778/tcp (v6)', 'action' => 'ALLOW IN', 'from' => 'Anywhere (v6)', 'comment' => 'Kloxo CP panel HTTP'),
+	array('to' => '7778/tcp', 'action' => 'ALLOW IN', 'from' => '10.1.2.3', 'comment' => 'office'),
+)));
+$closed = KloxoUfw::ensureProtectedPorts();
+$world = false;
+$local4 = false;
+$local6 = false;
+$office = false;
+$https = false;
+foreach ($fakeRules() as $r) {
+	$to = (string) $r['to'];
+	$from = (string) $r['from'];
+	if ($to === '7777/tcp' && $from === 'Anywhere') {
+		$https = true;
+	}
+	if (preg_match('/^7778\/tcp/', $to) === 1 && ($from === 'Anywhere' || $from === 'Anywhere (v6)')) {
+		$world = true;
+	}
+	if ($from === '127.0.0.1') {
+		$local4 = true;
+	}
+	if ($from === '::1') {
+		$local6 = true;
+	}
+	if ($from === '10.1.2.3') {
+		$office = true;
+	}
+}
+if (!empty($closed['ok']) && !$world && $local4 && $local6 && $office && $https) {
+	ok('a world-open 7778 rule is removed and a narrower allow is kept');
+} else {
+	bad('a world-open 7778 rule is removed and a narrower allow is kept',
+		'ok=' . var_export($closed['ok'] ?? null, true)
+		. ' world=' . var_export($world, true)
+		. ' local4=' . var_export($local4, true)
+		. ' local6=' . var_export($local6, true)
+		. ' office=' . var_export($office, true)
+		. ' https=' . var_export($https, true)
+		. ' err=' . (string) ($closed['error'] ?? ''));
 }
 
 foreach (glob($tmp . '/*') ?: [] as $f) {
