@@ -9,8 +9,9 @@
  * Resource usage panel live in atlas-home.js (AtlasHome), which gets this file's helpers
  * through AtlasChrome.api.
  *
- * Nothing here talks to the server; every action just clicks the original anchor, so
- * permissions, CSRF forms and post-links behave exactly as before.
+ * Menu actions click the original anchor, so permissions, CSRF forms and post-links
+ * behave exactly as before. Pinned items are the exception: they are saved for this
+ * account in the panel database (theme/lbin/atlas-pins.php).
  *
  * Loaded in <head> (theme + at-js flag apply before first paint). AtlasChrome.boot() is
  * called right after the header markup; AtlasChrome.enhance() runs at DOMContentLoaded.
@@ -260,13 +261,31 @@
 		});
 	}
 
-	/* ------------------------------------------------------------ pins (kept in this browser) */
+	/* ------------------------------------------------------------ pins (this account, in the panel database) */
 	var DEFAULT_PINS = ['Webserver Configure', 'Services', 'UFW Firewall', 'Fail2Ban', 'Mail Server Settings'];
+	var PINS_URL = '/theme/lbin/atlas-pins.php';
 	var pins = [];
 	var pinListeners = [];
+	var pinChain = (win.Promise && win.Promise.resolve) ? win.Promise.resolve() : null;
+	function pinIsland() {
+		var node = doc.getElementById('kloxo-pins');
+		if (!node) { return null; }
+		try { return JSON.parse(node.textContent || ''); } catch (e) { return null; }
+	}
+	function pinTokenOk(v) {
+		return typeof v === 'string' && /^[A-Za-z0-9]{32,128}$/.test(v);
+	}
 	function loadPins() {
+		var island = pinIsland();
 		var raw = null;
-		try { raw = JSON.parse(win.localStorage.getItem(PINS_KEY)); } catch (e) { raw = null; }
+		var fromBrowser = false;
+		if (island && island.saved === true && Array.isArray(island.pins)) {
+			raw = island.pins;
+			try { win.localStorage.removeItem(PINS_KEY); } catch (e) { /* already gone */ }
+		} else {
+			try { raw = JSON.parse(win.localStorage.getItem(PINS_KEY)); } catch (e) { raw = null; }
+			if (Array.isArray(raw)) { fromBrowser = true; }
+		}
 		if (!Array.isArray(raw)) {
 			raw = [];
 			DEFAULT_PINS.forEach(function (label) {
@@ -276,9 +295,46 @@
 			});
 		}
 		pins = raw.filter(function (k) { return typeof k === 'string' && byKey[k]; });
+		// A list left in this browser from before pins were stored on the account.
+		if (fromBrowser && island && pinTokenOk(island.token)) {
+			postPins(pins.slice(), island.token, true);
+		}
+	}
+	function postPins(list, token, migrate) {
+		if (!win.fetch || !pinTokenOk(token)) { return; }
+		var body = 'frm_token=' + encodeURIComponent(token) + '&pins=' + encodeURIComponent(JSON.stringify(list));
+		function send() {
+			return win.fetch(PINS_URL, {
+				method: 'POST',
+				credentials: 'same-origin',
+				cache: 'no-store',
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+				body: body
+			}).then(function (r) {
+				var ct = (r.headers && r.headers.get('content-type')) || '';
+				if (ct.indexOf('json') === -1) { return null; }
+				return r.json();
+			}).then(function (j) {
+				if (j && j.ok && migrate) {
+					try { win.localStorage.removeItem(PINS_KEY); } catch (e) { /* storage unavailable */ }
+				}
+				if ((!j || !j.ok) && !migrate) {
+					toast('Could not save pinned items', 'error');
+				}
+			}).catch(function () {
+				if (!migrate) { toast('Could not save pinned items', 'error'); }
+			});
+		}
+		if (pinChain && pinChain.then) {
+			pinChain = pinChain.then(send).catch(function () { /* keep the queue alive */ });
+		} else {
+			send();
+		}
 	}
 	function savePins() {
-		try { win.localStorage.setItem(PINS_KEY, JSON.stringify(pins)); } catch (e) { /* storage unavailable */ }
+		var island = pinIsland();
+		if (!island || !pinTokenOk(island.token)) { return; }
+		postPins(pins.slice(), island.token, false);
 	}
 	function pinned(key) { return pins.indexOf(key) >= 0; }
 	function pinItems() { return pins.map(function (k) { return byKey[k]; }).filter(Boolean); }

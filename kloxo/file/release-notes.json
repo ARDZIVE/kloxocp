@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121606",
+        "date": "2026-12-16",
+        "items": [
+            {
+                "subject": "Migrate Atlas pinned items storage from browser localStorage to the account's panel database with automatic migration and backend synchronization",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121605",
         "date": "2026-12-16",
         "items": [

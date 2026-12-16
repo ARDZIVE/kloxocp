@@ -6321,6 +6321,10 @@ class HtmlLib
 			$this->print_jscript_source($atlasLmJs);
 			$this->print_jscript_source($atlasUpJs);
 			$this->print_jscript_source($atlasFmJs);
+			if (!function_exists('kloxo_pins_island')) {
+				require_once dirname(__DIR__) . '/lib/php/kloxo_pins.php';
+			}
+			echo kloxo_pins_island();
 			$this->print_jscript_source($atlasJs, true);
 		}
 
