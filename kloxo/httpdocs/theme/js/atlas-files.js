@@ -39,7 +39,7 @@
 		copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
 		cut: '<circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M9.2 15.4 20 4M14.8 15.4 4 4"/>',
 		clipboard: '<rect x="7" y="4" width="10" height="16" rx="2"/><path d="M9 4V3h6v1M9 12h6"/>',
-		eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+		eye: '<path d="M2 12C4.2 7.2 7.8 5 12 5s7.8 2.2 10 7c-2.2 4.8-5.8 7-10 7s-7.8-2.2-10-7z"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
 		refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/>',
 		download: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M5 20h14"/>',
 		pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
@@ -252,7 +252,7 @@
 
 		var sec = el('section', 'fm');
 		var hero = el('div', 'fm-hero');
-		hero.appendChild(el('div', 'fm-badge', svg('folder', 'fm-ic')));
+		hero.appendChild(el('div', 'fm-badge fm-badge-folder', svg('folder', 'fm-ic')));
 		var ht = el('div', 'fm-hero-txt');
 		var crumbs = d.crumbs || [];
 		var title = crumbs.length ? crumbs[crumbs.length - 1].name : (d.path || 'Files');
@@ -421,7 +421,7 @@
 		}
 		sbtn('Permissions', function () {
 			var first = rows.filter(function (r) { return r.cb.checked && r.permHref; })[0];
-			if (first) { win.location = first.permHref; }
+			if (first) { openFmModal('perm', first.permHref, first.name); }
 		});
 		sbtn('Download', function () {
 			var first = rows.filter(function (r) { return r.cb.checked && r.downloadHref; })[0];
@@ -521,15 +521,16 @@
 			var md;
 			if (r.permHref) {
 				md = el('a', 'fm-mode');
-				md.href = r.permHref;
+				md.title = 'Permissions';
+				bindFileModal(md, 'perm', r.permHref, r.name);
 			} else { md = el('span', 'fm-mode'); }
 			md.textContent = r.mode || '';
 			row.appendChild(md);
 			var acts = el('span', 'fm-acts');
 			if (r.renameHref) {
 				var rn = el('a', 'fm-act', svg('pen'));
-				rn.href = r.renameHref;
 				rn.title = 'Rename';
+				bindFileModal(rn, 'rename', r.renameHref, r.name);
 				acts.appendChild(rn);
 			}
 			if (r.downloadHref) {
@@ -542,8 +543,8 @@
 			}
 			if (r.permHref) {
 				var pm = el('a', 'fm-act', svg('lock'));
-				pm.href = r.permHref;
 				pm.title = 'Permissions';
+				bindFileModal(pm, 'perm', r.permHref, r.name);
 				acts.appendChild(pm);
 			}
 			row.appendChild(acts);
@@ -617,24 +618,164 @@
 		win.AtlasFiles.ready = true;
 	}
 
+	/* ---------- rename / permissions modal ---------- */
+	var fmModalGen = 0;
+	function bindFileModal(a, kind, href, label) {
+		if (!a || !href) { return; }
+		a.href = href;
+		a.setAttribute('data-kloxo-nobusy', '');
+		a.addEventListener('click', function (ev) {
+			if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) { return; }
+			ev.preventDefault();
+			ev.stopPropagation();
+			openFmModal(kind, href, label);
+		});
+	}
+	function closeFmModal() {
+		fmModalGen++;
+		var cur = doc.querySelector('.fm-modal');
+		if (!cur) { return; }
+		if (cur._key) { doc.removeEventListener('keydown', cur._key); }
+		if (cur.parentNode) { cur.parentNode.removeChild(cur); }
+	}
+	function chmodQuestion(html) {
+		var m = String(html || '').match(/function sendchmod[\s\S]{0,900}?confirm\(("(?:\\.|[^"\\])*")\)/);
+		if (!m) { return 'Apply these permissions to everything inside this folder?'; }
+		try { return JSON.parse(m[1]); } catch (e) { return 'Apply these permissions to everything inside this folder?'; }
+	}
+	function ensureSendChmod(question) {
+		if (typeof win.sendchmod === 'function') { return; }
+		var ask = question || 'Apply these permissions to everything inside this folder?';
+		win.sendchmod = function (a, b) {
+			if (!a || !b || !b.frm_ffile_c_file_permission_f) { return; }
+			b.frm_ffile_c_file_permission_f.value = String(a.user.value || '0') + String(a.group.value || '0') + String(a.other.value || '0');
+			if (b.frm_ffile_c_target_f) {
+				if (typeof a.frm_ffile_c_target_f != 'undefined') {
+					b.frm_ffile_c_target_f.value = a.frm_ffile_c_target_f.value;
+				} else {
+					b.frm_ffile_c_target_f.value = null;
+				}
+			}
+			if (b.frm_ffile_c_recursive_f) {
+				if (typeof a.frm_ffile_c_recursive_f != 'undefined') {
+					b.frm_ffile_c_recursive_f.value = win.confirm(ask) ? 'on' : 'off';
+				} else {
+					b.frm_ffile_c_recursive_f.value = 'off';
+				}
+			}
+			b.submit();
+		};
+	}
+	function primeChmod(f) {
+		if (!f) { return; }
+		['user', 'group', 'other'].forEach(function (k) {
+			var inp = f[k];
+			if (!inp) { return; }
+			var n = parseInt(inp.value, 10);
+			if (isNaN(n)) { n = 0; }
+			if (typeof win.setpermission === 'function') { win.setpermission(f, k, n); }
+			inp.disabled = true;
+		});
+	}
+	function modalFail(body, href) {
+		body.textContent = '';
+		body.appendChild(txt('p', 'fm-modal-wait', 'This could not be opened here.'));
+		var a = el('a', 'fm-modal-fallback');
+		a.href = href;
+		a.textContent = 'Open the page';
+		body.appendChild(a);
+	}
+	function openFmModal(kind, href, label) {
+		if (!href) { return; }
+		closeFmModal();
+		var gen = ++fmModalGen;
+		var back = el('div', 'fm-modal');
+		back.setAttribute('role', 'dialog');
+		back.setAttribute('aria-modal', 'true');
+		var title = kind === 'perm' ? 'Permissions' : 'Rename';
+		back.setAttribute('aria-label', label ? (title + ' ' + label) : title);
+		var box = el('div', 'fm-modal-box');
+		var head = el('div', 'fm-modal-h');
+		head.appendChild(txt('h2', null, title));
+		var x = el('button', 'fm-modal-x');
+		x.type = 'button';
+		x.setAttribute('aria-label', 'Close');
+		x.textContent = '\u00d7';
+		x.addEventListener('click', closeFmModal);
+		head.appendChild(x);
+		var body = el('div', 'fm-modal-b');
+		if (label) { body.setAttribute('data-fm-item', label); }
+		body.appendChild(txt('p', 'fm-modal-wait', 'Loading\u2026'));
+		box.appendChild(head);
+		box.appendChild(body);
+		back.appendChild(box);
+		back.addEventListener('click', function (ev) {
+			if (ev.target === back) { closeFmModal(); }
+		});
+		function onKey(ev) {
+			if (ev.key === 'Escape') { ev.preventDefault(); closeFmModal(); }
+		}
+		back._key = onKey;
+		doc.addEventListener('keydown', onKey);
+		doc.body.appendChild(back);
+
+		fetch(href, { credentials: 'same-origin', headers: { Accept: 'text/html' } })
+			.then(function (res) {
+				if (!res.ok) { throw new Error('load'); }
+				return res.text();
+			})
+			.then(function (html) {
+				if (gen !== fmModalGen || !back.parentNode) { return; }
+				var parsed = new DOMParser().parseFromString(html, 'text/html');
+				body.textContent = '';
+				if (kind === 'perm') {
+					var chmod = parsed.querySelector('form[name="chmod"]');
+					var send = parsed.querySelector('form[name="frmsend"]');
+					if (!chmod || !send) { throw new Error('form'); }
+					var host = el('div', 'fm-modal-src');
+					host.appendChild(doc.importNode(send, true));
+					host.appendChild(doc.importNode(chmod, true));
+					body.appendChild(host);
+					ensureSendChmod(chmodQuestion(html));
+					primeChmod(doc.forms.chmod);
+					buildPerm(body);
+				} else {
+					var inp = parsed.querySelector('input[name$="new_name_f"], textarea[name$="new_name_f"]');
+					var form = inp && inp.form;
+					if (!form) { throw new Error('form'); }
+					body.appendChild(doc.importNode(form, true));
+					buildSimple('rename', body);
+					var field = body.querySelector('input[name$="new_name_f"], textarea[name$="new_name_f"]');
+					if (field && field.focus) { field.focus(); if (field.select) { field.select(); } }
+				}
+				if (!body.querySelector('section.fm')) { throw new Error('form'); }
+			})
+			.catch(function () {
+				if (gen !== fmModalGen || !back.parentNode) { return; }
+				modalFail(body, href);
+			});
+	}
+
 	/* ---------- permissions ---------- */
 	function digit() {
 		var f = doc.forms.chmod;
 		if (!f) { return '000'; }
 		return String(f.user.value || '0') + String(f.group.value || '0') + String(f.other.value || '0');
 	}
-	function buildPerm() {
-		var content = contentEl();
+	function buildPerm(root) {
+		var modal = !!root;
+		var content = root || contentEl();
 		var f = doc.forms.chmod;
 		var send = doc.forms.frmsend;
-		if (!content || !f || !send || content.querySelector('.fm')) { return; }
+		if (!content || !f || !send || (!modal && content.querySelector('.fm'))) { return; }
 		var d = data();
+		var named = content.getAttribute ? (content.getAttribute('data-fm-item') || '') : '';
 		var sec = el('section', 'fm fm-form');
 		var hero = el('div', 'fm-hero');
 		hero.appendChild(el('div', 'fm-badge', svg('lock', 'fm-ic')));
 		var ht = el('div', 'fm-hero-txt');
 		ht.appendChild(txt('h2', null, 'Permissions'));
-		ht.appendChild(txt('p', null, 'Who can read, write or run ' + (d.path || 'this item') + '.'));
+		ht.appendChild(txt('p', null, 'Who can read, write or run ' + (named || d.path || 'this item') + '.'));
 		hero.appendChild(ht);
 		var oct = el('div', 'fm-octal');
 		oct.appendChild(txt('em', null, 'Mode'));
@@ -642,7 +783,7 @@
 		oct.appendChild(octB);
 		hero.appendChild(oct);
 		sec.appendChild(hero);
-		addTabs(sec);
+		if (!modal) { addTabs(sec); }
 
 		var grid = el('div', 'fm-perm');
 		function role(key, label) {
@@ -745,6 +886,10 @@
 		f.classList.add('fm-hide');
 		var wrap = f.closest('div[style]') || f.parentNode;
 		if (wrap && wrap !== content) { wrap.classList.add('fm-hide'); }
+		if (modal) {
+			content.insertBefore(sec, content.firstChild);
+			return;
+		}
 		mount(content, sec);
 		hideTabs();
 	}
@@ -901,9 +1046,10 @@
 		}
 		return null;
 	}
-	function buildSimple(view) {
-		var content = contentEl();
-		if (!content || content.querySelector('.fm')) { return; }
+	function buildSimple(view, root) {
+		var modal = !!root;
+		var content = root || contentEl();
+		if (!content || (!modal && content.querySelector('.fm'))) { return; }
 		var need = {
 			thumb: 'input[name$="image_width"]',
 			newdir: 'input[name$="newfolder_f"]',
@@ -919,7 +1065,8 @@
 		}
 		if (!form || isSwitchForm(form)) { return; }
 		var d = data();
-		var cur = String(d.path || d.base || '').replace(/^.*\//, '');
+		var named = modal && content.getAttribute ? (content.getAttribute('data-fm-item') || '') : '';
+		var cur = named || String(d.path || d.base || '').replace(/^.*\//, '');
 		var meta = {
 			thumb: ['imageSize', 'Thumbnails', 'How wide and tall the small previews should be (pixels).'],
 			newdir: ['folderPlus', 'New folder', 'A new folder in this directory.'],
@@ -934,7 +1081,7 @@
 		ht.appendChild(txt('p', null, meta[2]));
 		hero.appendChild(ht);
 		sec.appendChild(hero);
-		addTabs(sec);
+		if (!modal) { addTabs(sec); }
 		var card = el('div', 'fm-card');
 		if (view === 'thumb') {
 			var presets = el('div', 'fm-presets');
@@ -988,6 +1135,10 @@
 		}
 		card.appendChild(form);
 		sec.appendChild(card);
+		if (modal) {
+			content.insertBefore(sec, content.firstChild);
+			return;
+		}
 		mount(content, sec);
 		hideTabs();
 	}

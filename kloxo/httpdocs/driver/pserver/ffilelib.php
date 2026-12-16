@@ -230,7 +230,13 @@ class Ffile extends Lxclass
 
 	static function perPage()
 	{
-		return 300;
+		return 20;
+	}
+
+	/** Show choices under a File Manager list: 20, 40, 60, and so on. */
+	static function pageSizes()
+	{
+		return array(20, 40, 60, 80, 100, 120);
 	}
 
 	function print_back()

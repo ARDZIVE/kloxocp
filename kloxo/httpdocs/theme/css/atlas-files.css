@@ -160,7 +160,26 @@ body.atlas .fm-tick-i {
 body.atlas .fm-tick-i .fm-ic { width: 12px; height: 12px; }
 body.atlas .fm-checked .fm-tick-i { background: var(--btn-primary); border-color: var(--btn-primary); color: #fff; }
 body.atlas .fm-type { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--surface-2); color: var(--muted); }
-body.atlas .fm-k-folder .fm-type { color: var(--btn-primary); background: var(--btn-primary-tint); }
+body.atlas .fm-k-folder .fm-type,
+body.atlas .fm-badge-folder {
+	color: #9a3412; background: #ffedd5;
+}
+body.atlas .fm-k-folder .fm-type .fm-ic,
+body.atlas .fm-badge-folder .fm-ic { fill: #f59e0b; stroke: #9a3412; }
+:root[data-theme="dark"] body.atlas .fm-k-folder .fm-type,
+:root[data-theme="dark"] body.atlas .fm-badge-folder {
+	color: #fdba74; background: color-mix(in srgb, #f59e0b 22%, var(--surface));
+}
+:root[data-theme="dark"] body.atlas .fm-k-folder .fm-type .fm-ic,
+:root[data-theme="dark"] body.atlas .fm-badge-folder .fm-ic { fill: #f59e0b; stroke: #fdba74; }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) body.atlas .fm-k-folder .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-badge-folder {
+		color: #fdba74; background: color-mix(in srgb, #f59e0b 22%, var(--surface));
+	}
+	:root:not([data-theme="light"]) body.atlas .fm-k-folder .fm-type .fm-ic,
+	:root:not([data-theme="light"]) body.atlas .fm-badge-folder .fm-ic { fill: #f59e0b; stroke: #fdba74; }
+}
 body.atlas .fm-k-zip .fm-type { color: var(--warn); }
 body.atlas .fm-k-image .fm-type { color: var(--ok); }
 body.atlas .fm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; color: var(--ink) !important; text-decoration: none !important; }
@@ -265,6 +284,32 @@ body.atlas .fm-alert-ic .fm-ic { width: 22px; height: 22px; }
 body.atlas .fm-alert strong { display: block; font-size: 13px; font-weight: 750; margin-bottom: 2px; color: var(--ink); }
 body.atlas .fm-alert p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); font-weight: 400; }
 
+body.atlas .fm-modal {
+	position: fixed; inset: 0; z-index: 1300; display: flex; align-items: center; justify-content: center;
+	padding: 16px; background: rgb(8 12 20 / .5);
+	-webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+body.atlas .fm-modal-box {
+	width: min(720px, 100%); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain;
+	padding: 8px 8px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface);
+	box-shadow: 0 30px 70px -24px rgb(13 22 38 / .6);
+}
+body.atlas .fm-modal-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 0 16px; }
+body.atlas .fm-modal-h h2 { margin: 0; font: 750 17px/1.2 var(--font); color: var(--ink); }
+body.atlas .fm-modal-x {
+	display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px;
+	background: transparent; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer;
+}
+body.atlas .fm-modal-x:hover { background: var(--btn-ghost-hover); color: var(--ink); }
+body.atlas .fm-modal-x:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+body.atlas .fm-modal .fm-hero { box-shadow: none; }
+body.atlas .fm-modal .fm-hero-txt h2 { display: none; }
+body.atlas .fm-modal-b { padding: 8px 8px 0; }
+body.atlas .fm-modal-wait { margin: 8px 8px 16px; color: var(--muted); font-size: 14px; }
+html body.atlas .fm-modal a.fm-modal-fallback {
+	display: inline-flex; margin: 0 8px 8px; color: var(--btn-primary); font-weight: 650;
+}
+
 @media (max-width: 900px) {
 	body.atlas .fm-head, body.atlas .fm-row, body.atlas .fm-head-du, body.atlas .fm-row-du {
 		grid-template-columns: 36px 32px minmax(0, 1fr) auto;
@@ -284,4 +329,5 @@ body.atlas .fm-alert p { margin: 0; font-size: 13px; line-height: 1.45; color: v
 }
 @media (prefers-reduced-motion: reduce) {
 	body.atlas .fm-prog-bar i { animation: none; width: 40%; }
+	body.atlas .fm-modal { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

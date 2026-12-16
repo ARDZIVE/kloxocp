@@ -71,6 +71,11 @@ check(str_contains($js, 'function isSwitchForm') && str_contains($js, 'topjumpse
 check(str_contains($js, 'nodeType === 3') && str_contains($js, 'removeChild') && str_contains($js, "div[align=\"left\"]"), 'Rename removes the leftover text-node caption (New Name) so the field has one label');
 check(str_contains($ff, 'function isPanelFileManagerRequest') && str_contains($ff, 'at-fm-page'), 'PHP marks client File Manager pages on <html>');
 check(str_contains($busy, "'AtlasFiles'") && str_contains($busy, "'AtlasLimits'") && str_contains($busy, "'AtlasUpdate'"), 'document.write after a fetched icon first forgets AtlasFiles');
+check(str_contains($ff, 'function pageSizes') && str_contains($ff, 'return array(20, 40, 60, 80, 100, 120);') && str_contains($ff, 'return 20;') && str_contains($html, 'function listPageSizes'), 'File Manager page sizes are 20, 40, 60 and so on');
+check(str_contains($css, 'fm-badge-folder') && str_contains($css, '#f59e0b') && str_contains($js, 'fm-badge-folder'), 'folder icons are amber');
+check(str_contains($js, 'function openFmModal') && str_contains($js, 'DOMParser') && str_contains($js, 'importNode') && str_contains($js, 'data-kloxo-nobusy') && str_contains($js, "bindFileModal(rn, 'rename'") && str_contains($js, "bindFileModal(pm, 'perm'") && str_contains($js, "openFmModal('perm'"), 'rename and permissions icons open in a modal');
+check(str_contains($css, '.fm-modal') && str_contains($js, 'function bindFileModal') && str_contains($js, 'function ensureSendChmod'), 'the modal keeps the real chmod and rename forms');
+check(str_contains($js, "tbtn('dot', 'eye', 'Hidden')") && str_contains($js, 'fill="currentColor" stroke="none"') && !str_contains($js, 's4-7 10-7'), 'the Hidden button uses an eye, not the mark that looked like @');
 
 echo "\n$ok passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

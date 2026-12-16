@@ -4539,6 +4539,29 @@ class HtmlLib
 		return $link;
 	}
 
+	function listPageSizes($rclass)
+	{
+		$custom = exec_class_method($rclass, 'pageSizes');
+		if (is_array($custom)) {
+			$out = array();
+			foreach ($custom as $n) {
+				$n = (int) $n;
+				if ($n > 0) {
+					$out[] = $n;
+				}
+			}
+			if ($out !== array()) {
+				return $out;
+			}
+		}
+		$rpagesize = (int) exec_class_method($rclass, 'perPage');
+		if ($rpagesize < 1) {
+			$rpagesize = 20;
+		}
+
+		return array((int) ($rpagesize / 2), $rpagesize, $rpagesize * 2, $rpagesize * 4, $rpagesize * 8, $rpagesize * 16);
+	}
+
 	function print_next_previous($object, $class, $place, $cgi_pagenum, $total_num, $pagesize)
 	{
 		global $gbl, $sgbl, $login;
@@ -5252,7 +5275,7 @@ class HtmlLib
 			$f_page = (int)$login->issetHpFilter($filtername, 'pagesize') ? $login->getHPFilter($filtername, 'pagesize') : $pagesize;
 
 			if ($rpagesize < 1000) {
-				$list = array($rpagesize / 2, $rpagesize, $rpagesize * 2, $rpagesize * 4, $rpagesize * 8, $rpagesize * 16);
+				$list = $this->listPageSizes($rclass);
 				$i = 0;
 
 				foreach ($list as $l) {
@@ -5702,7 +5725,7 @@ class HtmlLib
 
 														<select class="textbox" onchange="document.perpage_<?= $unique_name ?>.submit()" style="width:60px; border: 1px solid #888" name="frm_hpfilter[<?= $filternameEsc ?>][pagesize]">
 <?php
-				$list = array($rpagesize / 2, $rpagesize, $rpagesize * 2, $rpagesize * 4, $rpagesize * 8, $rpagesize * 16);
+				$list = $this->listPageSizes($rclass);
 
 				foreach ($list as $l) {
 					$sel = '';

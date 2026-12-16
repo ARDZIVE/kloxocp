@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121603",
+        "date": "2026-12-16",
+        "items": [
+            {
+                "subject": "Update Atlas File Manager with interactive rename and permissions modals, custom page sizes, folder icon styling, and eye icon fix",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121602",
         "date": "2026-12-16",
         "items": [
