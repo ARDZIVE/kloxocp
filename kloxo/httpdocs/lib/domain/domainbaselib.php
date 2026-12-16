@@ -25,6 +25,32 @@ abstract class DomainBase extends DomainCore
 	static $__desc_owner_f_v_on = array("", "",  "you_are_the_owner_of_plan");
 	static $__desc_owner_f_v_off = array("", "",  "you_are_the_not_owner_of_plan");
 
+	function offersChangeOwner()
+	{
+		try {
+			if (method_exists($this, 'isClass') && $this->isClass('subdomain')) {
+				return false;
+			}
+		} catch (Throwable $e) {
+		}
+		if (isset($this->dtype) && is_string($this->dtype) && $this->dtype === 'subdomain') {
+			return false;
+		}
+
+		return true;
+	}
+
+	function updateChangeOwner($param)
+	{
+		global $login;
+
+		if (!$this->offersChangeOwner()) {
+			throw new lxException($login->getThrow('cannot_change_owner_of_subdomain'));
+		}
+
+		return parent::updateChangeOwner($param);
+	}
+
 	function createShowPlist($subaction)
 	{
 		// Only for Domain, and not valid for template.
@@ -106,6 +132,12 @@ abstract class DomainBase extends DomainCore
 
 	function updateform($subaction, $param)
 	{
+		global $login;
+
+		if ($subaction === 'changeowner' && !$this->offersChangeOwner()) {
+			throw new lxException($login->getThrow('cannot_change_owner_of_subdomain'));
+		}
+
 		switch($subaction) {
 			case "preview_config":
 				// For template Only... For domain, the ip address is kept in web.

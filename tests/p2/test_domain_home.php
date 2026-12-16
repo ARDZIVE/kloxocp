@@ -361,6 +361,57 @@ if ($boomErr === '' && $boomSections >= 2 && $boomButtons >= 2) {
 		$boomErr !== '' ? $boomErr : ("sections={$boomSections} buttons={$boomButtons}"));
 }
 
+function kloxo_alist_has_changeowner(array $alist): bool
+{
+	foreach ($alist as $v) {
+		if (is_string($v) && str_contains($v, 'sa=changeowner')) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+$sub = new subdomain(null, 'localhost', 'blog.mesrob.com');
+$sub->nname = 'blog.mesrob.com';
+$sub->syncserver = 'localhost';
+$sub->ttype = 'virtual';
+$sub->dtype = 'subdomain';
+$sub->docroot = 'blog.mesrob.com';
+$sub->status = 'on';
+$sub->priv = new priv(null, null, 'blog.mesrob.com');
+$sub->used = new Used(null, null, 'blog.mesrob.com');
+$sub->__parent_o = $parent;
+$sub->web_o = $web;
+$sub->mmail_o = $mmail;
+$sub->dns_o = $dns;
+$alistSub = array();
+$alistSubErr = '';
+try {
+	$sub->createShowAlist($alistSub);
+} catch (Throwable $e) {
+	$alistSubErr = $e->getMessage();
+}
+$subFormThrew = false;
+try {
+	$sub->updateform('changeowner', array());
+} catch (Throwable $e) {
+	$subFormThrew = str_contains($e->getMessage(), 'cannot_change_owner_of_subdomain')
+		|| str_contains($e->getMessage(), 'subdomain');
+}
+$domHasCo = kloxo_alist_has_changeowner($alist);
+$subHasCo = kloxo_alist_has_changeowner($alistSub);
+if ($alistSubErr === '' && $domHasCo && !$subHasCo && $subFormThrew
+	&& method_exists($sub, 'offersChangeOwner') && $sub->offersChangeOwner() === false
+	&& $dom->offersChangeOwner() === true) {
+	ok('Change Owner tile is on a domain Home and hidden on a subdomain');
+} else {
+	bad('Change Owner tile is on a domain Home and hidden on a subdomain',
+		$alistSubErr !== '' ? $alistSubErr
+			: ('domCo=' . ($domHasCo ? 'yes' : 'no') . ' subCo=' . ($subHasCo ? 'yes' : 'no')
+				. ' formThrow=' . ($subFormThrew ? 'yes' : 'no')));
+}
+
 $domSrc = (string) file_get_contents($doc . '/lib/domain/domainlib.php');
 $defSrc = (string) file_get_contents($doc . '/lib/define.php');
 $drvSrc = (string) file_get_contents($doc . '/lib/driver_define.php');

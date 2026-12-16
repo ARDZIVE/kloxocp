@@ -1431,7 +1431,7 @@ class Domaind extends DomainBase
 	*/
 		if ($ghtml->frm_subaction === 'limit') {
 			$alist['property'][] = "a=updateform&sa=limit";
-		} elseif ($ghtml->frm_subaction === 'changeowner') {
+		} elseif ($ghtml->frm_subaction === 'changeowner' && $this->offersChangeOwner()) {
 			$alist['property'][] = "a=updateform&sa=changeowner";
 		} elseif ($ghtml->frm_subaction === 'preview_config') {
 			$alist['property'][] = "a=updateform&sa=preview_config";
@@ -1801,8 +1801,8 @@ class Domaind extends DomainBase
 	*/
 
 		try {
-			if (is_object($login) && method_exists($login, 'isNotCustomer') && $login->isNotCustomer()) {
-				// Disabling change owner for the present.
+			if ($this->offersChangeOwner()
+				&& is_object($login) && method_exists($login, 'isNotCustomer') && $login->isNotCustomer()) {
 				$alist[] = "a=updateform&sa=changeowner";
 			}
 		} catch (Throwable $e) {
@@ -1938,8 +1938,8 @@ class Domaind extends DomainBase
 
 
 		if (!$this->isLogin()) {
-			if ($login->isNotCustomer()) {
-				// Disabling change owner for the present.
+			if ($this->offersChangeOwner()
+				&& is_object($login) && method_exists($login, 'isNotCustomer') && $login->isNotCustomer()) {
 				$alist[] = "a=updateform&sa=changeowner";
 			}
 		}
