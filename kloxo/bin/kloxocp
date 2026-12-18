@@ -73,7 +73,7 @@ declare(strict_types=1);
 	}
 })();
 
-const KCP_VERSION = '10.1-2026121802';
+const KCP_VERSION = '10.1-2026121803';
 
 /** Paths copied by snapshot / rollback, relative to the program root. */
 const KCP_SNAP_PATHS = [
@@ -292,6 +292,60 @@ final class Fs
             $f->isDir() && !$f->isLink() ? rmdir($f->getPathname()) : unlink($f->getPathname());
         }
         rmdir($real);
+    }
+
+    /**
+     * upcp swaps in trees created as 0750 root:root. Hiawatha and PHP-FPM run
+     * as lxlabs, which cannot enter a root-only directory, so every include
+     * under httpdocs/lib dies (empty HTTP 500) and theme/login static files
+     * are 403. Make the tree traversable and readable. When this process is
+     * root, also give it to lxlabs.
+     */
+    public static function publishPanelTree(string $path): void
+    {
+        if (!file_exists($path)) {
+            return;
+        }
+        $own = false;
+        $uid = 0;
+        $gid = 0;
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0 && function_exists('posix_getpwnam')) {
+            $user = @posix_getpwnam('lxlabs');
+            if (is_array($user)) {
+                $own = true;
+                $uid = (int) $user['uid'];
+                $gid = (int) $user['gid'];
+            }
+        }
+        $apply = static function (string $one) use ($own, $uid, $gid): void {
+            if (is_link($one)) {
+                return;
+            }
+            if ($own) {
+                @chown($one, $uid);
+                @chgrp($one, $gid);
+            }
+            if (is_dir($one)) {
+                @chmod($one, 0755);
+                return;
+            }
+            if (is_file($one)) {
+                $mode = @fileperms($one);
+                $exec = is_int($mode) && ($mode & 0111) !== 0;
+                @chmod($one, $exec ? 0755 : 0644);
+            }
+        };
+        $apply($path);
+        if (!is_dir($path) || is_link($path)) {
+            return;
+        }
+        $it = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::SELF_FIRST
+        );
+        foreach ($it as $entry) {
+            $apply($entry->getPathname());
+        }
     }
 }
 
@@ -1467,6 +1521,8 @@ TXT;
             } else {
                 Fs::copyPath($from, $to);
             }
+            // The copy is created as 0750 root:root. lxlabs cannot enter it.
+            Fs::publishPanelTree($to);
             $synced[] = $rel;
         }
         // always refresh version stamp when present

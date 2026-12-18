@@ -135,6 +135,14 @@ fi
 [ "$(cat "$UPD_ROOT/bin/kloxoversion")" = '10.1-new' ] && ok "upcp updated kloxoversion" || bad "upcp updated kloxoversion"
 [ "$(cat "$UPD_ROOT/httpdocs/login/index.php")" = '<?php // new login' ] && ok "upcp updated login page" || bad "upcp updated login page"
 [ "$(cat "$UPD_ROOT/httpdocs/lib/keep.txt")" = 'new-lib' ] && ok "upcp synced httpdocs/lib" || bad "upcp synced httpdocs/lib"
+# The swapped directory is created 0750. lxlabs is not in group root, so that
+# mode made every panel page an empty HTTP 500. It must be world-traversable.
+php -r 'exit(((fileperms($argv[1]) & 0777) === 0755) ? 0 : 1);' "$UPD_ROOT/httpdocs/lib" \
+  && ok "upcp leaves httpdocs/lib traversable" || bad "upcp leaves httpdocs/lib traversable"
+php -r 'exit(((fileperms($argv[1]) & 0777) === 0755) ? 0 : 1);' "$UPD_ROOT/httpdocs/login" \
+  && ok "upcp leaves httpdocs/login traversable" || bad "upcp leaves httpdocs/login traversable"
+php -r 'exit(((fileperms($argv[1]) & 0777) === 0644) ? 0 : 1);' "$UPD_ROOT/httpdocs/lib/keep.txt" \
+  && ok "upcp leaves library files world-readable" || bad "upcp leaves library files world-readable"
 [ "$(cat "$UPD_ROOT/httpdocs/theme/icon/collage/subweb_a_addform..gif")" = 'gif-new' ] \
   && ok "upcp allows filenames containing .." || bad "upcp allows filenames containing .."
 ls "$UPD_SNAP"/*/MANIFEST.json >/dev/null 2>&1 && ok "upcp left a snapshot" || bad "upcp left a snapshot"

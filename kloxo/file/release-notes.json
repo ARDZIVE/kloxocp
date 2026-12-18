@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121803",
+        "date": "2026-12-18",
+        "items": [
+            {
+                "subject": "Fix upcp permission issues for panel trees by making swapped directories and files traversable and readable by lxlabs",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121802",
         "date": "2026-12-18",
         "items": [
