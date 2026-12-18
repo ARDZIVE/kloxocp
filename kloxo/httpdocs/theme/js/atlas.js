@@ -2085,6 +2085,8 @@
 		/* ---- upload (drag and drop or browse) */
 		// 64 GiB. Same ceiling as backup-upload.php, PHP post_max_size and Hiawatha MaxUploadSize.
 		var maxUpload = 68719476736;
+		// 8 MiB. One dropped connection retries this piece instead of the whole archive.
+		var chunkBytes = 8 * 1024 * 1024;
 		var queue = [], busy = false;
 		var fileIn = drop.querySelector('input[type="file"]');
 		function upNext() {
@@ -2104,29 +2106,77 @@
 			function done(ok, msg) {
 				busy = false;
 				if (ok) { toast('Uploaded ' + f.name, 'success'); load(); }
-				else { sm.textContent = msg; li.classList.add('bk-up-err'); toast(msg, 'error'); win.setTimeout(function () { if (li.parentNode) { li.parentNode.removeChild(li); } if (!list.children.length) { load(); } }, 6000); }
+				else { sm.textContent = msg; li.classList.add('bk-up-err'); toast(msg, 'error'); win.setTimeout(function () { if (li.parentNode) { li.parentNode.removeChild(li); } if (!list.children.length) { load(); } }, 8000); }
 				upNext();
 			}
-			var x = new win.XMLHttpRequest();
-			x.open('POST', '/theme/lbin/backup-upload.php?account=' + encodeURIComponent(account) + '&file=' + encodeURIComponent(f.name) +
-				'&bytes=' + encodeURIComponent(String(f.size)) + '&token=' + encodeURIComponent(token));
-			x.setRequestHeader('Content-Type', 'application/octet-stream');
-			x.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-			x.upload.addEventListener('progress', function (e) {
-				if (!e.lengthComputable) { return; }
-				var p = Math.round(e.loaded * 100 / e.total);
+			function paint(sent) {
+				var p = f.size ? Math.min(100, Math.round(sent * 100 / f.size)) : 0;
 				bar.firstChild.style.width = p + '%';
-				sm.textContent = p < 100 ? 'Uploading\u2026 ' + p + '% \u00b7 ' + bkSize(e.loaded) + ' of ' + bkSize(e.total) : 'Saving on the server\u2026';
+				sm.textContent = p < 100
+					? 'Uploading\u2026 ' + p + '% \u00b7 ' + bkSize(sent) + ' of ' + bkSize(f.size)
+					: 'Saving on the server\u2026';
+			}
+			var base = '/theme/lbin/backup-upload.php?account=' + encodeURIComponent(account) + '&file=' + encodeURIComponent(f.name) +
+				'&bytes=' + encodeURIComponent(String(f.size)) + '&token=' + encodeURIComponent(token);
+			function probe(cb) {
+				win.fetch(base + '&check=1', { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+					.then(function (r) { return r.json(); })
+					.then(function (j) { cb(j && typeof j.size === 'number' ? j.size : 0, !!(j && j.ready && !j.partial)); })
+					.catch(function () { cb(0, false); });
+			}
+			function sendFrom(offset, tries) {
+				if (offset >= f.size) {
+					probe(function (size, ready) { done(!!ready, ready ? '' : 'Upload failed while saving the file. Drop the same file again to continue.'); });
+					return;
+				}
+				var end = Math.min(offset + chunkBytes, f.size);
+				var x = new win.XMLHttpRequest();
+				x.open('POST', base + '&offset=' + encodeURIComponent(String(offset)));
+				x.setRequestHeader('Content-Type', 'application/octet-stream');
+				x.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+				x.upload.addEventListener('progress', function (e) {
+					if (!e.lengthComputable) { return; }
+					paint(offset + e.loaded);
+				});
+				function failOrRetry(why) {
+					if (tries >= 7) {
+						done(false, why === 'drop'
+							? 'Upload failed: the connection dropped. Drop the same file again to continue from where it stopped.'
+							: why);
+						return;
+					}
+					sm.textContent = 'Connection dropped — retrying\u2026';
+					win.setTimeout(function () {
+						probe(function (size, ready) {
+							if (ready) { done(true, ''); return; }
+							var next = (size > offset && size <= f.size) ? size : offset;
+							sendFrom(next, tries + 1);
+						});
+					}, 700 * (tries + 1));
+				}
+				x.addEventListener('load', function () {
+					var j = null;
+					try { j = JSON.parse(x.responseText || '{}'); } catch (e) { j = null; }
+					if (j && j.error === 'resume' && typeof j.size === 'number') {
+						sendFrom(j.size > 0 ? j.size : 0, 0);
+						return;
+					}
+					if (j && j.complete) { done(true, ''); return; }
+					if (j && x.status >= 200 && x.status < 300 && j.ok && typeof j.size === 'number' && j.size > offset) {
+						sendFrom(j.size, 0);
+						return;
+					}
+					failOrRetry((j && j.message) || ('Upload failed (' + x.status + ').'));
+				});
+				x.addEventListener('error', function () { failOrRetry('drop'); });
+				x.addEventListener('timeout', function () { failOrRetry('drop'); });
+				x.timeout = 180000;
+				x.send(f.slice(offset, end));
+			}
+			probe(function (size, ready) {
+				if (ready && size === f.size) { done(true, ''); return; }
+				sendFrom(size > 0 && size < f.size ? size : 0, 0);
 			});
-			x.addEventListener('load', function () {
-				var j = null;
-				try { j = JSON.parse(x.responseText || '{}'); } catch (e) { j = null; }
-				if (x.status >= 200 && x.status < 300 && j && j.ok) { done(true, ''); }
-				else { done(false, (j && j.message) || ('Upload failed (' + x.status + ').')); }
-			});
-			x.addEventListener('error', function () { done(false, 'Upload failed: the connection dropped.'); });
-			x.timeout = 0;
-			x.send(f);
 		}
 		function addFiles(files) {
 			Array.prototype.forEach.call(files || [], function (f) {

@@ -8,8 +8,9 @@ declare(strict_types=1);
  * so the browser can redirect as soon as the stream ends.
  *
  * POST body = file bytes (Content-Type: application/octet-stream)
- * Query: account, file, bytes, token, next
- * GET check=1 → JSON {ok,ready,size,partial} for the poll after 100%.
+ * Query: account, file, bytes (total), token, next
+ *       offset = this chunk's start (omit for one whole-file body)
+ * GET check=1 → JSON {ok,ready,size,partial} including a .partial resume.
  *
  * Copyright (C) 2026 Kloxo CP contributors
  * GNU Affero General Public License v3 or later. See LICENSE.txt.
@@ -150,9 +151,39 @@ function kloxo_backup_upload_message(string $code, string $path = ''): string
 	}
 }
 
+/** Fixed success landing only (security N23). */
+function kloxo_backup_upload_redirect(string $next): string
+{
+	$redirect = '/display.php?frm_action=show&frm_smessage=file_uploaded';
+	if (preg_match('#^/display\.php\?(?:[A-Za-z0-9_.=&%-]*frm_action=show(?:&|$))#', $next) === 1
+		&& !preg_match('#frm_action=(?:add|update|delete)#i', $next)
+		&& !str_contains($next, "\n") && !str_contains($next, "\r")) {
+		$redirect = $next;
+		if (!str_contains($redirect, 'frm_smessage=')) {
+			$redirect .= (str_contains($redirect, '?') ? '&' : '?') . 'frm_smessage=file_uploaded';
+		}
+	}
+
+	return $redirect;
+}
+
 if ($check) {
 	$size = is_file($dest) ? (int) @filesize($dest) : 0;
 	$partial = false;
+	if (!class_exists('KloxoBackupArchives', false)) {
+		include_once 'lib/php/kloxo_backup_archives.php';
+	}
+	if ($size < 1 && class_exists('KloxoBackupArchives', false)) {
+		if ($bytes > 0 && KloxoBackupArchives::finishPartial($dir, $file, $bytes)) {
+			$size = $bytes;
+		} else {
+			$held = KloxoBackupArchives::partialSize($dir, $file);
+			if ($held > 0) {
+				$partial = true;
+				$size = $held;
+			}
+		}
+	}
 	if ($size < 1 && is_dir($dir)) {
 		foreach ((array) @scandir($dir) as $n) {
 			if (is_string($n) && str_starts_with($n, $file . '.uploading.')) {
@@ -200,6 +231,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 	], 405);
 }
 
+$chunked = isset($_GET['offset']) && (string) $_GET['offset'] !== '';
+$offset = $chunked ? (int) $_GET['offset'] : 0;
+if (!class_exists('KloxoBackupArchives', false)) {
+	include_once 'lib/php/kloxo_backup_archives.php';
+}
+
 if ($bytes > KLOXO_BACKUP_UPLOAD_MAX) {
 	kloxo_backup_upload_json([
 		'ok' => false,
@@ -215,7 +252,16 @@ if ($cl > KLOXO_BACKUP_UPLOAD_MAX) {
 		'message' => kloxo_backup_upload_message('file_too_large'),
 	], 413);
 }
-if ($bytes > 0 && $cl > 0 && $bytes !== $cl) {
+if ($chunked) {
+	$chunkMax = class_exists('KloxoBackupArchives', false) ? KloxoBackupArchives::CHUNK_MAX : 33554432;
+	if ($bytes < 1 || $offset < 0 || $cl < 1 || $cl > $chunkMax || ($offset + $cl) > $bytes) {
+		kloxo_backup_upload_json([
+			'ok' => false,
+			'error' => 'size_mismatch',
+			'message' => kloxo_backup_upload_message('size_mismatch'),
+		], 400);
+	}
+} elseif ($bytes > 0 && $cl > 0 && $bytes !== $cl) {
 	kloxo_backup_upload_json([
 		'ok' => false,
 		'error' => 'size_mismatch',
@@ -271,6 +317,43 @@ if (!$writable) {
 	], 500);
 }
 $dest = rtrim($dir, '/') . '/' . $file;
+
+if ($chunked) {
+	$in = @fopen('php://input', 'rb');
+	if ($in === false) {
+		kloxo_backup_upload_json([
+			'ok' => false,
+			'error' => 'cannot_read_body',
+			'message' => kloxo_backup_upload_message('cannot_read_body'),
+		], 500);
+	}
+	$chunk = KloxoBackupArchives::writeChunk($dir, $file, $offset, $in, $cl, $bytes);
+	fclose($in);
+	if (!$chunk['ok']) {
+		$code = $chunk['error'] !== '' ? $chunk['error'] : 'incomplete_upload';
+		kloxo_backup_upload_json([
+			'ok' => false,
+			'error' => $code,
+			'size' => $chunk['size'],
+			'message' => $code === 'resume'
+				? 'Upload resumed from the bytes already stored.'
+				: kloxo_backup_upload_message($code, $dir),
+		], $code === 'resume' ? 409 : 500);
+	}
+	$stored = $chunk['path'] !== '' ? $chunk['path'] : $dest;
+	@chmod($stored, 0640);
+	if (function_exists('lxfile_generic_chown')) {
+		lxfile_generic_chown($stored, 'lxlabs');
+	}
+	kloxo_backup_upload_json([
+		'ok' => true,
+		'ready' => $chunk['complete'],
+		'complete' => $chunk['complete'],
+		'size' => $chunk['size'],
+		'redirect' => $chunk['complete'] ? kloxo_backup_upload_redirect($next) : '',
+		'path' => $chunk['complete'] ? $dest : $stored,
+	]);
+}
 
 $part = $dest . '.uploading.' . getmypid();
 @unlink($part);
@@ -345,17 +428,7 @@ if ($final < 1 || ($expect > 0 && $final !== $expect)) {
 	], 500);
 }
 
-// Only allow a fixed success landing (security N23) — no caller-controlled
-// display.php actions that could chain CSRF.
-$redirect = '/display.php?frm_action=show&frm_smessage=file_uploaded';
-if (is_string($next) && preg_match('#^/display\.php\?(?:[A-Za-z0-9_.=&%-]*frm_action=show(?:&|$))#', $next) === 1
-	&& !preg_match('#frm_action=(?:add|update|delete)#i', $next)
-	&& !str_contains($next, "\n") && !str_contains($next, "\r")) {
-	$redirect = $next;
-	if (!str_contains($redirect, 'frm_smessage=')) {
-		$redirect .= (str_contains($redirect, '?') ? '&' : '?') . 'frm_smessage=file_uploaded';
-	}
-}
+$redirect = kloxo_backup_upload_redirect(is_string($next) ? $next : '');
 
 kloxo_backup_upload_json([
 	'ok' => true,

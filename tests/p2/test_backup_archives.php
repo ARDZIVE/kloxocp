@@ -21,7 +21,7 @@ echo "== safeName\n";
 foreach (array('a.tgz', 'kloxo-admin-2026-12-10-1200.tgz', 'with space.tar.gz') as $n) {
 	check(KloxoBackupArchives::safeName($n) === $n, "accepts $n");
 }
-foreach (array('', '.', '..', '../x', 'a/b', 'a\\b', '.hidden', '-rf', "a\0b", "a\nb", 'x.uploading.123', '_RESTORE_x', str_repeat('a', 201)) as $n) {
+foreach (array('', '.', '..', '../x', 'a/b', 'a\\b', '.hidden', '-rf', "a\0b", "a\nb", 'x.uploading.123', 'a.tgz.partial', '_RESTORE_x', str_repeat('a', 201)) as $n) {
 	check(KloxoBackupArchives::safeName($n) === null, 'rejects ' . json_encode($n));
 }
 
@@ -34,6 +34,7 @@ touch($dir . '/old.tgz', time() - 5000);
 file_put_contents($dir . '/new.tgz', 'newer!');
 file_put_contents($dir . '/.hidden', 'x');
 file_put_contents($dir . '/f.uploading.1', 'x');
+file_put_contents($dir . '/new.tgz.partial', 'partial');
 mkdir($dir . '/sub');
 file_put_contents($base . '/secret.txt', 'secret');
 $linkOk = @symlink($base . '/secret.txt', $dir . '/link.tgz');
@@ -60,6 +61,45 @@ $d = KloxoBackupArchives::delete($dir, 'old.tgz');
 check($d['ok'] === true && !is_file($dir . '/old.tgz'), 'delete removes the archive');
 $d = KloxoBackupArchives::delete($dir, 'old.tgz');
 check($d['ok'] === false && $d['error'] === 'not_found', 'deleting twice says not_found');
+
+echo "== chunked upload\n";
+$chunkDir = $base . '/chunks';
+mkdir($chunkDir, 0700, true);
+$payload = 'abcdefghij'; // 10 bytes, three chunks
+$send = static function (string $bytes) {
+	$fh = fopen('php://memory', 'rb+');
+	fwrite($fh, $bytes);
+	rewind($fh);
+
+	return $fh;
+};
+$a = KloxoBackupArchives::writeChunk($chunkDir, 'arch.tgz', 0, $send('abcd'), 4, 10);
+check($a['ok'] === true && $a['complete'] === false && $a['size'] === 4, 'first chunk stores the prefix');
+check(KloxoBackupArchives::partialSize($chunkDir, 'arch.tgz') === 4, 'partial size is the prefix');
+check(KloxoBackupArchives::listDir($chunkDir) === [], 'a .partial file is not an archive');
+$gap = KloxoBackupArchives::writeChunk($chunkDir, 'arch.tgz', 2, $send('xx'), 2, 10);
+check($gap['ok'] === false && $gap['error'] === 'resume' && $gap['size'] === 4, 'a chunk that skips ahead returns the stored size');
+$b = KloxoBackupArchives::writeChunk($chunkDir, 'arch.tgz', 4, $send('ef'), 2, 10);
+check($b['ok'] === true && $b['size'] === 6 && $b['complete'] === false, 'second chunk continues at the stored size');
+$short = fopen('php://memory', 'rb+');
+fwrite($short, 'g');
+rewind($short);
+$c = KloxoBackupArchives::writeChunk($chunkDir, 'arch.tgz', 6, $short, 3, 10);
+fclose($short);
+check($c['ok'] === true && $c['complete'] === false && $c['size'] === 7, 'a short body keeps the bytes that arrived');
+$dch = KloxoBackupArchives::writeChunk($chunkDir, 'arch.tgz', 7, $send('hij'), 3, 10);
+check($dch['ok'] === true && $dch['complete'] === true && $dch['size'] === 10, 'last chunk renames the partial to the archive');
+check(file_get_contents($chunkDir . '/arch.tgz') === $payload, 'the archive is the chunks in order');
+check(!is_file($chunkDir . '/arch.tgz.partial'), 'the partial file is gone after the last chunk');
+$again = KloxoBackupArchives::writeChunk($chunkDir, 'arch.tgz', 0, $send('ZZ'), 2, 2);
+check($again['ok'] === true && $again['complete'] === true && file_get_contents($chunkDir . '/arch.tgz') === 'ZZ', 'offset 0 replaces the previous archive');
+$big = KloxoBackupArchives::writeChunk($chunkDir, 'arch.tgz', 0, $send('x'), KloxoBackupArchives::CHUNK_MAX + 1, KloxoBackupArchives::CHUNK_MAX + 1);
+check($big['ok'] === false && $big['error'] === 'size_mismatch', 'a chunk over 32MB is refused');
+$bad = KloxoBackupArchives::writeChunk($chunkDir, '../x.tgz', 0, $send('x'), 1, 1);
+check($bad['ok'] === false && $bad['error'] === 'invalid_file_name' && file_get_contents($chunkDir . '/arch.tgz') === 'ZZ', 'a chunk name cannot leave the folder');
+file_put_contents($chunkDir . '/held.tgz.partial', 'hello');
+check(KloxoBackupArchives::finishPartial($chunkDir, 'held.tgz', 5) === true && file_get_contents($chunkDir . '/held.tgz') === 'hello', 'a finished partial is renamed when the connection dropped before rename');
+check(KloxoBackupArchives::finishPartial($chunkDir, 'held.tgz', 4) === false, 'finishPartial refuses a different length');
 
 echo "== endpoint source\n";
 $ep = (string) file_get_contents($doc . '/theme/lbin/backup-archives.php');

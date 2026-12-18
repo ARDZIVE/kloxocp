@@ -1087,8 +1087,11 @@ check(str_contains($htmlUpload, 'onchange="fileSelected(this);"')
 	'Browser upload allows up to 64GB and toasts scp guidance on failure');
 $atlasJs = (string) file_get_contents($doc . '/theme/js/atlas.js');
 check(str_contains($atlasJs, '68719476736')
-	&& str_contains($atlasJs, 'File over 64 GB'),
-	'Atlas backup drop zone refuses only files over 64GB');
+	&& str_contains($atlasJs, 'File over 64 GB')
+	&& str_contains($atlasJs, '&offset=')
+	&& str_contains($atlasJs, 'chunkBytes')
+	&& str_contains($atlasJs, 'Connection dropped — retrying'),
+	'Atlas backup upload sends 8MB chunks and retries when the connection drops');
 $msgUpload = (string) file_get_contents($doc . '/lang/en-us/messagelib.php');
 check(str_contains($msgUpload, 'ffile_updateform_upload_s_pre')
 	&& str_contains($msgUpload, '65536')
