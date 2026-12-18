@@ -21,8 +21,7 @@ PIDfile = /opt/kloxo/init/kloxo-hiawatha.pid
 BanOnGarbage = 300
 BanOnMaxPerIP = 60
 # Do not ban on 413: a too-large backup upload must show an error, not
-# KickOnBan / PR_CONNECT_RESET_ERROR for five minutes. Hiawatha still rejects
-# bodies over MaxRequestSize / ~2GB (Content-Length is a 32-bit int).
+# KickOnBan / PR_CONNECT_RESET_ERROR for five minutes.
 BanOnMaxReqSize = 0
 KickOnBan = yes
 RebanDuringBan = yes
@@ -85,13 +84,14 @@ Binding {
 	Port = __nonssl_port__
 	#Interface = 0.0.0.0
 	MaxKeepAlive = 3600
-	# 4h: 5GB backup uploads on a slow link; stock was 3600.
+	# 4h: a 64 GiB backup on a slow link. Stock was 3600.
 	TimeForRequest = 14400
-	# Panel builds apply 12.4-large-upload-v2: POST spill-to-disk + 64-bit
-	# Content-Length. MaxUploadSize is MB (patched ceiling 10240).
+	# Panel builds apply 12.4-large-upload-v3: POST spill-to-disk + 64-bit
+	# Content-Length. MaxUploadSize is MB (patched ceiling 65536 = 64 GiB).
 	# v1 wrongly returned HTTP 400 on every POST (endptr after restoring CR).
-	MaxRequestSize = 5242880
-	MaxUploadSize = 5120
+	# MaxRequestSize is KB (67108864 KB = 64 GiB).
+	MaxRequestSize = 67108864
+	MaxUploadSize = 65536
 }
 
 Binding {
@@ -100,8 +100,8 @@ Binding {
 	#Interface = 0.0.0.0
 	MaxKeepAlive = 3600
 	TimeForRequest = 14400
-	MaxRequestSize = 5242880
-	MaxUploadSize = 5120
+	MaxRequestSize = 67108864
+	MaxUploadSize = 65536
 	#RequiredCA = /opt/kloxo/etc/program.ca
 	TLScertFile = /opt/kloxo/etc/program.pem
 }

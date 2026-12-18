@@ -18,7 +18,7 @@
 # First login: Change Password, then Mail Setup (admin email + mail FQDN).
 # Update later: sudo kloxocp upcp
 # Panel CLI (pdo_sqlite): /opt/kloxo/init/php-cli.sh /opt/kloxo/bin/kloxocp …
-# Backups: /home/kloxo/client/<name>/__backup/ (browser Upload up to 5 GB).
+# Backups: /home/kloxo/client/<name>/__backup/ (browser Upload up to 64 GB).
 #
 # Pipe-safe: this script does `exec </dev/null` before apt so package tools never
 # consume the pipe. Prefer the `get` bootstrap (downloads this file, then runs it).
@@ -57,7 +57,7 @@ KLOXO_GIT_URL="${KLOXO_GIT_URL:-https://github.com/ARDZIVE/kloxocp.git}"
 KLOXO_GIT_BRANCH="${KLOXO_GIT_BRANCH:-main}"
 KLOXO_SRC_DEFAULT="/usr/local/src/kloxo-cp"
 KLOXO_ROOT_DEFAULT="/opt/kloxo"
-KCP_VERSION="10.1-2026121606"
+KCP_VERSION="10.1-2026121801"
 
 # Default is full (Exim/Dovecot/Rspamd). Use --profile=core for a panel-only host.
 PROFILE="full"
@@ -85,7 +85,7 @@ Fail2Ban is configured (Whitelist IPs in Security > Fail2Ban).
 Panel: https://<server-ip>:7777/  (admin/admin)
 First login: Change Password, then Mail Setup (admin email + mail FQDN).
 Already installed — update with: sudo kloxocp upcp
-Backups: /home/kloxo/client/<name>/__backup/ (browser Upload up to 5 GB).
+Backups: /home/kloxo/client/<name>/__backup/ (browser Upload up to 64 GB).
 
   sudo bash install.sh [--profile=full|core] [--yes] [--force]
   sudo bash install.sh --slave --slave-password=SECRET

@@ -15,8 +15,8 @@ HIAWATHA_TARBALL="hiawatha-${HIAWATHA_VERSION}.tar.gz"
 HIAWATHA_SHA256="c80f87b5f9f04520b57af96ac52905198f96de38c3b7d988abc0f758cdd46d2e"
 HIAWATHA_URL="https://hiawatha.leisink.net/files/download/${HIAWATHA_TARBALL}"
 HIAWATHA_URL_FALLBACK="https://gitlab.com/hsleisink/hiawatha/-/archive/v${HIAWATHA_VERSION}/hiawatha-v${HIAWATHA_VERSION}.tar.gz"
-# Source patch: 64-bit Content-Length, POST spill to disk, MaxUploadSize up to 10GB.
-HIAWATHA_PATCH_ID="12.4-large-upload-v2"
+# Source patch: 64-bit Content-Length, POST spill to disk, MaxUploadSize up to 64 GiB.
+HIAWATHA_PATCH_ID="12.4-large-upload-v3"
 HIAWATHA_PATCH_NAME="12.4-large-upload.patch"
 
 ROOT="${KLOXO_ROOT:-/opt/kloxo}"
@@ -43,7 +43,7 @@ install-hiawatha: build Hiawatha ${HIAWATHA_VERSION} for Kloxo CP
 
 Pinned source: ${HIAWATHA_URL}
 sha256: ${HIAWATHA_SHA256}
-patch: ${HIAWATHA_PATCH_ID} (5GB+ panel uploads)
+patch: ${HIAWATHA_PATCH_ID} (64 GiB panel uploads)
 EOF
 }
 
@@ -149,7 +149,7 @@ else
   apt-get install -y build-essential cmake libssl-dev zlib1g-dev ca-certificates curl patch
 
   # Always build from the pinned tarball + Kloxo patch. A distro/system
-  # hiawatha binary cannot accept 5GB panel uploads (INT_MAX Content-Length).
+  # hiawatha binary cannot accept multi-GB panel uploads (INT_MAX Content-Length).
   mkdir -p "$SRC_DIR"
   tarball="$SRC_DIR/$HIAWATHA_TARBALL"
   if [[ ! -f "$tarball" ]]; then

@@ -39,16 +39,17 @@ $linuxFs = (string) file_get_contents($root . '/kloxo/httpdocs/lib/html/linuxfsl
 // --- FPM hard caps ---
 if (str_contains($fpm, 'memory_limit] = 256M')
 	&& !str_contains($fpm, 'memory_limit] = -1')
-	&& str_contains($fpm, 'request_terminate_timeout = 600s')
+	&& str_contains($fpm, 'request_terminate_timeout = 14400s')
+	&& !str_contains($fpm, 'request_terminate_timeout = 600s')
 	&& !str_contains($fpm, 'request_terminate_timeout = 12000s')
 	&& str_contains($fpm, 'default_socket_timeout] = 15')
 	&& !str_contains($fpm, 'default_socket_timeout] = 600')
 	&& str_contains($fpm, 'pm.max_children = 4')
 	&& str_contains($fpm, 'max_execution_time] = 90')
 	&& str_contains($fpm, 'zlib.output_compression] = off')) {
-	ok('FPM: 256M / 600s terminate / 15s socket / 4 children / zlib off');
+	ok('FPM: 256M / 14400s terminate / 15s socket / 4 children / zlib off');
 } else {
-	bad('FPM: 256M / 600s terminate / 15s socket / 4 children / zlib off');
+	bad('FPM: 256M / 14400s terminate / 15s socket / 4 children / zlib off');
 }
 
 // --- Show path must not stack workers ---

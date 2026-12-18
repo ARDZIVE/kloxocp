@@ -423,7 +423,8 @@ fi
 # terminate, 600s socket timeout, 6 uncapped workers, zlib+flush spin.
 if grep -q 'memory_limit] = 256M' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
   && ! grep -q 'memory_limit] = -1' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
-  && grep -q 'request_terminate_timeout = 600s' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
+  && grep -q 'request_terminate_timeout = 14400s' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
+  && ! grep -q 'request_terminate_timeout = 600s' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
   && ! grep -q 'request_terminate_timeout = 12000s' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
   && grep -q 'default_socket_timeout] = 15' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
   && grep -q 'pm.max_children = 4' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
@@ -441,23 +442,25 @@ else
   bad "Hiawatha FastCGI uses 127.0.0.1:39000 and restarts after FPM"
 fi
 if grep -q '^BanOnMaxReqSize = 0' "$ROOT/kloxo/init/hiawatha.conf.base" \
-  && grep -q 'MaxUploadSize = 5120' "$ROOT/kloxo/init/hiawatha.conf.base" \
+  && grep -q 'MaxUploadSize = 65536' "$ROOT/kloxo/init/hiawatha.conf.base" \
   && grep -q 'TimeForRequest = 14400' "$ROOT/kloxo/init/hiawatha.conf.base" \
-  && grep -q 'upload_max_filesize] = 5120M' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
-  && grep -q 'post_max_size] = 5120M' "$ROOT/kloxo/init/kloxo-php-fpm.conf"; then
-  ok "Hiawatha/PHP panel upload limit is 5120M (5GB)"
+  && grep -q 'upload_max_filesize] = 65536M' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
+  && grep -q 'post_max_size] = 65536M' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
+  && grep -q 'max_input_time] = 14400' "$ROOT/kloxo/init/kloxo-php-fpm.conf"; then
+  ok "Hiawatha/PHP panel upload limit is 64 GiB"
 else
-  bad "Hiawatha/PHP panel upload limit is 5120M (5GB)"
+  bad "Hiawatha/PHP panel upload limit is 64 GiB"
 fi
-if grep -q 'HIAWATHA_PATCH_ID="12.4-large-upload-v2"' "$HIA" \
+if grep -q 'HIAWATHA_PATCH_ID="12.4-large-upload-v3"' "$HIA" \
+  && grep -q "12.4-large-upload-v3" "$ROOT/kloxo/bin/kloxocp" \
   && [[ -f "$ROOT/kloxo/file/hiawatha/patches/12.4-large-upload.patch" ]] \
   && grep -q 'strtoll' "$ROOT/kloxo/file/hiawatha/patches/12.4-large-upload.patch" \
   && grep -q 'request_method == POST' "$ROOT/kloxo/file/hiawatha/patches/12.4-large-upload.patch" \
   && grep -q 'cl_bad' "$ROOT/kloxo/file/hiawatha/patches/12.4-large-upload.patch" \
-  && grep -q 'MAX_UPLOAD_SIZE       10240' "$ROOT/kloxo/file/hiawatha/patches/12.4-large-upload.patch"; then
-  ok "install-hiawatha applies 12.4-large-upload patch for 5GB POSTs"
+  && grep -q 'MAX_UPLOAD_SIZE       65536' "$ROOT/kloxo/file/hiawatha/patches/12.4-large-upload.patch"; then
+  ok "install-hiawatha applies 12.4-large-upload patch for 64 GiB POSTs"
 else
-  bad "install-hiawatha applies 12.4-large-upload patch for 5GB POSTs"
+  bad "install-hiawatha applies 12.4-large-upload patch for 64 GiB POSTs"
 fi
 if grep -q '/usr/bin/php8.5' "$ROOT/kloxo/init/php-cli.sh" && grep -q '/usr/bin/php8.3' "$ROOT/kloxo/httpdocs/lib/sgbl.php"; then
   ok "php-cli and sgbl look for php8.5 and php8.3"

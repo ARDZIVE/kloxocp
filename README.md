@@ -14,7 +14,7 @@ hardened it and verified the install on your own host.
 |---|---|---|
 | Sites | Nginx + PHP-FPM | Apache 2.4 + PHP-FPM (`proxy_fcgi`) |
 | Site PHP | Newest installed `phpX.Y-fpm` | Extra versions from [Sury](https://packages.sury.org/php/) |
-| Panel UI | Hiawatha 12.4 (ports 7777 / 7778) | Large panel uploads (up to **5 GB**) via build patch |
+| Panel UI | Hiawatha 12.4 (ports 7777 / 7778) | Large panel uploads (up to **64 GB**) via build patch |
 | Panel PHP | Distro PHP with `pdo_sqlite` (pinned in `etc/path/php`) | — |
 | DNS | BIND 9 | Knot DNS |
 | Mail | Exim + Dovecot + Rspamd | Postfix (replaces Exim); spam is Rspamd only |
@@ -159,7 +159,7 @@ You can still re-run the install one-liner (keeps the admin password unless
 - **Switch Program** — Nginx/Apache, BIND/Knot, Exim/Postfix, Dovecot, Rspamd (spam; enable/disable only here)
 - **SSL Certificates** — Let's Encrypt (default names: domain, www, webmail), self-signed, paste
 - **Security** — UFW Firewall, Fail2Ban (jails, ban list, **Whitelist IPs**), LogWatch, SSH, LxGuard
-- **Backup / Restore** — Backup Now, Restore From File, File Manager, Upload (browser up to **5 GB**).
+- **Backup / Restore** — Backup Now, Restore From File, File Manager, Upload (browser up to **64 GB**).
   Archives live under `/home/kloxo/client/<name>/__backup/` (admin:
   `/home/kloxo/client/admin/__backup/`). Each client has its own folder.
 - **Log Manager** — application + log file pickers (includes LogWatch reports under `/var/log/logwatch/`)

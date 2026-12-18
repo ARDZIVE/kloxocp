@@ -73,7 +73,7 @@ declare(strict_types=1);
 	}
 })();
 
-const KCP_VERSION = '10.1-2026121606';
+const KCP_VERSION = '10.1-2026121801';
 
 /** Paths copied by snapshot / rollback, relative to the program root. */
 const KCP_SNAP_PATHS = [
@@ -1163,7 +1163,7 @@ TXT;
             $plan['certbot'] = $this->ensureCertbotPackage();
 
             // Rebuild/reconfigure panel Hiawatha when the large-upload patch stamp
-            // is missing (5GB MaxUploadSize); no-op when already applied.
+            // is missing (64 GiB MaxUploadSize); no-op when already applied.
             $this->ulog($logFile, 'ensure hiawatha upload limits');
             $plan['hiawatha'] = $this->ensureHiawathaUploadLimits();
             // The panel must still have a web server to restart into. This used
@@ -1567,7 +1567,7 @@ TXT;
     }
 
     /**
-     * Apply Hiawatha large-upload patch / MaxUploadSize=5120 when needed.
+     * Apply Hiawatha large-upload patch / MaxUploadSize=65536 when needed.
      * Best-effort; never fails upcp (live rebuild needs network + cmake).
      *
      * @return array{ok:bool,detail:string}
@@ -1579,7 +1579,7 @@ TXT;
         // Older installs: binary and stamp still inside the clone; install-hiawatha
         // moves them (no rebuild) and leaves the compatibility symlink.
         $legacyStamp = $this->root . '/init/.kloxo-hiawatha-patch';
-        $patchId = '12.4-large-upload-v2';
+        $patchId = '12.4-large-upload-v3';
         if (!is_file($script)) {
             return ['ok' => false, 'detail' => 'install-hiawatha missing'];
         }
@@ -1665,10 +1665,13 @@ TXT;
         }
         $want = [
             'memory_limit] = 256M',
-            'request_terminate_timeout = 600s',
+            'request_terminate_timeout = 14400s',
             'default_socket_timeout] = 15',
             'pm.max_children = 4',
             'zlib.output_compression] = off',
+            'upload_max_filesize] = 65536M',
+            'post_max_size] = 65536M',
+            'max_input_time] = 14400',
         ];
         $ok = true;
         foreach ($want as $needle) {
@@ -1677,21 +1680,18 @@ TXT;
                 break;
             }
         }
-        if ($ok && !str_contains($raw, 'memory_limit] = -1')
-            && !str_contains($raw, 'request_terminate_timeout = 12000s')) {
+        if ($ok && !str_contains($raw, 'memory_limit] = -1')) {
             return ['ok' => true, 'detail' => 'already capped'];
         }
         $uid = function_exists('posix_geteuid') ? (int) posix_geteuid() : -1;
         if ($uid !== 0) {
             return ['ok' => false, 'detail' => 'not root; conf still uncapped'];
         }
-        if (!str_contains($raw, 'memory_limit] = 256M')
-            || str_contains($raw, 'memory_limit] = -1')
-            || str_contains($raw, 'request_terminate_timeout = 12000s')) {
+        if (!$ok || str_contains($raw, 'memory_limit] = -1')) {
             // Apply surgical replacements onto the live program-root conf.
             $raw2 = $raw;
             $raw2 = preg_replace('/^pm\.max_children\s*=\s*.*$/m', 'pm.max_children = 4', $raw2, 1) ?? $raw2;
-            $raw2 = preg_replace('/^request_terminate_timeout\s*=\s*.*$/m', 'request_terminate_timeout = 600s', $raw2, 1) ?? $raw2;
+            $raw2 = preg_replace('/^request_terminate_timeout\s*=\s*.*$/m', 'request_terminate_timeout = 14400s', $raw2, 1) ?? $raw2;
             $raw2 = preg_replace(
                 '/^php_admin_value\[memory_limit\]\s*=\s*.*$/m',
                 'php_admin_value[memory_limit] = 256M',
@@ -1713,6 +1713,24 @@ TXT;
             $raw2 = preg_replace(
                 '/^php_admin_flag\[zlib\.output_compression\]\s*=\s*.*$/m',
                 'php_admin_flag[zlib.output_compression] = off',
+                $raw2,
+                1
+            ) ?? $raw2;
+            $raw2 = preg_replace(
+                '/^php_admin_value\[upload_max_filesize\]\s*=\s*.*$/m',
+                'php_admin_value[upload_max_filesize] = 65536M',
+                $raw2,
+                1
+            ) ?? $raw2;
+            $raw2 = preg_replace(
+                '/^php_admin_value\[post_max_size\]\s*=\s*.*$/m',
+                'php_admin_value[post_max_size] = 65536M',
+                $raw2,
+                1
+            ) ?? $raw2;
+            $raw2 = preg_replace(
+                '/^php_admin_value\[max_input_time\]\s*=\s*.*$/m',
+                'php_admin_value[max_input_time] = 14400',
                 $raw2,
                 1
             ) ?? $raw2;

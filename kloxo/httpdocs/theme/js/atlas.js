@@ -2083,6 +2083,8 @@
 		load();
 
 		/* ---- upload (drag and drop or browse) */
+		// 64 GiB. Same ceiling as backup-upload.php, PHP post_max_size and Hiawatha MaxUploadSize.
+		var maxUpload = 68719476736;
 		var queue = [], busy = false;
 		var fileIn = drop.querySelector('input[type="file"]');
 		function upNext() {
@@ -2127,7 +2129,14 @@
 			x.send(f);
 		}
 		function addFiles(files) {
-			Array.prototype.forEach.call(files || [], function (f) { if (f && f.size > 0) { queue.push(f); } });
+			Array.prototype.forEach.call(files || [], function (f) {
+				if (!f || f.size < 1) { return; }
+				if (f.size > maxUpload) {
+					toast('File over 64 GB. Use scp/SFTP into __backup or Upload (ftp), then Restore From File.', 'warning');
+					return;
+				}
+				queue.push(f);
+			});
 			upNext();
 		}
 		fileIn.addEventListener('change', function () { addFiles(fileIn.files); fileIn.value = ''; });

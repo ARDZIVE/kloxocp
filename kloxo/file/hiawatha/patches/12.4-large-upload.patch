@@ -5,8 +5,8 @@
  #define MAX_LENGTH_CONFIGLINE  1024
  #define MAX_CACHE_SIZE         1024
 -#define MAX_UPLOAD_SIZE        2047
-+/* Kloxo CP: allow multi-GB panel backup uploads (stock max was 2047 MB). */
-+#define MAX_UPLOAD_SIZE       10240
++/* Kloxo CP: panel backup uploads up to 64 GiB (stock max was 2047 MB). */
++#define MAX_UPLOAD_SIZE       65536
  #define MAX_THROTTLE_SPEED (INT_MAX >> 10)
  
  #ifdef ENABLE_MONITOR

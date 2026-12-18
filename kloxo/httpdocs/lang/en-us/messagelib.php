@@ -73,7 +73,7 @@ $__emessage['disabled_successfully'] = '[%s] disabled.';
 $__emessage['restarted_successfully'] = '[%s] restarted.';
 $__emessage['file_uploaded'] = 'File uploaded.';
 $__emessage['file_zipped'] = 'Saved in __zip: [%s]';
-$__emessage['upload_file_too_large'] = 'File over 5 GB. Use scp/SFTP into __backup or Upload (ftp), then Restore From File.';
+$__emessage['upload_file_too_large'] = 'File over 64 GB. Use scp/SFTP into __backup or Upload (ftp), then Restore From File.';
 $__emessage['upload_failed_use_scp'] = 'Upload failed. If the folder is not writable: as root chown -R lxlabs:lxlabs the client __backup. Large/Kloxo-MR archives: scp into __backup, then Restore From File.';
 $__emessage['upload_saving_refresh'] = 'Large upload: server is still saving into __backup. Keep this tab open — File Manager opens when done.';
 $__emessage['first_add_some_autoresponders'] = 'First add some autoresponders.';
@@ -771,7 +771,7 @@ $__information['auxiliary_addform__pre'] = "<p>You can add/delete 'auxiliary log
 $__information['all_auxiliary_list__pre'] = "<p>Every auxiliary login you and your customers own; the Parent column shows the owner.</p>";
 
 $__information['ffile_updateform_upload_s_pre'] = "<p>You can upload a backup file from your local PC.</p>".
-	"<p>Browser upload maximum is <b>5120&nbsp;MB (5&nbsp;GB)</b>. The file streams into <code>__backup</code>; <b>keep this tab open</b> until File Manager opens (after 100% the server may still be writing). Larger archives — use <b>Upload (ftp)</b>, or scp/SFTP into this account's <code>__backup</code> (admin: <code>/home/kloxo/client/admin/__backup/</code>), then <b>Restore From File</b>.</p>";
+	"<p>Browser upload maximum is <b>65536&nbsp;MB (64&nbsp;GB)</b>. The file streams into <code>__backup</code>; <b>keep this tab open</b> until File Manager opens (after 100% the server may still be writing). Larger archives — use <b>Upload (ftp)</b>, or scp/SFTP into this account's <code>__backup</code> (admin: <code>/home/kloxo/client/admin/__backup/</code>), then <b>Restore From File</b>.</p>";
 
 $__information['ffile_updateform_download_from_http_pre'] = "<p>You can upload backup file via FTP from other remote server.</p>";
 
