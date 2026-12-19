@@ -215,6 +215,8 @@ class lxbackup extends Lxdb
 	{
 		global $sgbl, $login;
 
+		@set_time_limit(0);
+		@ini_set('memory_limit', '1024M');
 		$progname = $sgbl->__var_program_name;
 
 		if (!lxfile_exists($file)) {
@@ -1042,6 +1044,8 @@ class lxbackup extends Lxdb
 			$gbl->__var_list_flag = false;
 			$gbl->__restore_flag = true;
 		}
+		@set_time_limit(0);
+		@ini_set('memory_limit', '1024M');
 
 		$object = new $class(null, 'localhost', $name);
 		$object->get();

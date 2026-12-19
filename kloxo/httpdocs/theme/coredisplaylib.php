@@ -2019,7 +2019,12 @@ function do_update($object, $subaction, $list)
 		$param['_accountselect'] = $list;
 	}
 
-	$oldvlist = $object->updateform($subaction, $param);
+	// Finish already confirmed the tree. Re-running updateform extracts the
+	// archive again under the panel worker and can die as HTTP 500.
+	$oldvlist = array();
+	if (!($class === 'lxbackup' && (string) $subaction === 'restore_confirm_confirm')) {
+		$oldvlist = $object->updateform($subaction, $param);
+	}
 
 	if ($class !== 'lxbackup' && $class !== 'ufwfirewall' && $class !== 'fail2ban' && $class !== 'logwatch') {
 		security_check($oldvlist, $param);
@@ -3545,6 +3550,12 @@ function do_display_init()
 	global $gbl, $sgbl, $login, $ghtml;
 
 	check_if_disabled_and_exit();
+
+	// Restore Next/Finish must outlive the pool 90s / 256M cap. A fatal
+	// there is otherwise Hiawatha's generic Internal Server Error card.
+	if (function_exists('kloxo_prepare_restore_request')) {
+		kloxo_prepare_restore_request();
+	}
 
 	// Domain/Client Home must not hold an FPM worker for minutes. Unlimited
 	// memory_limit + 12000s terminate used to OOM the host (systemd killed)

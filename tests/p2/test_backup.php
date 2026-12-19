@@ -603,11 +603,16 @@ $lxlib = (string) file_get_contents($doc . '/lib/php/lxlib.php');
 $core = (string) file_get_contents($doc . '/theme/coredisplaylib.php');
 $htmlSrc = (string) file_get_contents($doc . '/theme/htmllib.php');
 check(str_contains($lxlib, 'function kloxo_is_long_backend_update')
+	&& str_contains($lxlib, 'function kloxo_prepare_restore_request')
+	&& str_contains($lxlib, 'function kloxo_restore_fatal_shutdown')
+	&& str_contains($lxlib, "memory_limit', '1024M'")
 	&& str_contains($lxlib, 'restore_confirm_confirm')
 	&& str_contains($lxlib, 'function kloxo_backup_panel_redirect')
 	&& str_contains($lxlib, 'function kloxo_backup_result_url')
 	&& str_contains($lxlib, 'function kloxo_backup_safe_continue_url')
 	&& str_contains($lxlib, 'frm_smessage=')
+	&& str_contains($core, 'kloxo_prepare_restore_request')
+	&& str_contains($core, "restore_confirm_confirm')) {")
 	&& str_contains($core, '__kloxo_defer_chrome')
 	&& str_contains($core, '@ob_start()')
 	&& str_contains($core, 'Deferred Backup/Restore must never end with an empty body')

@@ -3715,6 +3715,87 @@ function kloxo_is_long_backend_update(): bool
 	return in_array($sub, array('backup', 'restore_confirm_confirm', 'restore_confirm', 'restore'), true);
 }
 
+/**
+ * Restore Next / Finish (and Backup Now) read a multi-GB archive in the
+ * panel worker. The pool caps that worker at 90s and 256M, so a large
+ * client backup dies as Hiawatha's generic HTTP 500 card.
+ */
+function kloxo_is_restore_panel_request(): bool
+{
+	global $ghtml;
+	if (!is_object($ghtml)) {
+		return false;
+	}
+	$class = kloxo_request_object_class();
+	if ($class !== '' && $class !== 'lxbackup') {
+		return false;
+	}
+	$action = strtolower((string) ($ghtml->frm_action ?? ''));
+	$sub = strtolower((string) ($ghtml->frm_subaction ?? ''));
+	if ($action === 'update'
+		&& in_array($sub, array('backup', 'restore', 'restore_confirm', 'restore_confirm_confirm'), true)) {
+		return $class === '' || $class === 'lxbackup';
+	}
+	if ($action === 'updateform'
+		&& in_array($sub, array('restore_confirm', 'restore_confirm_confirm'), true)) {
+		return $class === '' || $class === 'lxbackup';
+	}
+
+	return false;
+}
+
+function kloxo_prepare_restore_request(): void
+{
+	if (!kloxo_is_restore_panel_request()) {
+		return;
+	}
+	if (function_exists('set_time_limit')) {
+		@set_time_limit(0);
+	}
+	@ini_set('max_execution_time', '0');
+	@ini_set('memory_limit', '1024M');
+	@ini_set('default_socket_timeout', '86400');
+	static $shutdown = false;
+	if (!$shutdown) {
+		$shutdown = true;
+		register_shutdown_function('kloxo_restore_fatal_shutdown');
+	}
+}
+
+/** Turn a restore/backup PHP fatal into a panel page instead of Hiawatha 500. */
+function kloxo_restore_fatal_shutdown(): void
+{
+	$err = error_get_last();
+	if (!is_array($err)) {
+		return;
+	}
+	$type = (int) ($err['type'] ?? 0);
+	if (!in_array($type, array(E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR), true)) {
+		return;
+	}
+	$msg = trim((string) ($err['message'] ?? ''));
+	if ($msg === '') {
+		$msg = 'the restore process stopped';
+	}
+	if (function_exists('log_log')) {
+		@log_log('restore', 'fatal: ' . $msg);
+	}
+	while (ob_get_level() > 0) {
+		@ob_end_clean();
+	}
+	if (!headers_sent()) {
+		http_response_code(200);
+		header('Content-Type: text/html; charset=utf-8');
+		header('Cache-Control: no-store');
+	}
+	$safe = htmlspecialchars($msg, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Restore failed</title></head>'
+		. '<body style="font-family:sans-serif;margin:2em">'
+		. '<p>Restore failed: ' . $safe . '</p>'
+		. '<p><a href="/display.php?frm_action=show">Back to Backup / Restore</a></p>'
+		. '</body></html>';
+}
+
 /** Switch Program (web/dns/mail apt + unit swap) needs a longer RPC window than page loads. */
 function kloxo_is_switchprogram_update(): bool
 {

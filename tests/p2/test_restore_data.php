@@ -164,6 +164,10 @@ check(str_contains($db, 'table_count_f') && str_contains($db, 'schemaTableCount'
 	'MySQL database list shows a live table count');
 check(str_contains($bak, 'array_slice($files, 0, 200'),
 	'Spam Training lists at most 200 newest messages');
+$lxbackupSrc = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/html/lxbackuplib.php');
+check(str_contains($lxbackupSrc, "ini_set('memory_limit', '1024M')")
+	&& str_contains($lxbackupSrc, '@set_time_limit(0)'),
+	'restore metadata and in-process restore lift the panel memory and time caps');
 
 echo "$pass passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);
