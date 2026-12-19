@@ -13,7 +13,29 @@ class Mailcontent extends Lxclass
 	static $__acdesc_update_edit = array("", "",  "Content");
 	static $__acdesc_list = array("", "",  "spam_training");
 
-	function get() {}
+	function get()
+	{
+		$file = str_replace(array('_s_coma_s_', '_s_colon_s_'), array(',', ':'), (string) $this->nname);
+		$row = null;
+		if (function_exists('rl_exec_get')) {
+			try {
+				$row = rl_exec_get(null, 'localhost', array('Mailcontent', 'readMailboxMessage'), array($file));
+			} catch (Throwable $e) {
+				$row = null;
+			}
+		}
+		if (!is_array($row)) {
+			$row = self::readMailboxMessage($file);
+		}
+		if (!is_array($row)) {
+			return;
+		}
+		foreach (array('from', 'subject', 'date', 'header', 'body', 'location') as $k) {
+			if (isset($row[$k])) {
+				$this->$k = $row[$k];
+			}
+		}
+	}
 	function write() {}
 
 	function createShowUpdateform()
@@ -77,9 +99,99 @@ class Mailcontent extends Lxclass
 
 	static function initThisList($parent, $class)
 	{
-		$res = rl_exec_in_driver($parent, $class, "getMailContent", array($parent->nname));
+		$mailbox = (is_object($parent) && isset($parent->nname)) ? (string) $parent->nname : '';
+		// The qmail mailcontent driver is gone, and Switch Program has no
+		// pg_mailcontent, so the old driver call always returned an empty list.
+		if (function_exists('rl_exec_get')) {
+			try {
+				$res = rl_exec_get(null, 'localhost', array('Mailcontent', 'listMailboxMessages'), array($mailbox));
+				if (is_array($res)) {
+					return $res;
+				}
+			} catch (Throwable $e) {
+				log_log('error', 'spam training list: ' . $e->getMessage());
+			}
+		}
 
-		return is_array($res) ? $res : array();
+		return self::listMailboxMessages($mailbox);
+	}
 
+	/**
+	 * @return list<array<string,string>>
+	 */
+	static function listMailboxMessages($mailbox)
+	{
+		if (!class_exists('KloxoBackup', false)) {
+			$kb = dirname(__DIR__, 2) . '/lib/php/kloxo_backup.php';
+			if (is_file($kb)) {
+				include_once $kb;
+			}
+		}
+		if (!class_exists('KloxoBackup', false)) {
+			return array();
+		}
+
+		return KloxoBackup::listMailboxMessages((string) $mailbox);
+	}
+
+	/**
+	 * @return array<string,string>|null
+	 */
+	static function readMailboxMessage($file)
+	{
+		$file = (string) $file;
+		$root = '/var/vmail';
+		if (class_exists('KloxoBackup', false) || is_file(dirname(__DIR__, 2) . '/lib/php/kloxo_backup.php')) {
+			if (!class_exists('KloxoBackup', false)) {
+				include_once dirname(__DIR__, 2) . '/lib/php/kloxo_backup.php';
+			}
+			$root = KloxoBackup::mailRoot();
+		}
+		$real = realpath($file);
+		$base = realpath($root);
+		if ($real === false || $base === false || !str_starts_with($real, $base . DIRECTORY_SEPARATOR) || !is_file($real)) {
+			return null;
+		}
+		$rows = array();
+		// Reuse the list parser by reading this one file through the same fields.
+		$fp = @fopen($real, 'r');
+		if (!is_resource($fp)) {
+			return null;
+		}
+		$row = array(
+			'nname' => $file,
+			'from' => '',
+			'subject' => '[no subject]',
+			'date' => '',
+			'location' => basename(dirname(dirname($real))),
+			'header' => '',
+			'body' => '',
+		);
+		$inBody = false;
+		while (!feof($fp)) {
+			$line = fgets($fp);
+			if ($line === false) {
+				break;
+			}
+			if (!$inBody && ($line === "\n" || $line === "\r\n")) {
+				$inBody = true;
+				continue;
+			}
+			if ($inBody) {
+				$row['body'] .= $line;
+				continue;
+			}
+			$row['header'] .= $line;
+			if (stripos($line, 'From:') === 0) {
+				$row['from'] = trim(substr($line, 5));
+			} elseif (stripos($line, 'Subject:') === 0) {
+				$row['subject'] = trim(substr($line, 8));
+			} elseif (stripos($line, 'Date:') === 0) {
+				$row['date'] = trim(substr($line, 5));
+			}
+		}
+		fclose($fp);
+
+		return $row;
 	}
 }

@@ -726,11 +726,41 @@ final class KloxoBackup
 		}
 	}
 
+	/** Create the schema before import. Restore skips the old sync that used to do this. */
+	public static function ensureSchema(string $dbname, string $user, string $pass, string $host = '127.0.0.1'): void
+	{
+		if (!self::dbIdent($dbname)) {
+			throw new KloxoBackupException('invalid database name');
+		}
+		$bin = self::firstExec(array('/usr/bin/mysql', '/usr/bin/mariadb', 'mysql'));
+		$cnf = '';
+		try {
+			$cnf = self::mysqlDefaultsFile($user, $pass, $host);
+			$argv = self::restoreDumpArgv($bin !== '' ? $bin : 'mysql', $dbname, $user, $pass, $cnf);
+			// restoreDumpArgv ends with the database name; CREATE must run without selecting it.
+			array_pop($argv);
+			$argv[] = '-e';
+			$argv[] = 'CREATE DATABASE IF NOT EXISTS `' . $dbname . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci';
+			$r = self::run($argv);
+			if (($r['code'] ?? 1) !== 0) {
+				$detail = trim((string) ($r['out'] ?? ''));
+				throw new KloxoBackupException(
+					'could not create database ' . $dbname . ($detail !== '' ? (': ' . $detail) : '')
+				);
+			}
+		} finally {
+			if ($cnf !== '' && is_file($cnf)) {
+				@unlink($cnf);
+			}
+		}
+	}
+
 	public static function restoreMysql(string $dbname, string $user, string $pass, string $infile, string $host = '127.0.0.1'): void
 	{
 		if (!is_file($infile) || !is_readable($infile)) {
 			throw new KloxoBackupException('mysql dump file missing');
 		}
+		self::ensureSchema($dbname, $user, $pass, $host);
 		$bin = self::firstExec(array('/usr/bin/mysql', '/usr/bin/mariadb', 'mysql'));
 		$cnf = '';
 		try {
@@ -792,34 +822,528 @@ final class KloxoBackup
 	public static function unpackMailDomain(string $domain, string $bdir, string $id): bool
 	{
 		$d = strtolower($domain);
-		$want = $d . '-mmail-any-' . self::safeName($id);
-		$archive = '';
-		if (is_dir($bdir)) {
-			foreach ((array) @scandir($bdir) as $f) {
-				if (!is_string($f) || $f === '.' || $f === '..') {
-					continue;
-				}
-				if (str_starts_with($f, $want . '.') || $f === $want . '.tgz' || $f === $want . '.tar') {
-					$archive = rtrim($bdir, '/') . '/' . $f;
-					break;
-				}
-			}
-		}
-		if ($archive === '' || !is_file($archive)) {
+		$archive = self::findMailArchive($bdir, $d, $id);
+		if ($archive === '') {
 			return false;
 		}
-		$destRoot = rtrim(self::mailRoot(), '/');
-		if (!is_dir($destRoot)) {
-			@mkdir($destRoot, 0750, true);
+		$tmp = rtrim($bdir, '/') . '/.mail-unpack-' . preg_replace('/[^a-z0-9.-]/', '', $d);
+		if (is_dir($tmp)) {
+			self::removeTree($tmp);
 		}
-		self::extractArchive($archive, $destRoot);
-		$dest = self::mailDomainDir($d);
-		if (is_dir($dest) && function_exists('posix_getpwnam') && @posix_getpwnam('vmail')) {
-			@chown($dest, 'vmail');
-			@chgrp($dest, 'vmail');
+		@mkdir($tmp, 0700, true);
+		self::extractArchive($archive, $tmp);
+		$n = self::installExtractedMaildirs($d, $tmp);
+		// Older unpack wrote Kloxo-MR members (user/Maildir) straight into /var/vmail.
+		$n += self::installExtractedMaildirs($d, rtrim(self::mailRoot(), '/'), true);
+		self::removeTree($tmp);
+		if ($n < 1) {
+			throw new KloxoBackupException('mail archive for ' . $d . ' contained no Maildir');
 		}
+		self::chownMailDomain($d);
 
 		return true;
+	}
+
+	public static function domainHasMaildir(string $domain): bool
+	{
+		$dir = self::mailDomainDir($domain);
+		if (!is_dir($dir)) {
+			return false;
+		}
+		foreach ((array) @scandir($dir) as $user) {
+			if (!is_string($user) || !self::mailUserOk($user)) {
+				continue;
+			}
+			if (self::isMaildir($dir . '/' . $user . '/Maildir') || self::isMaildir($dir . '/' . $user)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	public static function findMailArchive(string $bdir, string $domain, string $id): string
+	{
+		$d = strtolower($domain);
+		$id = self::safeName($id);
+		$exact = self::findExtractedFile($bdir, '/^' . preg_quote($d, '/') . '-mmail-[^-]+-' . preg_quote($id, '/') . '\.(tgz|tar|zip)$/i');
+		if ($exact !== '') {
+			return $exact;
+		}
+
+		return self::findExtractedFile($bdir, '/^' . preg_quote($d, '/') . '-mmail-.*\.(tgz|tar|zip)$/i');
+	}
+
+	/**
+	 * Find a file by basename regex under an extracted backup. Does not follow links.
+	 */
+	public static function findExtractedFile(string $dir, string $baseRegex): string
+	{
+		if (!is_dir($dir) || $baseRegex === '') {
+			return '';
+		}
+		$root = realpath($dir);
+		if ($root === false) {
+			return '';
+		}
+		$it = new RecursiveIteratorIterator(
+			new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)
+		);
+		foreach ($it as $f) {
+			if (!$f instanceof SplFileInfo || !$f->isFile() || $f->isLink()) {
+				continue;
+			}
+			if (preg_match($baseRegex, $f->getFilename()) === 1) {
+				return $f->getPathname();
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Place Maildirs at /var/vmail/<domain>/<user>/Maildir (Dovecot mail_home).
+	 * Kloxo-MR packs are user/Maildir relative to the old domain mail directory.
+	 *
+	 * @param bool $onlyDirect When true, only lift user/Maildir sitting directly under $srcRoot.
+	 */
+	public static function installExtractedMaildirs(string $domain, string $srcRoot, bool $onlyDirect = false): int
+	{
+		$d = strtolower($domain);
+		if (!is_dir($srcRoot)) {
+			return 0;
+		}
+		$destDomain = self::mailDomainDir($d);
+		$found = array();
+		if ($onlyDirect) {
+			foreach ((array) @scandir($srcRoot) as $entry) {
+				if (!is_string($entry)) {
+					continue;
+				}
+				$user = self::mailLocalPart($entry, $d);
+				if ($user === '') {
+					continue;
+				}
+				$cand = $srcRoot . '/' . $entry . '/Maildir';
+				if (self::isMaildir($cand)) {
+					$found[$user] = $cand;
+				} elseif (self::isMaildir($srcRoot . '/' . $entry)) {
+					$found[$user] = $srcRoot . '/' . $entry;
+				}
+			}
+		} else {
+			$found = self::collectMaildirs($srcRoot, $d);
+		}
+		$n = 0;
+		foreach ($found as $user => $src) {
+			$dest = $destDomain . '/' . $user . '/Maildir';
+			if (realpath($src) !== false && realpath($src) === realpath($dest)) {
+				$n++;
+				continue;
+			}
+			self::copyTree($src, $dest);
+			$n++;
+		}
+
+		return $n;
+	}
+
+	/** @return array<string,string> user => maildir path */
+	private static function collectMaildirs(string $srcRoot, string $domain): array
+	{
+		$found = array();
+		$root = realpath($srcRoot);
+		if ($root === false) {
+			return $found;
+		}
+		$it = new RecursiveIteratorIterator(
+			new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+			RecursiveIteratorIterator::SELF_FIRST
+		);
+		foreach ($it as $f) {
+			if (!$f instanceof SplFileInfo || !$f->isDir() || $f->isLink()) {
+				continue;
+			}
+			$path = $f->getPathname();
+			if (!self::isMaildir($path)) {
+				continue;
+			}
+			// .Sent / .Junk are folders inside a Maildir, not separate mailboxes.
+			if (str_contains(str_replace('\\', '/', $path), '/Maildir/')) {
+				continue;
+			}
+			$user = '';
+			$base = $f->getFilename();
+			if (strcasecmp($base, 'Maildir') === 0) {
+				$user = basename(dirname($path));
+			} else {
+				$user = $base;
+			}
+			$user = self::mailLocalPart($user, $domain);
+			if ($user === '' || strcasecmp($user, $domain) === 0) {
+				continue;
+			}
+			$found[$user] = $path;
+		}
+
+		return $found;
+	}
+
+	private static function isMaildir(string $dir): bool
+	{
+		return is_dir($dir) && (is_dir($dir . '/cur') || is_dir($dir . '/new'));
+	}
+
+	private static function mailUserOk(string $user): bool
+	{
+		return preg_match('/^[A-Za-z0-9._+-]{1,64}$/', $user) === 1
+			&& $user !== '.' && $user !== '..' && $user[0] !== '.';
+	}
+
+	/** Local part of a mailbox folder: annonce or annonce@domain. */
+	private static function mailLocalPart(string $user, string $domain): string
+	{
+		$user = strtolower(trim($user));
+		if (str_contains($user, '@')) {
+			$parts = explode('@', $user, 2);
+			if (($parts[1] ?? '') !== '' && strcasecmp($parts[1], $domain) !== 0) {
+				return '';
+			}
+			$user = $parts[0];
+		}
+
+		return self::mailUserOk($user) ? $user : '';
+	}
+
+	/**
+	 * Messages in a Dovecot Maildir, for Spam Training.
+	 *
+	 * @return list<array<string,string>>
+	 */
+	public static function listMailboxMessages(string $mailbox): array
+	{
+		$mailbox = strtolower(trim($mailbox));
+		if (preg_match('/^[a-z0-9._+-]{1,64}@[a-z0-9.-]{1,253}$/', $mailbox) !== 1) {
+			return array();
+		}
+		[$user, $domain] = explode('@', $mailbox, 2);
+		$base = self::mailDomainDir($domain) . '/' . $user . '/Maildir';
+		$out = array();
+		foreach (array('/new', '/cur', '/.Spam/new', '/.Spam/cur') as $sub) {
+			self::parseMaildirMessages($out, $base . $sub);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * @param list<array<string,string>> $out
+	 */
+	private static function parseMaildirMessages(array &$out, string $dir): void
+	{
+		if (!is_dir($dir)) {
+			return;
+		}
+		foreach ((array) @scandir($dir) as $name) {
+			if (!is_string($name) || $name === '.' || $name === '..' || $name[0] === '.') {
+				continue;
+			}
+			$file = $dir . '/' . $name;
+			if (!is_file($file) || is_link($file)) {
+				continue;
+			}
+			$out[] = self::parseMailFile($file);
+		}
+	}
+
+	/** @return array<string,string> */
+	private static function parseMailFile(string $file): array
+	{
+		$ret = array(
+			'nname' => str_replace(array(',', ':'), array('_s_coma_s_', '_s_colon_s_'), $file),
+			'from' => '',
+			'subject' => '[no subject]',
+			'date' => '',
+			'location' => basename(dirname(dirname($file))),
+			'header' => '',
+			'body' => '',
+		);
+		$fp = @fopen($file, 'r');
+		if (!is_resource($fp)) {
+			return $ret;
+		}
+		while (!feof($fp)) {
+			$line = fgets($fp);
+			if ($line === false) {
+				break;
+			}
+			if ($line === "\n" || $line === "\r\n") {
+				break;
+			}
+			$ret['header'] .= $line;
+			if (stripos($line, 'From:') === 0) {
+				$ret['from'] = trim(substr($line, 5));
+			} elseif (stripos($line, 'Subject:') === 0) {
+				$ret['subject'] = trim(substr($line, 8));
+			} elseif (stripos($line, 'Date:') === 0) {
+				$ret['date'] = trim(substr($line, 5));
+			}
+		}
+		fclose($fp);
+
+		return $ret;
+	}
+
+	private static function copyTree(string $src, string $dest): void
+	{
+		if (!is_dir($src)) {
+			throw new KloxoBackupException('maildir source missing');
+		}
+		if (!is_dir($dest) && !@mkdir($dest, 0750, true) && !is_dir($dest)) {
+			throw new KloxoBackupException('cannot create ' . $dest);
+		}
+		$it = new RecursiveIteratorIterator(
+			new RecursiveDirectoryIterator($src, FilesystemIterator::SKIP_DOTS),
+			RecursiveIteratorIterator::SELF_FIRST
+		);
+		foreach ($it as $f) {
+			if (!$f instanceof SplFileInfo || $f->isLink()) {
+				continue;
+			}
+			$rel = substr($f->getPathname(), strlen(rtrim($src, '/')) + 1);
+			if ($rel === false || $rel === '' || str_contains($rel, '..')) {
+				continue;
+			}
+			$to = $dest . '/' . $rel;
+			if ($f->isDir()) {
+				if (!is_dir($to)) {
+					@mkdir($to, 0750, true);
+				}
+				continue;
+			}
+			$parent = dirname($to);
+			if (!is_dir($parent)) {
+				@mkdir($parent, 0750, true);
+			}
+			if (!@copy($f->getPathname(), $to)) {
+				throw new KloxoBackupException('cannot copy mail file');
+			}
+		}
+	}
+
+	private static function chownMailDomain(string $domain): void
+	{
+		$dest = self::mailDomainDir($domain);
+		if (!is_dir($dest) || !function_exists('posix_getpwnam') || !@posix_getpwnam('vmail')) {
+			return;
+		}
+		$it = new RecursiveIteratorIterator(
+			new RecursiveDirectoryIterator($dest, FilesystemIterator::SKIP_DOTS),
+			RecursiveIteratorIterator::SELF_FIRST
+		);
+		@chown($dest, 'vmail');
+		@chgrp($dest, 'vmail');
+		foreach ($it as $f) {
+			if (!$f instanceof SplFileInfo || $f->isLink()) {
+				continue;
+			}
+			@chown($f->getPathname(), 'vmail');
+			@chgrp($f->getPathname(), 'vmail');
+		}
+	}
+
+	private static function removeTree(string $dir): void
+	{
+		if (!is_dir($dir)) {
+			return;
+		}
+		$it = new RecursiveIteratorIterator(
+			new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
+			RecursiveIteratorIterator::CHILD_FIRST
+		);
+		foreach ($it as $f) {
+			if (!$f instanceof SplFileInfo) {
+				continue;
+			}
+			if ($f->isDir() && !$f->isLink()) {
+				@rmdir($f->getPathname());
+			} else {
+				@unlink($f->getPathname());
+			}
+		}
+		@rmdir($dir);
+	}
+
+	/**
+	 * Import every restored customer database dump found in the extract dir.
+	 *
+	 * @param object $client restored client object
+	 * @return list<string>
+	 */
+	public static function restoreClientDatabases(string $bdir, $client): array
+	{
+		$done = array();
+		$list = (is_object($client) && isset($client->mysqldb_l) && is_array($client->mysqldb_l))
+			? $client->mysqldb_l : array();
+		foreach ($list as $db) {
+			if (!is_object($db)) {
+				continue;
+			}
+			if (function_exists('exists_in_db') && isset($db->nname)
+				&& !exists_in_db(null, 'mysqldb', (string) $db->nname)
+				&& !(isset($db->dbname) && exists_in_db(null, 'mysqldb', (string) $db->dbname))) {
+				continue;
+			}
+			$dbname = '';
+			if (isset($db->dbname) && is_string($db->dbname) && $db->dbname !== '') {
+				$dbname = $db->dbname;
+			} elseif (isset($db->nname)) {
+				$dbname = (string) $db->nname;
+			}
+			if (str_contains($dbname, '___')) {
+				$dbname = substr($dbname, strrpos($dbname, '___') + 3);
+			}
+			if (!self::dbIdent($dbname)) {
+				throw new KloxoBackupException('invalid database name ' . $dbname);
+			}
+			$nname = isset($db->nname) ? (string) $db->nname : $dbname;
+			$dump = self::locateDatabaseDump($bdir, $dbname, $nname);
+			if ($dump === '') {
+				throw new KloxoBackupException('no SQL dump in the backup for database ' . $dbname);
+			}
+			$user = isset($db->username) ? (string) $db->username : $dbname;
+			$pass = isset($db->dbpassword) ? (string) $db->dbpassword : '';
+			self::ensureDatabaseUser($dbname, $user, $pass);
+			$cred = self::mysqlLoginForDump('', '', $user, $pass);
+			$sql = self::extractDatabaseDump($dump, $dbname);
+			if ($sql === '') {
+				continue;
+			}
+			self::restoreMysql($dbname, (string) $cred['user'], (string) $cred['pass'], $sql, (string) ($cred['host'] ?? '127.0.0.1'));
+			$done[] = $dbname;
+		}
+
+		return $done;
+	}
+
+	public static function locateDatabaseDump(string $bdir, string $dbname, string $nname = ''): string
+	{
+		$names = array($dbname);
+		if ($nname !== '' && $nname !== $dbname) {
+			$names[] = $nname;
+		}
+		foreach ($names as $name) {
+			$safe = preg_quote($name, '/');
+			$hit = self::findExtractedFile($bdir, '/^' . $safe . '-mysqldb-.*\.(tgz|tar|zip)$/i');
+			if ($hit !== '') {
+				return $hit;
+			}
+			$hit = self::findExtractedFile($bdir, '/^mysql-' . $safe . '\.dump$/i');
+			if ($hit !== '') {
+				return $hit;
+			}
+			$hit = self::findExtractedFile($bdir, '/^' . $safe . '\.sql$/i');
+			if ($hit !== '') {
+				return $hit;
+			}
+		}
+
+		return '';
+	}
+
+	/** Recreate the MariaDB schema user so the restored site can connect. */
+	public static function ensureDatabaseUser(string $dbname, string $user, string $pass): void
+	{
+		if ($user === '' || $pass === '' || strlen($pass) > 64) {
+			return;
+		}
+		$mdbFile = dirname(__FILE__) . '/kloxo_mariadb.php';
+		if (!class_exists('KloxoMariadb', false) && is_file($mdbFile)) {
+			include_once $mdbFile;
+		}
+		if (!class_exists('KloxoMariadb', false)) {
+			return;
+		}
+		if (!KloxoMariadb::ident($dbname) || !KloxoMariadb::userIdent($user)) {
+			return;
+		}
+		try {
+			KloxoMariadb::connectAdmin()->createDatabase($dbname, $user, $pass);
+		} catch (Throwable $e) {
+			throw new KloxoBackupException('could not create database user for ' . $dbname . ': ' . $e->getMessage());
+		}
+	}
+
+	/**
+	 * Extract the SQL dump. Empty string means the backup recorded a skipped schema.
+	 */
+	public static function extractDatabaseDump(string $archive, string $dbname): string
+	{
+		if (!is_file($archive)) {
+			throw new KloxoBackupException('database dump missing');
+		}
+		$low = strtolower($archive);
+		if (str_ends_with($low, '.sql') || str_ends_with($low, '.dump')) {
+			return $archive;
+		}
+		$vd = sys_get_temp_dir() . '/kloxo-dbdump-' . getmypid() . '-' . preg_replace('/[^a-z0-9_]/', '', strtolower($dbname));
+		if (is_dir($vd)) {
+			self::removeTree($vd);
+		}
+		@mkdir($vd, 0700, true);
+		self::extractArchive($archive, $vd);
+		foreach (array('mysql-' . $dbname . '.dump', $dbname . '.sql', $dbname . '.dump') as $want) {
+			$hit = self::findExtractedFile($vd, '/^' . preg_quote($want, '/') . '$/i');
+			if ($hit !== '') {
+				return $hit;
+			}
+		}
+		$hit = self::findExtractedFile($vd, '/\.(sql|dump)$/i');
+		if ($hit !== '') {
+			return $hit;
+		}
+		$skip = self::findExtractedFile($vd, '/\.skipped\.txt$/i');
+		if ($skip !== '') {
+			return '';
+		}
+		throw new KloxoBackupException('no .sql dump inside archive for ' . $dbname);
+	}
+
+	/**
+	 * Unpack mail for every restored domain on the client.
+	 *
+	 * @param object $client
+	 * @return list<string>
+	 */
+	public static function restoreClientMail(string $bdir, $client, string $id): array
+	{
+		$done = array();
+		$domains = (is_object($client) && isset($client->domain_l) && is_array($client->domain_l))
+			? $client->domain_l : array();
+		foreach ($domains as $dom) {
+			if (!is_object($dom) || !isset($dom->nname)) {
+				continue;
+			}
+			$domain = strtolower((string) $dom->nname);
+			if ($domain === '' || !self::isDomainName($domain)) {
+				continue;
+			}
+			if (function_exists('exists_in_db') && !exists_in_db(null, 'domain', (string) $dom->nname)) {
+				continue;
+			}
+			if (self::unpackMailDomain($domain, $bdir, $id)) {
+				$done[] = $domain;
+				continue;
+			}
+			$hasAccounts = isset($dom->mmail_o) && is_object($dom->mmail_o)
+				&& isset($dom->mmail_o->mailaccount_l) && is_array($dom->mmail_o->mailaccount_l)
+				&& $dom->mmail_o->mailaccount_l !== array();
+			if ($hasAccounts && !self::domainHasMaildir($domain)) {
+				throw new KloxoBackupException('no mail archive in the backup for ' . $domain);
+			}
+		}
+
+		return $done;
 	}
 
 	/** Tests replace live hostname / IPs / PHP / Switch Program. */

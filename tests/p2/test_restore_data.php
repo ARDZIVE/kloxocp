@@ -1,0 +1,154 @@
+<?php
+/**
+ * Restore must import MariaDB dumps and place Maildirs where Dovecot reads
+ * them (/var/vmail/<domain>/<user>/Maildir). Kloxo-MR packs are user/Maildir
+ * and dump archives may sit in a subdirectory of the extract tree.
+ * php-cli only. Live Ubuntu restore is UNVERIFIED.
+ */
+declare(strict_types=1);
+
+$pass = 0;
+$fail = 0;
+function check(bool $cond, string $d, string $x = ''): void
+{
+	global $pass, $fail;
+	if ($cond) {
+		$pass++;
+		printf("  ok   %s\n", $d);
+		return;
+	}
+	$fail++;
+	printf("  FAIL %s\n", $d);
+	if ($x !== '') {
+		printf("       %s\n", $x);
+	}
+}
+
+$repo = dirname(__DIR__, 2);
+require $repo . '/kloxo/httpdocs/lib/php/kloxo_backup.php';
+
+$base = sys_get_temp_dir() . '/kloxo-restore-data-' . getmypid();
+@mkdir($base, 0700, true);
+KloxoBackup::$fsPrefix = $base;
+
+echo "== database dump discovery\n";
+$extract = $base . '/extract';
+@mkdir($extract . '/nested', 0700, true);
+$dumpBody = "-- MariaDB dump\nCREATE TABLE wp_posts (id int);\nINSERT INTO wp_posts VALUES (1);\n";
+$inner = $base . '/inner';
+@mkdir($inner, 0700, true);
+file_put_contents($inner . '/mysql-armcath_w3.dump', $dumpBody);
+$tgz = $extract . '/nested/armcath_w3-mysqldb-any-1794851010.tgz';
+$p = proc_open(
+	array('tar', '-czf', $tgz, '-C', $inner, 'mysql-armcath_w3.dump'),
+	array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')),
+	$pipes
+);
+fclose($pipes[0]);
+stream_get_contents($pipes[1]);
+stream_get_contents($pipes[2]);
+fclose($pipes[1]);
+fclose($pipes[2]);
+check(proc_close($p) === 0 && is_file($tgz), 'packed a nested mysqldb dump archive');
+$found = KloxoBackup::locateDatabaseDump($extract, 'armcath_w3', 'armcath___armcath_w3');
+check(is_string($found) && realpath($found) === realpath($tgz),
+	'locateDatabaseDump finds a dump archive under a subdirectory', (string) $found);
+$sql = KloxoBackup::extractDatabaseDump($found, 'armcath_w3');
+check(is_file($sql) && str_contains((string) file_get_contents($sql), 'CREATE TABLE wp_posts'),
+	'extractDatabaseDump reads mysql-<db>.dump from the archive');
+
+echo "== mail layout\n";
+$mailPack = $base . '/mailsrc';
+@mkdir($mailPack . '/annonce/Maildir/cur', 0700, true);
+@mkdir($mailPack . '/annonce/Maildir/new', 0700, true);
+@mkdir($mailPack . '/annonce/Maildir/tmp', 0700, true);
+@mkdir($mailPack . '/annonce/Maildir/.Sent/cur', 0700, true);
+@mkdir($mailPack . '/annonce/Maildir/.Sent/new', 0700, true);
+@mkdir($mailPack . '/annonce/Maildir/.Sent/tmp', 0700, true);
+file_put_contents($mailPack . '/annonce/Maildir/cur/msg1', "From: a@example\nSubject: Hello\n\nhello\n");
+file_put_contents($mailPack . '/annonce/Maildir/.Sent/cur/msg2', "From: annonce@example\nSubject: Sent\n\nsent\n");
+$mailTgz = $extract . '/armeniencatholique.fr-mmail-any-1794851010.tgz';
+$p = proc_open(
+	array('tar', '-czf', $mailTgz, '-C', $mailPack, 'annonce'),
+	array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')),
+	$mp
+);
+fclose($mp[0]);
+stream_get_contents($mp[1]);
+stream_get_contents($mp[2]);
+fclose($mp[1]);
+fclose($mp[2]);
+check(proc_close($p) === 0 && is_file($mailTgz), 'packed a Kloxo-MR style mail archive');
+$unpacked = false;
+$err = '';
+try {
+	$unpacked = KloxoBackup::unpackMailDomain('armeniencatholique.fr', $extract, '1794851010');
+} catch (Throwable $e) {
+	$err = $e->getMessage();
+}
+$dest = $base . '/var/vmail/armeniencatholique.fr/annonce/Maildir/cur/msg1';
+check($unpacked && $err === '', 'unpackMailDomain accepts the Kloxo-MR mail archive', $err);
+check(is_file($dest) && str_contains((string) file_get_contents($dest), 'hello'),
+	'Maildir lands in /var/vmail/<domain>/<user>/Maildir', $dest);
+check(!is_file($base . '/var/vmail/annonce/Maildir/cur/msg1'),
+	'mail is not left at /var/vmail/<user>/Maildir');
+check(KloxoBackup::domainHasMaildir('armeniencatholique.fr'), 'domainHasMaildir sees the restored mailbox');
+check(is_file($base . '/var/vmail/armeniencatholique.fr/annonce/Maildir/.Sent/cur/msg2'),
+	'Sent folder stays inside the mailbox Maildir');
+check(!is_dir($base . '/var/vmail/armeniencatholique.fr/.Sent'),
+	'Maildir subfolders are not installed as separate mailboxes');
+$listed = KloxoBackup::listMailboxMessages('annonce@armeniencatholique.fr');
+$subjects = array();
+foreach ($listed as $row) {
+	$subjects[] = $row['subject'] ?? '';
+}
+check(in_array('Hello', $subjects, true), 'Spam Training lists restored Maildir messages', implode(',', $subjects));
+
+$atPack = $base . '/mailat';
+@mkdir($atPack . '/reservation@armeniencatholique.fr/Maildir/cur', 0700, true);
+@mkdir($atPack . '/reservation@armeniencatholique.fr/Maildir/new', 0700, true);
+file_put_contents($atPack . '/reservation@armeniencatholique.fr/Maildir/cur/m', "From: r@example\nSubject: Booked\n\nok\n");
+$n = KloxoBackup::installExtractedMaildirs('armeniencatholique.fr', $atPack);
+check($n >= 1 && is_file($base . '/var/vmail/armeniencatholique.fr/reservation/Maildir/cur/m'),
+	'user@domain Maildir folders install under the local part');
+
+echo "== schema create before import\n";
+$seen = array();
+KloxoBackup::$runCmd = static function (array $argv) use (&$seen): array {
+	$seen[] = $argv;
+	return array('code' => 0, 'out' => '');
+};
+$cnfHost = '127.0.0.1';
+try {
+	KloxoBackup::ensureSchema('armcath_w3', 'kloxo_pma', 'pw', $cnfHost);
+	$create = '';
+	foreach ($seen as $argv) {
+		$create .= implode(' ', $argv) . "\n";
+	}
+	check(str_contains($create, 'CREATE DATABASE IF NOT EXISTS `armcath_w3`'),
+		'ensureSchema creates the database before the dump is imported', $create);
+} catch (Throwable $e) {
+	check(false, 'ensureSchema creates the database before the dump is imported', $e->getMessage());
+}
+KloxoBackup::$runCmd = null;
+
+echo "== restore wiring\n";
+$lx = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/lxclass.php');
+check(str_contains($lx, 'KloxoBackup::restoreClientDatabases($vd, $ob)')
+	&& str_contains($lx, 'KloxoBackup::restoreClientMail($vd, $ob'),
+	'doCoreRestore imports database dumps and mail after writing panel rows');
+$bak = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_backup.php');
+check(str_contains($bak, 'self::ensureSchema($dbname')
+	&& str_contains($bak, 'function installExtractedMaildirs')
+	&& str_contains($bak, 'function ensureDatabaseUser'),
+	'restore creates the schema, the database user and installs Maildirs');
+$mc = (string) file_get_contents($repo . '/kloxo/httpdocs/driver/mmail/mailcontentlib.php');
+check(str_contains($mc, "array('Mailcontent', 'listMailboxMessages')")
+	&& !str_contains($mc, 'rl_exec_in_driver($parent, $class, "getMailContent"'),
+	'Spam Training lists Dovecot Maildir messages');
+$find = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/lxclass.php');
+check(str_contains($find, 'Members can sit in a subdirectory of the extract tree'),
+	'restore finds dump and mail archives under a subdirectory');
+
+echo "$pass passed, $fail failed\n";
+exit($fail === 0 ? 0 : 1);

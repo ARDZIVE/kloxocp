@@ -132,6 +132,8 @@ class Mmail extends Lxdb
 		if (KloxoBackup::unpackMailDomain((string) $this->nname, (string) $bdir, (string) $id)) {
 			return;
 		}
+		// A missing pack is handled after the object restore, which fails if
+		// the domain had mail accounts and no Maildir landed in /var/vmail.
 		parent::restoreMeUp($bdir, $id);
 	}
 

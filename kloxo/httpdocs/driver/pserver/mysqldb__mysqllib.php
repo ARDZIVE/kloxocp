@@ -359,28 +359,16 @@ class Mysqldb__mysql extends lxDriverClass
 		}
 
 		if (!lxfile_exists($docf)) {
-			// Prefer any .sql/.dump extracted from a legacy archive.
-			foreach ((array) @scandir($vd) as $f) {
-				if ($f === '.' || $f === '..') {
-					continue;
-				}
-				$low = strtolower($f);
-				if (str_ends_with($low, '.sql') || str_ends_with($low, '.dump')) {
-					$docf = $vd . '/' . $f;
-					break;
-				}
+			// Prefer any .sql/.dump extracted from a legacy archive, including nested members.
+			$hit = KloxoBackup::findExtractedFile($vd, '/\.(sql|dump)$/i');
+			if ($hit !== '') {
+				$docf = $hit;
 			}
 		}
 
 		if (!lxfile_exists($docf)) {
 			// Backup Now may pack only a .skipped.txt when MariaDB had no schema.
-			$hadSkip = false;
-			foreach ((array) @scandir($vd) as $f) {
-				if (is_string($f) && str_ends_with(strtolower($f), '.skipped.txt')) {
-					$hadSkip = true;
-					break;
-				}
-			}
+			$hadSkip = KloxoBackup::findExtractedFile($vd, '/\.skipped\.txt$/i') !== '';
 			if ($hadSkip) {
 				log_log("restore", "- Skip restore of '{$dbname}': backup noted missing MariaDB schema");
 				lxfile_tmp_rm_rec($vd);

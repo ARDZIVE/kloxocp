@@ -6475,6 +6475,16 @@ abstract class Lxclass
 				if (!class_exists('KloxoBackup', false)) {
 					include_once dirname(__DIR__) . '/php/kloxo_backup.php';
 				}
+				// Panel rows alone left MariaDB schemas empty and Maildirs
+				// outside /var/vmail/<domain>/<user>/Maildir. Import the dumps
+				// and place the mail before rebuilding services.
+				try {
+					KloxoBackup::restoreClientDatabases($vd, $ob);
+					KloxoBackup::restoreClientMail($vd, $ob, (string) $rem->ddate);
+				} catch (Throwable $e) {
+					log_log('restore', 'restore data: ' . $e->getMessage());
+					throw new lxException($login->getThrow('restore_failed'), '', $e->getMessage());
+				}
 				$src = KloxoBackup::readEnvironment($vd);
 				try {
 					KloxoBackup::unpackExtras($vd);
@@ -6750,6 +6760,27 @@ abstract class Lxclass
 		foreach ($list as $l) {
 			if (preg_match("/{$base}/i", $l)) {
 				return $l;
+			}
+		}
+
+		// Members can sit in a subdirectory of the extract tree.
+		if (!class_exists('KloxoBackup', false)) {
+			$kb = dirname(__DIR__) . '/php/kloxo_backup.php';
+			if (is_file($kb)) {
+				include_once $kb;
+			}
+		}
+		if (class_exists('KloxoBackup', false)) {
+			$table = preg_quote((string) $this->get__table(), '/');
+			$safe = preg_quote((string) $name, '/');
+			$hit = KloxoBackup::findExtractedFile((string) $bdir, '/^' . $safe . '-' . $table . '-.*\.(tgz|tar|zip)$/i');
+			if ($hit === '') {
+				$hit = KloxoBackup::findExtractedFile((string) $bdir, '/^' . $safe . '___.*-' . $table . '-.*\.(tgz|tar|zip)$/i');
+			}
+			$root = realpath((string) $bdir);
+			$full = $hit !== '' ? realpath($hit) : false;
+			if (is_string($root) && is_string($full) && str_starts_with($full, $root . DIRECTORY_SEPARATOR)) {
+				return substr($full, strlen($root) + 1);
 			}
 		}
 	}
