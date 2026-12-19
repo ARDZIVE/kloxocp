@@ -826,7 +826,13 @@ abstract class Lxclass
 
 			$this->createExtraVariables();
 
-			if ($this->metadbaction !== "writeonly") {
+			// Restore persists SQLite first. createExtraVariables can load
+			// spam_o (and similar) after the tree was marked writeonly; a
+			// backend sync of that child used to abort the domain write.
+			// applyAfterRestore rebuilds web, DNS and mail.
+			$restoreWrite = !empty($gbl->__restore_flag)
+				|| $this->metadbaction === "writeonly";
+			if (!$restoreWrite) {
 				try {
 					$res = $this->syncToSystem();
 				} catch (Throwable $e) {
@@ -856,7 +862,8 @@ abstract class Lxclass
 			if (!isset($obj->__parent_o) || !$obj->__parent_o) {
 				$obj->__parent_o = $this;
 			}
-			if (is_object($obj) && $obj->metadbaction !== 'writeonly') {
+			if (is_object($obj) && $obj->metadbaction !== 'writeonly'
+				&& empty($gbl->__restore_flag)) {
 				$obj->syncEntireObject();
 			}
 		}
@@ -3280,11 +3287,14 @@ abstract class Lxclass
 		$disabled = '';
 		$checked = '';
 
+		// Restore confirm starts with every object consistency marked.
+		// Leaving the boxes empty made Overwrite restore only the client
+		// row when that was the one box the user ticked.
+		if (!empty($this->__var_checked)) {
+			$checked = 'checked';
+		}
 		if ($showdisabledflag) {
 			$disabled = 'disabled';
-			if (!empty($this->__var_checked)) {
-				$checked = 'checked';
-			}
 		}
 
 		if (!isset($gbl->__tmp_checkbox_value)) {
@@ -3686,6 +3696,10 @@ abstract class Lxclass
 				log_log('error', "writeAChildList {$class} "
 					. (isset($element->nname) ? (string) $element->nname : '?')
 					. ': ' . $e->getMessage());
+				// Restore must not report done after a domain/mail write failed.
+				if (!empty($gbl->__restore_flag)) {
+					throw $e;
+				}
 				if (isset($element->dbaction) && $element->dbaction === 'delete'
 					&& method_exists($element, 'write')) {
 					try {
@@ -6417,7 +6431,26 @@ abstract class Lxclass
 
 
 		if (!$gbl->__var_list_flag) {
+			$gbl->__restore_flag = true;
+			// Serialized Kloxo-MR trees often omit __list_list / __object_list.
+			// was() writes only those bookkeeping lists, so domains, mail and
+			// subdomains stayed in memory and the restore still said done.
+			// Per-object sync of mmail/web also ran before the domain row was
+			// written; a backend error then dropped the domain. Persist SQLite
+			// first (writeonly); applyAfterRestore rebuilds web/DNS/mail.
+			if (method_exists($ob, 'prepareBackupRestoreTree')) {
+				$ob->prepareBackupRestoreTree();
+			}
+			$expect = method_exists($ob, 'collectBackupRestoreExpect')
+				? $ob->collectBackupRestoreExpect() : array();
 			$ob->was();
+			if (method_exists($ob, 'missingBackupRestoreRows')) {
+				$missing = $ob->missingBackupRestoreRows($expect);
+				if ($missing) {
+					throw new lxException($login->getThrow('restore_failed'), '',
+						'not written: ' . implode(', ', $missing));
+				}
+			}
 
 			foreach ((array) ($sgbl->__var_objectrestorelist ?? array()) as $d) {
 				if (!is_object($d)) {
@@ -6719,6 +6752,128 @@ abstract class Lxclass
 				return $l;
 			}
 		}
+	}
+
+	/**
+	 * Re-attach backup children to the lists was() actually writes.
+	 * Unserialize of a Kloxo-MR archive can leave domain_l / mmail_o /
+	 * mailaccount_l populated while __list_list and __object_list are empty.
+	 */
+	function registerBackupChildren()
+	{
+		foreach ((array) $this->getBackupChildList() as $c) {
+			if (cse($c, '_l')) {
+				$cn = $this->getChildNameFromDes($c);
+				if (!isset($this->$c) || !$this->$c) {
+					continue;
+				}
+				$this->__list_list = array_push_unique($this->__list_list, $cn);
+				foreach ((array) $this->$c as $ch) {
+					if (!is_object($ch)) {
+						continue;
+					}
+					$ch->__parent_o = $this;
+					if (method_exists($ch, 'registerBackupChildren')) {
+						$ch->registerBackupChildren();
+					}
+				}
+			}
+			if (cse($c, '_o')) {
+				$cn = $this->getChildNameFromDes($c);
+				if (!isset($this->$c) || !is_object($this->$c)) {
+					continue;
+				}
+				$this->__object_list = array_push_unique($this->__object_list, $cn);
+				$this->{$c}->__parent_o = $this;
+				if (method_exists($this->$c, 'registerBackupChildren')) {
+					$this->$c->registerBackupChildren();
+				}
+			}
+		}
+	}
+
+	/** Restore writes the panel DB; system config is rebuilt after unpack. */
+	function markRestoreWriteonly()
+	{
+		$this->metadbaction = 'writeonly';
+		foreach ((array) $this->getBackupChildList() as $c) {
+			if (cse($c, '_l') && isset($this->$c) && $this->$c) {
+				foreach ((array) $this->$c as $ch) {
+					if (is_object($ch) && method_exists($ch, 'markRestoreWriteonly')) {
+						$ch->markRestoreWriteonly();
+					}
+				}
+			}
+			if (cse($c, '_o') && isset($this->$c) && is_object($this->$c)
+				&& method_exists($this->$c, 'markRestoreWriteonly')) {
+				$this->$c->markRestoreWriteonly();
+			}
+		}
+	}
+
+	function prepareBackupRestoreTree()
+	{
+		$this->registerBackupChildren();
+		$this->markRestoreWriteonly();
+	}
+
+	/**
+	 * Domain / mail rows consistency marked for add or update.
+	 *
+	 * @return list<array{table:string,nname:string}>
+	 */
+	function collectBackupRestoreExpect()
+	{
+		$out = array();
+		$this->collectBackupRestoreExpectInto($out);
+		return $out;
+	}
+
+	function collectBackupRestoreExpectInto(&$out)
+	{
+		$table = method_exists($this, 'get__table') ? (string) $this->get__table() : '';
+		$act = isset($this->dbaction) ? (string) $this->dbaction : '';
+		if (in_array($table, array('domain', 'mailaccount', 'mmail'), true)
+			&& ($act === 'add' || $act === 'update')
+			&& isset($this->nname) && (string) $this->nname !== '') {
+			$out[] = array('table' => $table, 'nname' => (string) $this->nname);
+		}
+		foreach ((array) $this->getBackupChildList() as $c) {
+			if (cse($c, '_l') && isset($this->$c) && $this->$c) {
+				foreach ((array) $this->$c as $ch) {
+					if (is_object($ch) && method_exists($ch, 'collectBackupRestoreExpectInto')) {
+						$ch->collectBackupRestoreExpectInto($out);
+					}
+				}
+			}
+			if (cse($c, '_o') && isset($this->$c) && is_object($this->$c)
+				&& method_exists($this->$c, 'collectBackupRestoreExpectInto')) {
+				$this->$c->collectBackupRestoreExpectInto($out);
+			}
+		}
+	}
+
+	/**
+	 * @param list<array{table:string,nname:string}> $expect
+	 * @return list<string>
+	 */
+	function missingBackupRestoreRows($expect)
+	{
+		$missing = array();
+		foreach ((array) $expect as $row) {
+			if (!is_array($row)) {
+				continue;
+			}
+			$table = (string) ($row['table'] ?? '');
+			$nname = (string) ($row['nname'] ?? '');
+			if ($table === '' || $nname === '') {
+				continue;
+			}
+			if (!function_exists('exists_in_db') || !exists_in_db(null, $table, $nname)) {
+				$missing[] = $table . ':' . $nname;
+			}
+		}
+		return $missing;
 	}
 
 	function getBackupChildList()

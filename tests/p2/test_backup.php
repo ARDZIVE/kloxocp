@@ -697,6 +697,10 @@ check($addTreeFn !== ''
 	&& str_contains($addTreeFn, 'treecheckbox')
 	&& str_contains($addTreeFn, 'getClName'),
 	'addToTree HTML-escapes checkbox value and label text');
+check($addTreeFn !== ''
+	&& str_contains($addTreeFn, "if (!empty(\$this->__var_checked))")
+	&& str_contains($lx, 'prepareBackupRestoreTree'),
+	'restore confirm checks marked objects and registers backup children');
 
 // Round-trip: checkbox HTML through jsString must stay type=checkbox (not text).
 $jsRoundOk = false;

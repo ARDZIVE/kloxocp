@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026121901**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026121902**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -1175,7 +1175,17 @@ Work in this order. Keep every change small, tested and committed separately. Do
     `restoreAccountInProcess` forces `__var_list_flag = false` and
     defaults accounts; `doCoreRestore` uses Throwable for the
     `kloxo.file`→`lxadmin.file` fallback and skips mail when
-    `contactemail` is empty. Tested: `tests/p2/test_backup.php` (105
+    `contactemail` is empty. Tested:     Restore confirm checks every object consistency marked (Overwrite used to
+    restore only the client row if that was the one box ticked). `doCoreRestore`
+    re-registers `__list_list` / `__object_list` from the serialized children,
+    writes the tree with `metadbaction=writeonly` so a mmail/web sync error
+    cannot drop the domain row, rethrows child write failures, and fails if a
+    selected domain or mail account is missing afterwards. `applyAfterRestore`
+    still rebuilds web/DNS/mail. Tested: `tests/p2/test_restore_persist.php`
+    (temp panel.sqlite: unregistered bookkeeping writes domain, subdomain,
+    mmail and mailbox; client-only selection writes neither). Live Ubuntu
+    restore of a Kloxo-MR archive is **UNVERIFIED**.
+    `tests/p2/test_backup.php` (105
     checks, fakes + local tar + File Manager store + slip + ARG_MAX-safe
     extract + gadget unserialize + client restore invariants). Multi-GB Upload
     that opened File Manager after the old 12s grace could toast **File uploaded**
@@ -1403,7 +1413,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026121901**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026121902**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

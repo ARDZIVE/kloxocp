@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121902",
+        "date": "2026-12-19",
+        "items": [
+            {
+                "subject": "Improve backup restoration consistency and validation by re-registering child lists, enforcing write-only database actions, and verifying restored domain and mail rows",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121901",
         "date": "2026-12-19",
         "items": [
