@@ -57,7 +57,7 @@ KLOXO_GIT_URL="${KLOXO_GIT_URL:-https://github.com/ARDZIVE/kloxocp.git}"
 KLOXO_GIT_BRANCH="${KLOXO_GIT_BRANCH:-main}"
 KLOXO_SRC_DEFAULT="/usr/local/src/kloxo-cp"
 KLOXO_ROOT_DEFAULT="/opt/kloxo"
-KCP_VERSION="10.1-2026121904"
+KCP_VERSION="10.1-2026121905"
 
 # Default is full (Exim/Dovecot/Rspamd). Use --profile=core for a panel-only host.
 PROFILE="full"
@@ -989,6 +989,29 @@ enable_ufw() {
   fi
 }
 
+# Metadata lock waits default to a day. phpMyAdmin SHOW TABLE STATUS then
+# pins a panel PHP-FPM worker and every :7777 page stops answering.
+install_mariadb_lockwait() {
+  local dest=/etc/mysql/mariadb.conf.d/99-kloxo-lockwait.cnf
+  local tmp
+  tmp="$(mktemp)"
+  cat > "$tmp" <<'CNF'
+# Kloxo CP: fail a metadata lock wait instead of hanging phpMyAdmin.
+[mysqld]
+lock_wait_timeout = 15
+CNF
+  if [[ -f "$dest" ]] && cmp -s "$tmp" "$dest"; then
+    rm -f "$tmp"
+    return 0
+  fi
+  install -d -m 0755 /etc/mysql/mariadb.conf.d
+  install -m 0644 "$tmp" "$dest"
+  rm -f "$tmp"
+  if systemctl is-active --quiet mariadb 2>/dev/null; then
+    systemctl restart mariadb 2>/dev/null || true
+  fi
+}
+
 # MariaDB holds the panel data: bring it back by itself after a crash.
 # (The recovery console at /recovery/ covers the case where it stays down.)
 install_restart_dropins() {
@@ -1240,6 +1263,7 @@ prepare_webfront
 if ! wait_mariadb; then
   die "MariaDB is not accepting unix_socket logins as root"
 fi
+install_mariadb_lockwait
 prepare_knot
 ensure_installer_php
 

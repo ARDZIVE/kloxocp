@@ -237,8 +237,10 @@ $srcRepair = (string) file_get_contents($helper);
 $check(str_contains($srcRepair, 'kloxo_pma_repair_db_login')
 	&& str_contains($srcRepair, 'Access denied')
 	&& str_contains($srcRepair, 'createDatabase')
-	&& preg_match('/if \(\$onlyDb !== \'\'\) \{\s*kloxo_pma_repair_db_login/s', $srcRepair) === 1,
-	'per-database sign-on heals missing CREATE DATABASE before login check');
+	&& str_contains($srcRepair, 'kloxo_pma_check_login($user, $pass, $host)')
+	&& strpos($srcRepair, 'kloxo_pma_check_login($user, $pass, $host)')
+		< strpos($srcRepair, 'kloxo_pma_repair_db_login($user, $pass, $onlyDb, $root)'),
+	'per-database sign-on checks the login before CREATE DATABASE repair');
 $sqlSrc = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/sqlitelib.php');
 $check(!preg_match('/\$ret\[\$key\]\s*=\s*str_replace\("\'",\s*"\\\\\'"/', $sqlSrc),
 	'Sqlite::getToArray no longer stores backslash-escaped quotes in dbpassword');

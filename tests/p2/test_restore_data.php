@@ -150,8 +150,15 @@ $find = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/lxclass.php'
 check(str_contains($find, 'Members can sit in a subdirectory of the extract tree'),
 	'restore finds dump and mail archives under a subdirectory');
 $pma = (string) file_get_contents($repo . '/kloxo/file/phpmyadmin/config.inc.php');
-check(str_contains($pma, "DisableIS'] = true") && str_contains($pma, 'connect_timeout'),
+check(str_contains($pma, "DisableIS'] = true") && str_contains($pma, 'connect_timeout')
+	&& str_contains($pma, "ShowStats'] = false") && str_contains($pma, "SkipLockedTables'] = true"),
 	'phpMyAdmin skips information_schema so a restored database list can open');
+$pmaSign = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_pma.php');
+check(str_contains($pmaSign, 'set_time_limit(25)')
+	&& str_contains($pmaSign, 'SET SESSION lock_wait_timeout=5')
+	&& strpos($pmaSign, 'kloxo_pma_check_login($user, $pass, $host)')
+		< strpos($pmaSign, 'kloxo_pma_repair_db_login($user, $pass, $onlyDb, $root)'),
+	'phpMyAdmin sign-on checks the login first and caps MariaDB waits');
 $db = (string) file_get_contents($repo . '/kloxo/httpdocs/driver/pserver/ddatabaselib.php');
 check(str_contains($db, 'table_count_f') && str_contains($db, 'schemaTableCount'),
 	'MySQL database list shows a live table count');

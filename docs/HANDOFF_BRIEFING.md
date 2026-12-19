@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026121904**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026121905**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -1188,9 +1188,15 @@ Work in this order. Keep every change small, tested and committed separately. Do
     a missing dump or mail pack is recorded and the other databases and
     mailboxes still restore). Spam Training lists up to 200 newest messages
     from that Maildir; the old qmail `getMailContent` driver is gone.
-    phpMyAdmin uses `DisableIS` so opening SQL Manager after a large restore
-    does not hang on information_schema. The MySQL Databases list shows a
-    live Tables count (`SHOW TABLES`, 3s timeout).
+    phpMyAdmin uses `DisableIS`, `ShowStats` off and `SkipLockedTables` so
+    opening SQL Manager after a large restore does not hang on
+    information_schema or table stats. Per-database sign-on
+    (`kloxo-signon.php?db=`) checks the MariaDB login first and repairs
+    CREATE/GRANT only after Access denied / unknown database; those
+    connections set `lock_wait_timeout=5`. Install writes
+    `/etc/mysql/mariadb.conf.d/99-kloxo-lockwait.cnf` (`lock_wait_timeout=15`)
+    so a metadata lock cannot pin a panel PHP worker for a day. The MySQL
+    Databases list shows a live Tables count (`SHOW TABLES`, 3s timeout).
     Tested: `tests/p2/test_restore_persist.php`
     (temp panel.sqlite: unregistered bookkeeping writes domain, subdomain,
     mmail and mailbox; client-only selection writes neither) and
@@ -1425,7 +1431,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026121904**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026121905**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

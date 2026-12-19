@@ -39,6 +39,14 @@ final class KloxoMariadb
 	public function __construct(?PDO $pdo = null)
 	{
 		$this->pdo = $pdo;
+		if ($pdo !== null) {
+			try {
+				$pdo->exec('SET SESSION lock_wait_timeout=5');
+				$pdo->exec('SET SESSION max_statement_time=8');
+			} catch (Throwable $e) {
+				// Older MariaDB may not know max_statement_time.
+			}
+		}
 	}
 
 	public static function ident(string $name): bool
@@ -309,11 +317,15 @@ final class KloxoMariadb
 				}
 				$seen[$key] = true;
 				try {
-					$pdo = new PDO($a[0], $a[1], $a[2], array(
+					$opts = array(
 						PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
 						PDO::ATTR_TIMEOUT => 2,
 						PDO::ATTR_EMULATE_PREPARES => false,
-					));
+					);
+					if (defined('PDO::MYSQL_ATTR_CONNECT_TIMEOUT')) {
+						$opts[PDO::MYSQL_ATTR_CONNECT_TIMEOUT] = 2;
+					}
+					$pdo = new PDO($a[0], $a[1], $a[2], $opts);
 
 					return new self($pdo);
 				} catch (PDOException $e) {

@@ -292,7 +292,9 @@ if grep -q "auth_type'] = 'signon'" "$ROOT/kloxo/file/phpmyadmin/config.inc.php"
   && ! grep -q 'SignonScript' "$ROOT/kloxo/file/phpmyadmin/config.inc.php" \
   && grep -q '127.0.0.1' "$ROOT/kloxo/file/phpmyadmin/config.inc.php" \
   && grep -q "AllowRoot'] = true" "$ROOT/kloxo/file/phpmyadmin/config.inc.php" \
-  && grep -q "DisableIS'] = true" "$ROOT/kloxo/file/phpmyadmin/config.inc.php"; then
+  && grep -q "DisableIS'] = true" "$ROOT/kloxo/file/phpmyadmin/config.inc.php" \
+  && grep -q "ShowStats'] = false" "$ROOT/kloxo/file/phpmyadmin/config.inc.php" \
+  && grep -q "SkipLockedTables'] = true" "$ROOT/kloxo/file/phpmyadmin/config.inc.php"; then
   ok "phpMyAdmin config uses sign-on as root"
 else
   bad "phpMyAdmin config uses sign-on as root"
@@ -530,6 +532,13 @@ if grep -q 'wait_mariadb' "$ROOT/install.sh"; then
   ok "install.sh waits for MariaDB"
 else
   bad "install.sh waits for MariaDB"
+fi
+if grep -q 'install_mariadb_lockwait' "$ROOT/install.sh" \
+  && grep -q 'lock_wait_timeout = 15' "$ROOT/install.sh" \
+  && grep -q '99-kloxo-lockwait.cnf' "$ROOT/install.sh"; then
+  ok "install.sh caps MariaDB metadata lock waits"
+else
+  bad "install.sh caps MariaDB metadata lock waits"
 fi
 helpdb="$("${INITDB[@]}" --help)"
 echo "$helpdb" | grep -q 'admin/admin' && ok "init-panel-db help names admin/admin" || bad "init-panel-db help names admin/admin"

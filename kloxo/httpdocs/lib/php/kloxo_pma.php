@@ -709,7 +709,7 @@ function kloxo_pma_check_login(string $user, string $pass, string $host = '127.0
 		if (defined('PDO::MYSQL_ATTR_CONNECT_TIMEOUT')) {
 			$opts[PDO::MYSQL_ATTR_CONNECT_TIMEOUT] = 4;
 		}
-		new PDO(
+		$pdo = new PDO(
 			'mysql:host=' . ($host !== '' ? $host : '127.0.0.1') . ';port=3306;charset=utf8mb4',
 			$user,
 			$pass,
@@ -719,6 +719,16 @@ function kloxo_pma_check_login(string $user, string $pass, string $host = '127.0
 		$msg = trim(preg_replace('/\s+/', ' ', $e->getMessage()) ?? '');
 
 		return 'MariaDB refused the login for ' . $user . '@' . $host . ': ' . $msg;
+	}
+	// Metadata lock waits default to a day. A stuck lock must not pin a panel worker.
+	// A SET failure must not turn a working login into a refused sign-on.
+	try {
+		$pdo->exec('SET SESSION lock_wait_timeout=5');
+	} catch (PDOException $e) {
+	}
+	try {
+		$pdo->exec('SET SESSION max_statement_time=8');
+	} catch (PDOException $e) {
 	}
 
 	return '';
@@ -806,14 +816,13 @@ function kloxo_pma_write_signon_and_redirect(string $user, string $pass, string 
 			return 'This database must be opened as its own user.';
 		}
 	}
-	// Per-database open: heal a panel row that never got CREATE DATABASE
-	// (or drifted grants) before checking the customer login.
-	if ($onlyDb !== '') {
-		kloxo_pma_repair_db_login($user, $pass, $onlyDb, $root);
-	}
+	// Check the customer login first. Repair runs CREATE/GRANT/FLUSH, and
+	// those wait on MariaDB metadata locks. Doing that on every open pinned
+	// the four panel PHP workers and left phpMyAdmin loading forever.
 	$bad = kloxo_pma_check_login($user, $pass, $host);
 	if ($bad !== '' && $onlyDb !== ''
-		&& (str_contains($bad, 'Access denied') || str_contains($bad, '1045'))) {
+		&& (str_contains($bad, 'Access denied') || str_contains($bad, '1045')
+			|| str_contains($bad, 'Unknown database') || str_contains($bad, '1049'))) {
 		if (kloxo_pma_repair_db_login($user, $pass, $onlyDb, $root)) {
 			$bad = kloxo_pma_check_login($user, $pass, $host);
 		}
@@ -971,19 +980,30 @@ function kloxo_pma_ensure_config(?string $root = null): void
 		return;
 	}
 	$txt = (string) @file_get_contents($cfg);
-	if ($txt === '' || str_contains($txt, "DisableIS")) {
+	if ($txt === '') {
 		return;
 	}
-	$add = "\n// information_schema scans hang phpMyAdmin after a restore of large databases.\n"
-		. "\$cfg['Servers'][\$i]['DisableIS'] = true;\n"
-		. "\$cfg['Servers'][\$i]['connect_timeout'] = 5;\n"
-		. "\$cfg['ExecTimeLimit'] = 60;\n"
-		. "\$cfg['MaxNavigationItems'] = 50;\n";
-	@file_put_contents($cfg, $txt . $add, LOCK_EX);
+	$add = '';
+	if (!str_contains($txt, 'DisableIS')) {
+		$add .= "\n// information_schema scans hang phpMyAdmin after a restore of large databases.\n"
+			. "\$cfg['Servers'][\$i]['DisableIS'] = true;\n"
+			. "\$cfg['Servers'][\$i]['connect_timeout'] = 5;\n"
+			. "\$cfg['ExecTimeLimit'] = 60;\n"
+			. "\$cfg['MaxNavigationItems'] = 50;\n";
+	}
+	if (!str_contains($txt, 'ShowStats')) {
+		$add .= "\$cfg['ShowStats'] = false;\n"
+			. "\$cfg['SkipLockedTables'] = true;\n"
+			. "\$cfg['MaxExactCount'] = 1000;\n";
+	}
+	if ($add !== '') {
+		@file_put_contents($cfg, $txt . $add, LOCK_EX);
+	}
 }
 
 function kloxo_pma_signon_page(?string $root = null): void
 {
+	@set_time_limit(25);
 	kloxo_pma_ensure_config($root);
 	$error = '';
 	$user = 'kloxo_pma';

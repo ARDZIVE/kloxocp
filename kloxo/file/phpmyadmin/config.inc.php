@@ -33,6 +33,9 @@ $cfg['Servers'][$i]['DisableIS'] = true;
 $cfg['Servers'][$i]['connect_timeout'] = 5;
 $cfg['ExecTimeLimit'] = 60;
 $cfg['MaxNavigationItems'] = 50;
+$cfg['ShowStats'] = false;
+$cfg['SkipLockedTables'] = true;
+$cfg['MaxExactCount'] = 1000;
 $pmaSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
 	|| ((string)($_SERVER['SERVER_PORT'] ?? '') === '7777')
 	|| strtolower((string)($_SERVER['REQUEST_SCHEME'] ?? '')) === 'https';
