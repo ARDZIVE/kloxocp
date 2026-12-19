@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121901",
+        "date": "2026-12-19",
+        "items": [
+            {
+                "subject": "Allow admins restoring or viewing client backups to seamlessly access archives stored in admin's backup folder",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121803",
         "date": "2026-12-18",
         "items": [

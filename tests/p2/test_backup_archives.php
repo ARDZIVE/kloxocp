@@ -101,10 +101,43 @@ file_put_contents($chunkDir . '/held.tgz.partial', 'hello');
 check(KloxoBackupArchives::finishPartial($chunkDir, 'held.tgz', 5) === true && file_get_contents($chunkDir . '/held.tgz') === 'hello', 'a finished partial is renamed when the connection dropped before rename');
 check(KloxoBackupArchives::finishPartial($chunkDir, 'held.tgz', 4) === false, 'finishPartial refuses a different length');
 
+echo "== account token and misplaced archive\n";
+check(KloxoBackupArchives::nameBelongsToAccount('kloxomr70-scheduled-armcath-2026-Nov-16-1794851010.tgz', 'armcath'),
+	'a scheduled archive name belongs to the client token');
+check(!KloxoBackupArchives::nameBelongsToAccount('kloxomr70-scheduled-armcath-2026-Nov-16-1794851010.tgz', 'arm'),
+	'a shorter name is not a token of armcath');
+check(!KloxoBackupArchives::nameBelongsToAccount('admin-backup.tgz', 'armcath'),
+	'an admin archive without the client token stays out of the client list');
+
+require_once $doc . '/lib/php/kloxo_backup.php';
+$home = sys_get_temp_dir() . '/kloxo-loc-' . bin2hex(random_bytes(4));
+KloxoBackup::$fsPrefix = $home;
+$clientDir = $home . '/home/kloxo/client/armcath/__backup';
+$adminDir = $home . '/home/kloxo/client/admin/__backup';
+mkdir($clientDir, 0700, true);
+mkdir($adminDir, 0700, true);
+$arch = 'kloxomr70-scheduled-armcath-2026-Nov-16-1794851010.tgz';
+file_put_contents($adminDir . '/' . $arch, 'archive');
+check(KloxoBackup::locateArchive('armcath', $arch, false) === null,
+	'a client restore does not read admin\'s folder');
+$found = KloxoBackup::locateArchive('armcath', $arch, true);
+check($found === realpath($adminDir . '/' . $arch),
+	'an admin restore finds the client archive stored in admin\'s folder');
+file_put_contents($clientDir . '/' . $arch, 'client-copy');
+check(KloxoBackup::locateArchive('armcath', $arch, true) === realpath($clientDir . '/' . $arch),
+	'the client folder wins when both folders have the archive');
+check(KloxoBackup::locateArchive('armcath', '../secret.tgz', true) === null, 'a parent path is refused');
+KloxoBackup::$fsPrefix = '';
+foreach (array($clientDir . '/' . $arch, $adminDir . '/' . $arch) as $f) {
+	@unlink($f);
+}
+
 echo "== endpoint source\n";
 $ep = (string) file_get_contents($doc . '/theme/lbin/backup-archives.php');
 check(str_contains($ep, 'isCSRFTokenMatch()') && strpos($ep, 'isCSRFTokenMatch()') < strpos($ep, '::delete('), 'delete runs only after the CSRF check');
 check(str_contains($ep, 'clientAccountName') && str_contains($ep, 'isAdmin'), 'account is normalised and non-admins are limited to their own');
+check(str_contains($ep, 'nameBelongsToAccount') && str_contains($ep, "backupDir('client', 'admin')"),
+	'admin viewing a client also sees that client\'s archive when it was stored in admin\'s folder');
 check(str_contains($ep, 'kloxo_send_download_headers') && str_contains($ep, 'KloxoBackupArchives::resolve'), 'download goes through resolve and the attachment headers');
 $up = (string) file_get_contents($doc . '/theme/lbin/backup-upload.php');
 check(!str_contains($up, "method_exists(\$login, 'nname')"), 'upload endpoint no longer tests the nname property with method_exists (it refused every upload)');

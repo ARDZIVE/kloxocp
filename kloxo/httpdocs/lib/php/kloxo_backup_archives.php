@@ -210,6 +210,28 @@ final class KloxoBackupArchives
 		return array_slice($out, 0, self::MAX_LISTED);
 	}
 
+	/**
+	 * True when $name contains $account as its own token.
+	 * "kloxomr70-scheduled-armcath-2026-Nov-16.tgz" belongs to armcath, not to arm.
+	 */
+	public static function nameBelongsToAccount(string $name, string $account): bool
+	{
+		if ($account === '' || preg_match('/^[A-Za-z0-9._-]{1,64}$/', $account) !== 1) {
+			return false;
+		}
+		$tokens = preg_split('/[^A-Za-z0-9]+/', $name);
+		if (!is_array($tokens)) {
+			return false;
+		}
+		foreach ($tokens as $token) {
+			if (is_string($token) && strcasecmp($token, $account) === 0) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	/** Absolute path of an existing regular file directly inside $dir, or null. */
 	public static function resolve(string $dir, string $name): ?string
 	{

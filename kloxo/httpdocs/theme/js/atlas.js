@@ -1822,12 +1822,38 @@
 		var ff = doc.querySelector(C + 'form[name^="ftp_configuration"]');
 		if (!fr) { return; }
 
-		var acctIn = fb.querySelector('input[name="frm_o_o[0][nname]"]');
-		var account = acctIn ? acctIn.value : '';
 		var tokIn = fb.querySelector('input[name="frm_token"]');
 		var token = tokIn ? tokIn.value : '';
-		var oo = ['frm_o_o[0][class]=client', 'frm_o_o[0][nname]=' + encodeURIComponent(account),
-			'frm_o_o[1][class]=lxbackup', 'frm_o_o[1][nname]=' + encodeURIComponent((fb.querySelector('input[name="frm_o_o[1][nname]"]') || {}).value || account)].join('&');
+		// The viewed account is the last client in the object path. frm_o_o[0]
+		// is the logged-in admin when the path is admin → client → lxbackup.
+		var segs = [];
+		for (var si = 0; si < 8; si++) {
+			var sc = fb.querySelector('input[name="frm_o_o[' + si + '][class]"]');
+			if (!sc) { break; }
+			var sn = fb.querySelector('input[name="frm_o_o[' + si + '][nname]"]');
+			segs.push({ cls: String(sc.value || ''), nname: sn ? String(sn.value || '') : '' });
+		}
+		var account = '';
+		var lxName = '';
+		segs.forEach(function (seg) {
+			if (seg.cls === 'client' && seg.nname) { account = seg.nname; }
+			if (seg.cls === 'lxbackup' && seg.nname) { lxName = seg.nname; }
+		});
+		if (!account && lxName.indexOf('client-') === 0) { account = lxName.slice(7); }
+		if (!account && lxName) { account = lxName; }
+		if (!account) { account = 'admin'; }
+		if (account.indexOf('client-') === 0) { account = account.slice(7); }
+		var ooParts = [];
+		if (segs.length) {
+			segs.forEach(function (seg, idx) {
+				ooParts.push('frm_o_o[' + idx + '][class]=' + encodeURIComponent(seg.cls));
+				if (seg.nname) { ooParts.push('frm_o_o[' + idx + '][nname]=' + encodeURIComponent(seg.nname)); }
+			});
+		} else {
+			ooParts.push('frm_o_o[0][class]=client', 'frm_o_o[0][nname]=' + encodeURIComponent(account), 'frm_o_o[1][class]=lxbackup');
+		}
+		var oo = ooParts.join('&');
+		var ooNext = segs.length ? segs.length : 2;
 		var rb = bkRows(fb), rr = bkRows(fr), rs = bkRows(fs), rp = bkRows(fp);
 		var scope = clean((fb.querySelector('span') || {}).textContent || '').replace(/^.*\sfor\s+/, '');
 		var ftpSet = !!ff && !/not set/i.test(bkValue(rb['Upload Files To Remote Server'])) && bkValue(rb['Upload Files To Remote Server']) !== '';
@@ -1899,8 +1925,8 @@
 		var noteR = bkFoldNote(fr);
 		bkTitleOf(fr);
 		legacy.appendChild(fr);
-		var upUrl = '/display.php?frm_action=updateform&frm_subaction=upload&' + oo + '&frm_o_o[2][class]=ffile&frm_o_o[2][nname]=%2F';
-		var fmUrl = '/display.php?frm_action=show&' + oo + '&frm_o_o[2][class]=ffile&frm_o_o[2][nname]=%2F';
+		var upUrl = '/display.php?frm_action=updateform&frm_subaction=upload&' + oo + '&frm_o_o[' + ooNext + '][class]=ffile&frm_o_o[' + ooNext + '][nname]=%2F';
+		var fmUrl = '/display.php?frm_action=show&' + oo + '&frm_o_o[' + ooNext + '][class]=ffile&frm_o_o[' + ooNext + '][nname]=%2F';
 		var cA = bkCard('bk-archives', 'box', 'Your backups', 'Saved on this server \u2014 restore, download or delete');
 		var body = el('div', 'bk-abody');
 		if (noteR) { body.appendChild(noteR); }

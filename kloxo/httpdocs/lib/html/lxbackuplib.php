@@ -43,6 +43,23 @@ class lxbackup extends Lxdb
 	static $__acdesc_update_restore_from_file = array("", "", "Restore From File");
 	static $__acdesc_update_restore_from_ftp = array("", "", "Restore From FTP");
 
+	/**
+	 * lxbackup is a single object on the client. A URL that still carries an
+	 * nname loads it through the list path; that must not print
+	 * "non described list lxbackup".
+	 */
+	static function initThisListRule($parent, $class)
+	{
+		if (is_object($parent) && method_exists($parent, 'isSingleObject')
+			&& $parent->isSingleObject($class)) {
+			$cl = method_exists($parent, 'getClName') ? (string) $parent->getClName() : '';
+
+			return array(array('parent_clname', '=', "'{$cl}'"));
+		}
+
+		return parent::initThisListRule($parent, $class);
+	}
+
 	function fileManagerDir()
 	{
 		if (!class_exists('KloxoBackup', false)) {
@@ -50,10 +67,29 @@ class lxbackup extends Lxdb
 		}
 		$parent = $this->backupParent();
 		$table = (is_object($parent) && method_exists($parent, 'get__table')) ? $parent->get__table() : 'client';
-		$pname = (is_object($parent) && isset($parent->nname) && $parent->nname !== '')
-			? (string) $parent->nname : 'admin';
+		$pname = '';
+		if (is_object($parent) && isset($parent->nname) && (string) $parent->nname !== '') {
+			$pname = KloxoBackup::clientAccountName((string) $parent->nname);
+			if ($pname === '') {
+				$pname = (string) $parent->nname;
+			}
+		}
+		if ($pname === '') {
+			$pname = KloxoBackup::clientAccountName(isset($this->nname) ? (string) $this->nname : '');
+		}
+		if ($pname === '') {
+			$pname = 'admin';
+		}
 
 		return KloxoBackup::ensureDir($table, $pname);
+	}
+
+	/** True when this request may restore a client archive stored in admin's folder. */
+	function adminArchiveFallback()
+	{
+		global $login;
+
+		return is_object($login) && method_exists($login, 'isAdmin') && $login->isAdmin();
 	}
 
 	function getFfileFromVirtualList($name)
@@ -692,6 +728,12 @@ class lxbackup extends Lxdb
 				throw new lxException($login->getThrow('could_not_find_file'), '', $fromFile !== '' ? $fromFile : $fromFtp);
 			}
 			$file = "{$bpath}/{$fname}";
+			if (!is_file($file)) {
+				$found = KloxoBackup::locateArchive((string) $parent->nname, $fname, $this->adminArchiveFallback());
+				if ($found !== null) {
+					$file = $found;
+				}
+			}
 			if (!is_file($file)) {
 				throw new lxException($login->getThrow('could_not_find_file'), '', $file);
 			}
@@ -1366,6 +1408,16 @@ class lxbackup extends Lxdb
 				throw new lxException($login->getThrow('could_not_find_file'), '', $raw);
 			}
 			$file = "{$bpath}/{$base}";
+			if (!is_file($file)) {
+				$parent = $this->backupParent();
+				$account = (is_object($parent) && isset($parent->nname)) ? (string) $parent->nname : '';
+				$found = $account !== ''
+					? KloxoBackup::locateArchive($account, $base, $this->adminArchiveFallback())
+					: null;
+				if ($found !== null) {
+					$file = $found;
+				}
+			}
 		}
 
 		return $file;

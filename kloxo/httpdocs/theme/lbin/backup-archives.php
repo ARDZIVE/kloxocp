@@ -64,6 +64,15 @@ try {
 	kloxo_archives_out(['ok' => false, 'error' => 'invalid_account'], 400);
 }
 
+$adminDir = '';
+if ($isAdmin && $account !== 'admin') {
+	try {
+		$adminDir = KloxoBackup::backupDir('client', 'admin');
+	} catch (Throwable $e) {
+		$adminDir = '';
+	}
+}
+
 if ($isPost) {
 	$action = isset($_POST['action']) && is_string($_POST['action']) ? $_POST['action'] : '';
 	if ($action !== 'delete' || !isCSRFTokenMatch()) {
@@ -71,6 +80,10 @@ if ($isPost) {
 	}
 	$name = isset($_POST['name']) && is_string($_POST['name']) ? $_POST['name'] : '';
 	$res = KloxoBackupArchives::delete($dir, $name);
+	if (!$res['ok'] && ($res['error'] ?? '') === 'not_found' && $adminDir !== ''
+		&& KloxoBackupArchives::nameBelongsToAccount($name, $account)) {
+		$res = KloxoBackupArchives::delete($adminDir, $name);
+	}
 	if (!$res['ok']) {
 		kloxo_archives_out(['ok' => false, 'error' => $res['error']], $res['error'] === 'not_found' ? 404 : 500);
 	}
@@ -79,6 +92,10 @@ if ($isPost) {
 
 if (isset($_GET['download']) && is_string($_GET['download'])) {
 	$path = KloxoBackupArchives::resolve($dir, $_GET['download']);
+	if ($path === null && $adminDir !== ''
+		&& KloxoBackupArchives::nameBelongsToAccount($_GET['download'], $account)) {
+		$path = KloxoBackupArchives::resolve($adminDir, $_GET['download']);
+	}
 	if ($path === null) {
 		kloxo_archives_out(['ok' => false, 'error' => 'not_found'], 404);
 	}
@@ -103,6 +120,22 @@ if (isset($_GET['download']) && is_string($_GET['download'])) {
 }
 
 $items = KloxoBackupArchives::listDir($dir);
+if ($adminDir !== '') {
+	$have = [];
+	foreach ($items as $it) {
+		$have[$it['name']] = true;
+	}
+	foreach (KloxoBackupArchives::listDir($adminDir) as $it) {
+		if (!isset($have[$it['name']]) && KloxoBackupArchives::nameBelongsToAccount($it['name'], $account)) {
+			$items[] = $it;
+			$have[$it['name']] = true;
+		}
+	}
+	usort($items, static function (array $a, array $b): int {
+		return $b['mtime'] <=> $a['mtime'] ?: strcmp($a['name'], $b['name']);
+	});
+	$items = array_slice($items, 0, KloxoBackupArchives::MAX_LISTED);
+}
 $total = 0;
 foreach ($items as $it) {
 	$total += $it['size'];

@@ -195,6 +195,42 @@ final class KloxoBackup
 	}
 
 	/**
+	 * Archive path for a restore. The account folder is checked first.
+	 * An admin restore of a client also accepts the same file name in
+	 * admin's __backup, which is where a client upload landed when the
+	 * Backup page listed the admin folder.
+	 */
+	public static function locateArchive(string $account, string $fileName, bool $adminFolderFallback): ?string
+	{
+		$account = self::clientAccountName($account);
+		$base = basename(str_replace('\\', '/', $fileName));
+		if ($account === '' || $base === '' || $base === '.' || $base === '..'
+			|| str_contains($base, "\0") || ($base[0] ?? '') === '-' || ($base[0] ?? '') === '.') {
+			return null;
+		}
+		$dirs = array(self::p(self::backupDir('client', $account)));
+		if ($adminFolderFallback && $account !== 'admin') {
+			$dirs[] = self::p(self::backupDir('client', 'admin'));
+		}
+		foreach ($dirs as $dir) {
+			$realDir = @realpath($dir);
+			if ($realDir === false || !is_dir($realDir)) {
+				continue;
+			}
+			$path = $realDir . '/' . $base;
+			if (is_link($path) || !is_file($path)) {
+				continue;
+			}
+			$real = @realpath($path);
+			if ($real !== false && dirname($real) === $realDir) {
+				return $real;
+			}
+		}
+
+		return null;
+	}
+
+	/**
 	 * Directory listed by Backup / Restore → File Manager. Creates it and
 	 * gives it to lxlabs so the panel can list and download archives.
 	 * Panel FPM runs as lxlabs; if a parent is root-owned, mkdir fails and we

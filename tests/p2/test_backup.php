@@ -1086,6 +1086,14 @@ check(str_contains($htmlUpload, 'onchange="fileSelected(this);"')
 	&& str_contains($htmlUpload, 'Upload (ftp)'),
 	'Browser upload allows up to 64GB and toasts scp guidance on failure');
 $atlasJs = (string) file_get_contents($doc . '/theme/js/atlas.js');
+check(str_contains($atlasJs, "seg.cls === 'client' && seg.nname")
+	&& str_contains($atlasJs, "ooNext + '][class]=ffile")
+	&& str_contains($atlasJs, 'last client in the object path'),
+	'Atlas backup list uses the last client in the object path, and file manager keeps that path');
+check(str_contains($bak, 'locateArchive')
+	&& str_contains($bak, 'adminArchiveFallback')
+	&& str_contains($bak, 'function initThisListRule'),
+	'Restore finds a client archive stored in admin\'s folder, and lxbackup is not loaded as an undescribed list');
 check(str_contains($atlasJs, '68719476736')
 	&& str_contains($atlasJs, 'File over 64 GB')
 	&& str_contains($atlasJs, '&offset=')
