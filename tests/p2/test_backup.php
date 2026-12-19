@@ -844,9 +844,10 @@ check(str_contains($bphp, 'catch (Throwable')
 check(str_contains($lx, 'KloxoBackup::writeEnvironment')
 	&& str_contains($lx, 'KloxoBackup::packExtras')
 	&& str_contains($lx, 'KloxoBackup::applyAfterRestore')
-	&& str_contains($lx, "in_array(\$table, array('client', 'mysqldb', 'mmail')")
+	&& str_contains($lx, "if (\$table === 'client')")
+	&& str_contains($lx, 'KloxoBackup::$restoreDataErrors')
 	&& str_contains($lx, 'isUnknownDatabaseError'),
-	'backup writes kloxo.env.json; client/mail/db abort except orphan 1049 DBs');
+	'backup writes kloxo.env.json; client abort; database and mail errors are collected');
 check(str_contains($bak, 'doneBackupStage')
 	&& str_contains((string) file_get_contents($repo . '/kloxo/bin/common/backup.php'), 'doneBackupStage'),
 	'Backup Now status records done — skipped missing DB warnings');

@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026121904",
+        "date": "2026-12-19",
+        "items": [
+            {
+                "subject": "Improve backup restoration resilience by collecting database and mail errors, optimizing phpMyAdmin performance with DisableIS, and adding live table counts to MySQL databases",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121903",
         "date": "2026-12-19",
         "items": [

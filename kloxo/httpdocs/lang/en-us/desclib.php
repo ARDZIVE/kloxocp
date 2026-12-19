@@ -753,6 +753,7 @@ $__description["Db Name"] = array("DB Name");
 $__description["mssql_database_name"] = array("MSSQL Database Name");
 $__description["mysql_database"] = array("MySQL Database");
 $__description["mysql_database_name"] = array("MySQL Database Name");
+$__description["tables"] = array("Tables");
 $__description["mysqldisk:mysql_disk_usage"] = array("MySQLdisk:MySQL Disk Usage");
 $__description["all_mysql_database"] = array("All Database");
 $__description["database_user"] = array("Database User");

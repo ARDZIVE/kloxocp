@@ -28,6 +28,11 @@ $cfg['Servers'][$i]['host'] = '127.0.0.1';
 $cfg['Servers'][$i]['compress'] = false;
 $cfg['Servers'][$i]['AllowNoPassword'] = false;
 $cfg['Servers'][$i]['AllowRoot'] = true;
+// information_schema scans hang phpMyAdmin after a restore of large databases.
+$cfg['Servers'][$i]['DisableIS'] = true;
+$cfg['Servers'][$i]['connect_timeout'] = 5;
+$cfg['ExecTimeLimit'] = 60;
+$cfg['MaxNavigationItems'] = 50;
 $pmaSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
 	|| ((string)($_SERVER['SERVER_PORT'] ?? '') === '7777')
 	|| strtolower((string)($_SERVER['REQUEST_SCHEME'] ?? '')) === 'https';

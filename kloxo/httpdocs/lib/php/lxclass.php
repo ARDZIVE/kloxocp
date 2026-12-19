@@ -6465,7 +6465,10 @@ abstract class Lxclass
 					print("Failed for taking restore of '{$d->get__table()}:{$d->nname}'\n");
 					log_log("restore", "- Alert: Failed restore of '{$d->get__table()}:{$d->nname}'\n");
 					$table = method_exists($d, 'get__table') ? (string) $d->get__table() : '';
-					if (in_array($table, array('client', 'mysqldb', 'mmail'), true)) {
+					// mysqldb and mmail are imported again below. A single
+					// backend failure must not skip the remaining databases
+					// and mailboxes.
+					if ($table === 'client') {
 						throw $e;
 					}
 				}
@@ -6479,8 +6482,14 @@ abstract class Lxclass
 				// outside /var/vmail/<domain>/<user>/Maildir. Import the dumps
 				// and place the mail before rebuilding services.
 				try {
+					KloxoBackup::$restoreDataErrors = array();
 					KloxoBackup::restoreClientDatabases($vd, $ob);
 					KloxoBackup::restoreClientMail($vd, $ob, (string) $rem->ddate);
+					if (KloxoBackup::$restoreDataErrors !== array()) {
+						$why = implode('; ', KloxoBackup::$restoreDataErrors);
+						log_log('restore', 'restore data: ' . $why);
+						throw new lxException($login->getThrow('restore_failed'), '', $why);
+					}
 				} catch (Throwable $e) {
 					log_log('restore', 'restore data: ' . $e->getMessage());
 					throw new lxException($login->getThrow('restore_failed'), '', $e->getMessage());

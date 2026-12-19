@@ -149,6 +149,14 @@ check(str_contains($mc, "array('Mailcontent', 'listMailboxMessages')")
 $find = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/lxclass.php');
 check(str_contains($find, 'Members can sit in a subdirectory of the extract tree'),
 	'restore finds dump and mail archives under a subdirectory');
+$pma = (string) file_get_contents($repo . '/kloxo/file/phpmyadmin/config.inc.php');
+check(str_contains($pma, "DisableIS'] = true") && str_contains($pma, 'connect_timeout'),
+	'phpMyAdmin skips information_schema so a restored database list can open');
+$db = (string) file_get_contents($repo . '/kloxo/httpdocs/driver/pserver/ddatabaselib.php');
+check(str_contains($db, 'table_count_f') && str_contains($db, 'schemaTableCount'),
+	'MySQL database list shows a live table count');
+check(str_contains($bak, 'array_slice($files, 0, 200'),
+	'Spam Training lists at most 200 newest messages');
 
 echo "$pass passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

@@ -1027,10 +1027,38 @@ final class KloxoBackup
 			return array();
 		}
 		[$user, $domain] = explode('@', $mailbox, 2);
-		$base = self::mailDomainDir($domain) . '/' . $user . '/Maildir';
+		$bases = array(
+			self::mailDomainDir($domain) . '/' . $user . '/Maildir',
+			self::mailDomainDir($domain) . '/' . $user . '@' . $domain . '/Maildir',
+			rtrim(self::mailRoot(), '/') . '/' . $user . '/Maildir',
+		);
+		$files = array();
+		foreach ($bases as $base) {
+			foreach (array('/new', '/cur', '/.Spam/new', '/.Spam/cur', '/.Junk/new', '/.Junk/cur') as $sub) {
+				$dir = $base . $sub;
+				if (!is_dir($dir)) {
+					continue;
+				}
+				foreach ((array) @scandir($dir) as $name) {
+					if (!is_string($name) || $name === '.' || $name === '..' || $name[0] === '.') {
+						continue;
+					}
+					$file = $dir . '/' . $name;
+					if (!is_file($file) || is_link($file)) {
+						continue;
+					}
+					$files[$file] = (int) @filemtime($file);
+				}
+			}
+			if ($files !== array()) {
+				break;
+			}
+		}
+		arsort($files, SORT_NUMERIC);
+		$files = array_slice($files, 0, 200, true);
 		$out = array();
-		foreach (array('/new', '/cur', '/.Spam/new', '/.Spam/cur') as $sub) {
-			self::parseMaildirMessages($out, $base . $sub);
+		foreach (array_keys($files) as $file) {
+			$out[] = self::parseMailFile($file);
 		}
 
 		return $out;
@@ -1072,11 +1100,13 @@ final class KloxoBackup
 		if (!is_resource($fp)) {
 			return $ret;
 		}
-		while (!feof($fp)) {
+		$read = 0;
+		while (!feof($fp) && $read < 8192) {
 			$line = fgets($fp);
 			if ($line === false) {
 				break;
 			}
+			$read += strlen($line);
 			if ($line === "\n" || $line === "\r\n") {
 				break;
 			}
@@ -1204,26 +1234,78 @@ final class KloxoBackup
 				$dbname = substr($dbname, strrpos($dbname, '___') + 3);
 			}
 			if (!self::dbIdent($dbname)) {
-				throw new KloxoBackupException('invalid database name ' . $dbname);
+				self::$restoreDataErrors[] = 'invalid database name ' . $dbname;
+				continue;
 			}
 			$nname = isset($db->nname) ? (string) $db->nname : $dbname;
 			$dump = self::locateDatabaseDump($bdir, $dbname, $nname);
 			if ($dump === '') {
-				throw new KloxoBackupException('no SQL dump in the backup for database ' . $dbname);
+				self::$restoreDataErrors[] = 'no SQL dump in the backup for database ' . $dbname;
+				continue;
 			}
 			$user = isset($db->username) ? (string) $db->username : $dbname;
 			$pass = isset($db->dbpassword) ? (string) $db->dbpassword : '';
-			self::ensureDatabaseUser($dbname, $user, $pass);
-			$cred = self::mysqlLoginForDump('', '', $user, $pass);
-			$sql = self::extractDatabaseDump($dump, $dbname);
-			if ($sql === '') {
-				continue;
+			try {
+				self::ensureDatabaseUser($dbname, $user, $pass);
+				$cred = self::mysqlLoginForDump('', '', $user, $pass);
+				$sql = self::extractDatabaseDump($dump, $dbname);
+				if ($sql === '') {
+					continue;
+				}
+				self::restoreMysql($dbname, (string) $cred['user'], (string) $cred['pass'], $sql, (string) ($cred['host'] ?? '127.0.0.1'));
+				$tables = self::schemaTableCount($dbname);
+				if ($tables === 0) {
+					self::$restoreDataErrors[] = 'database ' . $dbname . ' imported with no tables';
+					continue;
+				}
+				$done[] = $dbname;
+			} catch (Throwable $e) {
+				self::$restoreDataErrors[] = $dbname . ': ' . $e->getMessage();
 			}
-			self::restoreMysql($dbname, (string) $cred['user'], (string) $cred['pass'], $sql, (string) ($cred['host'] ?? '127.0.0.1'));
-			$done[] = $dbname;
 		}
 
 		return $done;
+	}
+
+	/** @var list<string> */
+	public static array $restoreDataErrors = array();
+
+	/**
+	 * Live table count. SHOW TABLES, not information_schema, and a short timeout
+	 * so the databases list cannot hang the panel.
+	 */
+	public static function schemaTableCount(string $dbname): int
+	{
+		if (!self::dbIdent($dbname) || !extension_loaded('pdo_mysql')) {
+			return -1;
+		}
+		try {
+			$cred = self::mysqlLoginForDump();
+			$opts = array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 3);
+			if (defined('PDO::MYSQL_ATTR_CONNECT_TIMEOUT')) {
+				$opts[PDO::MYSQL_ATTR_CONNECT_TIMEOUT] = 3;
+			}
+			$host = (string) ($cred['host'] ?? '127.0.0.1');
+			$pdo = new PDO(
+				'mysql:host=' . $host . ';port=3306;charset=utf8mb4',
+				(string) $cred['user'],
+				(string) $cred['pass'],
+				$opts
+			);
+			$pdo->exec('SET SESSION max_statement_time=3');
+			$st = $pdo->query('SHOW TABLES FROM `' . str_replace('`', '', $dbname) . '`');
+			if ($st === false) {
+				return -1;
+			}
+			$n = 0;
+			while ($st->fetch(PDO::FETCH_NUM)) {
+				$n++;
+			}
+
+			return $n;
+		} catch (Throwable $e) {
+			return -1;
+		}
 	}
 
 	public static function locateDatabaseDump(string $bdir, string $dbname, string $nname = ''): string
@@ -1331,15 +1413,20 @@ final class KloxoBackup
 			if (function_exists('exists_in_db') && !exists_in_db(null, 'domain', (string) $dom->nname)) {
 				continue;
 			}
-			if (self::unpackMailDomain($domain, $bdir, $id)) {
-				$done[] = $domain;
+			try {
+				if (self::unpackMailDomain($domain, $bdir, $id)) {
+					$done[] = $domain;
+					continue;
+				}
+			} catch (Throwable $e) {
+				self::$restoreDataErrors[] = $domain . ': ' . $e->getMessage();
 				continue;
 			}
 			$hasAccounts = isset($dom->mmail_o) && is_object($dom->mmail_o)
 				&& isset($dom->mmail_o->mailaccount_l) && is_array($dom->mmail_o->mailaccount_l)
 				&& $dom->mmail_o->mailaccount_l !== array();
 			if ($hasAccounts && !self::domainHasMaildir($domain)) {
-				throw new KloxoBackupException('no mail archive in the backup for ' . $domain);
+				self::$restoreDataErrors[] = 'no mail archive in the backup for ' . $domain;
 			}
 		}
 

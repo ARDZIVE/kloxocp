@@ -705,11 +705,15 @@ function kloxo_pma_check_login(string $user, string $pass, string $host = '127.0
 		return '';
 	}
 	try {
+		$opts = array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 4);
+		if (defined('PDO::MYSQL_ATTR_CONNECT_TIMEOUT')) {
+			$opts[PDO::MYSQL_ATTR_CONNECT_TIMEOUT] = 4;
+		}
 		new PDO(
 			'mysql:host=' . ($host !== '' ? $host : '127.0.0.1') . ';port=3306;charset=utf8mb4',
 			$user,
 			$pass,
-			array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 4)
+			$opts
 		);
 	} catch (PDOException $e) {
 		$msg = trim(preg_replace('/\s+/', ' ', $e->getMessage()) ?? '');
@@ -956,8 +960,31 @@ function kloxo_pma_last_db_user(?string $set = null): string
  * GET: per-database SSO (?db=) as that MariaDB user, else admin kloxo_pma.
  * Otherwise MySQL logon, then redirect.
  */
+/**
+ * Existing installs keep the config written at install. Add the hang guards
+ * if that file was written before DisableIS was in the template.
+ */
+function kloxo_pma_ensure_config(?string $root = null): void
+{
+	$cfg = kloxo_pma_root($root) . '/httpdocs/thirdparty/phpMyAdmin/config.inc.php';
+	if (!is_file($cfg) || !is_writable($cfg)) {
+		return;
+	}
+	$txt = (string) @file_get_contents($cfg);
+	if ($txt === '' || str_contains($txt, "DisableIS")) {
+		return;
+	}
+	$add = "\n// information_schema scans hang phpMyAdmin after a restore of large databases.\n"
+		. "\$cfg['Servers'][\$i]['DisableIS'] = true;\n"
+		. "\$cfg['Servers'][\$i]['connect_timeout'] = 5;\n"
+		. "\$cfg['ExecTimeLimit'] = 60;\n"
+		. "\$cfg['MaxNavigationItems'] = 50;\n";
+	@file_put_contents($cfg, $txt . $add, LOCK_EX);
+}
+
 function kloxo_pma_signon_page(?string $root = null): void
 {
+	kloxo_pma_ensure_config($root);
 	$error = '';
 	$user = 'kloxo_pma';
 	if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {

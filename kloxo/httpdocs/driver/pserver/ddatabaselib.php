@@ -17,6 +17,7 @@ class databasecore extends Lxdb
 	static $__desc_mysqldb_usage = array("q", "",  "database_disk_usage_(mb)");
 	static $__desc_mssqldb_usage = array("q", "",  "database_disk_usage_(mb)");
 	static $__desc_phpmyadmin_f  = array("b", "",  "", "__stub_phpmyadmin_url");
+	static $__desc_table_count_f = array("n", "",  "tables");
 
 	static $__acdesc_update_update = array("", "",  "edit_db");
 	static $__acdesc_update_phpmyadmin = array("", "",  "phpmyadmin");
@@ -170,6 +171,33 @@ class databasecore extends Lxdb
 
 	Function display($var)
 	{
+		if ($var === 'table_count_f') {
+			$dbname = '';
+			if (isset($this->dbname) && is_string($this->dbname) && $this->dbname !== '') {
+				$dbname = $this->dbname;
+			} elseif (isset($this->nname)) {
+				$dbname = (string) $this->nname;
+			}
+			if (str_contains($dbname, '___')) {
+				$dbname = substr($dbname, strrpos($dbname, '___') + 3);
+			}
+			if (!class_exists('KloxoBackup', false)) {
+				$kb = dirname(__DIR__, 2) . '/lib/php/kloxo_backup.php';
+				if (is_file($kb)) {
+					include_once $kb;
+				}
+			}
+			if (!class_exists('KloxoBackup', false)) {
+				return '?';
+			}
+			$n = KloxoBackup::schemaTableCount($dbname);
+			if ($n < 0) {
+				return '?';
+			}
+
+			return (string) $n;
+		}
+
 		return parent::display($var);
 	}
 
@@ -336,7 +364,8 @@ class databasecore extends Lxdb
 		$nlist['parent_clname'] = '5%';
 		$nlist['syncserver'] = '5%';
 		$nlist['username'] =  '10%';
-		$nlist['nname'] =  '70%';
+		$nlist['nname'] =  '60%';
+		$nlist['table_count_f'] = '8%';
 		$nlist['dbtype'] = '10%';
 		return $nlist;
 	}
