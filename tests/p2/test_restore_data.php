@@ -167,7 +167,7 @@ check(str_contains($pmaSign, 'set_time_limit(40)')
 $db = (string) file_get_contents($repo . '/kloxo/httpdocs/driver/pserver/ddatabaselib.php');
 check(str_contains($db, 'table_count_f') && str_contains($db, 'schemaTableCount'),
 	'MySQL database list shows a live table count');
-check(str_contains($bak, 'array_slice($files, 0, 200'),
+check(str_contains($bak, 'array_slice($out, 0, 200'),
 	'Spam Training lists at most 200 newest messages');
 $lxbackupSrc = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/html/lxbackuplib.php');
 check(str_contains($lxbackupSrc, "ini_set('memory_limit', '1024M')")
