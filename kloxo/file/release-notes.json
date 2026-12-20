@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122005",
+        "date": "2026-12-20",
+        "items": [
+            {
+                "subject": "Extend Fail2Ban backend timeouts and add resilient local socket retries to prevent premature read timeouts during intensive jail status checks and reloads",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122004",
         "date": "2026-12-20",
         "items": [

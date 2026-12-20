@@ -3834,6 +3834,87 @@ function kloxo_is_commandcenter_update(): bool
 }
 
 /**
+ * Fail2Ban pages talk to kloxo-backend for overview and Reload.
+ * overview() runs fail2ban-client once per jail; apply() may restart the
+ * unit (startService waits up to 40s). The ordinary 5s local read window
+ * then reports "No socket connect to server" while the backend is still
+ * working, which is what Reload showed after a fresh install / during restore.
+ */
+function kloxo_is_fail2ban_request(): bool
+{
+	return function_exists('kloxo_request_object_class')
+		&& kloxo_request_object_class() === 'fail2ban';
+}
+
+/**
+ * True when a Backup / Restore job file says work is still running.
+ * Read-only: does not finish or rewrite the job.
+ */
+function kloxo_backup_job_is_running(): bool
+{
+	$files = array();
+	$home = '/home/kloxo/client';
+	if (is_dir($home)) {
+		$got = glob($home . '/*/__backup/.kloxo-job.json');
+		if (is_array($got)) {
+			$files = $got;
+		}
+	}
+	$root = '';
+	if (function_exists('kloxo_program_root')) {
+		$root = rtrim((string) kloxo_program_root(), '/');
+	}
+	if ($root === '' || !is_dir($root . '/httpdocs')) {
+		$guess = dirname(__DIR__, 3);
+		if (is_dir($guess . '/httpdocs')) {
+			$root = $guess;
+		}
+	}
+	if ($root !== '') {
+		$fallback = glob($root . '/var/backup-job/*.json');
+		if (is_array($fallback)) {
+			$files = array_merge($files, $fallback);
+		}
+	}
+	$now = time();
+	foreach ($files as $path) {
+		if (!is_string($path) || !is_readable($path)) {
+			continue;
+		}
+		$raw = @file_get_contents($path);
+		if (!is_string($raw) || $raw === '') {
+			continue;
+		}
+		$job = json_decode($raw, true);
+		if (!is_array($job)) {
+			continue;
+		}
+		$stage = (string) ($job['stage'] ?? '');
+		if ($stage !== 'doing' && $stage !== 'extract') {
+			continue;
+		}
+		$pid = (int) ($job['pid'] ?? 0);
+		$updated = (int) ($job['updated'] ?? 0);
+		$alive = false;
+		if ($pid > 0) {
+			if (is_dir('/proc/' . $pid)) {
+				$alive = true;
+			} elseif (function_exists('posix_kill')) {
+				$alive = @posix_kill($pid, 0);
+			}
+		}
+		if ($alive) {
+			return true;
+		}
+		if ($pid < 1 && $updated > 0 && ($now - $updated) < 90) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
  * Connect and read timeouts (seconds) for kloxo-backend / slave RPC.
  * Normal page loads must not wait a day when the backend is wedged.
  *
@@ -3865,6 +3946,16 @@ function kloxo_backend_io_timeouts(string $raddress = 'localhost'): array
 
 	if (kloxo_is_commandcenter_update()) {
 		return array($local ? 10 : 30, 540);
+	}
+
+	if (kloxo_is_fail2ban_request()) {
+		// 16 jail status calls, fail2ban-client -t, and a unit restart.
+		return array($local ? 10 : 30, $local ? 90 : 120);
+	}
+
+	if (function_exists('kloxo_backup_job_is_running') && kloxo_backup_job_is_running()) {
+		// Restore saturates disk; 2s connect / 5s read then miss a live backend.
+		return array($local ? 10 : 30, $local ? 30 : 60);
 	}
 
 	// Keep short: a wedged sync must not leave the busy modal up after

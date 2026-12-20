@@ -485,6 +485,17 @@ check(str_contains($f2bUi, 'rl_exec_get(null, $this->syncServerName(), array(\'K
 	'Fail2Ban panel path uses kloxo-backend with no local fallback');
 check(str_contains($f2bUi, 'kloxo-backend') && str_contains($f2bUi, 'must be root'),
 	'Fail2Ban page hints to start kloxo-backend when the socket needs root');
+check(str_contains($f2bUi, 'Jail state is unknown until that call succeeds')
+	&& str_contains($f2bUi, '!$backendFailed && empty($st[\'active\'])')
+	&& str_contains($f2bUi, 'The jail list could not be read'),
+	'a backend miss does not claim Fail2Ban is stopped or that no jails exist');
+check(str_contains($f2bLx, 'function kloxo_is_fail2ban_request')
+	&& str_contains($f2bLx, 'return array($local ? 10 : 30, $local ? 90 : 120)'),
+	'Fail2Ban backend calls get a 90s local read window');
+$f2bRemote = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/html/remotelib.php');
+check(substr_count($f2bRemote, 'stream_socket_client("{$con}://{$rraddress}:{$port}"') >= 3
+	&& str_contains($f2bRemote, 'usleep(250000)'),
+	'localhost backend connect retries before reporting No socket connect to server');
 check(str_contains($f2bUi, "'a=show&sa=banned'")
 	&& str_contains($f2bUi, "'a=show&sa=whitelists'")
 	&& str_contains($f2bUi, "'a=show&sa=activity'")

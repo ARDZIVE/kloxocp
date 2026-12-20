@@ -564,6 +564,10 @@ function send_to_some_stream_server($type, $size, $raddress, $var, $fd, $reexec 
 
 	if ($raddress === "localhost") {
 		$socket = stream_socket_client("{$con}://{$rraddress}:{$port}", $errno, $errstr, $connectTimeout);
+		if ($socket <= 0) {
+			usleep(250000);
+			$socket = stream_socket_client("{$con}://{$rraddress}:{$port}", $errno, $errstr, $connectTimeout);
+		}
 	} else {
 		// Per-install self-signed keys: verify the cert exists, allow self-signed
 		// (mutual TLS / pinned CA not built yet). Better than verify_peer off (N9).
@@ -594,9 +598,10 @@ function send_to_some_stream_server($type, $size, $raddress, $var, $fd, $reexec 
 		//	lxshell_background("/usr/sbin/lxrestart", $sgbl->__var_program_name);
 
 			exec_with_all_closed(array('sh', '/script/load-wrapper')); // argv (security KK1)
-			throw new lxException($login->getThrow('no_socket_connect_to_server'), '', $raddress);
-			throw new lxException($login->getThrow('restarting_backend'), '', $raddress);
-		} else {
+			usleep(400000);
+			$socket = @stream_socket_client("{$con}://{$rraddress}:{$port}", $errno, $errstr, $connectTimeout);
+		}
+		if ($socket <= 0) {
 			throw new lxException($login->getThrow('no_socket_connect_to_server'), '', $raddress);
 		}
 	}

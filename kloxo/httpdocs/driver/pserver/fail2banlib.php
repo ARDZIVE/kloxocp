@@ -218,6 +218,9 @@ class fail2ban extends lxclass
 		$whitelist = (isset($ov['whitelist']) && is_array($ov['whitelist'])) ? $ov['whitelist'] : array();
 		$log = (isset($ov['log']) && is_array($ov['log'])) ? $ov['log'] : array();
 		$err = isset($st['error']) ? (string) $st['error'] : '';
+		$backendFailed = $err !== '' && (str_contains($err, 'fail2ban_backend_failed')
+			|| str_contains($err, 'No socket connect')
+			|| str_contains($err, 'must be root'));
 		$host = $this->syncServerName();
 		$skin = $this->skinColor();
 		$h = static function ($v) {
@@ -254,19 +257,23 @@ class fail2ban extends lxclass
 		}
 		if ($err !== '') {
 			echo '<div class="kloxo-f2b-alert">Error: ' . $h($this->errorText($err)) . '</div>';
-			if (str_contains($err, 'fail2ban_backend_failed') || str_contains($err, 'must be root')) {
+			if ($backendFailed) {
 				echo '<div class="kloxo-f2b-alert">Fail2Ban control needs root via <code>kloxo-backend</code> '
-					. '(Services → start <code>kloxo-backend</code>), then Refresh.</div>';
+					. '(Services → start <code>kloxo-backend</code>), then Refresh. '
+					. 'Jail state is unknown until that call succeeds.</div>';
 			}
 		}
-		if (empty($st['active'])) {
+		if (!$backendFailed && empty($st['active'])) {
 			echo '<div class="kloxo-f2b-alert">Fail2Ban is not running on this host. Use Reload to apply '
 				. 'the settings and start it, or start <code>fail2ban</code> from Services.</div>';
 		}
 
-		$this->printSectionToolbar($section, $host, $nRunning, count($banned), count($whitelist), count($log), $h);
+		$this->printSectionToolbar($section, $host, $nRunning, count($banned), count($whitelist), count($log), $h, $backendFailed);
 
-		if ($section === 'banned') {
+		if ($backendFailed) {
+			echo '<div class="kloxo-f2b-hint">The jail list could not be read. Reload or Refresh after '
+				. '<code>kloxo-backend</code> answers.</div>';
+		} elseif ($section === 'banned') {
 			$this->printBannedSection($banned, $host, $h);
 		} elseif ($section === 'whitelists') {
 			$this->printWhitelistSection($whitelist, $host, $h);
@@ -282,7 +289,7 @@ class fail2ban extends lxclass
 	/**
 	 * @param callable $h
 	 */
-	function printSectionToolbar($section, $host, $nRunning, $nBanned, $nWhite, $nLog, $h)
+	function printSectionToolbar($section, $host, $nRunning, $nBanned, $nWhite, $nLog, $h, $unknown = false)
 	{
 		$refreshAct = 'a=show';
 		if ($section === 'banned') {
@@ -294,7 +301,9 @@ class fail2ban extends lxclass
 		}
 
 		$meta = '';
-		if ($section === 'jails') {
+		if ($unknown) {
+			$meta = 'unknown';
+		} elseif ($section === 'jails') {
 			$meta = (int) $nRunning . ' running';
 		} elseif ($section === 'banned') {
 			$meta = (int) $nBanned . ' banned';
@@ -956,20 +965,32 @@ class fail2ban extends lxclass
 		if (!$useBackend) {
 			return $method === 'config' ? KloxoFail2ban::loadConfig() : call_user_func_array(array('KloxoFail2ban', $method), $args);
 		}
-		try {
-			// 5th arg false: no in-process fallback as the panel user.
-			$got = $method === 'config'
-				? rl_exec_get(null, $this->syncServerName(), array('KloxoFail2ban', 'loadConfig'), array(), false)
-				: rl_exec_get(null, $this->syncServerName(), array('KloxoFail2ban', $method), $args, false);
-			if (is_array($got)) {
-				return $got;
+		$tries = ($method === 'apply') ? 1 : 2;
+		for ($try = 0; $try < $tries; $try++) {
+			try {
+				// 5th arg false: no in-process fallback as the panel user.
+				$got = $method === 'config'
+					? rl_exec_get(null, $this->syncServerName(), array('KloxoFail2ban', 'loadConfig'), array(), false)
+					: rl_exec_get(null, $this->syncServerName(), array('KloxoFail2ban', $method), $args, false);
+				if (is_array($got)) {
+					return $got;
+				}
+			} catch (Throwable $e) {
+				$msg = trim((string) $e->getMessage());
+				if ($e instanceof lxException && isset($e->value) && (string) $e->value !== '') {
+					$msg = trim($msg . ' ' . (string) $e->value);
+				}
+				if ($msg !== '') {
+					$fail['error'] = 'fail2ban_backend_failed: ' . $msg;
+					$fail['status']['error'] = $fail['error'];
+				}
+				$timedOut = str_contains($msg, 'timed out');
+				if ($try + 1 < $tries && !$timedOut) {
+					usleep(400000);
+					continue;
+				}
 			}
-		} catch (Throwable $e) {
-			$msg = trim((string) $e->getMessage());
-			if ($msg !== '') {
-				$fail['error'] = 'fail2ban_backend_failed: ' . $msg;
-				$fail['status']['error'] = $fail['error'];
-			}
+			break;
 		}
 
 		return $fail;

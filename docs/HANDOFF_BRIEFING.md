@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122004**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122005**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -855,9 +855,18 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   only loopback + optional install SSH client — whitelist the admin egress after
   install. A prior true-allports ban needs console `fail2ban-client unban --all`
   then Fail2Ban Reload after upcp.
-  Tests: `tests/p2/test_fail2ban.php` (80 checks: fake `fail2ban-client` and
+  Fail2Ban page loads and Reload use a 90s local kloxo-backend read window
+  (`kloxo_is_fail2ban_request`): overview runs `fail2ban-client` once per jail
+  and apply may `systemctl restart fail2ban` (up to 40s). The ordinary 5s
+  window reported "No socket connect to server" while the backend was still
+  working, then the page also claimed Fail2Ban was not running and listed no
+  jails. A backend miss now says the jail state is unknown. Localhost connect
+  retries once, and again after `load-wrapper`. While a restore/backup job is
+  running, ordinary local RPC uses 10s connect / 30s read.
+  Tests: `tests/p2/test_fail2ban.php` (84 checks: fake `fail2ban-client` and
   systemctl in a temp tree via `KloxoFail2ban::$fsPrefix`, validation, render, apply/rollback, ban rules,
-  log parsing, auth-log format, filter regexes translated to PHP, installer `--dry-run`, tabbed UI chrome),
+  log parsing, auth-log format, filter regexes translated to PHP, installer `--dry-run`, tabbed UI chrome,
+  backend-miss UI, 90s Fail2Ban window),
   `test_server_pages.php` (page, tabs, forms, wiring, a fake-machine render per section). Beige tabs split
   the old single page: **Fail2Ban** (jails), **Banned IPs**, **Whitelist**, **Recent Activity**, plus
   **Ban IP** / **Settings** forms (`sa=whitelist` Add form appears only while open → `updateWhitelist` →
@@ -868,7 +877,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122004 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122005 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1465,7 +1474,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122004**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122005**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
