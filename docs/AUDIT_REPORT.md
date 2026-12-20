@@ -141,9 +141,9 @@ is a no-op; `download_file()` refuses `http://`; version and wordlist HTTP fetch
 * **H6: Sudoers rule CLOSED.** `pscript/set-kloxo-php` no longer writes
   `lxlabs ALL=(ALL:ALL) NOPASSWD:/opt/kloxo` to `/etc/sudoers.d/mount`. Existing installs
   that already have that file must delete it by hand.
-* **H7: Outdated bundled code.** PHPMailer 5.2.19 (EOL, known CVEs fixed in later
-  releases), PEAR/WebDAV (do not even parse on PHP 8), `formmail.php` (2001-2004, a historic spam/injection
-  target), ExtJS 2.x. Replace or drop each.
+* **H7: Outdated bundled code. CLOSED for the shipped leftovers.** PHPMailer 5.2.19 is a
+  refuse-to-construct stub; leftover POP3/OAuth files, PEAR/WebDAV (`httpdocs/webdisk`),
+  `formmail.php`, `sesubmit`, and ExtJS 2.x are deleted.
 
 ### Medium
 

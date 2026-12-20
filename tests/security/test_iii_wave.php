@@ -70,18 +70,18 @@ expect(
 	&& str_contains($html, '$valEsc')
 	&& !str_contains($html, 'name="frm_hpfilter[<?= $filtername ?>][<?= $name ?>_o_cont]" value="<?= $value ?>"')
 	&& substr_count($html, 'security III5') >= 5
-	&& str_contains($frame, 'security III5'),
+	&& str_contains($frame, 'Location: /display.php'),
 	'III5 Advanced Search + leftover getSkinColor hex'
 );
 
 $lib = (string) file_get_contents($root . '/kloxo/httpdocs/lib/html/lib.php');
 $lxlib = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/lxlib.php');
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $toast = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 
 expect(
 	str_contains($lxlib, 'security III6')
-	&& str_contains($extSec, 'security III6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($toast, 'security III6')
 	&& str_contains($lxlib, 'gated unserialize')
 	&& str_contains($lib, 'HHH5 / III5'),

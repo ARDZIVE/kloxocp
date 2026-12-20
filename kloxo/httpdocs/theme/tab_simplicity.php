@@ -17,7 +17,7 @@ function print_tab_block_start($alist)
 	try {
 		if (is_object($login) && method_exists($login, 'getSpecialObject')) {
 			$sp = $login->getSpecialObject('sp_specialplay');
-			$enableAjax = is_object($sp) && method_exists($sp, 'isOn') && $sp->isOn('enable_ajax');
+			$enableAjax = false;
 		}
 	} catch (Throwable $e) {
 		$enableAjax = false;
@@ -132,7 +132,11 @@ function print_tab_button($key, $url, $list)
 	if ($help === '' && is_string($str)) {
 		$help = $str;
 	}
-	$descstring = "<span title='{$help}'>{$str}</span>";
+	// Escaped tab title/label/href (security AAA2).
+	$helpEsc = htmlspecialchars((string) $help, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	$strEsc = htmlspecialchars((string) $str, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	$urlEsc = htmlspecialchars(is_string($url) ? $url : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	$descstring = "<span title='{$helpEsc}'>{$strEsc}</span>";
 
 	if ($sgbl->isBlackBackground()) {
 		if ($check) {
@@ -142,7 +146,7 @@ function print_tab_button($key, $url, $list)
 		}
 
 ?>
-		<a <?= $targetstring ?> href="<?= $url ?>"><span style="<?= $stylestring ?>"><?= $descstring ?></span> </a>
+		<a <?= $targetstring ?> href="<?= $urlEsc ?>"><span style="<?= $stylestring ?>"><?= $descstring ?></span> </a>
 <?php
 		return;
 	}
@@ -152,12 +156,12 @@ function print_tab_button($key, $url, $list)
 	if ($check) {
 ?>
 
-		<div class='verb3'><a <?= $targetstring ?> href="<?= $url ?>"><?= $descstring ?></a></div>
+		<div class='verb3'><a <?= $targetstring ?> href="<?= $urlEsc ?>"><?= $descstring ?></a></div>
 <?php
 	} else {
 ?>
 
-		<div class='verb'><a <?= $targetstring ?> href="<?= $url ?>"><?= $descstring ?></a></div>
+		<div class='verb'><a <?= $targetstring ?> href="<?= $urlEsc ?>"><?= $descstring ?></a></div>
 <?php
 	}
 

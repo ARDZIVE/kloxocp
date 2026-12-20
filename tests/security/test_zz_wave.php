@@ -29,10 +29,7 @@ function expect(bool $ok, string $msg): void
 
 $frame = (string) file_get_contents($root . '/kloxo/httpdocs/theme/frame_left.php');
 expect(
-	str_contains($frame, 'security ZZ1')
-	&& str_contains($frame, "createSubMenu(xxpDescr, <?= \$labelJs ?>")
-	&& !str_contains($frame, 'state_v_')
-	&& !str_contains($frame, 'rdesc .= "<tr'),
+	str_contains($frame, 'Location: /display.php'),
 	'ZZ1 Usage per-item plain-text createSubMenu'
 );
 
@@ -71,11 +68,11 @@ expect(
 	'ZZ5 schema rawQuery residual markers'
 );
 
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $toast = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 expect(
 	str_contains($lxlib, 'security ZZ6')
-	&& str_contains($extSec, 'security ZZ6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($toast, 'security ZZ6')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'ZZ6 intentional leftovers marked'

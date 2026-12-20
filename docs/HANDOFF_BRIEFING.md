@@ -41,7 +41,7 @@ kloxo-cp/
   README.md, NOTICE, LICENSE.txt, AGENTS.md
   .cursor/rules/kloxo-cp.mdc     standing rules for Cursor
   kloxo/                         panel source; installs to /opt/kloxo (was upstream "kloxo/")
-    httpdocs/                    web UI, libs (lib/, driver/, theme/, lang/), PEAR/WebDAV bundle (webdisk/)
+    httpdocs/                    web UI, libs (lib/, driver/, theme/, lang/)
     bin/ sbin/ pscript/          backend and maintenance scripts (PHP and shell)
     bin/kloxocp                  NEW operator CLI (PHP 8.3: status, doctor, upcp/update with auto-rollback, snapshot, rollback)
     bin/mail/kloxo-mail          NEW mail tool (PHP 8.3, standalone)
@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122001**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122002**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -868,7 +868,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122001 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122002 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -902,11 +902,15 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   theme, saved in `localStorage['kloxo-theme']`), `theme/css/atlas-login.css` (+ `login/index.php`:
   one centred card, same markup/forms), and the inline CSS of
   `lib/php/kloxo_recovery_page.php` (still no script, CSP unchanged; dark by media query only).
-  Wiring: `htmllib::atlasEnabled()` (skin `simplicity` only), `print_include_jscript` links the
+  Wiring: `htmllib::atlasEnabled()` (on whenever a login object exists), `print_include_jscript` links the
   assets, `print_real_beginning` emits `<body class="atlas">` and calls `AtlasChrome.boot()`
   right after the header; `coredisplaylib.php` adds DOCTYPE + viewport; `menu.php` carries
   `data-at` on the 8 top-level groups. `kloxo-toast.js`: success 6 s, info 9 s, warning/error
-  15 s, hover pauses, click dismisses. The feather skin is untouched. No web fonts, no
+  15 s, hover pauses, click dismisses. The old feather skin, ExtJS/YUI bundle, XP left-frame
+  menu, frameset pages (`index`/`lbin`/`frame_*`), theme backgrounds, webdisk, formmail,
+  sesubmit, leftover PHPMailer POP/OAuth files, the VNC Java applet path and the root
+  `execzsh.sh` jailshell helper are removed. Atlas is the only panel look; `getSkinDir()`
+  always returns `simplicity/default` because Atlas still reads that DOM. No web fonts, no
   frameworks, no images (system font stack, inline SVG).
   Tested: `tests/p2/test_atlas.php` (18 source checks incl. "every atlas.css selector is scoped",
   `node --check`), existing P2/P1/security suites give the same results as `HEAD`
@@ -1448,7 +1452,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122001**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122002**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

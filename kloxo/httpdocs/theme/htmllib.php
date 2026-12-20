@@ -418,27 +418,7 @@ class HtmlLib
 			return;
 		}
 
-		$skin_name = 'simplicity';
-		try {
-			if (isset($login) && is_object($login) && method_exists($login, 'getSpecialObject')) {
-				$sp = $login->getSpecialObject('sp_specialplay');
-				if (is_object($sp) && !empty($sp->skin_name)) {
-					$skin_name = $sp->skin_name;
-				}
-			}
-		} catch (Throwable $e) {
-			$skin_name = 'simplicity';
-		}
-
-		// MR -- because 'default' skin removed
-		if ($skin_name === 'default' || $skin_name === '' || $skin_name === null) {
-			$skin_name = 'simplicity';
-		}
-
-		$path = getLinkCustomfile("theme", "tab_{$skin_name}.php");
-		if (!is_file($path)) {
-			$path = getLinkCustomfile("theme", "tab_simplicity.php");
-		}
+		$path = getLinkCustomfile("theme", "tab_simplicity.php");
 		if (!is_file($path)) {
 			return;
 		}
@@ -1059,517 +1039,14 @@ class HtmlLib
 
 	function print_dialog($alist, $obj)
 	{
-		global $gbl, $sgbl, $login, $ghtml;
-
-		$buttonpath = get_image_path();
-
-		$lclass = $login->get__table();
-		$talist = null;
-
-		$dwidth = "600";
-		$dheight = "400";
-
-		if ($login->dialogsize) {
-			list($dwidth, $dheight) = explode("x", $login->dialogsize);
-		}
-
-		foreach ($alist as $k => $a) {
-			if (!csb($k, "__v_dialog")) {
-				continue;
-			}
-
-			$talist[$k] = $a;
-		}
-
-		if (!$talist) {
-			return;
-		}
-
-		$buttonpath = get_image_path();
-		// Escaped comments dlg header (security KKK3).
-		$dlgIdEsc = htmlspecialchars((string) $obj->getId(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-?>
-
-		<div id="comments-dlg" style="visibility:hidden;">
-			<div class="x-dlg-hd"><?= $dlgIdEsc ?></div>
-			<div class="x-dlg-bd">
-<?php
-
-		$count = 0;
-		$first_tab = null;
-
-		foreach ($talist as $k => $a) {
-			$descr = $this->getActionDetails($a, null, $buttonpath, $path, $post, $file, $name, $image, $__t_identity);
-
-			if ($count === 0) {
-				$first_tab = $k;
-			}
-
-			$count++;
-			// Escaped comments dlg tab id/title (security JJJ3).
-			$tabId = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $k) ?: ('tab' . (string) $count);
-			$tabTitle = htmlspecialchars((string) ($descr[2] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-?>
-				<div id="<?= $tabId ?>-tab" class="x-dlg-tab" title="<?= $tabTitle ?>">
-					<div id="<?= $tabId ?>-list" class="inner-tab"></div>
-				</div>
-<?php
-		}
-?>
-
-			</div>
-			<div class="x-dlg-ft">
-				<div id="dlg-msg"><span id="post-error" class="posting-msg"><img src="/theme/extjs/warning.gif" width="16" height="16" align="absmiddle"/>&nbsp;<span	id="post-error-msg"></span></span>
-					<span id="post-wait" class="posting-msg"><img src="/theme/extjs/default/grid/loading.gif" width="16" height="16" align="absmiddle"/>&nbsp;Updating...</span>
-				</div>
-			</div>
-		</div>
-<?php
-		$post_path = str_replace(getcwd(), "", getLinkCustomfile("/theme/extjs/css", "post.css"));
-
-		$this->print_css_source($post_path);
-?>
-
-		<script>
-			var global_formname;
-			
-			var Comments = function() {
-				var dialog, postLink, viewLink, txtComment;
-				var tabs, commentsList, renderer;
-				var wait, error, errorMsg;
-				var posting = false;
-
-				var global_tabid = '<?=$first_tab?>-tab';
-
-				return {
-
-					init: function() {
-						// cache some elements for quick access
-						// txtComment = Ext.get('comment');
-						wait = Ext.get('post-wait');
-						error = Ext.get('post-error');
-						errorMsg = Ext.get('post-error-msg');
-
-						this.createDialog();
-
-<?php
-		foreach ($talist as $k => $a) {
-			$na = str_replace("display.php", "ajax.php", $a);
-?>
-						<?=$k?>Link = Ext.get('<?=$k?>-comment');
-						<?=$k?>Link.on('click', function (e) {
-							e.stopEvent();
-							var tabname = global_tabid.substr(0, global_tabid.length - 4);
-
-							if (tabname == '<?=$k?>') {
-								var tList = Ext.get('<?=$k?>-list');
-								// set up the comment renderer, all ajax requests for commentsList
-								// go through this render
-								var tum = tList.getUpdateManager();
-								//tum.update('/ajax.php?frm_action=updateform&frm_subaction=password');
-								tum.update('<?=$na?>&r=' + Math.random());
-							}
-
-							tabs.activate('<?=$k?>-tab');
-							dialog.show(<?=$k?>Link);
-						});
-<?php
-		}
-?>
-
-					},
-
-					okComment: function() {
-						this.submitComment('ok');
-					},
-
-					allComment: function() {
-						if (confirm("Do you really want to apply the above settings to all the objects visible in the top right selectbox?")) {
-							this.submitComment('all');
-						} else {
-							return null;
-						}
-					},
-
-					// submit the comment to the server
-					submitComment: function (x) {
-						if (!check_for_needed_variables(global_formname)) {
-							return;
-						}
-
-						g_postBtn.disable();
-						g_okBtn.disable();
-						//g_allBtn.disable();
-						wait.radioClass('active-msg');
-
-						var commentSuccess = function (o) {
-							g_postBtn.enable();
-							g_okBtn.enable();
-							//g_allBtn.enable();
-
-							var data = renderer.parse(o.responseText);
-							//alert(o.responseText);
-							try {
-								data = JSON.parse(o.responseText);
-							} catch (eParse) {
-								data = null;
-							}
-							// if we got a comment back
-							if (data) {
-								if (data.returnvalue == 'success') {
-									if (data.refresh) {
-										top.mainframe.window.location.reload();
-									}
-									if (x == 'ok' || x == 'all') {
-										dialog.hide();
-									}
-								} else {
-									var tabname = global_tabid.substr(0, global_tabid.length - 4);
-									var tList = Ext.get(tabname + '-list');
-									// set up the comment renderer, all ajax requests for commentsList
-									// go through this render
-									var tum = tList.getUpdateManager();
-									//tum.update('/ajax.php?frm_action=updateform&frm_subaction=password');
-									tum.update('/ajax.php?r=' + Math.random() + "&" + data.url);
-								}
-								wait.removeClass('active-msg');
-								renderer.append(data.message);
-								return data.returnvalue;
-							} else {
-								error.radioClass('active-msg');
-								errorMsg.update(o.responseText);
-								//eval(tabname + "um.update('/ajax.php?frm_action=updateform&frm_subaction=password');");
-
-							}
-						};
-
-						var commentFailure = function (o) {
-							g_postBtn.enable();
-							g_allBtn.enable();
-							g_okBtn.enable();
-							error.radioClass('active-msg');
-							errorMsg.update('Unable to connect.');
-						};
-
-						if (x == 'all') {
-							var ur = '/ajax.php?frm_change=updateall'
-						} else {
-							var ur = '/ajax.php'
-						}
-
-						Ext.lib.Ajax.formRequest(global_formname, ur, {success: commentSuccess, failure: commentFailure});
-					},
-
-					createDialog: function() {
-						dialog = new Ext.BasicDialog("comments-dlg", {
-							autoTabs: true,
-							width:<?=$dwidth?>,
-							height:<?=$dheight?>,
-							shadow: true,
-							minWidth: 300,
-							minHeight: 300
-						});
-						dialog.addKeyListener(27, dialog.hide, dialog);
-						g_okBtn = dialog.addButton('OK', this.okComment, this);
-						dialog.addButton('Cancel', dialog.hide, dialog);
-						g_postBtn = dialog.addButton('Apply', this.submitComment, this);
-						g_allBtn = dialog.addButton('All Update', this.allComment, this);
-
-
-						// clear any messages and indicators when the dialog is closed
-						dialog.on('hide', function() {
-							wait.removeClass('active-msg');
-							error.removeClass('active-msg');
-							//txtComment.dom.value = '';
-						});
-
-						// store a refeence to the tabs
-						tabs = dialog.getTabs();
-
-						// auto fit the comment box to the dialog size
-						var sizeTextBox = function (x) {
-							//txtComment.setSize(dialog.size.width-44, dialog.size.height-264);
-							if (x != 'init') {
-								Ext.lib.Ajax.request('post', '/ajax.php', {success: null, failure: null },
-									'frm_action=update&frm_subaction=dialogsize&frm_<?=$lclass?>_c_dialogsize=' +
-										dialog.size.width + 'x' + dialog.size.height);
-							}
-						};
-
-						sizeTextBox('init');
-						dialog.on('resize', sizeTextBox);
-
-						// hide the post button if not on Post tab
-						tabs.on('tabchange', function (panel, tab) {
-							// postBtn.setVisible(tab.id == 'post-tab');
-							global_tabid = tab.id;
-						});
-
-<?php
-		foreach ($talist as $k => $a) {
-			if (!csb($k, "__v_dialog")) {
-				continue;
-			}
-
-			$na = str_replace("display.php", "ajax.php", $a);
-?>
-						<?=$k?>List = Ext.get('<?=$k?>-list');
-						// set up the comment renderer, all ajax requests for commentsList
-						// go through this render
-						renderer = new CommentRenderer(<?=$k?>List);
-						var <?=$k?>um = <?=$k?>List.getUpdateManager();
-						<?=$k?>um.setRenderer(renderer);
-
-						// lazy load the comments when the view tab is activated
-						tabs.getTab('<?=$k?>-tab').on('activate', function() {
-							<?=$k?>um.update('<?=$na?>&r=' + Math.random());
-						});
-<?php
-		}
-?>
-
-					}
-				};
-			}();
-
-			// JSON.parse only (N19); form HTML is from CSRF-gated ajax.php for the
-			// logged-in session — refuse script/iframe payloads (security NN3).
-			var CommentRenderer = function (list) {
-				var tpl = new Ext.DomHelper.Template('{lx__form}');
-
-				this.parse = function (json) {
-					try {
-						return JSON.parse(json);
-					} catch (e) {
-					}
-					return null;
-				};
-
-				this.render = function (el, response) {
-					var data = this.parse(response.responseText);
-					if (!data || !data.lx__form || data.lx__form.length < 1) {
-						el.update('the_server_didnt_return_a_form: error:' + response.responseText);
-						return;
-					}
-					var formHtml = String(data.lx__form);
-					if (/<\s*(script|iframe|object|embed|link)\b/i.test(formHtml)
-						|| /\bon[a-z]+\s*=/i.test(formHtml)
-						|| /javascript\s*:/i.test(formHtml)) {
-						el.update('refused_unsafe_form_html');
-						return;
-					}
-					data.lx__form = formHtml;
-					el.update('');
-
-					if (data.allbutton) {
-						g_allBtn.enable();
-					} else {
-						g_allBtn.disable();
-					}
-
-					if (data.ajax_dismiss) {
-						g_allBtn.setVisible(false);
-						g_okBtn.setVisible(false);
-						g_postBtn.setVisible(false);
-					} else {
-						g_allBtn.setVisible(true);
-						g_okBtn.setVisible(true);
-						g_postBtn.setVisible(true);
-					}
-
-					global_need_list = new Array();
-					global_match_list = new Array();
-					for (v in data.ajax_need_var) {
-						global_need_list[v] = data.ajax_need_var[v];
-					}
-					for (v in data.ajax_match_var) {
-						global_match_list[v] = data.ajax_match_var[v];
-					}
-					global_formname = data.ajax_form_name;
-
-					this.append(data);
-				};
-
-				this.append = function (data) {
-					tpl.append(list.dom, data);
-				};
-			};
-
-			Ext.EventManager.onDocumentReady(Comments.init, Comments, true);
-		</script>
-<?php
+		// ExtJS comment/action dialogs were removed with the old theme bundle.
+		return;
 	}
 
 	function print_drag_drop($obj, $ret, $class)
 	{
-		global $gbl, $sgbl, $login;
-
-		$lclass = $login->get__table();
-		$skindir = $login->getSkinDir();
-		// Hex-only skin colour (security III5).
-		$col = preg_replace('/[^0-9a-fA-F]/', '', (string) $login->getSkinColor()) ?? '';
-		if ($col === '' || (strlen($col) !== 3 && strlen($col) !== 6 && strlen($col) !== 8)) {
-			$col = 'aaa';
-		}
-		$plus = "{$skindir}/images/plus.gif";
-		$minus = "{$skindir}/images/minus.gif";
-
-		$buttonpath = get_image_path();
-?>
-
-		<script>
-			(function() {
-
-				var Dom = YAHOO.util.Dom;
-				var Event = YAHOO.util.Event;
-				var DDM = YAHOO.util.DragDropMgr;
-
-				//////////////////////////////////////////////////////////////////////////////
-				// example app
-				//////////////////////////////////////////////////////////////////////////////
-				YAHOO.example.DDApp = {
-					init: function() {
-						var dd;
-
-						dd = new YAHOO.util.DDTarget("mainbody");
-
-<?php
-		foreach ($ret as $title => $a) {
-			// Allow-listed drag ids (security JJJ5).
-			$nametitle = preg_replace('/[^A-Za-z0-9_-]/', '', (string) strfrom($title, "__title_")) ?: 'sec';
-			$ntJs = json_encode('item_' . $nametitle, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
-			$nhJs = json_encode('handle_' . $nametitle, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
-?>
-						dd = new YAHOO.example.DDList(<?= $ntJs ?>);
-						dd.setXConstraint(0, 0, 0);
-						dd.setHandleElId(<?= $nhJs ?>);
-<?php
-		}
-?>
-
-						//Event.on("showButton", "click", this.showOrder);
-						//Event.on("switchButton", "click", this.switchStyles);
-					},
-
-					showOrder: function() {
-					},
-
-					switchStyles: function() {
-					}
-				};
-
-				//////////////////////////////////////////////////////////////////////////////
-				// custom drag and drop implementation
-				//////////////////////////////////////////////////////////////////////////////
-
-				YAHOO.example.DDList = function (id, sGroup, config) {
-
-					YAHOO.example.DDList.superclass.constructor.call(this, id, sGroup, config);
-
-					this.logger = this.logger || YAHOO;
-					var el = this.getDragEl();
-					Dom.setStyle(el, "opacity", 0.67); // The proxy is slightly transparent
-
-					this.goingUp = false;
-					this.lastY = 0;
-				};
-
-				YAHOO.extend(YAHOO.example.DDList, YAHOO.util.DDProxy, {
-					startDrag: function (x, y) {
-						this.logger.log(this.id + " startDrag");
-
-						// make the proxy look like the source element
-						var dragEl = this.getDragEl();
-						var clickEl = this.getEl();
-						Dom.setStyle(clickEl, "visibility", "hidden");
-
-						//dragEl.innerHTML = clickEl.innerHTML;
-						Dom.setStyle(dragEl, "color", Dom.getStyle(clickEl, "color"));
-						Dom.setStyle(dragEl, "backgroundColor", Dom.getStyle(clickEl, "backgroundColor"));
-						Dom.setStyle(dragEl, "border", "1px solid #<?=$col?>");
-					},
-
-					endDrag: function (e) {
-
-						var srcEl = this.getEl();
-						var proxy = this.getDragEl();
-
-						// Show the proxy element and animate it to the src element's location
-						Dom.setStyle(proxy, "visibility", "");
-						var a = new YAHOO.util.Motion(proxy, {
-							points: {
-								to: Dom.getXY(srcEl)
-							}
-						}, 0.2, YAHOO.util.Easing.easeOut);
-						var proxyid = proxy.id;
-						var thisid = this.id;
-
-						// Hide the proxy and show the source element when finished with the animation
-						a.onComplete.subscribe(function() {
-							Dom.setStyle(proxyid, "visibility", "hidden");
-							Dom.setStyle(thisid, "visibility", "");
-						});
-						a.animate();
-					},
-
-					onDragDrop: function (e, id) {
-
-						// If there is one drop interaction, the li was dropped either on the list,
-						// or it was dropped on the current location of the source element.
-
-
-						var page = document.getElementById('show_page');
-						var out = parseList(page, "List 1");
-						var url = 'frm_<?=$lclass?>_c_title_class=<?=$class?>\&frm_action=update\&frm_subaction=boxpos\&frm_<?=$lclass?>_c_page=' + out;
-						var request = YAHOO.util.Connect.asyncRequest('post', "/ajax.php", callback, url);
-
-					},
-
-					onDrag: function (e) {
-
-						// Keep track of the direction of the drag for use during onDragOver
-						var y = Event.getPageY(e);
-
-						if (y < this.lastY) {
-							this.goingUp = true;
-						} else if (y > this.lastY) {
-							this.goingUp = false;
-						}
-
-						this.lastY = y;
-					},
-
-					onDragOver: function (e, id) {
-
-						var srcEl = this.getEl();
-						var destEl = Dom.get(id);
-
-						// We are only concerned with list items, we ignore the dragover
-						// notifications for the list.
-						if (destEl.id == 'mainbody') {
-							return;
-						}
-						if (destEl.nodeName.toLowerCase() == "div") {
-							var orig_p = srcEl.parentNode;
-							var p = destEl.parentNode;
-
-							if (this.goingUp) {
-								p.insertBefore(srcEl, destEl); // insert above
-							} else {
-								p.insertBefore(srcEl, destEl.nextSibling); // insert below
-							}
-
-							DDM.refreshCache();
-						}
-					}
-				});
-
-				Ext.EventManager.onDocumentReady(YAHOO.example.DDApp.init, YAHOO.example.DDApp, true);
-
-			})();
-
-		</script>
-<?php
+		// YUI/ExtJS drag-and-drop was removed with the old theme bundle.
+		return;
 	}
 
 	function print_div_button($actionlist, $type, $imgflag, $key, $url, $ddate = null)
@@ -1826,9 +1303,7 @@ class HtmlLib
 			if (is_object($login) && method_exists($login, 'getSpecialObject')) {
 				$sp = $login->getSpecialObject('sp_specialplay');
 				if (is_object($sp)) {
-					if (!empty($sp->skin_name)) {
-						$skin_name = (string) $sp->skin_name;
-					}
+					$skin_name = 'simplicity';
 					if (!empty($sp->show_direction)) {
 						$show_direction = (string) $sp->show_direction;
 					}
@@ -4097,7 +3572,7 @@ class HtmlLib
 				$sp = $login->getSpecialObject('sp_specialplay');
 				if (is_object($sp)) {
 					if (isset($sp->skin_name) && $sp->skin_name !== '') {
-						$skin_name = $sp->skin_name;
+						$skin_name = 'simplicity';
 					}
 					if (isset($sp->button_type) && $sp->button_type !== '') {
 						$button_type = $sp->button_type;
@@ -4940,7 +4415,7 @@ class HtmlLib
 			if (is_object($login) && method_exists($login, 'getSpecialObject')) {
 				$sp = $login->getSpecialObject('sp_specialplay');
 				if (is_object($sp) && isset($sp->skin_name) && $sp->skin_name !== '') {
-					$skin_name = $sp->skin_name;
+					$skin_name = 'simplicity';
 				}
 			}
 		} catch (Throwable $e) {
@@ -5887,7 +5362,7 @@ class HtmlLib
 	{
 		global $gbl, $sgbl, $login, $ghtml;
 
-		$skin_name = $login->getSpecialObject('sp_specialplay')->skin_name;
+		$skin_name = 'simplicity';
 		$button_type = $login->getSpecialObject('sp_specialplay')->button_type;
 
 		$iconpath = get_image_path();
@@ -6169,21 +5644,14 @@ class HtmlLib
 	}
 
 	/**
-	 * Atlas re-skin applies to the simplicity skin only (feather keeps its own look).
+	 * Atlas is the only panel look. A stored feather/default skin no longer
+	 * turns it off.
 	 */
 	function atlasEnabled(): bool
 	{
 		global $login;
 
-		try {
-			if (!is_object($login)) {
-				return false;
-			}
-
-			return $login->getSpecialObject('sp_specialplay')->skin_name === 'simplicity';
-		} catch (Throwable $e) {
-			return false;
-		}
+		return is_object($login);
 	}
 
 	function print_include_jscript($header = null)
@@ -6228,23 +5696,6 @@ class HtmlLib
 			$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-update-notice.js")));
 		}
 
-		if (!$login->getSpecialObject('sp_specialplay')->isOn('enable_ajax') && ($header !== 'left_panel')) {
-			//
-		} else {
-			$yui_utilities_path = str_replace(getcwd(), "", getLinkCustomfile("/theme/extjs/js", "yui-utilities.js"));
-			$ext_yui_adapter_path = str_replace(getcwd(), "", getLinkCustomfile("/theme/extjs/js", "ext-yui-adapter.js"));
-			$ext_all_path = str_replace(getcwd(), "", getLinkCustomfile("/theme/extjs/js", "ext-all.js"));
-			$dragdrop_path = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "dragdrop.js"));
-
-			$this->print_jscript_source($yui_utilities_path);
-			$this->print_jscript_source($ext_yui_adapter_path);
-			$this->print_jscript_source($ext_all_path);
-			$this->print_jscript_source($dragdrop_path);
-		}
-
-		$drag_path = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "drag.js"));
-		$this->print_jscript_source($drag_path);
-
 		$func = null;
 
 		if (!$header) {
@@ -6273,10 +5724,7 @@ class HtmlLib
 			$style_path = str_replace(getcwd(), "", getLinkCustomfile("{$skin}/css", "style.css"));
 		}
 
-		$ext_all_path = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "ext-all.css"));
-
 		$this->print_css_source($style_path);
-		$this->print_css_source($ext_all_path);
 		$this->print_css_source($common_path);
 		$toast_css = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "kloxo-toast.css"));
 		$this->print_css_source($toast_css);
@@ -8803,7 +8251,7 @@ class HtmlLib
 			if (is_object($login) && method_exists($login, 'getSpecialObject')) {
 				$sp = $login->getSpecialObject('sp_specialplay');
 				if (is_object($sp) && isset($sp->skin_name) && is_string($sp->skin_name) && $sp->skin_name !== '') {
-					$skin_name = $sp->skin_name;
+					$skin_name = 'simplicity';
 				}
 			}
 		} catch (Throwable $e) {
@@ -10575,7 +10023,7 @@ function uploadAbort(e) { // upload abort
 			if (is_object($login) && method_exists($login, 'getSpecialObject')) {
 				$sp = $login->getSpecialObject('sp_specialplay');
 				if (is_object($sp) && isset($sp->skin_name) && is_string($sp->skin_name) && $sp->skin_name !== '') {
-					$skin_name = $sp->skin_name;
+					$skin_name = 'simplicity';
 				}
 			}
 		} catch (Throwable $e) {
@@ -10955,12 +10403,7 @@ function uploadAbort(e) { // upload abort
 		if (!is_object($login) || !method_exists($login, 'getSpecialObject')) {
 			return false;
 		}
-		try {
-			$sp = $login->getSpecialObject('sp_specialplay');
-			return is_object($sp) && isset($sp->skin_name) && $sp->skin_name === 'simplicity';
-		} catch (Throwable $e) {
-			return false;
-		}
+		return true;
 	}
 
 	function print_message($skin_name = null)
@@ -10971,7 +10414,7 @@ function uploadAbort(e) { // upload abort
 
 		$img_path = get_general_image_path();
 		// Status toast peeks; content print_message consumes. Simplicity does not print a second toast.
-		$peek = ($skin_name === 'simplicity');
+		$peek = true;
 
 		$cgi_message = $this->cgi("frm_emessage");
 		$this->checkForScript($cgi_message);
@@ -11878,9 +11321,9 @@ function uploadAbort(e) { // upload abort
 	{
 		global $gbl, $sgbl, $login, $ghtml;
 
-		$skin_name = $login->getSpecialObject('sp_specialplay')->skin_name;
+		$skin_name = 'simplicity';
 
-		$as_simple_skin = $login->getSpecialObject('sp_specialplay')->isOn('simple_skin');
+		$as_simple_skin = true;
 
 		// Hex-only skin colour (security FFF1).
 		$skin_color = preg_replace('/[^0-9a-fA-F]/', '', (string) $login->getSkinColor()) ?? '';
@@ -11906,18 +11349,8 @@ function uploadAbort(e) { // upload abort
 			$bodycolor = "000";
 		}
 
-		if ($skin_name === 'simplicity') {
-			$skin_background = $login->getSpecialObject('sp_specialplay')->skin_background;
-			$bodybackground = "url(/theme/background/{$skin_background}) center; background-size: cover; background-attachment: fixed";
-			$bodycolor = "ffffff";
-		} else {
-			$bodybackground = "";
-			if ($as_simple_skin) {
-				$bodycolor = $lightskincolor;
-			} else {
-				$bodycolor = "fff";
-			}
-		}
+		$bodybackground = "";
+		$bodycolor = "ffffff";
 ?>
 
 <?php
@@ -12118,11 +11551,7 @@ function uploadAbort(e) { // upload abort
 		// MR -- move to <head>
 	//	$this->print_include_jscript();
 
-		if ($login->getSpecialObject('sp_specialplay')->skin_name === 'feather') {
-			$bgcolor = "bgcolor=#fff";
-		} else {
-			$bgcolor = "";
-		}
+		$bgcolor = "";
 	}
 
 	function fix_post_pre_stuff($key)
@@ -12279,7 +11708,7 @@ function uploadAbort(e) { // upload abort
 			return;
 		}
 
-		$skin_name = $login->getSpecialObject('sp_specialplay')->skin_name;
+		$skin_name = 'simplicity';
 		$button_type = $login->getSpecialObject('sp_specialplay')->button_type;
 
 		$url = $_SERVER['PHP_SELF'];
@@ -12430,7 +11859,7 @@ function uploadAbort(e) { // upload abort
 			if (is_object($login) && method_exists($login, 'getSpecialObject')) {
 				$sp = $login->getSpecialObject('sp_specialplay');
 				if (is_object($sp) && !empty($sp->skin_name)) {
-					$skin_name = (string) $sp->skin_name;
+					$skin_name = 'simplicity';
 				}
 			}
 		} catch (Throwable $e) {
@@ -12650,7 +12079,7 @@ function uploadAbort(e) { // upload abort
 			if (is_object($login) && method_exists($login, 'getSpecialObject')) {
 				$sp = $login->getSpecialObject('sp_specialplay');
 				if (is_object($sp) && !empty($sp->skin_name)) {
-					$skin_name = (string) $sp->skin_name;
+					$skin_name = 'simplicity';
 				}
 			}
 		} catch (Throwable $e) {
@@ -12688,21 +12117,9 @@ function uploadAbort(e) { // upload abort
 		return $button_type !== '' ? $button_type : 'font';
 	}
 
-	/** Safe enable_ajax flag — never throws. */
+	/** ExtJS/YUI dialogs are gone; Atlas uses normal page links. */
 	function kloxo_ajax_enabled(): bool
 	{
-		global $login;
-
-		try {
-			if (is_object($login) && method_exists($login, 'getSpecialObject')) {
-				$sp = $login->getSpecialObject('sp_specialplay');
-				if (is_object($sp) && method_exists($sp, 'isOn')) {
-					return $sp->isOn('enable_ajax');
-				}
-			}
-		} catch (Throwable $e) {
-		}
-
 		return false;
 	}
 }

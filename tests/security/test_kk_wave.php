@@ -40,17 +40,9 @@ expect(
 	'KK1 load-wrapper argv'
 );
 
-$webdisk = (string) file_get_contents($root . '/kloxo/httpdocs/webdisk/index.php');
-$webdav = (string) file_get_contents($root . '/kloxo/httpdocs/webdisk/webdav.php');
-$auth = (string) file_get_contents($root . '/kloxo/httpdocs/webdisk/authenticate.php');
 expect(
-	str_contains($webdisk, 'security KK2')
-	&& str_contains($webdav, 'security KK2')
-	&& str_contains($auth, 'security KK2')
-	&& !is_dir($root . '/kloxo/httpdocs/webdisk/PEAR')
-	&& !is_dir($root . '/kloxo/httpdocs/webdisk/HTTP')
-	&& !str_contains($webdav, '$DBPWD'),
-	'KK2 webdisk PEAR removed'
+	!is_dir($root . '/kloxo/httpdocs/webdisk'),
+	'KK2 webdisk removed'
 );
 
 $phpver = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/kloxo_phpver.php');

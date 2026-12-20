@@ -86,10 +86,10 @@ expect(
 );
 
 $lxlib = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/lxlib.php');
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 expect(
 	str_contains($lxlib, 'security PP6')
-	&& str_contains($extSec, 'security PP6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'PP6 intentional leftovers marked'
 );

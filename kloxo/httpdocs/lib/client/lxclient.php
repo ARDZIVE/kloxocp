@@ -408,7 +408,7 @@ abstract class Lxclient extends Lxdb
 	{
 		global $gbl, $sgbl, $login, $ghtml;
 		
-		return ($login->getSpecialObject('sp_specialplay')->skin_name === 'simplicity');
+		return true;
 	}
 
 	function replace_keywords($text, $object)
@@ -587,35 +587,9 @@ abstract class Lxclient extends Lxdb
 
 	function getSkinDir()
 	{
-		global $gbl, $sgbl, $login, $ghtml;
-		static $dir;
-		
-		if ($dir) {
-			return $dir;
-		}
-		
-		$sp = null;
-		try {
-			$sp = $this->getSpecialObject('sp_specialplay');
-		} catch (Throwable $e) {
-		}
-		$name = (is_object($sp) && !empty($sp->skin_name)) ? (string) $sp->skin_name : 'simplicity';
-		$color = (is_object($sp) && !empty($sp->skin_color)) ? (string) $sp->skin_color : 'default';
+		// Atlas is the only panel theme. Stored feather/default values are ignored.
 		// Path-segment allow-list (security VV3).
-		$name = preg_replace('/[^A-Za-z0-9_-]/', '', $name);
-		$color = preg_replace('/[^A-Za-z0-9_-]/', '', $color);
-		if ($name === '' || $name === null) {
-			$name = 'simplicity';
-		}
-		if ($color === '' || $color === null) {
-			$color = 'default';
-		}
-		$dir = "/theme/skin/{$name}/{$color}/";
-		if (!lxfile_exists("__path_program_htmlbase{$dir}")) {
-			$dir = "/theme/skin/simplicity/default/";
-		}
-
-		return $dir;
+		return "/theme/skin/simplicity/default/";
 	}
 
 	function getLightSkinColor()
@@ -734,7 +708,7 @@ abstract class Lxclient extends Lxdb
 		$special->setUpdateSubaction('switchhelp');
 		$login->was();
 		save_login();
-		$ghtml->print_redirect_left_panel("/theme/frame_left.php");
+		$ghtml->print_redirect("/display.php?frm_action=show");
 
 		return null;
 	}

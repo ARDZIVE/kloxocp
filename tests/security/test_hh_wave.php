@@ -74,14 +74,13 @@ expect(
 	'HH5 serverweb/pservercore/tmpupdate'
 );
 
-$fm = (string) file_get_contents($root . '/kloxo/file/formmail/formmail.php');
 $lxi = (string) file_get_contents($root . '/kloxo/bin/install/lxinstall.php');
 $lxetc = (string) file_get_contents($root . '/kloxo/bin/common/misc/lxetc.php');
 $lin = (string) file_get_contents($root . '/kloxo/httpdocs/lib/html/linuxlib.php');
 $svc = (string) file_get_contents($root . '/kloxo/httpdocs/driver/pserver/service__linuxlib.php');
 $chp = (string) file_get_contents($root . '/kloxo/init/changeport.php');
 expect(
-	str_contains($fm, 'security HH6') && !str_contains($fm, 'popen($cmd')
+	!is_file($root . '/kloxo/file/formmail/formmail.php')
 	&& str_contains($lxi, 'security HH6') && !str_contains($lxi, 'system($cmd)')
 	&& str_contains($lxetc, 'security HH6') && !str_contains($lxetc, 'system("cd ~/.etc/bin')
 	&& str_contains($lin, 'security HH6') && !str_contains($lin, "exec(\"ip addr|grep")

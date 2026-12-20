@@ -589,7 +589,7 @@ class Mmail extends Lxdb
 		$alist['__v_dialog_ct'] = "a=updateform&sa=catchall";
 		$alist['__v_dialog_remote'] = "a=updateform&sa=remotelocalmail";
 	//	$alist[] =  "a=show&l[class]=ffile&l[nname]=/";
-		$alist[] = "a=list&c=mailinglist";
+		// Mailing lists had no backend after ezmlm was removed.
 		// Per-mailbox / domain Spam enable-disable removed: Rspamd is Switch Program only.
 
 		if ($login->isAdmin() || $login->priv->isOn('dns_manage_flag')) {

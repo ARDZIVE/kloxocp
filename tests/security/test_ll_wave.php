@@ -44,14 +44,10 @@ expect(
 	'LL1 EasyInstaller refused'
 );
 
-$fm = (string) file_get_contents($root . '/kloxo/file/formmail/formmail.php');
 expect(
-	str_contains($fm, 'security LL2')
-	&& str_contains($fm, 'security HH6')
-	&& str_contains($fm, 'security JJ5')
-	&& !str_contains($fm, 'popen($cmd')
-	&& strlen($fm) < 800,
-	'LL2 formmail stub'
+	!is_file($root . '/kloxo/file/formmail/formmail.php')
+	&& !is_dir($root . '/kloxo/file/formmail'),
+	'LL2 formmail removed'
 );
 
 $lxlib = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/lxlib.php');
@@ -76,14 +72,10 @@ expect(
 	'LL4 cronWrapper bashQuote'
 );
 
-$ex0 = (string) file_get_contents($root . '/kloxo/httpdocs/lib/urlrewrite/example0.php');
-$ex3 = (string) file_get_contents($root . '/kloxo/httpdocs/lib/urlrewrite/example3.php');
 expect(
-	str_contains($ex0, 'security LL5')
-	&& str_contains($ex3, 'security LL5')
-	&& !str_contains($ex0, 'require_once($root')
-	&& !str_contains($ex3, 'DOCUMENT_ROOT'),
-	'LL5 urlrewrite examples stubbed'
+	!is_file($root . '/kloxo/httpdocs/lib/urlrewrite/example0.php')
+	&& !is_file($root . '/kloxo/httpdocs/lib/urlrewrite/example3.php'),
+	'LL5 urlrewrite examples removed'
 );
 
 expect(

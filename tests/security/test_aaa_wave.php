@@ -37,12 +37,13 @@ expect(
 	'AAA1 list-column icon title/src escape'
 );
 
-$tab = (string) file_get_contents($root . '/kloxo/httpdocs/theme/tab_feather.php');
+$tab = (string) file_get_contents($root . '/kloxo/httpdocs/theme/tab_simplicity.php');
 expect(
 	str_contains($html, 'security AAA2')
+	&& !is_file($root . '/kloxo/httpdocs/theme/tab_feather.php')
 	&& str_contains($tab, 'security AAA2')
 	&& str_contains($tab, '$urlEsc')
-	&& !str_contains($tab, "<span title='\$help'>")
+	&& !str_contains($tab, "<span title='{\$help}'>")
 	&& !str_contains($html, "<span title='\$help'> <a href=\"\$url\">"),
 	'AAA2 tab button title/href escape'
 );
@@ -72,11 +73,11 @@ expect(
 	'AAA5 schema rawQuery residual markers'
 );
 
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $toast = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 expect(
 	str_contains($lxlib, 'security AAA6')
-	&& str_contains($extSec, 'security AAA6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($toast, 'security AAA6')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'AAA6 intentional leftovers marked'

@@ -67,11 +67,11 @@ expect(
 	'HHH5 schema rawQuery residual markers'
 );
 
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $toast = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 expect(
 	str_contains($lxlib, 'security HHH6')
-	&& str_contains($extSec, 'security HHH6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($toast, 'security HHH6')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'HHH6 intentional leftovers marked'

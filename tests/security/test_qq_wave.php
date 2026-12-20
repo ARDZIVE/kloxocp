@@ -57,15 +57,11 @@ expect(
 );
 
 $frame = (string) file_get_contents($root . '/kloxo/httpdocs/theme/frame_left.php');
-$panel = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js');
+$panel = '';
 expect(
-	str_contains($frame, 'security QQ4')
-	&& str_contains($frame, 'kloxoEscHtml')
-	&& str_contains($frame, 'safeLabel')
-	&& str_contains($panel, 'security QQ4')
-	&& str_contains($panel, 'kloxoEscHtml(this.label)')
-	&& !str_contains($panel, 'document.write(this.label)'),
-	'QQ4 menu label escape'
+	!is_file($root . '/kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js')
+	&& str_contains($frame, 'Location: /display.php'),
+	'QQ4 old left-frame menu removed'
 );
 
 $def = (string) file_get_contents($root . '/kloxo/httpdocs/lib/html/definecore.php');
@@ -79,11 +75,11 @@ expect(
 );
 
 $lxlib = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/lxlib.php');
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $lxa = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/lxa.js');
 expect(
 	str_contains($lxlib, 'security QQ6')
-	&& str_contains($extSec, 'security QQ6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($lxa, 'security QQ6')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'QQ6 intentional leftovers marked'

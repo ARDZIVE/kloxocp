@@ -29,10 +29,15 @@ else
 fi
 
 echo "== no __autoload in first-party boot files"
-if grep -n 'function __autoload' "$ROOT/kloxo/httpdocs/lib/php/common.inc" "$ROOT/kloxo/httpdocs/lib/extra/PHPMailerAutoload.php" >/dev/null 2>&1; then
-  bad "common.inc / PHPMailerAutoload have no __autoload"
+if grep -n 'function __autoload' "$ROOT/kloxo/httpdocs/lib/php/common.inc" >/dev/null 2>&1; then
+  bad "common.inc has no __autoload"
 else
-  ok "common.inc / PHPMailerAutoload have no __autoload"
+  ok "common.inc has no __autoload"
+fi
+if [ ! -f "$ROOT/kloxo/httpdocs/lib/extra/PHPMailerAutoload.php" ]; then
+  ok "PHPMailerAutoload removed"
+else
+  bad "PHPMailerAutoload removed"
 fi
 if grep -q 'spl_autoload_register' "$ROOT/kloxo/httpdocs/lib/php/common.inc"; then
   ok "common.inc registers spl_autoload_register"
@@ -270,6 +275,11 @@ if php "$HERE/test_form_tiles.php"; then
   ok "test_form_tiles.php"
 else
   bad "test_form_tiles.php"
+fi
+if php "$HERE/test_legacy_cleanup.php"; then
+  ok "test_legacy_cleanup.php"
+else
+  bad "test_legacy_cleanup.php"
 fi
 if php "$HERE/test_no_appearance.php"; then
   ok "test_no_appearance.php"
@@ -1042,20 +1052,13 @@ if ! grep -nE '^\s*(return |\$[a-zA-Z_].*= *)htmlspecialchars\(' "$ROOT/kloxo/ht
 else
   bad "favorites and ajax escape with kloxo_html"
 fi
-if ! grep -nE '\(boolean\)|\(integer\)' "$ROOT/kloxo/httpdocs/lib/extra/class.phpmailer.php" "$ROOT/kloxo/httpdocs/lib/extra/class.smtp.php" "$ROOT/kloxo/httpdocs/lib/extra/class.pop3.php" "$ROOT/kloxo/httpdocs/lib/extra/class.phpmaileroauth.php"; then
-  ok "PHPMailer does not use deprecated boolean/integer casts"
+if grep -q 'Bundled PHPMailer was removed' "$ROOT/kloxo/httpdocs/lib/extra/class.phpmailer.php" \
+  && grep -q 'Bundled SMTP/PHPMailer was removed' "$ROOT/kloxo/httpdocs/lib/extra/class.smtp.php" \
+  && [ ! -f "$ROOT/kloxo/httpdocs/lib/extra/class.pop3.php" ] \
+  && [ ! -f "$ROOT/kloxo/httpdocs/lib/extra/class.phpmaileroauth.php" ]; then
+  ok "PHPMailer leftovers are stubs or removed"
 else
-  bad "PHPMailer does not use deprecated boolean/integer casts"
-fi
-if [ "$(grep -c "PHP_VERSION_ID < 80000 && function_exists('openssl_pkey_free')" "$ROOT/kloxo/httpdocs/lib/extra/class.phpmailer.php")" -ge 3 ]; then
-  ok "PHPMailer openssl_pkey_free is PHP 8-safe"
-else
-  bad "PHPMailer openssl_pkey_free is PHP 8-safe"
-fi
-if grep -q 'function_exists('\''get_magic_quotes_runtime'\'')' "$ROOT/kloxo/httpdocs/lib/extra/class.phpmailer.php"; then
-  ok "PHPMailer does not call removed get_magic_quotes_runtime"
-else
-  bad "PHPMailer does not call removed get_magic_quotes_runtime"
+  bad "PHPMailer leftovers are stubs or removed"
 fi
 if grep -q 'function lfile_put_contents($file, $data, $flag = 0)' "$ROOT/kloxo/httpdocs/lib/php/lxlib.php"; then
   ok "lfile_put_contents default flags is 0"
@@ -1140,9 +1143,7 @@ if ! grep -nE '\bescape\s*\(|\bunescape\s*\(|document\.all|\bwith\s*\(' \
   "$ROOT/kloxo/httpdocs/theme/js/helptext.js" \
   "$ROOT/kloxo/httpdocs/theme/js/divpop.js" \
   "$ROOT/kloxo/httpdocs/theme/js/jsvalidator.js" \
-  "$ROOT/kloxo/httpdocs/theme/js/dragdrop.js" \
   "$ROOT/kloxo/httpdocs/theme/js/dragdivscroll.js" \
-  "$ROOT/kloxo/httpdocs/theme/js/xpmenu/ua.js" \
   "$ROOT/kloxo/httpdocs/theme/skin/simplicity/default/js/clock.js" >/dev/null; then
   ok "live theme JS does not call escape/unescape/document.all/with"
 else

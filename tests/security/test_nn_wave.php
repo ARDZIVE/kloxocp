@@ -52,13 +52,12 @@ expect(
 );
 
 $html = (string) file_get_contents($root . '/kloxo/httpdocs/theme/htmllib.php');
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 expect(
-	str_contains($html, 'security NN3')
-	&& str_contains($html, 'refused_unsafe_form_html')
-	&& str_contains($html, 'JSON.parse')
-	&& str_contains($extSec, 'security NN3'),
-	'NN3 ExtJS Template/ajax harden'
+	!str_contains($html, 'Ext.DomHelper.Template')
+	&& !str_contains($html, 'refused_unsafe_form_html')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs'),
+	'NN3 ExtJS Template/ajax dialog removed'
 );
 
 $ei = (string) file_get_contents($root . '/kloxo/httpdocs/driver/web/easyinstallerlib.php');
@@ -83,7 +82,7 @@ $lxlib = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/lxlib.php')
 expect(
 	str_contains($lxlib, 'security NN6')
 	&& str_contains($lxlib, 'gated unserialize')
-	&& str_contains($extSec, 'security NN6'),
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs'),
 	'NN6 intentional leftovers marked'
 );
 

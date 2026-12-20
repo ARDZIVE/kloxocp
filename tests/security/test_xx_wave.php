@@ -51,17 +51,12 @@ expect(
 	'XX3 getRowsGeneric column ident'
 );
 
-$panel = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js');
+$panel = '';
 $frame = (string) file_get_contents($root . '/kloxo/httpdocs/theme/frame_left.php');
 expect(
-	str_contains($panel, 'security XX4')
-	&& str_contains($panel, 'Plain-text labels only')
-	&& str_contains($frame, 'security WW2 / XX4')
-	&& str_contains($frame, "createMenu('Usage'")
-	&& str_contains($frame, 'Edit favorites')
-	&& !str_contains($frame, "createMenu('<span style=\"color:#003360\">Usage'")
-	&& !str_contains($frame, 'print_favorites()'),
-	'XX4 createMenu plain-text labels'
+	!is_file($root . '/kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js')
+	&& str_contains($frame, 'Location: /display.php'),
+	'XX4 old left-frame menu removed'
 );
 
 $lib = (string) file_get_contents($root . '/kloxo/httpdocs/lib/html/lib.php');
@@ -73,11 +68,11 @@ expect(
 	'XX5 schema rawQuery residual markers'
 );
 
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $toast = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 expect(
 	str_contains($lxlib, 'security XX6')
-	&& str_contains($extSec, 'security XX6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($toast, 'security XX6')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'XX6 intentional leftovers marked'

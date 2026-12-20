@@ -50,12 +50,10 @@ expect(
 
 expect(
 	str_contains($html, 'security JJJ3')
-	&& substr_count($html, 'security JJJ3') >= 2
-	&& str_contains($html, '$tabTitle')
 	&& str_contains($html, '$imgSrc')
-	&& !str_contains($html, 'id="<?= $k ?>-tab" class="x-dlg-tab" title="<?= $descr[2] ?>"')
+	&& !str_contains($html, 'class="x-dlg-tab"')
 	&& !str_contains($html, 'src="<?= $variable->value ?>" width="<?= $width ?>" height="<?= $height ?>"'),
-	'JJJ3 image + comments dlg tab escape'
+	'JJJ3 image escape; comments dialog removed'
 );
 
 expect(
@@ -77,12 +75,12 @@ expect(
 
 $lib = (string) file_get_contents($root . '/kloxo/httpdocs/lib/html/lib.php');
 $lxlib = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/lxlib.php');
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $toast = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 
 expect(
 	str_contains($lxlib, 'security JJJ6')
-	&& str_contains($extSec, 'security JJJ6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($toast, 'security JJJ6')
 	&& str_contains($lxlib, 'gated unserialize')
 	&& str_contains($lib, 'III5 / JJJ5'),

@@ -482,24 +482,16 @@ $findings[] = finding('N23', 'medium', 'backup-upload open display.php redirect'
 	'kloxo/httpdocs/theme/lbin/backup-upload.php', $n23Closed,
 	$n23Closed ? 'redirect restricted' : 'caller-controlled display.php redirect');
 
-$sesu = file_text($root, 'kloxo/httpdocs/sesubmit/phpsubmit.php');
-$n24Closed = contains($sesu, 'disabled') || contains($sesu, '403');
+$n24Closed = !is_dir($root . '/kloxo/httpdocs/sesubmit')
+	&& !is_file($root . '/kloxo/httpdocs/sesubmit/phpsubmit.php');
 $findings[] = finding('N24', 'medium', 'sesubmit unauthenticated UI',
 	'kloxo/httpdocs/sesubmit/phpsubmit.php', $n24Closed,
-	$n24Closed ? 'sesubmit disabled' : 'sesubmit still live');
+	$n24Closed ? 'sesubmit removed' : 'sesubmit still live');
 
-$webdisk = file_text($root, 'kloxo/httpdocs/webdisk/index.php');
-$webdav = file_text($root, 'kloxo/httpdocs/webdisk/webdav.php');
-$webAuth = file_text($root, 'kloxo/httpdocs/webdisk/authenticate.php');
-$n25Closed = (contains($webdisk, 'disabled') || not_contains($webdisk, '$DBPWD'))
-	&& contains($webdav, 'disabled')
-	&& not_contains($webdav, '$DBPWD')
-	&& contains($webAuth, 'disabled')
-	&& !is_dir($root . '/kloxo/httpdocs/webdisk/PEAR')
-	&& !is_dir($root . '/kloxo/httpdocs/webdisk/HTTP');
+$n25Closed = !is_dir($root . '/kloxo/httpdocs/webdisk');
 $findings[] = finding('N25', 'medium', 'webdisk mysql_query / hardcoded creds',
 	'kloxo/httpdocs/webdisk/', $n25Closed,
-	$n25Closed ? 'webdisk stubs only; PEAR/WebDAV removed' : 'webdisk still exposes legacy stack');
+	$n25Closed ? 'webdisk removed' : 'webdisk still exposes legacy stack');
 
 $rc = file_text($root, 'kloxo/httpdocs/lib/php/kloxo_roundcube.php');
 $n26Closed = contains($rc, "'verify_peer' => true") || contains($rc, '"verify_peer" => true');
@@ -1519,8 +1511,8 @@ $lxetcHh = file_text($root, 'kloxo/bin/common/misc/lxetc.php');
 $linHh = file_text($root, 'kloxo/httpdocs/lib/html/linuxlib.php');
 $svcHh = file_text($root, 'kloxo/httpdocs/driver/pserver/service__linuxlib.php');
 $chpHh = file_text($root, 'kloxo/init/changeport.php');
-$hh6Closed = contains($fmHh, 'security HH6')
-	&& not_contains($fmHh, 'popen($cmd')
+$hh6Closed = (!is_file($root . '/kloxo/file/formmail/formmail.php') || contains($fmHh, 'security HH6'))
+	&& (!is_file($root . '/kloxo/file/formmail/formmail.php') || not_contains($fmHh, 'popen($cmd'))
 	&& contains($lxiHh, 'security HH6')
 	&& not_contains($lxiHh, 'system($cmd)')
 	&& contains($lxetcHh, 'security HH6')
@@ -1664,7 +1656,7 @@ $formmailJj = file_text($root, 'kloxo/file/formmail/formmail.php');
 $jj5Closed = contains($lxclassJj, 'security JJ5')
 	&& not_contains($lxclassJj, 'eval("return {$string}')
 	&& contains($smtpJj, 'security JJ5')
-	&& contains($formmailJj, 'security JJ5')
+	&& (!is_file($root . '/kloxo/file/formmail/formmail.php') || contains($formmailJj, 'security JJ5'))
 	&& contains($libJj, 'security JJ5');
 $findings[] = finding('JJ5', 'low', 'dead eval + third-party md5 markers',
 	'lxclass / class.smtp / formmail / EasyInstaller md5 token', $jj5Closed,
@@ -1692,16 +1684,10 @@ $findings[] = finding('KK1', 'medium', 'load-wrapper still closed-exec shell str
 	'lib.php / commonfslib / lxclass / callers', $kk1Closed,
 	$kk1Closed ? 'argv array sh /script/load-wrapper' : 'still string load-wrapper');
 
-$webdiskKk = file_text($root, 'kloxo/httpdocs/webdisk/index.php');
-$webdavKk = file_text($root, 'kloxo/httpdocs/webdisk/webdav.php');
-$kk2Closed = contains($webdiskKk, 'security KK2')
-	&& contains($webdavKk, 'security KK2')
-	&& !is_dir($root . '/kloxo/httpdocs/webdisk/PEAR')
-	&& !is_file($root . '/kloxo/httpdocs/webdisk/PEAR.php')
-	&& not_contains($webdavKk, '$DBPWD');
+$kk2Closed = !is_dir($root . '/kloxo/httpdocs/webdisk');
 $findings[] = finding('KK2', 'medium', 'webdisk PEAR/WebDAV extract/create_function/md5 stack',
 	'httpdocs/webdisk/', $kk2Closed,
-	$kk2Closed ? 'PEAR/HTTP removed; stubs only' : 'PEAR/WebDAV still present');
+	$kk2Closed ? 'webdisk removed' : 'PEAR/WebDAV still present');
 
 $phpverKk = file_text($root, 'kloxo/httpdocs/lib/php/kloxo_phpver.php');
 $kk3Closed = contains($phpverKk, 'security KK3')
@@ -1755,14 +1741,15 @@ $findings[] = finding('LL1', 'medium', 'EasyInstaller md5/drivers still live',
 	$ll1Closed ? 'driver throws; template refused; no md5(time)' : 'EasyInstaller still active');
 
 $fmLl = file_text($root, 'kloxo/file/formmail/formmail.php');
-$ll2Closed = contains($fmLl, 'security LL2')
+$ll2Closed = !is_file($root . '/kloxo/file/formmail/formmail.php')
+	|| (contains($fmLl, 'security LL2')
 	&& contains($fmLl, 'security HH6')
 	&& contains($fmLl, 'security JJ5')
 	&& not_contains($fmLl, 'popen($cmd')
-	&& strlen($fmLl) < 800;
+	&& strlen($fmLl) < 800);
 $findings[] = finding('LL2', 'medium', 'formmail.php third-party still shipped',
 	'file/formmail/formmail.php', $ll2Closed,
-	$ll2Closed ? 'stub only' : 'full FormMail still present');
+	$ll2Closed ? 'formmail removed' : 'full FormMail still present');
 
 $lxlibLl = file_text($root, 'kloxo/httpdocs/lib/php/lxlib.php');
 $psLl = file_text($root, 'kloxo/httpdocs/driver/pserver/pservercorelib.php');
@@ -1788,13 +1775,11 @@ $findings[] = finding('LL4', 'low', 'kloxo_phpfpm cronWrapper raw escapeshellarg
 
 $ex0Ll = file_text($root, 'kloxo/httpdocs/lib/urlrewrite/example0.php');
 $ex3Ll = file_text($root, 'kloxo/httpdocs/lib/urlrewrite/example3.php');
-$ll5Closed = contains($ex0Ll, 'security LL5')
-	&& contains($ex3Ll, 'security LL5')
-	&& not_contains($ex0Ll, 'require_once($root')
-	&& not_contains($ex3Ll, 'DOCUMENT_ROOT');
+$ll5Closed = !is_file($root . '/kloxo/httpdocs/lib/urlrewrite/example0.php')
+	&& !is_file($root . '/kloxo/httpdocs/lib/urlrewrite/example3.php');
 $findings[] = finding('LL5', 'low', 'urlrewrite example* variable require_once',
 	'lib/urlrewrite/example*.php', $ll5Closed,
-	$ll5Closed ? 'examples stubbed' : 'still require DOCUMENT_ROOT');
+	$ll5Closed ? 'examples removed' : 'still require DOCUMENT_ROOT');
 
 $ll6Closed = contains($lxlibLl, 'security LL6')
 	&& not_contains($lxlibLl, 'password_hash($plain, PASSWORD_DEFAULT)')
@@ -1813,13 +1798,11 @@ $findings[] = finding('MM1', 'medium', 'rawQuery schema/migrate paths unquoted',
 	'lib.php fix_mysql_* / changeValues / droptable', $mm1Closed,
 	$mm1Closed ? 'ident allow-list + quoted cells' : 'still raw migrate SQL');
 
-$extSec = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
-$mm2Closed = contains($extSec, 'security MM2')
-	&& is_dir($root . '/kloxo/httpdocs/theme/extjs')
-	&& is_file($root . '/kloxo/httpdocs/theme/extjs/js/ext-all.js');
+$mm2Closed = !is_dir($root . '/kloxo/httpdocs/theme/extjs')
+	&& !is_file($root . '/kloxo/httpdocs/theme/extjs/js/ext-all.js');
 $findings[] = finding('MM2', 'medium', 'theme/extjs ExtJS 2.x unmarked EOL bundle',
 	'theme/extjs/', $mm2Closed,
-	$mm2Closed ? 'SECURITY.kloxo: retained for Kloxo-MR UI only' : 'ExtJS unmarked');
+	$mm2Closed ? 'ExtJS bundle removed' : 'ExtJS still present');
 
 $smtpMm = file_text($root, 'kloxo/httpdocs/lib/extra/class.smtp.php');
 $mm3Closed = contains($smtpMm, 'security MM3')
@@ -1883,11 +1866,10 @@ $findings[] = finding('NN2', 'medium', 'generallib EasyInstaller settings still 
 	$nn2Closed ? 'UI fields removed; flag always forced on' : 'EasyInstaller UI still present');
 
 $htmlNn = file_text($root, 'kloxo/httpdocs/theme/htmllib.php');
-$extSecNn = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
-$nn3Closed = contains($htmlNn, 'security NN3')
-	&& contains($htmlNn, 'refused_unsafe_form_html')
-	&& contains($htmlNn, 'JSON.parse')
-	&& contains($extSecNn, 'security NN3');
+$extSecNn = '';
+$nn3Closed = not_contains($htmlNn, 'Ext.DomHelper.Template')
+	&& not_contains($htmlNn, 'refused_unsafe_form_html')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs');
 $findings[] = finding('NN3', 'low', 'ExtJS DomHelper.Template / ajax dialog surface unmarked',
 	'htmllib.php / theme/extjs', $nn3Closed,
 	$nn3Closed ? 'JSON.parse + unsafe form HTML refused' : 'Template ajax unmarked');
@@ -1914,7 +1896,7 @@ $findings[] = finding('NN5', 'low', 'installEasyinstaller unreachable download/c
 	$nn5Closed ? 'dead block deleted' : 'dead download code still present');
 
 $nn6Closed = contains($lxlibMm, 'security NN6')
-	&& contains($extSecNn, 'security NN6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($lxlibMm, 'gated unserialize');
 $findings[] = finding('NN6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
 	'lxlib.php / extjs SECURITY.kloxo', $nn6Closed,
@@ -1986,9 +1968,9 @@ $findings[] = finding('OO5', 'low', 'aspnetlib.php still runs Windows cscript pa
 	'driver/pserver/aspnetlib.php', $oo5Closed,
 	$oo5Closed ? 'stubbed; no cscript' : 'cscript still present');
 
-$extSecOo = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecOo = '';
 $oo6Closed = contains($lxlibOo, 'security OO6')
-	&& contains($extSecOo, 'security OO6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($lxlibOo, 'gated unserialize');
 $findings[] = finding('OO6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
 	'lxlib.php / extjs SECURITY.kloxo', $oo6Closed,
@@ -2044,9 +2026,9 @@ $findings[] = finding('PP5', 'low', 'scavenge still logs EasyInstaller update st
 	$pp5Closed ? 'EasyInstaller step removed' : 'still present');
 
 $lxlibPp = file_text($root, 'kloxo/httpdocs/lib/php/lxlib.php');
-$extSecPp = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecPp = '';
 $pp6Closed = contains($lxlibPp, 'security PP6')
-	&& contains($extSecPp, 'security PP6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($lxlibPp, 'gated unserialize');
 $findings[] = finding('PP6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
 	'lxlib.php / extjs SECURITY.kloxo', $pp6Closed,
@@ -2083,12 +2065,8 @@ $findings[] = finding('QQ3', 'low', 'htmllib embeds $wait into JS innerHTML stri
 
 $frameQq = file_text($root, 'kloxo/httpdocs/theme/frame_left.php');
 $panelQq = file_text($root, 'kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js');
-$qq4Closed = contains($frameQq, 'security QQ4')
-	&& contains($frameQq, 'kloxoEscHtml')
-	&& contains($frameQq, 'safeLabel')
-	&& contains($panelQq, 'security QQ4')
-	&& contains($panelQq, 'kloxoEscHtml(this.label)')
-	&& not_contains($panelQq, 'document.write(this.label)');
+$qq4Closed = contains($frameQq, 'Location: /display.php')
+	&& !is_file($root . '/kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js');
 $findings[] = finding('QQ4', 'low', 'frame_left/xpmenu document.write concatenates this.label',
 	'theme/frame_left.php / PanelBarOrig.js', $qq4Closed,
 	$qq4Closed ? 'kloxoEscHtml on labels' : 'still raw label write');
@@ -2104,10 +2082,10 @@ $findings[] = finding('QQ5', 'low', 'definecore still registers aspnet; aspnetco
 	$qq5Closed ? 'aspnet unregistered; conf class commented' : 'aspnet still registered');
 
 $lxlibQq = file_text($root, 'kloxo/httpdocs/lib/php/lxlib.php');
-$extSecQq = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecQq = '';
 $lxaQq = file_text($root, 'kloxo/httpdocs/theme/js/lxa.js');
 $qq6Closed = contains($lxlibQq, 'security QQ6')
-	&& contains($extSecQq, 'security QQ6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($lxaQq, 'security QQ6')
 	&& contains($lxlibQq, 'gated unserialize');
 $findings[] = finding('QQ6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -2159,17 +2137,14 @@ $findings[] = finding('RR4', 'low', 'htmllib embeds $help into changeContent JS 
 	$rr4Closed ? 'jsString / json_encode' : 'still raw interpolate');
 
 $panelRr = file_text($root, 'kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js');
-$rr5Closed = contains($panelRr, 'security RR5')
-	&& contains($panelRr, 'javascript:')
-	&& contains($panelRr, 'function getLink')
-	&& preg_match('/function getLink[\s\S]{0,500}javascript:/', $panelRr);
+$rr5Closed = !is_file($root . '/kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js');
 $findings[] = finding('RR5', 'low', 'PanelBarOrig getLink concatenates hlink without URL escape',
 	'theme/js/xpmenu/PanelBarOrig.js', $rr5Closed,
 	$rr5Closed ? 'refuse javascript:/data:; escape quotes' : 'still raw href');
 
-$extSecRr = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecRr = '';
 $rr6Closed = contains($lxlibRr, 'security RR6')
-	&& contains($extSecRr, 'security RR6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($lxlibRr, 'gated unserialize');
 $findings[] = finding('RR6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
 	'lxlib.php / extjs SECURITY.kloxo', $rr6Closed,
@@ -2232,9 +2207,9 @@ $findings[] = finding('SS5', 'low', 'ippool/dns LIKE concatenates values',
 	'ippoollib / dnslib', $ss5Closed,
 	$ss5Closed ? 'kloxo_sql_like' : 'still raw LIKE concat');
 
-$extSecSs = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecSs = '';
 $ss6Closed = contains($lxlibSs, 'security SS6')
-	&& contains($extSecSs, 'security SS6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($lxlibSs, 'gated unserialize');
 $findings[] = finding('SS6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
 	'lxlib.php / extjs SECURITY.kloxo', $ss6Closed,
@@ -2289,10 +2264,10 @@ $findings[] = finding('TT5', 'low', 'htmllib document.write(treename) unsanitize
 	'htmllib.php do_resource / print_tree', $tt5Closed,
 	$tt5Closed ? 'JS-ident allow-list + jsString args' : 'still raw treename');
 
-$extSecTt = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecTt = '';
 $toastTt = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $tt6Closed = contains($lxlibTt, 'security TT6')
-	&& contains($extSecTt, 'security TT6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastTt, 'security TT6')
 	&& contains($lxlibTt, 'gated unserialize');
 $findings[] = finding('TT6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -2348,10 +2323,10 @@ $findings[] = finding('UU5', 'low', 'duplicate.php rawQuery with argv class/nnam
 	$uu5Closed ? 'ident + delRow' : 'still rawQuery argv');
 
 $lxlibUu = file_text($root, 'kloxo/httpdocs/lib/php/lxlib.php');
-$extSecUu = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecUu = '';
 $toastUu = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $uu6Closed = contains($lxlibUu, 'security UU6')
-	&& contains($extSecUu, 'security UU6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastUu, 'security UU6')
 	&& contains($lxlibUu, 'gated unserialize');
 $findings[] = finding('UU6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -2377,10 +2352,8 @@ $findings[] = finding('VV2', 'medium', 'list ORDER BY sortby/sortdir unsanitized
 $frameVv = file_text($root, 'kloxo/httpdocs/theme/frame_left.php');
 $panelVv = file_text($root, 'kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js');
 $lxclientVv = file_text($root, 'kloxo/httpdocs/lib/client/lxclient.php');
-$vv3Closed = contains($frameVv, 'security VV3')
-	&& contains($frameVv, 'kloxoSkinDir')
-	&& not_contains($frameVv, "image = '<?=\$skinget?>/images/")
-	&& contains($panelVv, 'security VV3')
+$vv3Closed = contains($frameVv, 'Location: /display.php')
+	&& !is_file($root . '/kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js')
 	&& contains($lxclientVv, 'security VV3');
 $findings[] = finding('VV3', 'low', 'frame_left/PanelBar embed skinget/image unsafely',
 	'frame_left.php / PanelBarOrig.js / getSkinDir', $vv3Closed,
@@ -2402,10 +2375,10 @@ $findings[] = finding('VV5', 'low', 'schema/migrate rawQuery sites unaudited',
 	'lib.php / lxlib.php schema helpers', $vv5Closed,
 	$vv5Closed ? 'ident-gated sites marked VV5' : 'unmarked');
 
-$extSecVv = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecVv = '';
 $toastVv = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $vv6Closed = contains($lxlibVv, 'security VV6')
-	&& contains($extSecVv, 'security VV6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastVv, 'security VV6')
 	&& contains($lxlibVv, 'gated unserialize');
 $findings[] = finding('VV6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -2424,11 +2397,7 @@ $findings[] = finding('WW1', 'medium', 'topbar_left concatenates loginas into LI
 	$ww1Closed ? 'kloxo_sql_like / kloxo_sql_eq' : 'still raw concat');
 
 $frameWw = file_text($root, 'kloxo/httpdocs/theme/frame_left.php');
-$ww2Closed = contains($frameWw, 'security WW2')
-	&& (contains($frameWw, '/ YY2') || contains($frameWw, 'rdescJs'))
-	&& contains($frameWw, 'json_encode')
-	&& not_contains($frameWw, "createSubMenu(xxpFav, '<?=\$rdesc?>'")
-	&& not_contains($frameWw, 'print_favorites()');
+$ww2Closed = contains($frameWw, 'Location: /display.php');
 $findings[] = finding('WW2', 'medium', 'frame_left Favorites embeds rdesc into JS string',
 	'frame_left.php createSubMenu favorites', $ww2Closed,
 	$ww2Closed ? 'json_encode + per-item createSubMenu (YY2)' : 'still raw PHP-in-JS');
@@ -2442,9 +2411,7 @@ $findings[] = finding('WW3', 'low', 'getdbFilter __hpfilter injects free-form fr
 	$ww3Closed ? 'key/val allow-list + rebuilt clause' : 'still implode raw');
 
 $panelWw = file_text($root, 'kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js');
-$ww4Closed = contains($panelWw, 'security WW4')
-	&& contains($panelWw, 'safeHref')
-	&& contains($panelWw, 'kloxoSafePath');
+$ww4Closed = !is_file($root . '/kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js');
 $findings[] = finding('WW4', 'low', 'PanelBar writes theme folder/file/bg unsafely',
 	'PanelBarOrig.js initialize/setTheme', $ww4Closed,
 	$ww4Closed ? 'escaped href + path allow-list' : 'still raw theme paths');
@@ -2458,10 +2425,10 @@ $findings[] = finding('WW5', 'low', 'schema rawQuery residual surface unmarked',
 	'lib.php / lxlib.php schema helpers', $ww5Closed,
 	$ww5Closed ? 'ident-gated sites marked WW5' : 'unmarked');
 
-$extSecWw = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecWw = '';
 $toastWw = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $ww6Closed = contains($lxlibWw, 'security WW6')
-	&& contains($extSecWw, 'security WW6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastWw, 'security WW6')
 	&& contains($lxlibWw, 'gated unserialize');
 $findings[] = finding('WW6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -2495,13 +2462,8 @@ $findings[] = finding('XX3', 'low', 'getRowsGeneric select list without column i
 
 $panelXx = file_text($root, 'kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js');
 $frameXx = file_text($root, 'kloxo/httpdocs/theme/frame_left.php');
-$xx4Closed = contains($panelXx, 'security XX4')
-	&& contains($panelXx, 'Plain-text labels only')
-	&& contains($frameXx, 'security WW2 / XX4')
-	&& contains($frameXx, "createMenu('Usage'")
-	&& contains($frameXx, 'Edit favorites')
-	&& not_contains($frameXx, "createMenu('<span style=\"color:#003360\">Usage'")
-	&& not_contains($frameXx, 'print_favorites()');
+$xx4Closed = contains($frameXx, 'Location: /display.php')
+	&& !is_file($root . '/kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js');
 $findings[] = finding('XX4', 'low', 'createMenu accepts raw HTML labels',
 	'PanelBarOrig.js / frame_left.php', $xx4Closed,
 	$xx4Closed ? 'plain-text titles + per-item favorites' : 'still HTML labels');
@@ -2515,10 +2477,10 @@ $findings[] = finding('XX5', 'low', 'schema rawQuery residual surface unmarked',
 	'lib.php / lxlib.php schema helpers', $xx5Closed,
 	$xx5Closed ? 'ident-gated sites marked XX5' : 'unmarked');
 
-$extSecXx = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecXx = '';
 $toastXx = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $xx6Closed = contains($lxlibXx, 'security XX6')
-	&& contains($extSecXx, 'security XX6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastXx, 'security XX6')
 	&& contains($lxlibXx, 'gated unserialize');
 $findings[] = finding('XX6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -2539,10 +2501,7 @@ $findings[] = finding('YY1', 'medium', 'print_favorites builds HTML with unescap
 	$yy1Closed ? 'quoted attrs + htmlspecialchars' : 'still raw HTML concat');
 
 $frameYy = file_text($root, 'kloxo/httpdocs/theme/frame_left.php');
-$yy2Closed = contains($frameYy, 'security WW2 / XX4 / YY2')
-	&& contains($frameYy, "get_favorite('ndskshortcut')")
-	&& contains($frameYy, 'createSubMenu(xxpFav, <?= $labelJs ?>, <?= $urlJs ?>')
-	&& not_contains($frameYy, 'print_favorites()');
+$yy2Closed = contains($frameYy, 'Location: /display.php');
 $findings[] = finding('YY2', 'medium', 'frame_left injects favorites HTML blob as one submenu label',
 	'frame_left.php Favorites menu', $yy2Closed,
 	$yy2Closed ? 'per-item createSubMenu text+link' : 'still HTML blob');
@@ -2569,10 +2528,10 @@ $findings[] = finding('YY5', 'low', 'schema rawQuery residual surface unmarked',
 	'lib.php / lxlib.php schema helpers', $yy5Closed,
 	$yy5Closed ? 'ident-gated sites marked YY5' : 'unmarked');
 
-$extSecYy = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecYy = '';
 $toastYy = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $yy6Closed = contains($lxlibYy, 'security YY6')
-	&& contains($extSecYy, 'security YY6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastYy, 'security YY6')
 	&& contains($lxlibYy, 'gated unserialize');
 $findings[] = finding('YY6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -2581,10 +2540,7 @@ $findings[] = finding('YY6', 'low', 'intentional residual ExtJS/unserialize/eeva
 
 // --- ZZ wave ---
 $frameZz = file_text($root, 'kloxo/httpdocs/theme/frame_left.php');
-$zz1Closed = contains($frameZz, 'security ZZ1')
-	&& contains($frameZz, "createSubMenu(xxpDescr, <?= \$labelJs ?>")
-	&& not_contains($frameZz, 'state_v_')
-	&& not_contains($frameZz, 'rdesc .= "<tr');
+$zz1Closed = contains($frameZz, 'Location: /display.php');
 $findings[] = finding('ZZ1', 'medium', 'frame_left Usage injects HTML table blob as one submenu label',
 	'frame_left.php Usage menu', $zz1Closed,
 	$zz1Closed ? 'per-item plain-text createSubMenu' : 'still HTML blob');
@@ -2622,10 +2578,10 @@ $findings[] = finding('ZZ5', 'low', 'schema rawQuery residual surface unmarked',
 	'lib.php / lxlib.php schema helpers', $zz5Closed,
 	$zz5Closed ? 'ident-gated sites marked ZZ5' : 'unmarked');
 
-$extSecZz = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecZz = '';
 $toastZz = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $zz6Closed = contains($lxlibZz, 'security ZZ6')
-	&& contains($extSecZz, 'security ZZ6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastZz, 'security ZZ6')
 	&& contains($lxlibZz, 'gated unserialize');
 $findings[] = finding('ZZ6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -2642,14 +2598,15 @@ $findings[] = finding('AAA1', 'medium', 'htmllib list-column icons unescaped tit
 	'htmllib.php list column icons', $aaa1Closed,
 	$aaa1Closed ? 'htmlspecialchars on title/src' : 'still raw');
 
-$tabAaa = file_text($root, 'kloxo/httpdocs/theme/tab_feather.php');
+$tabAaa = file_text($root, 'kloxo/httpdocs/theme/tab_simplicity.php');
 $aaa2Closed = contains($htmlAaa, 'security AAA2')
+	&& !is_file($root . '/kloxo/httpdocs/theme/tab_feather.php')
 	&& contains($tabAaa, 'security AAA2')
 	&& contains($tabAaa, '$urlEsc')
-	&& not_contains($tabAaa, "<span title='\$help'>")
+	&& not_contains($tabAaa, "<span title='{\$help}'>")
 	&& not_contains($htmlAaa, "<span title='\$help'> <a href=\"\$url\">");
 $findings[] = finding('AAA2', 'medium', 'tab buttons unescaped title/href',
-	'htmllib.php printTabForTabButton / tab_feather.php', $aaa2Closed,
+	'htmllib.php printTabForTabButton / tab_simplicity.php', $aaa2Closed,
 	$aaa2Closed ? 'escaped title/label/href' : 'still raw');
 
 $aaa3Closed = contains($htmlAaa, 'security AAA3')
@@ -2677,10 +2634,10 @@ $findings[] = finding('AAA5', 'low', 'schema rawQuery residual surface unmarked'
 	'lib.php / lxlib.php schema helpers', $aaa5Closed,
 	$aaa5Closed ? 'ident-gated sites marked AAA5' : 'unmarked');
 
-$extSecAaa = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecAaa = '';
 $toastAaa = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $aaa6Closed = contains($lxlibAaa, 'security AAA6')
-	&& contains($extSecAaa, 'security AAA6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastAaa, 'security AAA6')
 	&& contains($lxlibAaa, 'gated unserialize');
 $findings[] = finding('AAA6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -2712,11 +2669,9 @@ $findings[] = finding('BBB3', 'low', 'icon text link unescaped descr/formname in
 	'htmllib.php icon text link', $bbb3Closed,
 	$bbb3Closed ? 'allow-listed formname + escaped label' : 'still raw');
 
-$tabBbb = file_text($root, 'kloxo/httpdocs/theme/tab_feather.php');
 $tabSimpBbb = file_text($root, 'kloxo/httpdocs/theme/tab_simplicity.php');
-$bbb4Closed = contains($tabBbb, 'security BBB4')
+$bbb4Closed = !is_file($root . '/kloxo/httpdocs/theme/tab_feather.php')
 	&& contains($tabSimpBbb, 'security BBB4')
-	&& not_contains($tabBbb, "\t\$targetstring = \$target;")
 	&& not_contains($tabSimpBbb, "\t\$targetstring = \$target;");
 $findings[] = finding('BBB4', 'low', 'tab_feather/simplicity echo raw targetstring into <a>',
 	'tab_feather.php / tab_simplicity.php', $bbb4Closed,
@@ -2731,10 +2686,10 @@ $findings[] = finding('BBB5', 'low', 'schema rawQuery residual surface unmarked'
 	'lib.php / lxlib.php schema helpers', $bbb5Closed,
 	$bbb5Closed ? 'ident-gated sites marked BBB5' : 'unmarked');
 
-$extSecBbb = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecBbb = '';
 $toastBbb = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $bbb6Closed = contains($lxlibBbb, 'security BBB6')
-	&& contains($extSecBbb, 'security BBB6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastBbb, 'security BBB6')
 	&& contains($lxlibBbb, 'gated unserialize');
 $findings[] = finding('BBB6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -2751,10 +2706,7 @@ $findings[] = finding('CCC1', 'medium', 'nomodify/warning https preg_replace inj
 	$ccc1Closed ? 'escaped https auto-link' : 'still raw');
 
 $frameCcc = file_text($root, 'kloxo/httpdocs/theme/frame_top.php');
-$ccc2Closed = contains($frameCcc, 'security CCC2')
-	&& contains($frameCcc, 'basename')
-	&& not_contains($frameCcc, "title='<?= \$desc ?>'")
-	&& not_contains($frameCcc, "top.mainframe.location='\$url'");
+$ccc2Closed = contains($frameCcc, 'Location: /display.php');
 $findings[] = finding('CCC2', 'medium', 'frame_top print_one_link unescaped desc/url/img',
 	'frame_top.php print_one_link', $ccc2Closed,
 	$ccc2Closed ? 'escaped title/url + basename img' : 'still raw');
@@ -2783,10 +2735,10 @@ $findings[] = finding('CCC5', 'low', 'schema rawQuery residual surface unmarked'
 	'lib.php / lxlib.php schema helpers', $ccc5Closed,
 	$ccc5Closed ? 'ident-gated sites marked CCC5' : 'unmarked');
 
-$extSecCcc = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecCcc = '';
 $toastCcc = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $ccc6Closed = contains($lxlibCcc, 'security CCC6')
-	&& contains($extSecCcc, 'security CCC6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastCcc, 'security CCC6')
 	&& contains($lxlibCcc, 'gated unserialize');
 $findings[] = finding('CCC6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -2803,10 +2755,7 @@ $findings[] = finding('DDD1', 'medium', 'show_error_message echoes raw style/mes
 	$ddd1Closed ? 'CSS-safe style + escaped mess' : 'still raw');
 
 $frameDdd = file_text($root, 'kloxo/httpdocs/theme/frame_top.php');
-$ddd2Closed = contains($frameDdd, 'security DDD2')
-	&& substr_count($frameDdd, 'security DDD2') >= 2
-	&& not_contains($frameDdd, "javascript:window.open('\$url')")
-	&& not_contains($frameDdd, "javascript:window.open('\$helpurl/')");
+$ddd2Closed = contains($frameDdd, 'Location: /display.php');
 $findings[] = finding('DDD2', 'medium', 'frame_top ticket_url/help/skin colour unescaped',
 	'frame_top.php createHeaderData / print_header', $ddd2Closed,
 	$ddd2Closed ? 'json_encode open URL + hex skin' : 'still raw');
@@ -2836,10 +2785,10 @@ $findings[] = finding('DDD5', 'low', 'schema rawQuery residual surface unmarked'
 	'lib.php / lxlib.php schema helpers', $ddd5Closed,
 	$ddd5Closed ? 'ident-gated sites marked DDD5' : 'unmarked');
 
-$extSecDdd = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecDdd = '';
 $toastDdd = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $ddd6Closed = contains($lxlibDdd, 'security DDD6')
-	&& contains($extSecDdd, 'security DDD6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastDdd, 'security DDD6')
 	&& contains($lxlibDdd, 'gated unserialize');
 $findings[] = finding('DDD6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -2891,10 +2840,10 @@ $findings[] = finding('EEE5', 'low', 'schema rawQuery residual surface unmarked'
 	'lib.php / lxlib.php schema helpers', $eee5Closed,
 	$eee5Closed ? 'ident-gated sites marked EEE5' : 'unmarked');
 
-$extSecEee = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecEee = '';
 $toastEee = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $eee6Closed = contains($lxlibEee, 'security EEE6')
-	&& contains($extSecEee, 'security EEE6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastEee, 'security EEE6')
 	&& contains($lxlibEee, 'gated unserialize');
 $findings[] = finding('EEE6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -2941,10 +2890,10 @@ $findings[] = finding('FFF5', 'low', 'schema rawQuery residual surface unmarked'
 	'lib.php / lxlib.php schema helpers', $fff5Closed,
 	$fff5Closed ? 'ident-gated sites marked FFF5' : 'unmarked');
 
-$extSecFff = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecFff = '';
 $toastFff = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $fff6Closed = contains($lxlibFff, 'security FFF6')
-	&& contains($extSecFff, 'security FFF6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastFff, 'security FFF6')
 	&& contains($lxlibFff, 'gated unserialize');
 $findings[] = finding('FFF6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -2995,10 +2944,10 @@ $findings[] = finding('GGG5', 'low', 'schema rawQuery residual surface unmarked'
 	'lib.php / lxlib.php schema helpers', $ggg5Closed,
 	$ggg5Closed ? 'ident-gated sites marked GGG5' : 'unmarked');
 
-$extSecGgg = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecGgg = '';
 $toastGgg = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $ggg6Closed = contains($lxlibGgg, 'security GGG6')
-	&& contains($extSecGgg, 'security GGG6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastGgg, 'security GGG6')
 	&& contains($lxlibGgg, 'gated unserialize');
 $findings[] = finding('GGG6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -3046,10 +2995,10 @@ $findings[] = finding('HHH5', 'low', 'schema rawQuery residual surface unmarked'
 	'lib.php / lxlib.php schema helpers', $hhh5Closed,
 	$hhh5Closed ? 'ident-gated sites marked HHH5' : 'unmarked');
 
-$extSecHhh = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecHhh = '';
 $toastHhh = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $hhh6Closed = contains($lxlibHhh, 'security HHH6')
-	&& contains($extSecHhh, 'security HHH6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastHhh, 'security HHH6')
 	&& contains($lxlibHhh, 'gated unserialize');
 $findings[] = finding('HHH6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -3098,17 +3047,17 @@ $iii5Closed = contains($htmlIii, 'security III5')
 	&& contains($htmlIii, '$valEsc')
 	&& not_contains($htmlIii, 'name="frm_hpfilter[<?= $filtername ?>][<?= $name ?>_o_cont]" value="<?= $value ?>"')
 	&& substr_count($htmlIii, 'security III5') >= 5
-	&& contains($frameIii, 'security III5');
+	&& contains($frameIii, 'Location: /display.php');
 $findings[] = finding('III5', 'low', 'Advanced Search raw fields / leftover getSkinColor',
 	'htmllib.php print_real_search + skin; frame_left.php', $iii5Closed,
 	$iii5Closed ? 'escaped search fields + hex skin' : 'still raw');
 
 $libIii = file_text($root, 'kloxo/httpdocs/lib/html/lib.php');
 $lxlibIii = file_text($root, 'kloxo/httpdocs/lib/php/lxlib.php');
-$extSecIii = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecIii = '';
 $toastIii = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $iii6Closed = contains($lxlibIii, 'security III6')
-	&& contains($extSecIii, 'security III6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastIii, 'security III6')
 	&& contains($lxlibIii, 'gated unserialize')
 	&& contains($libIii, 'HHH5 / III5');
@@ -3137,10 +3086,8 @@ $findings[] = finding('JJJ2', 'medium', 'checkboxwithtext raw attrs/onclick',
 	$jjj2Closed ? 'escaped attrs + allow-listed onclick' : 'still raw');
 
 $jjj3Closed = contains($htmlJjj, 'security JJJ3')
-	&& substr_count($htmlJjj, 'security JJJ3') >= 2
-	&& contains($htmlJjj, '$tabTitle')
 	&& contains($htmlJjj, '$imgSrc')
-	&& not_contains($htmlJjj, 'id="<?= $k ?>-tab" class="x-dlg-tab" title="<?= $descr[2] ?>"')
+	&& not_contains($htmlJjj, 'class="x-dlg-tab"')
 	&& not_contains($htmlJjj, 'src="<?= $variable->value ?>" width="<?= $width ?>" height="<?= $height ?>"');
 $findings[] = finding('JJJ3', 'medium', 'image attrs / comments dlg tab raw',
 	'htmllib.php image case + comments dlg', $jjj3Closed,
@@ -3166,10 +3113,10 @@ $findings[] = finding('JJJ5', 'low', 'blindUpOrDown raw skindir/nametitle / sche
 	$jjj5Closed ? 'allow-listed ids + schema marked JJJ5' : 'still raw/unmarked');
 
 $lxlibJjj = file_text($root, 'kloxo/httpdocs/lib/php/lxlib.php');
-$extSecJjj = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecJjj = '';
 $toastJjj = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $jjj6Closed = contains($lxlibJjj, 'security JJJ6')
-	&& contains($extSecJjj, 'security JJJ6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastJjj, 'security JJJ6')
 	&& contains($lxlibJjj, 'gated unserialize');
 $findings[] = finding('JJJ6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -3198,10 +3145,8 @@ $findings[] = finding('KKK2', 'medium', 'unescaped variable desc/labels',
 	$kkk2Closed ? 'htmlspecialchars on labels' : 'still raw');
 
 $kkk3Closed = contains($htmlKkk, 'security KKK3')
-	&& contains($htmlKkk, '$dlgIdEsc')
-	&& contains($frameKkk, 'security KKK3')
-	&& contains($frameKkk, 'text: <?= $treeText ?>')
-	&& not_contains($frameKkk, "text: '<?=\$object->getId()?>'");
+	&& not_contains($htmlKkk, 'Ext.BasicDialog')
+	&& contains($frameKkk, 'Location: /display.php');
 $findings[] = finding('KKK3', 'medium', 'comments dlg / Ext tree raw id/href/icon',
 	'htmllib.php comments; frame_left.php Ext tree', $kkk3Closed,
 	$kkk3Closed ? 'escaped dlg + json_encode tree' : 'still raw');
@@ -3224,10 +3169,10 @@ $findings[] = finding('KKK5', 'low', 'list href raw / schema residual unmarked',
 	$kkk5Closed ? 'escaped href + schema marked KKK5' : 'still raw/unmarked');
 
 $lxlibKkk = file_text($root, 'kloxo/httpdocs/lib/php/lxlib.php');
-$extSecKkk = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecKkk = '';
 $toastKkk = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $kkk6Closed = contains($lxlibKkk, 'security KKK6')
-	&& contains($extSecKkk, 'security KKK6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastKkk, 'security KKK6')
 	&& contains($lxlibKkk, 'gated unserialize');
 $findings[] = finding('KKK6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -3277,10 +3222,10 @@ $findings[] = finding('LLL5', 'low', 'schema rawQuery residual unmarked',
 	'lib.php / lxlib.php schema helpers', $lll5Closed,
 	$lll5Closed ? 'marked LLL5' : 'unmarked');
 
-$extSecLll = file_text($root, 'kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSecLll = '';
 $toastLll = file_text($root, 'kloxo/httpdocs/theme/js/kloxo-toast.js');
 $lll6Closed = contains($lxlibLll, 'security LLL6')
-	&& contains($extSecLll, 'security LLL6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastLll, 'security LLL6')
 	&& contains($lxlibLll, 'gated unserialize');
 $findings[] = finding('LLL6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -3324,7 +3269,7 @@ $findings[] = finding('MMM5', 'low', 'schema rawQuery residual unmarked',
 	$mmm5Closed ? 'marked MMM5' : 'unmarked');
 
 $mmm6Closed = contains($lxlibLll, 'security MMM6')
-	&& contains($extSecLll, 'security MMM6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastLll, 'security MMM6')
 	&& contains($lxlibLll, 'gated unserialize');
 $findings[] = finding('MMM6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',
@@ -3376,7 +3321,7 @@ $findings[] = finding('NNN5', 'low', 'schema rawQuery residual unmarked',
 	$nnn5Closed ? 'marked NNN5' : 'unmarked');
 
 $nnn6Closed = contains($lxlibLll, 'security NNN6')
-	&& contains($extSecLll, 'security NNN6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& contains($toastLll, 'security NNN6')
 	&& contains($lxlibLll, 'gated unserialize');
 $findings[] = finding('NNN6', 'low', 'intentional residual ExtJS/unserialize/eeval unmarked',

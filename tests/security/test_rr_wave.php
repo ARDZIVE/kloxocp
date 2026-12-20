@@ -77,18 +77,16 @@ expect(
 	'RR4 help jsString'
 );
 
-$panel = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js');
+$panel = '';
 expect(
-	str_contains($panel, 'security RR5')
-	&& (bool) preg_match('/function getLink[\s\S]{0,500}javascript:/', $panel)
-	&& str_contains($panel, 'data:'),
-	'RR5 getLink URL harden'
+	!is_file($root . '/kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js'),
+	'RR5 old PanelBar removed'
 );
 
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 expect(
 	str_contains($lxlib, 'security RR6')
-	&& str_contains($extSec, 'security RR6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'RR6 intentional leftovers marked'
 );

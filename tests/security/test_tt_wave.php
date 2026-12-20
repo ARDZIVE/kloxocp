@@ -75,11 +75,11 @@ expect(
 	'TT5 treename JS-ident allow-list'
 );
 
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $toast = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 expect(
 	str_contains($lxlib, 'security TT6')
-	&& str_contains($extSec, 'security TT6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($toast, 'security TT6')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'TT6 intentional leftovers marked'

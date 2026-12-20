@@ -92,12 +92,11 @@ expect(
 
 $lxclass = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/lxclass.php');
 $smtp = (string) file_get_contents($root . '/kloxo/httpdocs/lib/extra/class.smtp.php');
-$formmail = (string) file_get_contents($root . '/kloxo/file/formmail/formmail.php');
 expect(
 	str_contains($lxclass, 'security JJ5')
 	&& !str_contains($lxclass, 'eval("return {$string}')
 	&& str_contains($smtp, 'security JJ5')
-	&& str_contains($formmail, 'security JJ5')
+	&& !is_file($root . '/kloxo/file/formmail/formmail.php')
 	&& str_contains($lib, 'security JJ5'),
 	'JJ5 dead eval + third-party md5 markers'
 );

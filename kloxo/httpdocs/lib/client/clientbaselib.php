@@ -223,27 +223,22 @@ class ClientBase extends ClientCore
 					$ghtml->__http_vars['frm_emessage'] = "switch_program_not_set";
 				}
 
-				$sp = (is_object($login) && isset($login->sp_specialplay_o) && is_object($login->sp_specialplay_o)
-					&& isset($login->sp_specialplay_o->specialplay_b))
-					? $login->sp_specialplay_o->specialplay_b : null;
-				if (is_object($sp) && isset($sp->skin_name) && $sp->skin_name === 'simplicity') {
-					$server = $this->syncserver ?: 'localhost';
-					$raw = db_get_value("phpini", "pserver-" . $server, "ser_phpini_flag_b");
-					// Fail closed without gadget helper (security X4).
-					$server_phpini = (is_string($raw) && function_exists('kloxo_b64_unserialize'))
-						? kloxo_b64_unserialize($raw)
-						: false;
-					if (!is_object($server_phpini) || empty($server_phpini->session_save_path_flag)) {
-						$ghtml->__http_vars['frm_emessage'] = "phpini_not_set_pserver";
-					}
+				$server = $this->syncserver ?: 'localhost';
+				$raw = db_get_value("phpini", "pserver-" . $server, "ser_phpini_flag_b");
+				// Fail closed without gadget helper (security X4).
+				$server_phpini = (is_string($raw) && function_exists('kloxo_b64_unserialize'))
+					? kloxo_b64_unserialize($raw)
+					: false;
+				if (!is_object($server_phpini) || empty($server_phpini->session_save_path_flag)) {
+					$ghtml->__http_vars['frm_emessage'] = "phpini_not_set_pserver";
+				}
 
-					$raw = db_get_value("phpini", "client-" . $this->nname, "ser_phpini_flag_b");
-					$server_phpini = (is_string($raw) && function_exists('kloxo_b64_unserialize'))
-						? kloxo_b64_unserialize($raw)
-						: false;
-					if (!is_object($server_phpini) || empty($server_phpini->session_save_path_flag)) {
-						$ghtml->__http_vars['frm_emessage'] = "phpini_not_set_client";
-					}
+				$raw = db_get_value("phpini", "client-" . $this->nname, "ser_phpini_flag_b");
+				$server_phpini = (is_string($raw) && function_exists('kloxo_b64_unserialize'))
+					? kloxo_b64_unserialize($raw)
+					: false;
+				if (!is_object($server_phpini) || empty($server_phpini->session_save_path_flag)) {
+					$ghtml->__http_vars['frm_emessage'] = "phpini_not_set_client";
 				}
 			}
 		}
@@ -1414,7 +1409,6 @@ class ClientBase extends ClientCore
 					continue;
 				}
 				if (is_string($a) && csa($a, "mailinglist")) {
-					$alist[] = "a=list&c=mailinglist";
 					continue;
 				}
 				if (is_string($a) && csa($a, "addondomain")) {

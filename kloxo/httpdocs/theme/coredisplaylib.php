@@ -2967,7 +2967,7 @@ function print_navigation($navig)
 {
 	global $gbl, $sgbl, $login, $ghtml;
 
-	$skin_name = $login->getSpecialObject('sp_specialplay')->skin_name;
+	$skin_name = 'simplicity';
 	$button_type = $login->getSpecialObject('sp_specialplay')->button_type;
 
 	if ($ghtml->isSelectShow()) {
@@ -3250,29 +3250,6 @@ function print_navigation($navig)
 
 		if ($sgbl->isKloxo() && $gbl->c_session->ssl_param) {
 			$hypervm = "HyperVM";
-		}
-
-		if (($login->getSpecialObject('sp_specialplay')->isOn('simple_skin')) && ($login->getSpecialObject('sp_specialplay')->skin_name !== 'simplicity')) {
-			if ($login->getSpecialObject('sp_specialplay')->isOn('show_thin_header')) {
-				//	$v = create_simpleObject(array('url' => "javascript:top.mainframe.logOut()", 'purl' => '&a=updateform&sa=logout', 'target' => null));
-				//	$ghtml->print_div_button_on_header(null, true, $k, '');
-?>
-
-				<div style="float:right; padding: 2px;"><input type="button" value="Help" onClick="toggleVisibilityById('infomsg');"/><input type="button" value="Logout" onClick="if (confirm(<?= $logoutConfirm ?>)) {top.location = '/lib/php/logout.php';}" /></div>
-<?php
-			}
-
-		} elseif ($login->getSpecialObject('sp_specialplay')->skin_name !== 'simplicity') {
-			$imgstring = "<img width='18' height='18' src='/theme/general/button/star.gif'>";
-
-			if ($sgbl->isBlackBackground()) {
-				$imgstring = null;
-			}
-
-?>
-
-			<div style="float: right; padding-top: <?= $paddEsc ?>;">&nbsp;<a href="javascript://" onclick="toggleVisibilityById('infomsg');"><?= $helpKwEsc ?></a>&nbsp;-&nbsp;<a href="<?= $shurlEsc ?>"><?= $favKwEsc ?></a>&nbsp;</div>
-<?php
 		}
 
 ?>
@@ -3728,9 +3705,7 @@ function kloxo_print_display_chrome(): void
 	try {
 		main_system_lock();
 
-		if ($login->getSpecialObject('sp_specialplay')->skin_name !== 'simplicity') {
-			print_navigation($gbl->__navig);
-		}
+		// Atlas prints the breadcrumb inside the content card.
 
 		print_warning();
 		password_contact_check();
@@ -4195,49 +4170,7 @@ function display_exec()
 
 function print_head_image()
 {
-	global $gbl, $sgbl, $login, $ghtml;
-
-	if ($sgbl->isBlackBackground()) {
-		return;
-	}
-
-	if ($sgbl->isKloxo() && $gbl->c_session->ssl_param) {
-		return;
-	}
-
-	if ($login->getSpecialObject('sp_specialplay')->isOn('show_thin_header')) {
-		return;
-	}
-
-	$skin_col_dir = $login->getSpecialObject('sp_specialplay')->skin_color;
-
-	$skin_name = $login->getSpecialObject('sp_specialplay')->skin_name;
-
-	$skindir = $login->getSkinDir();
-
-	// MR -- to minimize space; use from default
-	$skindir_default = str_replace($skin_col_dir, 'default', $skindir);
-
-	if ($skin_name !== 'feather') { return; }
-?>
-	<link href="<?=$skindir?>/css/style.css" rel="stylesheet" type="text/css" />
-	<table class='bgtop3' style="width:100%; border-spacing:0; border-collapse:collapse; padding:0; margin:0; border:0; background:url(<?=$skindir_default?>/images/completefeather.jpg)">
-		<tr>
-			<td width='100%' id='td1'></td>
-<?php
-			if ($login->getSpecialObject('sp_specialplay')->isOn('simple_skin')) {
-?>
-
-				<td nowrap valign='top'><input type="button" value="Help" onClick="toggleVisibilityById('infomsg');" /><input type="button" value="Logout" onClick="if (confirm('Do You Really Want To Logout?')){top.location = '/lib/php/logout.php';}"></td>
-<?php
-			}
-?>
-		</tr>
-		<tr>
-			<td colspan='3' class='bg2'></td>
-		</tr>
-	</table>
-<?php
+	// The old feather header image is gone. Atlas prints its own chrome.
 }
 
 function print_favorites()

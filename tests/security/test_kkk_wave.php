@@ -50,12 +50,9 @@ expect(
 
 expect(
 	str_contains($html, 'security KKK3')
-	&& str_contains($html, '$dlgIdEsc')
-	&& str_contains($html, '$urlEsc')
-	&& str_contains($frame, 'security KKK3')
-	&& str_contains($frame, 'text: <?= $treeText ?>')
-	&& !str_contains($frame, "text: '<?=\$object->getId()?>'"),
-	'KKK3 comments dlg + Ext tree escape'
+	&& !str_contains($html, 'Ext.BasicDialog')
+	&& str_contains($frame, 'Location: /display.php'),
+	'KKK3 comments dialog and old left frame removed'
 );
 
 expect(
@@ -75,12 +72,12 @@ expect(
 
 $lib = (string) file_get_contents($root . '/kloxo/httpdocs/lib/html/lib.php');
 $lxlib = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/lxlib.php');
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $toast = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 
 expect(
 	str_contains($lxlib, 'security KKK6')
-	&& str_contains($extSec, 'security KKK6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($toast, 'security KKK6')
 	&& str_contains($lxlib, 'gated unserialize')
 	&& str_contains($lib, 'JJJ5 / KKK5'),

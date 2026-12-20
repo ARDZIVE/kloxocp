@@ -293,7 +293,6 @@ if (strpos($loginas, "@") !== false) {
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=all_addondomain"><?=kloxo_menu_title("a=list&c=all_addondomain");?></a><br/>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=all_mailaccount"><?=kloxo_menu_title("a=list&c=all_mailaccount");?></a><br/>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=all_mailforward"><?=kloxo_menu_title("a=list&c=all_mailforward");?></a><br/>
-						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=all_mailinglist"><?=kloxo_menu_title("a=list&c=all_mailinglist");?></a><br/>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=all_mysqldb"><?=kloxo_menu_title("a=list&c=all_mysqldb");?></a><br/>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=all_cron"><?=kloxo_menu_title("a=list&c=all_cron");?></a><br/>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=all_ftpuser"><?=kloxo_menu_title("a=list&c=all_ftpuser");?></a><br/>
@@ -315,9 +314,6 @@ if (strpos($loginas, "@") !== false) {
 						&#x00bb;&nbsp;<?=kloxo_menu_title("a=list&c=all_mailaccount");?>
 
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=all_mailaccount"><?=$loginasEsc;?></a><br/>
-						&#x00bb;&nbsp;<?=kloxo_menu_title("a=list&c=all_mailinglist");?>
-
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=all_mailinglist"><?=$loginasEsc;?></a><br/>
 						&#x00bb;&nbsp;<?=kloxo_menu_title("a=list&c=all_mailforward");?>
 
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=all_mailforward"><?=$loginasEsc;?></a><br/>

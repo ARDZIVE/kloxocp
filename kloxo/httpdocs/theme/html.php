@@ -129,7 +129,7 @@ class Html extends Htmllib
 
 		print_time("$class.objecttable");
 
-		$skin_name = $login->getSpecialObject('sp_specialplay')->skin_name;
+		$skin_name = 'simplicity';
 		$skin_color = $login->getSkinColor();
 
 		if ($this->frm_accountselect !== null) {

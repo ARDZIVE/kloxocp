@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122002",
+        "date": "2026-12-20",
+        "items": [
+            {
+                "subject": "Remove legacy panel skins (feather, ExtJS, YUI), outdated bundled code (PEAR/WebDAV, formmail, sesubmit, PHPMailer POP/OAuth leftovers), frameset pages, VNC Java applet, and unused backend/process script directories to enforce Atlas as the sole panel interface",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122001",
         "date": "2026-12-20",
         "items": [

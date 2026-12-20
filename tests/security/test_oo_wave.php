@@ -93,10 +93,10 @@ expect(
 	'OO5 aspnetlib stubbed'
 );
 
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 expect(
 	str_contains($lxlib, 'security OO6')
-	&& str_contains($extSec, 'security OO6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'OO6 intentional leftovers marked'
 );

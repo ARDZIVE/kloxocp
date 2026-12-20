@@ -2163,31 +2163,8 @@ function execRrdTraffic($filename, $tot, $inc, $out)
 
 function set_login_skin_to_feather()
 {
-	global $sgbl, $login;
-
-	if (!$sgbl->isKloxo()) {
-		return;
-	}
-
-	$obj = $login->getObject('sp_specialplay');
-	$obj->specialplay_b->skin_name = 'feather';
-	$obj->specialplay_b->skin_color = 'default';
-	$obj->specialplay_b->icon_name = 'collage';
-	$obj->specialplay_b->show_direction = 'vertical';
-	$obj->specialplay_b->skin_background = 'nature_004.jpg';
-	$obj->specialplay_b->button_type = 'font';
-	$obj->setUpdateSubaction();
-	$obj->write();
-
-	$obj = $login->getObject('sp_childspecialplay');
-	$obj->specialplay_b->skin_name = 'feather';
-	$obj->specialplay_b->skin_color = 'default';
-	$obj->specialplay_b->icon_name = 'collage';
-	$obj->specialplay_b->show_direction = 'vertical';
-	$obj->specialplay_b->skin_background = 'nature_004.jpg';
-	$obj->specialplay_b->button_type = 'font';
-	$obj->setUpdateSubaction();
-	$obj->write();
+	// Feather is gone; keep the old helper name as a no-op alias.
+	set_login_skin_to_simplicity();
 }
 
 function set_login_skin_to_simplicity()
@@ -3190,7 +3167,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2026122001';
+	return '10.1-2026122002';
 }
 
 function getDownloadServer()
@@ -7916,16 +7893,8 @@ function setSomePermissions($nolog = null)
 
 function setJailshellSystem($nolog = null)
 {
-	log_cleanup("Install jailshell to system", $nolog);
-
-	if (!lxfile_exists("/usr/bin/execzsh.sh")) {
-		log_cleanup("- Install process", $nolog);
-		addLineIfNotExistInside("/etc/shells", "/usr/bin/lxjailshell", "");
-		lxfile_cp("theme/filecore/execzsh.sh", "/usr/bin/execzsh.sh");
-		lxfile_unix_chmod("/usr/bin/execzsh.sh", "0755");
-	} else {
-		log_cleanup("- Already exists", $nolog);
-	}
+	// The old root zsh jailshell helper is gone.
+	log_cleanup("Jailshell helper removed", $nolog);
 }
 
 function setSomeScript($nolog = null)

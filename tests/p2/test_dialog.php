@@ -28,6 +28,6 @@ $html = (string) file_get_contents($root . 'theme/htmllib.php');
 check(preg_match('~kloxo-dialog\.js.*?\$lxa_path~s', $html) === 1 || preg_match('~"kloxo-dialog\.js"\)\)\);\s*\$this->print_jscript_source\(\$lxa_path\)~', $html) === 1, 'panel pages load the dialog before lxa.js');
 check(str_contains((string) file_get_contents($root . 'login/index.php'), '/theme/js/kloxo-dialog.js'), 'sign-in page loads it');
 check(str_contains((string) file_get_contents($root . 'login/inc2.php'), '/theme/js/kloxo-dialog.js'), 'legacy sign-in include loads it');
-check(str_contains((string) file_get_contents($root . 'theme/frame_bottom.php'), 'kloxo-dialog.js'), 'bottom frame loads it');
+check(str_contains((string) file_get_contents($root . 'theme/frame_bottom.php'), 'Location: /display.php'), 'old bottom frame redirects to the panel');
 
 exit($fail === 0 ? 0 : 1);

@@ -37,11 +37,8 @@ expect(
 
 $frame = (string) file_get_contents($root . '/kloxo/httpdocs/theme/frame_top.php');
 expect(
-	str_contains($frame, 'security DDD2')
-	&& substr_count($frame, 'security DDD2') >= 2
-	&& !str_contains($frame, "javascript:window.open('\$url')")
-	&& !str_contains($frame, "javascript:window.open('\$helpurl/')"),
-	'DDD2 frame_top ticket/help/skin escape'
+	str_contains($frame, 'Location: /display.php'),
+	'DDD2 old top frame removed'
 );
 
 expect(
@@ -69,11 +66,11 @@ expect(
 	'DDD5 schema rawQuery residual markers'
 );
 
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $toast = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 expect(
 	str_contains($lxlib, 'security DDD6')
-	&& str_contains($extSec, 'security DDD6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($toast, 'security DDD6')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'DDD6 intentional leftovers marked'

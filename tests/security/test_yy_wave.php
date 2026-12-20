@@ -42,11 +42,8 @@ expect(
 
 $frame = (string) file_get_contents($root . '/kloxo/httpdocs/theme/frame_left.php');
 expect(
-	str_contains($frame, 'security WW2 / XX4 / YY2')
-	&& str_contains($frame, "get_favorite('ndskshortcut')")
-	&& str_contains($frame, 'createSubMenu(xxpFav, <?= $labelJs ?>, <?= $urlJs ?>')
-	&& !str_contains($frame, 'print_favorites()'),
-	'YY2 frame_left per-item favorites'
+	str_contains($frame, 'Location: /display.php'),
+	'YY2 old left-frame favorites removed'
 );
 
 $sql = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/sqlitelib.php');
@@ -72,11 +69,11 @@ expect(
 	'YY5 schema rawQuery residual markers'
 );
 
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $toast = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 expect(
 	str_contains($lxlib, 'security YY6')
-	&& str_contains($extSec, 'security YY6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($toast, 'security YY6')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'YY6 intentional leftovers marked'

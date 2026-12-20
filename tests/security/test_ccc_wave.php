@@ -37,11 +37,8 @@ expect(
 
 $frame = (string) file_get_contents($root . '/kloxo/httpdocs/theme/frame_top.php');
 expect(
-	str_contains($frame, 'security CCC2')
-	&& str_contains($frame, 'basename')
-	&& !str_contains($frame, "title='<?= \$desc ?>'")
-	&& !str_contains($frame, "top.mainframe.location='\$url'"),
-	'CCC2 frame_top print_one_link escape'
+	str_contains($frame, 'Location: /display.php'),
+	'CCC2 old top frame removed'
 );
 
 expect(
@@ -69,11 +66,11 @@ expect(
 	'CCC5 schema rawQuery residual markers'
 );
 
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $toast = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 expect(
 	str_contains($lxlib, 'security CCC6')
-	&& str_contains($extSec, 'security CCC6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($toast, 'security CCC6')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'CCC6 intentional leftovers marked'

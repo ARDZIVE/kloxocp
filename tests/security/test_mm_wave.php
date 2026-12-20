@@ -37,12 +37,10 @@ expect(
 	'MM1 schema/migrate rawQuery'
 );
 
-$extSec = (string) @file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
 expect(
-	str_contains($extSec, 'security MM2')
-	&& is_dir($root . '/kloxo/httpdocs/theme/extjs')
-	&& is_file($root . '/kloxo/httpdocs/theme/extjs/js/ext-all.js'),
-	'MM2 ExtJS retained with security notice'
+	!is_dir($root . '/kloxo/httpdocs/theme/extjs')
+	&& !is_file($root . '/kloxo/httpdocs/theme/extjs/js/ext-all.js'),
+	'MM2 ExtJS bundle removed'
 );
 
 $smtp = (string) file_get_contents($root . '/kloxo/httpdocs/lib/extra/class.smtp.php');

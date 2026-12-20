@@ -43,16 +43,13 @@ expect(
 );
 
 $frame = (string) file_get_contents($root . '/kloxo/httpdocs/theme/frame_left.php');
-$panel = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js');
+$panel = '';
 $lxclient = (string) file_get_contents($root . '/kloxo/httpdocs/lib/client/lxclient.php');
 expect(
-	str_contains($frame, 'security VV3')
-	&& str_contains($frame, 'kloxoSkinDir')
-	&& !str_contains($frame, "image = '<?=\$skinget?>/images/")
-	&& str_contains($panel, 'security VV3')
-	&& str_contains($panel, 'safeImage')
+	!is_file($root . '/kloxo/httpdocs/theme/js/xpmenu/PanelBarOrig.js')
+	&& str_contains($frame, 'Location: /display.php')
 	&& str_contains($lxclient, 'security VV3'),
-	'VV3 frame_left/PanelBar/skin path escape'
+	'VV3 old left-frame skin path removed'
 );
 
 expect(
@@ -71,11 +68,11 @@ expect(
 	'VV5 schema rawQuery audit markers'
 );
 
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $toast = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 expect(
 	str_contains($lxlib, 'security VV6')
-	&& str_contains($extSec, 'security VV6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($toast, 'security VV6')
 	&& str_contains($lxlib, 'gated')
 	&& str_contains($lxlib, 'unserialize'),

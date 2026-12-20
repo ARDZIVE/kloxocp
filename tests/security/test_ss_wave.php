@@ -82,10 +82,10 @@ expect(
 	'SS5 LIKE helpers'
 );
 
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 expect(
 	str_contains($lxlib, 'security SS6')
-	&& str_contains($extSec, 'security SS6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'SS6 intentional leftovers marked'
 );

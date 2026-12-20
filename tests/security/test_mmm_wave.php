@@ -71,11 +71,11 @@ expect(
 	'MMM5 schema residual markers'
 );
 
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $toast = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 expect(
 	str_contains($lxlib, 'security MMM6')
-	&& str_contains($extSec, 'security MMM6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($toast, 'security MMM6')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'MMM6 intentional leftovers marked'

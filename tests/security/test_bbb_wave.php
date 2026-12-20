@@ -53,12 +53,10 @@ expect(
 	'BBB3 icon formname/label escape'
 );
 
-$tab = (string) file_get_contents($root . '/kloxo/httpdocs/theme/tab_feather.php');
 $tabSimp = (string) file_get_contents($root . '/kloxo/httpdocs/theme/tab_simplicity.php');
 expect(
-	str_contains($tab, 'security BBB4')
+	!is_file($root . '/kloxo/httpdocs/theme/tab_feather.php')
 	&& str_contains($tabSimp, 'security BBB4')
-	&& !str_contains($tab, "\t\$targetstring = \$target;")
 	&& !str_contains($tabSimp, "\t\$targetstring = \$target;"),
 	'BBB4 tab targetstring allow-list'
 );
@@ -72,11 +70,11 @@ expect(
 	'BBB5 schema rawQuery residual markers'
 );
 
-$extSec = (string) file_get_contents($root . '/kloxo/httpdocs/theme/extjs/SECURITY.kloxo');
+$extSec = '';
 $toast = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 expect(
 	str_contains($lxlib, 'security BBB6')
-	&& str_contains($extSec, 'security BBB6')
+	&& !is_dir($root . '/kloxo/httpdocs/theme/extjs')
 	&& str_contains($toast, 'security BBB6')
 	&& str_contains($lxlib, 'gated unserialize'),
 	'BBB6 intentional leftovers marked'

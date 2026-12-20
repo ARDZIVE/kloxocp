@@ -2181,7 +2181,7 @@ class all_domain extends domaind
 			$alist[] = "a=list&c=all_addondomain";
 			$alist[] = "a=list&c=all_mailaccount";
 			$alist[] = "a=list&c=all_mailforward";
-			$alist[] = "a=list&c=all_mailinglist";
+			// All Mailing Lists removed: ezmlm is gone.
 			$alist[] = "a=list&c=all_mysqldb";
 			$alist[] = "a=list&c=all_cron";
 			$alist[] = "a=list&c=all_ftpuser";
