@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026121906**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122001**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -868,6 +868,14 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
+  **v3 spilled every POST to disk.** On the live 10.1-2026122001 panel, GET and
+  `POST` with `Content-Length: 0` still worked, and every `POST` with a body
+  (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
+  **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
+  and parses only the headers when the body is on disk. Backup Delete retries
+  with an empty POST and `X-Kloxo-Token` if the body POST returns HTTP 500.
+  Local v4 build: small POST and 33 MiB POST both reached a php-cgi echo
+  (`GOT` matched `CONTENT_LENGTH`). Live Delete after deploy is UNVERIFIED.
   **Regression (fixed):** security `kloxo_b64_unserialize` used strict `base64_decode` on backend
   replies that still carried the `___...___` exit marker, so every `rl_exec_get` (Fail2Ban, UFW,
   Services) became "Could not connect to server". Fix: strip non-base64 from the blob and strip
@@ -1193,7 +1201,13 @@ Work in this order. Keep every change small, tested and committed separately. Do
     information_schema or table stats. Per-database sign-on
     (`kloxo-signon.php?db=`) checks the MariaDB login first and repairs
     CREATE/GRANT only after Access denied / unknown database; those
-    connections set `lock_wait_timeout=5`. Install writes
+    connections set `lock_wait_timeout=5`. Repair drops and recreates the
+    customer user from the panel password (so a leftover unix_socket or
+    drifted restore account cannot keep 1045), accepts passwords up to 128
+    characters, rechecks the login even if GRANT/FLUSH throws, and shows
+    the repair error when the reset cannot run. Restore normalizes the
+    backup `dbpassword` and recreates that MariaDB user again after the
+    dump import. Install writes
     `/etc/mysql/mariadb.conf.d/99-kloxo-lockwait.cnf` (`lock_wait_timeout=15`)
     so a metadata lock cannot pin a panel PHP worker for a day. Restore
     Next/Finish lifts the panel 90s / 256M cap to unlimited time and 1024M,
@@ -1434,7 +1448,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026121906**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122001**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

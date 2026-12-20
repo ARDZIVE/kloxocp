@@ -9608,7 +9608,7 @@ var iBytesUploaded = 0;
 var iBytesTotal = 0;
 var iPreviousBytesLoaded = 0;
 	// 64 GiB: matches panel PHP upload_max_filesize and Hiawatha MaxUploadSize
-	// (requires install-hiawatha 12.4-large-upload-v3).
+	// (requires install-hiawatha 12.4-large-upload-v4).
 	var iMaxFilesize = 68719476736;
 	var oTimer = 0;
 	var sResultFileSize = '';

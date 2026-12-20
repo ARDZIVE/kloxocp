@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122001",
+        "date": "2026-12-20",
+        "items": [
+            {
+                "subject": "Fix Hiawatha v4 POST handling by keeping panel forms in memory while spilling large uploads, add empty-body POST fallbacks with token headers for archive deletion, and improve MariaDB user repair resilience during database restores",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026121906",
         "date": "2026-12-19",
         "items": [

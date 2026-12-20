@@ -2081,10 +2081,25 @@
 					}
 					win.clearTimeout(armed); armed = 0;
 					del.disabled = true;
-					var fd = new win.FormData();
-					fd.append('action', 'delete'); fd.append('account', account); fd.append('name', it.name); fd.append('frm_token', token);
-					win.fetch('/theme/lbin/backup-archives.php', { method: 'POST', body: fd, credentials: 'same-origin' })
-						.then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+					function readDelete(r) {
+						return r.json().catch(function () { return { ok: false, error: 'HTTP ' + r.status, retry: r.status >= 500 }; });
+					}
+					function sendDelete(fallback) {
+						if (!fallback) {
+							var fd = new win.FormData();
+							fd.append('action', 'delete'); fd.append('account', account); fd.append('name', it.name); fd.append('frm_token', token);
+							return win.fetch('/theme/lbin/backup-archives.php', { method: 'POST', body: fd, credentials: 'same-origin' }).then(readDelete);
+						}
+						// A body POST can be answered with Hiawatha's 500 page. An empty
+						// POST still reaches PHP; the token stays out of the query string.
+						var q = '/theme/lbin/backup-archives.php?action=delete&account=' + encodeURIComponent(account) + '&name=' + encodeURIComponent(it.name);
+						return win.fetch(q, { method: 'POST', credentials: 'same-origin', headers: { 'X-Kloxo-Token': token } }).then(readDelete);
+					}
+					sendDelete(false)
+						.then(function (j) {
+							if (j && j.retry) { return sendDelete(true); }
+							return j;
+						})
 						.then(function (j) {
 							if (j && j.ok) { toast('Deleted ' + it.name, 'success'); load(); }
 							else { del.disabled = false; toast('Could not delete ' + it.name + (j && j.error ? ' (' + j.error + ')' : ''), 'error'); }

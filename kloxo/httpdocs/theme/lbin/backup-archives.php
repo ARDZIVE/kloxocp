@@ -8,6 +8,7 @@ declare(strict_types=1);
  *   GET  ?account=A                 JSON list {ok, items:[{name,size,mtime}], total}
  *   GET  ?account=A&download=NAME   the archive as an attachment
  *   POST account=A&name=N&action=delete + frm_token   remove one archive
+ *   POST ?account=A&name=N&action=delete + X-Kloxo-Token  same, empty body
  *
  * An account may only use its own folder; the admin may use any client's.
  *
@@ -24,6 +25,30 @@ if (!class_exists('KloxoBackup', false)) {
 
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
+
+/**
+ * Form POST carries frm_token in the body. An empty-body POST (used when the
+ * panel web server rejects a body) sends the same token in X-Kloxo-Token.
+ */
+function kloxo_archives_csrf_ok(): bool
+{
+	if (isCSRFTokenMatch()) {
+		return true;
+	}
+	if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+		return false;
+	}
+	global $gbl;
+	$header = isset($_SERVER['HTTP_X_KLOXO_TOKEN']) && is_string($_SERVER['HTTP_X_KLOXO_TOKEN'])
+		? $_SERVER['HTTP_X_KLOXO_TOKEN'] : '';
+	$session = '';
+	if (isset($gbl->c_session) && is_object($gbl->c_session)
+		&& isset($gbl->c_session->ssession_vars['__tmp_csrf_token'])) {
+		$session = (string) $gbl->c_session->ssession_vars['__tmp_csrf_token'];
+	}
+
+	return $header !== '' && $session !== '' && hash_equals($session, $header);
+}
 
 /** @return never */
 function kloxo_archives_out(array $data, int $code = 200): void
@@ -49,7 +74,8 @@ if (!is_object($login) || !isset($login->nname)) {
 }
 
 $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
-$src = $isPost ? $_POST : $_GET;
+// Empty-body delete puts account/name/action on the query string.
+$src = $isPost ? array_merge($_GET, $_POST) : $_GET;
 $account = KloxoBackup::clientAccountName(isset($src['account']) && is_string($src['account']) ? trim($src['account']) : '');
 if ($account === '') {
 	kloxo_archives_out(['ok' => false, 'error' => 'invalid_account'], 400);
@@ -74,11 +100,11 @@ if ($isAdmin && $account !== 'admin') {
 }
 
 if ($isPost) {
-	$action = isset($_POST['action']) && is_string($_POST['action']) ? $_POST['action'] : '';
-	if ($action !== 'delete' || !isCSRFTokenMatch()) {
+	$action = isset($src['action']) && is_string($src['action']) ? $src['action'] : '';
+	if ($action !== 'delete' || !kloxo_archives_csrf_ok()) {
 		kloxo_archives_out(['ok' => false, 'error' => 'refused'], 403);
 	}
-	$name = isset($_POST['name']) && is_string($_POST['name']) ? $_POST['name'] : '';
+	$name = isset($src['name']) && is_string($src['name']) ? $src['name'] : '';
 	$res = KloxoBackupArchives::delete($dir, $name);
 	if (!$res['ok'] && ($res['error'] ?? '') === 'not_found' && $adminDir !== ''
 		&& KloxoBackupArchives::nameBelongsToAccount($name, $account)) {

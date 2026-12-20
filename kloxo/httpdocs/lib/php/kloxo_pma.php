@@ -394,12 +394,25 @@ function kloxo_pma_normalize_db_password(string $pass): string
  * + user + GRANT). Fixes toast-only SQLite adds and 1045 when MariaDB
  * drifted from the panel row (failed sync, quote-mangled store).
  */
+function kloxo_pma_repair_last_error(?string $set = null): string
+{
+	static $err = '';
+	if ($set !== null) {
+		$err = $set;
+	}
+
+	return $err;
+}
+
 function kloxo_pma_repair_db_login(string $user, string $pass, string $dbname, ?string $root = null): bool
 {
-	if ($pass === '' || strlen($pass) > 64 || str_contains($pass, "\0")
+	kloxo_pma_repair_last_error('');
+	if ($pass === '' || strlen($pass) > 128 || str_contains($pass, "\0")
 		|| preg_match('/^[A-Za-z0-9_]{1,32}$/', $user) !== 1
 		|| !kloxo_pma_db_ident($dbname)
 		|| in_array(strtolower($user), array('root', 'kloxo_pma', 'kloxo', 'mysql'), true)) {
+		kloxo_pma_repair_last_error('the panel password or database name cannot be used to reset this MariaDB user');
+
 		return false;
 	}
 	$mdbFile = dirname(__FILE__) . '/kloxo_mariadb.php';
@@ -407,14 +420,21 @@ function kloxo_pma_repair_db_login(string $user, string $pass, string $dbname, ?
 		include_once $mdbFile;
 	}
 	if (!class_exists('KloxoMariadb', false)) {
+		kloxo_pma_repair_last_error('MariaDB helper is missing');
+
 		return false;
 	}
 	try {
 		$admin = KloxoMariadb::connectAdmin('', '', $root);
+		// Repair runs only after 1045/1049, so a longer wait is safe here.
+		$admin->setWaitLimits(15, 20);
 		// Must CREATE the schema — GRANT alone leaves an invisible database
 		// in phpMyAdmin when the panel row was written without MariaDB.
 		$admin->createDatabase($dbname, $user, $pass);
 	} catch (Throwable $e) {
+		$why = trim(preg_replace('/\s+/', ' ', $e->getMessage()) ?? '');
+		kloxo_pma_repair_last_error($why !== '' ? $why : 'MariaDB user reset failed');
+
 		return false;
 	}
 
@@ -823,8 +843,20 @@ function kloxo_pma_write_signon_and_redirect(string $user, string $pass, string 
 	if ($bad !== '' && $onlyDb !== ''
 		&& (str_contains($bad, 'Access denied') || str_contains($bad, '1045')
 			|| str_contains($bad, 'Unknown database') || str_contains($bad, '1049'))) {
-		if (kloxo_pma_repair_db_login($user, $pass, $onlyDb, $root)) {
-			$bad = kloxo_pma_check_login($user, $pass, $host);
+		$repaired = kloxo_pma_repair_db_login($user, $pass, $onlyDb, $root);
+		// Recheck even when repair threw after ALTER USER: the password may
+		// already match, and a GRANT/FLUSH error must not hide a working login.
+		$again = kloxo_pma_check_login($user, $pass, $host);
+		if ($again === '') {
+			$bad = '';
+		} else {
+			$bad = $again;
+			$why = kloxo_pma_repair_last_error();
+			if (!$repaired && $why !== '') {
+				$bad .= ' Repair failed: ' . $why;
+			} elseif ($repaired) {
+				$bad .= ' The MariaDB user was reset from the panel password, but the login still failed.';
+			}
 		}
 	}
 	if ($bad !== '') {
@@ -1003,7 +1035,7 @@ function kloxo_pma_ensure_config(?string $root = null): void
 
 function kloxo_pma_signon_page(?string $root = null): void
 {
-	@set_time_limit(25);
+	@set_time_limit(40);
 	kloxo_pma_ensure_config($root);
 	$error = '';
 	$user = 'kloxo_pma';

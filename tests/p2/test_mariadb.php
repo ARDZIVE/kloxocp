@@ -79,12 +79,23 @@ check(str_contains($joined, 'CREATE DATABASE IF NOT EXISTS `acme_wp`')
 check(str_contains($joined, 'REVOKE ALL PRIVILEGES, GRANT OPTION ON *.* FROM')
 	&& str_contains($joined, 'GRANT ALL PRIVILEGES ON `acme_wp`.*'),
 	'GRANT is database-scoped; global CREATE is revoked first');
-check(str_contains($joined, "CREATE USER IF NOT EXISTS 'acme_wp'@'localhost' IDENTIFIED BY 'Secret12'")
+check(str_contains($joined, "DROP USER IF EXISTS 'acme_wp'@'localhost'")
+	&& str_contains($joined, "CREATE USER IF NOT EXISTS 'acme_wp'@'localhost' IDENTIFIED BY 'Secret12'")
 	&& str_contains($joined, "CREATE USER IF NOT EXISTS 'acme_wp'@'127.0.0.1' IDENTIFIED BY 'Secret12'")
 	&& str_contains($joined, "CREATE USER IF NOT EXISTS 'acme_wp'@'%' IDENTIFIED BY 'Secret12'"),
-	'CREATE USER for localhost, 127.0.0.1 and %');
+	'CREATE USER for localhost, 127.0.0.1 and % after dropping a leftover account');
 check(str_contains($joined, "ALTER USER 'acme_wp'@'localhost' IDENTIFIED BY 'Secret12'"),
 	'ALTER USER sets the password (no GRANT IDENTIFIED BY)');
+$long = str_repeat('Aa1', 27);
+$mdbLong = new KloxoMariadb(null);
+$longOk = false;
+try {
+	$mdbLong->createDatabase('acme_wp', 'acme_wp', $long);
+	$longOk = true;
+} catch (Throwable $e) {
+	$longOk = false;
+}
+check($longOk && strlen($long) === 81, 'restored passwords up to 128 characters are accepted');
 check(str_contains($joined, 'GRANT ALL PRIVILEGES ON `acme_wp`.* TO')
 	&& str_contains($joined, 'FLUSH PRIVILEGES'), 'GRANT on the new database and FLUSH');
 $grantHasIdent = false;

@@ -86,9 +86,11 @@ Binding {
 	MaxKeepAlive = 3600
 	# 4h: a 64 GiB backup on a slow link. Stock was 3600.
 	TimeForRequest = 14400
-	# Panel builds apply 12.4-large-upload-v3: POST spill-to-disk + 64-bit
-	# Content-Length. MaxUploadSize is MB (patched ceiling 65536 = 64 GiB).
+	# Panel builds apply 12.4-large-upload-v4: 64-bit Content-Length.
+	# POSTs up to 32 MiB stay in memory; larger POSTs spill to disk.
+	# MaxUploadSize is MB (patched ceiling 65536 = 64 GiB).
 	# v1 wrongly returned HTTP 400 on every POST (endptr after restoring CR).
+	# v3 spilled every POST to disk, including login and Delete.
 	# MaxRequestSize is KB (67108864 KB = 64 GiB).
 	MaxRequestSize = 67108864
 	MaxUploadSize = 65536

@@ -454,11 +454,13 @@ if grep -q '^BanOnMaxReqSize = 0' "$ROOT/kloxo/init/hiawatha.conf.base" \
 else
   bad "Hiawatha/PHP panel upload limit is 64 GiB"
 fi
-if grep -q 'HIAWATHA_PATCH_ID="12.4-large-upload-v3"' "$HIA" \
-  && grep -q "12.4-large-upload-v3" "$ROOT/kloxo/bin/kloxocp" \
+if grep -q 'HIAWATHA_PATCH_ID="12.4-large-upload-v4"' "$HIA" \
+  && grep -q "12.4-large-upload-v4" "$ROOT/kloxo/bin/kloxocp" \
   && [[ -f "$ROOT/kloxo/file/hiawatha/patches/12.4-large-upload.patch" ]] \
   && grep -q 'strtoll' "$ROOT/kloxo/file/hiawatha/patches/12.4-large-upload.patch" \
   && grep -q 'request_method == POST' "$ROOT/kloxo/file/hiawatha/patches/12.4-large-upload.patch" \
+  && grep -q 'KLOXO_POST_SPILL_SIZE' "$ROOT/kloxo/file/hiawatha/patches/12.4-large-upload.patch" \
+  && grep -q 'uploaded_file != NULL' "$ROOT/kloxo/file/hiawatha/patches/12.4-large-upload.patch" \
   && grep -q 'cl_bad' "$ROOT/kloxo/file/hiawatha/patches/12.4-large-upload.patch" \
   && grep -q 'MAX_UPLOAD_SIZE       65536' "$ROOT/kloxo/file/hiawatha/patches/12.4-large-upload.patch"; then
   ok "install-hiawatha applies 12.4-large-upload patch for 64 GiB POSTs"

@@ -1245,6 +1245,7 @@ final class KloxoBackup
 			}
 			$user = isset($db->username) ? (string) $db->username : $dbname;
 			$pass = isset($db->dbpassword) ? (string) $db->dbpassword : '';
+			$pass = self::normalizeDbPassword($pass);
 			try {
 				self::ensureDatabaseUser($dbname, $user, $pass);
 				$cred = self::mysqlLoginForDump('', '', $user, $pass);
@@ -1253,6 +1254,9 @@ final class KloxoBackup
 					continue;
 				}
 				self::restoreMysql($dbname, (string) $cred['user'], (string) $cred['pass'], $sql, (string) ($cred['host'] ?? '127.0.0.1'));
+				// Dump import runs as kloxo_pma. Re-apply the customer login
+				// afterwards so phpMyAdmin is not left with 1045.
+				self::ensureDatabaseUser($dbname, $user, $pass);
 				$tables = self::schemaTableCount($dbname);
 				if ($tables === 0) {
 					self::$restoreDataErrors[] = 'database ' . $dbname . ' imported with no tables';
@@ -1333,21 +1337,45 @@ final class KloxoBackup
 		return '';
 	}
 
+	/** Undo legacy quote mangling and trim a restored dbpassword. */
+	public static function normalizeDbPassword(string $pass): string
+	{
+		$pass = trim($pass);
+		if (!function_exists('kloxo_pma_normalize_db_password')) {
+			$pma = dirname(__FILE__) . '/kloxo_pma.php';
+			if (is_file($pma)) {
+				include_once $pma;
+			}
+		}
+		if (function_exists('kloxo_pma_normalize_db_password')) {
+			return kloxo_pma_normalize_db_password($pass);
+		}
+		if ($pass !== '' && str_contains($pass, "\\'")) {
+			return str_replace("\\'", "'", $pass);
+		}
+
+		return $pass;
+	}
+
 	/** Recreate the MariaDB schema user so the restored site can connect. */
 	public static function ensureDatabaseUser(string $dbname, string $user, string $pass): void
 	{
-		if ($user === '' || $pass === '' || strlen($pass) > 64) {
-			return;
+		$pass = self::normalizeDbPassword($pass);
+		if ($user === '' || $pass === '') {
+			throw new KloxoBackupException('database user or password missing for ' . $dbname);
+		}
+		if (strlen($pass) > 128) {
+			throw new KloxoBackupException('database password too long for ' . $dbname);
 		}
 		$mdbFile = dirname(__FILE__) . '/kloxo_mariadb.php';
 		if (!class_exists('KloxoMariadb', false) && is_file($mdbFile)) {
 			include_once $mdbFile;
 		}
 		if (!class_exists('KloxoMariadb', false)) {
-			return;
+			throw new KloxoBackupException('MariaDB helper missing for ' . $dbname);
 		}
 		if (!KloxoMariadb::ident($dbname) || !KloxoMariadb::userIdent($user)) {
-			return;
+			throw new KloxoBackupException('invalid database user for ' . $dbname);
 		}
 		try {
 			KloxoMariadb::connectAdmin()->createDatabase($dbname, $user, $pass);

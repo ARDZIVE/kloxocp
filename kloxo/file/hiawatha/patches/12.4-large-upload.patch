@@ -12,20 +12,44 @@
  #ifdef ENABLE_MONITOR
 --- a/src/http.c
 +++ b/src/http.c
-@@ -185,7 +185,11 @@
+@@ -35,6 +35,9 @@
+ #define REQUEST_BUFFER_CHUNK     4 * KILOBYTE
+ #define NO_REQUEST_LIMIT_TIME  300
+ #define NO_REQUEST_LIMIT_SIZE   32 * MEGABYTE
++/* Kloxo CP: panel forms stay in memory. Only a POST larger than this is
++ * spilled to disk, so a 64 GiB backup upload is not buffered in RAM. */
++#define KLOXO_POST_SPILL_SIZE   (32 * MEGABYTE)
+ 
+ extern char *hs_conlen;
+ extern char *hs_chunked;
+@@ -185,6 +188,10 @@
  					session->header_length = header_length;
  
  					determine_request_method(session);
--					store_on_disk = (session->request_method == PUT) && session->binding->enable_alter;
-+					/* Kloxo CP: spill POST bodies to disk (same FastCGI path as
-+					 * PUT uploads) so multi-GB multipart backups are not capped
-+					 * by MaxRequestSize / INT_MAX and are not buffered in RAM. */
-+					store_on_disk = ((session->request_method == PUT) && session->binding->enable_alter)
-+						|| (session->request_method == POST);
++					/* Kloxo CP: PUT uploads still spill immediately. A POST is
++					 * spilled only after Content-Length is known and is larger
++					 * than KLOXO_POST_SPILL_SIZE, so login and other panel
++					 * forms keep the stock in-memory body. */
+ 					store_on_disk = (session->request_method == PUT) && session->binding->enable_alter;
  
  					if (store_on_disk) {
- 	 					if ((session->uploaded_file = (char*)malloc(session->config->upload_directory_len + 15)) != NULL) {
-@@ -234,13 +238,23 @@
+@@ -198,13 +205,14 @@
+ 							}
+ 						}
+ 						if (session->uploaded_file == NULL) {
+-							log_error_session(session, "can't create temporary file for PUT request");
++							log_error_session(session, "can't create temporary file for PUT request: %s", strerror(errno));
+ 							result = 500;
+ 							break;
+ 						}
+ 
+ 						uploaded_size = session->bytes_in_buffer - header_length;
+ 						if (write_buffer(upload_handle, session->request + header_length, uploaded_size) == -1) {
++							log_error_session(session, "can't write temporary file for PUT request: %s", strerror(errno));
+ 							result = 500;
+ 							break;
+ 						}
+@@ -234,16 +242,54 @@
  						 */
  						strstart += 16;
  						if ((strend = strstr(strstart, "\r\n")) != NULL) {
@@ -51,3 +75,56 @@
  
  							session->content_length = content_length;
  
++							if ((!store_on_disk) && (session->request_method == POST)
++									&& (content_length > KLOXO_POST_SPILL_SIZE)) {
++								if ((session->uploaded_file = (char*)malloc(session->config->upload_directory_len + 15)) != NULL) {
++									memcpy(session->uploaded_file, session->config->upload_directory, session->config->upload_directory_len);
++									memcpy(session->uploaded_file + session->config->upload_directory_len, "/upload_XXXXXX", 15);
++									if ((upload_handle = mkstemp(session->uploaded_file)) == -1) {
++										free(session->uploaded_file);
++										session->uploaded_file = NULL;
++									}
++								}
++								if (session->uploaded_file == NULL) {
++									log_error_session(session, "can't create temporary file for POST request: %s", strerror(errno));
++									result = 500;
++									break;
++								}
++								uploaded_size = session->bytes_in_buffer - header_length;
++								if (uploaded_size < 0) {
++									uploaded_size = 0;
++								}
++								if (write_buffer(upload_handle, session->request + header_length, uploaded_size) == -1) {
++									log_error_session(session, "can't write temporary file for POST request: %s", strerror(errno));
++									result = 500;
++									break;
++								}
++								session->bytes_in_buffer = header_length;
++								store_on_disk = true;
++							}
++
+ 							if (store_on_disk) {
+ 								/* Write to file on disk
+ 								 */
+@@ -419,6 +465,7 @@
+ 								write_bytes -= ((uploaded_size + bytes_read) - content_length);
+ 							}
+ 							if (write_buffer(upload_handle, session->request + header_length, write_bytes) == -1) {
++								log_error_session(session, "can't write temporary file for upload: %s", strerror(errno));
+ 								result = 500;
+ 								keep_reading = false;
+ 								break;
+--- a/src/workers.c
++++ b/src/workers.c
+@@ -996,7 +996,10 @@
+ 	if ((result = fetch_request(session)) != 200) {
+ 		session->request_method = GET;
+ 		return result;
+-	} else if ((result = parse_request(session, session->header_length + session->content_length)) != 200) {
++	} else if ((result = parse_request(session, (session->uploaded_file != NULL)
++			? session->header_length
++			: (session->header_length + session->content_length))) != 200) {
++		/* Kloxo CP: a spilled body is no longer in the request buffer. */
+ 		session->request_method = GET;
+ 		return result;
+ 	}

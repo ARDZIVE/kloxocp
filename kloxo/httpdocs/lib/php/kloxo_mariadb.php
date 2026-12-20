@@ -89,6 +89,29 @@ final class KloxoMariadb
 		return "'" . str_replace(array('\\', "'"), array('\\\\', "''"), $value) . "'";
 	}
 
+	/** Panel reader allows 128; new passwords are still validated at 8-64. */
+	public static function passwordOk(string $password): bool
+	{
+		return $password !== '' && strlen($password) <= 128 && !str_contains($password, "\0");
+	}
+
+	public function setWaitLimits(int $lockSeconds, int $statementSeconds): void
+	{
+		if (!$this->pdo instanceof PDO) {
+			return;
+		}
+		$lockSeconds = max(1, min(60, $lockSeconds));
+		$statementSeconds = max(1, min(60, $statementSeconds));
+		try {
+			$this->pdo->exec('SET SESSION lock_wait_timeout=' . $lockSeconds);
+		} catch (Throwable $e) {
+		}
+		try {
+			$this->pdo->exec('SET SESSION max_statement_time=' . $statementSeconds);
+		} catch (Throwable $e) {
+		}
+	}
+
 	/**
 	 * True when a local MariaDB answers within ~1s.
 	 * file_exists on the socket is NOT enough: a stale sock after mysqld dies
@@ -351,7 +374,7 @@ final class KloxoMariadb
 		if (!self::userIdent($username)) {
 			throw new KloxoMariadbException('Invalid database user');
 		}
-		if ($password === '' || strlen($password) > 64) {
+		if (!self::passwordOk($password)) {
 			throw new KloxoMariadbException('Invalid database password');
 		}
 		$db = self::quoteIdent($dbname);
@@ -385,7 +408,7 @@ final class KloxoMariadb
 		if (!self::userIdent($username)) {
 			throw new KloxoMariadbException('Invalid database user');
 		}
-		if ($password === '' || strlen($password) > 64) {
+		if (!self::passwordOk($password)) {
 			throw new KloxoMariadbException('Invalid database password');
 		}
 		$q = $this->quotePassword($password);
@@ -423,7 +446,7 @@ final class KloxoMariadb
 		if (preg_match('/^[A-Za-z0-9_]{1,32}$/', $user) !== 1) {
 			throw new KloxoMariadbException('Invalid program database user');
 		}
-		if ($password === '' || strlen($password) > 64) {
+		if (!self::passwordOk($password)) {
 			throw new KloxoMariadbException('Invalid database password');
 		}
 		$q = $this->quotePassword($password);
@@ -474,12 +497,15 @@ final class KloxoMariadb
 		if (!self::userIdent($username)) {
 			throw new KloxoMariadbException('Invalid database user');
 		}
-		if ($password === '' || strlen($password) > 64) {
+		if (!self::passwordOk($password)) {
 			throw new KloxoMariadbException('Invalid database password');
 		}
 		$q = $this->quotePassword($password);
 		foreach (self::USER_HOSTS as $host) {
 			$uh = self::quoteUser($username, $host);
+			// Recreate so a leftover unix_socket / wrong-plugin account from a
+			// restore cannot keep rejecting the panel password (1045).
+			$this->run('DROP USER IF EXISTS ' . $uh);
 			$this->run('CREATE USER IF NOT EXISTS ' . $uh . ' IDENTIFIED BY ' . $q);
 			$this->run('ALTER USER ' . $uh . ' IDENTIFIED BY ' . $q);
 		}

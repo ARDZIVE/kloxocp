@@ -73,7 +73,7 @@ declare(strict_types=1);
 	}
 })();
 
-const KCP_VERSION = '10.1-2026121906';
+const KCP_VERSION = '10.1-2026122001';
 
 /** Paths copied by snapshot / rollback, relative to the program root. */
 const KCP_SNAP_PATHS = [
@@ -1635,7 +1635,7 @@ TXT;
         // Older installs: binary and stamp still inside the clone; install-hiawatha
         // moves them (no rebuild) and leaves the compatibility symlink.
         $legacyStamp = $this->root . '/init/.kloxo-hiawatha-patch';
-        $patchId = '12.4-large-upload-v3';
+        $patchId = '12.4-large-upload-v4';
         if (!is_file($script)) {
             return ['ok' => false, 'detail' => 'install-hiawatha missing'];
         }

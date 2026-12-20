@@ -134,7 +134,8 @@ foreach (array($clientDir . '/' . $arch, $adminDir . '/' . $arch) as $f) {
 
 echo "== endpoint source\n";
 $ep = (string) file_get_contents($doc . '/theme/lbin/backup-archives.php');
-check(str_contains($ep, 'isCSRFTokenMatch()') && strpos($ep, 'isCSRFTokenMatch()') < strpos($ep, '::delete('), 'delete runs only after the CSRF check');
+check(str_contains($ep, 'isCSRFTokenMatch()') && str_contains($ep, 'kloxo_archives_csrf_ok') && strpos($ep, 'kloxo_archives_csrf_ok()') < strpos($ep, '::delete('), 'delete runs only after the CSRF check');
+check(str_contains($ep, 'HTTP_X_KLOXO_TOKEN') && str_contains($ep, 'array_merge($_GET, $_POST)'), 'empty-body delete reads the token header and the query fields');
 check(str_contains($ep, 'clientAccountName') && str_contains($ep, 'isAdmin'), 'account is normalised and non-admins are limited to their own');
 check(str_contains($ep, 'nameBelongsToAccount') && str_contains($ep, "backupDir('client', 'admin')"),
 	'admin viewing a client also sees that client\'s archive when it was stored in admin\'s folder');

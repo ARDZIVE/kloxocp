@@ -140,8 +140,12 @@ check(str_contains($lx, 'KloxoBackup::restoreClientDatabases($vd, $ob)')
 $bak = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_backup.php');
 check(str_contains($bak, 'self::ensureSchema($dbname')
 	&& str_contains($bak, 'function installExtractedMaildirs')
-	&& str_contains($bak, 'function ensureDatabaseUser'),
+	&& str_contains($bak, 'function ensureDatabaseUser')
+	&& str_contains($bak, 'self::normalizeDbPassword($pass)')
+	&& substr_count($bak, 'self::ensureDatabaseUser($dbname, $user, $pass)') >= 2,
 	'restore creates the schema, the database user and installs Maildirs');
+check(KloxoBackup::normalizeDbPassword("Secret\\'12") === "Secret'12",
+	'restore unescapes a mangled database password');
 $mc = (string) file_get_contents($repo . '/kloxo/httpdocs/driver/mmail/mailcontentlib.php');
 check(str_contains($mc, "array('Mailcontent', 'listMailboxMessages')")
 	&& !str_contains($mc, 'rl_exec_in_driver($parent, $class, "getMailContent"'),
@@ -154,8 +158,9 @@ check(str_contains($pma, "DisableIS'] = true") && str_contains($pma, 'connect_ti
 	&& str_contains($pma, "ShowStats'] = false") && str_contains($pma, "SkipLockedTables'] = true"),
 	'phpMyAdmin skips information_schema so a restored database list can open');
 $pmaSign = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_pma.php');
-check(str_contains($pmaSign, 'set_time_limit(25)')
+check(str_contains($pmaSign, 'set_time_limit(40)')
 	&& str_contains($pmaSign, 'SET SESSION lock_wait_timeout=5')
+	&& str_contains($pmaSign, 'Repair failed:')
 	&& strpos($pmaSign, 'kloxo_pma_check_login($user, $pass, $host)')
 		< strpos($pmaSign, 'kloxo_pma_repair_db_login($user, $pass, $onlyDb, $root)'),
 	'phpMyAdmin sign-on checks the login first and caps MariaDB waits');

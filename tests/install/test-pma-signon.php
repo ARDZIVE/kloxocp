@@ -227,16 +227,20 @@ $fakeMdb = new KloxoMariadb(null);
 KloxoMariadb::$injected = $fakeMdb;
 $repaired = kloxo_pma_repair_db_login('bob_wp', 'bob-secret', 'bob_wp', $tmp);
 $joinedRepair = implode("\n", array_map(static fn (array $r): string => $r[0], $fakeMdb->log));
-KloxoMariadb::$injected = null;
 $check($repaired && str_contains($joinedRepair, 'CREATE DATABASE IF NOT EXISTS `bob_wp`')
+	&& str_contains($joinedRepair, "DROP USER IF EXISTS 'bob_wp'@'127.0.0.1'")
 	&& str_contains($joinedRepair, "CREATE USER IF NOT EXISTS 'bob_wp'@'127.0.0.1'")
 	&& str_contains($joinedRepair, "GRANT ALL PRIVILEGES ON `bob_wp`.*")
 	&& str_contains($joinedRepair, 'FLUSH PRIVILEGES'),
 	'repair creates the MariaDB schema then ensureUser + GRANT');
+$longRepair = kloxo_pma_repair_db_login('bob_wp', str_repeat('Aa1', 27), 'bob_wp', $tmp);
+KloxoMariadb::$injected = null;
+$check($longRepair, 'repair accepts a restored password longer than 64 characters');
 $srcRepair = (string) file_get_contents($helper);
 $check(str_contains($srcRepair, 'kloxo_pma_repair_db_login')
 	&& str_contains($srcRepair, 'Access denied')
 	&& str_contains($srcRepair, 'createDatabase')
+	&& str_contains($srcRepair, 'Repair failed:')
 	&& str_contains($srcRepair, 'kloxo_pma_check_login($user, $pass, $host)')
 	&& strpos($srcRepair, 'kloxo_pma_check_login($user, $pass, $host)')
 		< strpos($srcRepair, 'kloxo_pma_repair_db_login($user, $pass, $onlyDb, $root)'),
