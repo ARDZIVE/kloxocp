@@ -228,7 +228,12 @@ $ep = file_get_contents($repo . '/kloxo/httpdocs/theme/lbin/update-status.php');
 check(str_contains($ep, 'isAdmin()') && str_contains($ep, 'isCSRFTokenMatch()') && str_contains($ep, "[KloxoSelfUpdate', 'ack']") || str_contains($ep, "'KloxoSelfUpdate', 'ack'"), 'endpoint: admin only, CSRF on ack, ack goes through the backend');
 check(str_contains($ep, ', false)'), 'endpoint: no local fallback for the backend call');
 $js = file_get_contents($repo . '/kloxo/httpdocs/theme/js/kloxo-update-notice.js');
-check(!str_contains($js, 'innerHTML') && str_contains($js, 'Acknowledge') && !str_contains($js, "'Escape'"), 'JS: textContent only, Acknowledge, no Esc close');
+check(!str_contains($js, 'innerHTML') && str_contains($js, 'KloxoToast.show') && str_contains($js, 'sticky: true')
+	&& str_contains($js, "closeLabel: 'Close'") && !str_contains($js, 'Acknowledge') && !str_contains($js, 'kloxo-un-back'),
+	'JS: result is a sticky toast with Close, no acknowledge modal');
+$toastJs = file_get_contents($repo . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
+check(str_contains($toastJs, 'opts.sticky') && str_contains($toastJs, 'kloxo-toast-close') && str_contains($toastJs, 'if (!sticky)'),
+	'toast helper can stay until Close is pressed');
 check(str_contains($ep, "\$view['token'] = ") && str_contains($ep, 'getCSRFToken()'), 'endpoint: GET hands the admin the current CSRF token');
 check(str_contains($ep, "'checked_at'") && str_contains($ep, "'check_error'") && str_contains($ep, "'major'") && str_contains($ep, "'auto'"), 'endpoint: Update page poll fields (checked_at, error, major, auto)');
 check(str_contains($src, 'clearstatcache(true, $f)') && str_contains($src, 'clearstatcache(true, $lock)'), 'status() drops the PHP stat cache so a Check redirect reads the file the backend just wrote');

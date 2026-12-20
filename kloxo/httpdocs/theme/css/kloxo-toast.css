@@ -62,6 +62,19 @@ div.kloxo-toast.kloxo-inline-alert {
 	color: #222;
 }
 
+.kloxo-toast-close {
+	flex: 0 0 auto;
+	align-self: center;
+	margin: 0;
+	padding: 4px 10px;
+	border: 1px solid currentColor;
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	font: 600 12px/1.2 inherit;
+	cursor: pointer;
+}
+
 .kloxo-toast-info {
 	border-left: 4px solid #3498db;
 }

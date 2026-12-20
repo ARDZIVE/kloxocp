@@ -596,16 +596,19 @@ body.atlas #div_cfstatus.kloxo-toast::after { content: ""; position: absolute; l
 body.atlas #div_cfstatus.kloxo-toast-success::after { background: var(--ok); }
 body.atlas #div_cfstatus.kloxo-toast-warning::after { background: var(--warn); }
 body.atlas #div_cfstatus.kloxo-toast-error::after { background: var(--bad); }
-body.atlas #kloxo-live-toast {
+body.atlas #kloxo-live-toast, body.atlas #kloxo-update-toast {
 	position: fixed; z-index: 10066; top: auto; bottom: 92px; left: 50%; transform: translateX(-50%); width: max-content; min-width: 240px;
 	max-width: min(640px, calc(100vw - 24px)); background: var(--toast-bg); color: var(--toast-ink); border: 0; border-radius: 16px;
 	box-shadow: 0 18px 40px -14px rgb(13 22 38 / .5); animation: at-toast-in .22s ease-out both;
 }
-body.atlas #kloxo-live-toast .kloxo-toast-body { color: var(--toast-ink); }
+body.atlas #kloxo-update-toast { max-width: min(760px, calc(100vw - 24px)); }
+body.atlas #kloxo-update-toast .kloxo-toast-body { overflow-wrap: break-word; word-break: normal; }
+body.atlas #kloxo-live-toast .kloxo-toast-body, body.atlas #kloxo-update-toast .kloxo-toast-body { color: var(--toast-ink); }
+body.atlas #kloxo-update-toast .kloxo-toast-close { border-color: rgb(255 255 255 / .35); color: var(--toast-ink); }
 body.atlas .kloxo-password-force .kloxo-toast, body.atlas .kloxo-mail-setup-force .kloxo-toast { position: relative; inset: auto; transform: none; animation: none; background: var(--surface-2); color: var(--ink); width: 100%; max-width: none; }
 @keyframes at-toast-in { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (max-width: 1023px) {
-	body.atlas #div_cfstatus.kloxo-toast, body.atlas #div_cfstatus.kloxo-toast.div_header_message_status, body.atlas #kloxo-live-toast { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+	body.atlas #div_cfstatus.kloxo-toast, body.atlas #div_cfstatus.kloxo-toast.div_header_message_status, body.atlas #kloxo-live-toast, body.atlas #kloxo-update-toast { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ------------------------------------------------------------------ modals */
@@ -1446,3 +1449,39 @@ body.atlas a:hover > img[alt="Select Folder"] { background: var(--accent); }
 
 /* One-tab strips repeat the breadcrumb (marked by atlas.js moveTabs): hidden. */
 body.atlas .div_tab_block.at-tab-single { display: none !important; }
+
+/* Spam Training message modal. Mail text is inserted with textContent. */
+body.atlas .kloxo-mail-modal {
+	position: fixed; inset: 0; z-index: 1200; display: flex; align-items: flex-start; justify-content: center;
+	padding: 8vh 12px 16px; background: rgb(8 12 20 / .5); backdrop-filter: blur(3px);
+}
+body.atlas .kloxo-mail-modal .kmv-card {
+	width: min(52rem, 100%); max-height: calc(100dvh - 24px); display: flex; flex-direction: column;
+	border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--ink);
+	box-shadow: 0 30px 70px -24px rgb(13 22 38 / .6); overflow: hidden;
+}
+body.atlas .kloxo-mail-modal .kmv-head {
+	display: flex; align-items: center; justify-content: space-between; gap: 12px;
+	padding: 14px 16px; border-bottom: 1px solid var(--line);
+}
+body.atlas .kloxo-mail-modal .kmv-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; }
+body.atlas .kloxo-mail-modal .kmv-x {
+	border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 8px;
+	min-height: 32px; padding: 0 12px; cursor: pointer;
+}
+body.atlas .kloxo-mail-modal .kmv-body { padding: 14px 16px 18px; overflow: auto; }
+body.atlas .kloxo-mail-modal .kmv-fields { display: grid; gap: 6px; margin-bottom: 14px; }
+body.atlas .kloxo-mail-modal .kmv-row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 8px; font-size: 13px; }
+body.atlas .kloxo-mail-modal .kmv-k { color: var(--muted); font-weight: 600; }
+body.atlas .kloxo-mail-modal .kmv-v { overflow-wrap: anywhere; }
+body.atlas .kloxo-mail-modal .kmv-h { margin: 12px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+body.atlas .kloxo-mail-modal .kmv-text {
+	margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2, #f6f8fb);
+	white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink);
+}
+body.atlas .kloxo-mail-modal .kmv-html { width: 100%; min-height: 220px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+body.atlas .kloxo-mail-modal .kmv-att-list { margin: 0; padding-left: 18px; font-size: 13px; }
+body.atlas .kloxo-mail-modal .kmv-note, body.atlas .kloxo-mail-modal .kmv-err { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+body.atlas .kloxo-mail-modal .kmv-err { color: #b42318; }
+body.atlas .kloxo-mail-modal .kmv-headers { margin-top: 12px; }
+body.atlas .kloxo-mail-modal .kmv-headers summary { cursor: pointer; font-size: 13px; font-weight: 600; }

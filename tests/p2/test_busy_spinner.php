@@ -394,7 +394,7 @@ if (str_contains($js, 'var LOAD_DELAY = 600;')
 // "already loaded" singletons) survives, so the panel scripts must be re-armed first or
 // the new page has no Atlas header, dialogs, busy modal or toasts.
 $guards = [];
-foreach (['kloxo-busy' => 'KloxoBusy', 'kloxo-dialog' => 'KloxoDialog', 'kloxo-toast' => 'KloxoToast', 'kloxo-sitephp' => 'KloxoSitephp', 'kloxo-restore-progress' => 'KloxoRestoreProgress', 'atlas' => 'AtlasChrome', 'atlas-home' => 'AtlasHome', 'atlas-messages' => 'AtlasMessages', 'atlas-helpdesk' => 'AtlasHelpdesk', 'atlas-ipaddr' => 'AtlasIpaddr', 'atlas-clients' => 'AtlasClients', 'atlas-limits' => 'AtlasLimits', 'atlas-update' => 'AtlasUpdate', 'atlas-files' => 'AtlasFiles'] as $file => $g) {
+foreach (['kloxo-busy' => 'KloxoBusy', 'kloxo-dialog' => 'KloxoDialog', 'kloxo-toast' => 'KloxoToast', 'kloxo-sitephp' => 'KloxoSitephp', 'kloxo-restore-progress' => 'KloxoRestoreProgress', 'kloxo-mail-view' => 'KloxoMailView', 'atlas' => 'AtlasChrome', 'atlas-home' => 'AtlasHome', 'atlas-messages' => 'AtlasMessages', 'atlas-helpdesk' => 'AtlasHelpdesk', 'atlas-ipaddr' => 'AtlasIpaddr', 'atlas-clients' => 'AtlasClients', 'atlas-limits' => 'AtlasLimits', 'atlas-update' => 'AtlasUpdate', 'atlas-files' => 'AtlasFiles'] as $file => $g) {
 	$src = (string) @file_get_contents($doc . '/theme/js/' . $file . '.js');
 	if (preg_match('/if \(win\.' . $g . '\) \{\s*return;/', $src) === 1) {
 		$guards[] = $g;
@@ -415,7 +415,7 @@ $b = $listed;
 sort($a);
 sort($b);
 $resetOk = $resetOk && $a === $b;
-if (count($guards) === 14 && $resetOk
+if (count($guards) === 15 && $resetOk
 	&& !preg_match('/if \(win\.AtlasIcons\)/', (string) @file_get_contents($doc . '/theme/js/atlas-icons.js'))) {
 	ok('document.write after a fetched icon action first clears every script singleton guard (Atlas header comes back)');
 } else {

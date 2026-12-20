@@ -2,7 +2,8 @@
  * Panel toasts (.kloxo-toast): top-centre white cards (Atlas skin: dark pill, bottom centre).
  * Auto-hide after 6s (success), 9s (info) or 15s (warning/error); hover pauses, click dismisses.
  * Included on every panel page and the login page.
- * KloxoToast.show(text, kind[, ms]) creates a live toast (upload errors, etc.).
+ * KloxoToast.show(text, kind[, ms|opts]) creates a live toast (upload errors, etc.).
+ * opts.sticky keeps the toast until Close is pressed; opts.onClose runs on that click.
  */
 (function (win, doc) {
 	'use strict';
@@ -30,7 +31,7 @@
 			if (el.className) {
 				el.className = el.className.replace(/\bkloxo-status-toast-open\b/g, '').replace(/\s+/g, ' ').trim();
 			}
-			if (el.id === LIVE_ID && el.parentNode) {
+			if ((el.id === LIVE_ID || el.getAttribute('data-kloxo-live') === '1') && el.parentNode) {
 				el.parentNode.removeChild(el);
 			}
 		}, FADE_MS);
@@ -110,19 +111,27 @@
 		if (msg === '') {
 			return null;
 		}
+		var opts = (ms && typeof ms === 'object') ? ms : null;
+		var delay = (typeof ms === 'number' && ms > 0) ? ms : (opts && typeof opts.ms === 'number' ? opts.ms : undefined);
+		var sticky = !!(opts && opts.sticky);
+		var id = LIVE_ID;
+		if (opts && typeof opts.id === 'string' && /^[A-Za-z][\w-]{0,40}$/.test(opts.id)) {
+			id = opts.id;
+		}
 		var k = String(kind || 'info').toLowerCase();
 		if (k === 'alert' || k === 'e') {
 			k = 'error';
 		} else if (k !== 'success' && k !== 'warning' && k !== 'error' && k !== 'info') {
 			k = 'info';
 		}
-		var prev = doc.getElementById(LIVE_ID);
+		var prev = doc.getElementById(id);
 		if (prev && prev.parentNode) {
 			prev.parentNode.removeChild(prev);
 		}
 		var el = doc.createElement('div');
-		el.id = LIVE_ID;
+		el.id = id;
 		el.className = 'kloxo-toast kloxo-toast-' + k + ' kloxo-status-toast-open';
+		el.setAttribute('data-kloxo-live', '1');
 		el.setAttribute('role', (k === 'error' || k === 'warning') ? 'alert' : 'status');
 		// Icon SVG is allow-listed by kind; message is textContent (security SS3).
 		var icon = doc.createElement('span');
@@ -133,8 +142,26 @@
 		body.textContent = msg == null ? '' : String(msg);
 		el.appendChild(icon);
 		el.appendChild(body);
+		if (sticky) {
+			var close = doc.createElement('button');
+			close.type = 'button';
+			close.className = 'kloxo-toast-close';
+			close.textContent = (opts && typeof opts.closeLabel === 'string' && opts.closeLabel !== '') ? opts.closeLabel : 'Close';
+			close.addEventListener('click', function (ev) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				if (opts && typeof opts.onClose === 'function') {
+					opts.onClose(el, close);
+					return;
+				}
+				hide(el);
+			});
+			el.appendChild(close);
+		}
 		(doc.body || doc.documentElement).appendChild(el);
-		arm(el, (typeof ms === 'number' && ms > 0) ? ms : undefined);
+		if (!sticky) {
+			arm(el, delay);
+		}
 		return el;
 	}
 

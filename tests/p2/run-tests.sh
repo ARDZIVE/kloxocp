@@ -196,6 +196,11 @@ if php "$HERE/test_mail_account_pages.php"; then
 else
   bad "test_mail_account_pages.php"
 fi
+if php "$HERE/test_mail_view.php"; then
+  ok "test_mail_view.php"
+else
+  bad "test_mail_view.php"
+fi
 if php "$HERE/test_llog_copy.php"; then
   ok "test_llog_copy.php"
 else

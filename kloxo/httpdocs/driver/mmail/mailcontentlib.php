@@ -135,63 +135,61 @@ class Mailcontent extends Lxclass
 	}
 
 	/**
+	 * Full message for the Spam Training modal. Runs as root on kloxo-backend.
+	 *
+	 * @return array<string,mixed>
+	 */
+	static function readForView($mailbox, $file)
+	{
+		if (!class_exists('KloxoMailView', false)) {
+			include_once dirname(__DIR__, 2) . '/lib/php/kloxo_mailview.php';
+		}
+		if (!class_exists('KloxoMailView', false)) {
+			return array('ok' => false, 'error' => 'message_unreadable');
+		}
+
+		return KloxoMailView::read((string) $mailbox, (string) $file);
+	}
+
+	/**
 	 * @return array<string,string>|null
 	 */
 	static function readMailboxMessage($file)
 	{
 		$file = (string) $file;
-		$root = '/var/vmail';
-		if (class_exists('KloxoBackup', false) || is_file(dirname(__DIR__, 2) . '/lib/php/kloxo_backup.php')) {
-			if (!class_exists('KloxoBackup', false)) {
-				include_once dirname(__DIR__, 2) . '/lib/php/kloxo_backup.php';
-			}
-			$root = KloxoBackup::mailRoot();
+		if (!class_exists('KloxoMailView', false)) {
+			include_once dirname(__DIR__, 2) . '/lib/php/kloxo_mailview.php';
 		}
-		$real = realpath($file);
-		$base = realpath($root);
-		if ($real === false || $base === false || !str_starts_with($real, $base . DIRECTORY_SEPARATOR) || !is_file($real)) {
+		$path = str_replace('\\', '/', KloxoMailView::decodeToken($file));
+		$mailbox = '';
+		if (!class_exists('KloxoBackup', false)) {
+			include_once dirname(__DIR__, 2) . '/lib/php/kloxo_backup.php';
+		}
+		$root = class_exists('KloxoBackup', false) ? rtrim(str_replace('\\', '/', KloxoBackup::mailRoot()), '/') . '/' : '';
+		if ($root !== '' && str_starts_with($path, $root)
+			&& preg_match('#^([^/]+)/([^/]+)/Maildir/#', substr($path, strlen($root)), $m) === 1) {
+			$user = $m[2];
+			if (str_contains($user, '@')) {
+				$user = explode('@', $user, 2)[0];
+			}
+			$mailbox = strtolower($user . '@' . $m[1]);
+		}
+		if ($mailbox === '' || !class_exists('KloxoMailView', false)) {
 			return null;
 		}
-		$rows = array();
-		// Reuse the list parser by reading this one file through the same fields.
-		$fp = @fopen($real, 'r');
-		if (!is_resource($fp)) {
+		$got = KloxoMailView::read($mailbox, $file);
+		if (empty($got['ok'])) {
 			return null;
 		}
-		$row = array(
-			'nname' => $file,
-			'from' => '',
-			'subject' => '[no subject]',
-			'date' => '',
-			'location' => basename(dirname(dirname($real))),
-			'header' => '',
-			'body' => '',
-		);
-		$inBody = false;
-		while (!feof($fp)) {
-			$line = fgets($fp);
-			if ($line === false) {
-				break;
-			}
-			if (!$inBody && ($line === "\n" || $line === "\r\n")) {
-				$inBody = true;
-				continue;
-			}
-			if ($inBody) {
-				$row['body'] .= $line;
-				continue;
-			}
-			$row['header'] .= $line;
-			if (stripos($line, 'From:') === 0) {
-				$row['from'] = trim(substr($line, 5));
-			} elseif (stripos($line, 'Subject:') === 0) {
-				$row['subject'] = trim(substr($line, 8));
-			} elseif (stripos($line, 'Date:') === 0) {
-				$row['date'] = trim(substr($line, 5));
-			}
-		}
-		fclose($fp);
 
-		return $row;
+		return array(
+			'nname' => $file,
+			'from' => (string) ($got['from'] ?? ''),
+			'subject' => (string) ($got['subject'] ?? '[no subject]'),
+			'date' => (string) ($got['date'] ?? ''),
+			'location' => 'Maildir',
+			'header' => '',
+			'body' => (string) ($got['text'] ?? ''),
+		);
 	}
 }

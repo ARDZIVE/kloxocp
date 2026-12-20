@@ -5,9 +5,9 @@
  * This script polls /theme/lbin/update-status.php:
  *   - while an update is running: a slim banner "Updating Kloxo CP from X to Y ...". The panel
  *     restarts during an update, so failed polls are ignored and retried;
- *   - when it has finished and nobody has acknowledged it: a modal with the from/to versions and
- *     the result (updated / failed and rolled back / failed). It cannot be closed except with the
- *     Acknowledge button (Esc and the backdrop do nothing); it comes back on every page until then.
+ *   - when it has finished and nobody has closed the notice: a toast with the from/to versions
+ *     and the result (updated / failed and rolled back / failed). It stays until Close is pressed.
+ *     Close records the acknowledgement; the toast comes back on every page until that succeeds.
  * Text is always set with textContent. Colours follow the Atlas tokens with plain fallbacks.
  */
 (function (win, doc) {
@@ -20,8 +20,8 @@
 	var URL = '/theme/lbin/update-status.php';
 	var POLL_RUNNING = 3000;
 	var POLL_IDLE = 120000;
+	var TOAST_ID = 'kloxo-update-toast';
 	var timer = null;
-	var modal = null;
 	var banner = null;
 	var ackBusy = false;
 	var lastKey = '';
@@ -39,29 +39,7 @@
 			'display:flex;align-items:center;gap:10px}' +
 			'.kloxo-un-spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line,#dfe3ea);border-top-color:var(--btn-primary,#4f5bd5);' +
 			'animation:kloxo-un-rot .8s linear infinite;flex:none}' +
-			'@keyframes kloxo-un-rot{to{transform:rotate(360deg)}}' +
-			'.kloxo-un-back{position:fixed;inset:0;z-index:2147483001;background:rgba(10,14,24,.55);display:flex;align-items:center;' +
-			'justify-content:center;padding:16px;backdrop-filter:blur(3px)}' +
-			'.kloxo-un-card{width:min(94vw,460px);background:var(--surface,#fff);color:var(--ink,#1c2330);border:1px solid var(--line,#dfe3ea);' +
-			'border-radius:16px;box-shadow:var(--shadow,0 20px 60px rgba(0,0,0,.35));padding:24px 24px 20px;font:400 14px/1.5 system-ui,sans-serif}' +
-			'.kloxo-un-ico{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;' +
-			'font-weight:700;margin-bottom:12px;color:#fff;background:var(--ok,#1f9d55)}' +
-			'.kloxo-un-card.is-bad .kloxo-un-ico{background:var(--bad,#d64545)}' +
-			'.kloxo-un-card.is-warn .kloxo-un-ico{background:var(--warn,#d98a00)}' +
-			'.kloxo-un-title{margin:0 0 6px;font-size:18px;font-weight:700}' +
-			'.kloxo-un-msg{margin:0 0 14px;color:var(--muted,#5b6577)}' +
-			'.kloxo-un-ver{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--surface-2,#f4f6fa);' +
-			'border:1px solid var(--line,#dfe3ea);margin:0 0 14px;font:600 14px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;flex-wrap:wrap}' +
-			'.kloxo-un-ver small{display:block;font:500 11px/1.2 system-ui,sans-serif;color:var(--muted,#5b6577);text-transform:uppercase;letter-spacing:.04em}' +
-			'.kloxo-un-arrow{color:var(--muted,#5b6577);font-size:18px}' +
-			'.kloxo-un-err{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--surface-2,#f4f6fa);' +
-			'border-left:3px solid var(--bad,#d64545);font-size:13px;word-break:break-word;max-height:140px;overflow:auto}' +
-			'.kloxo-un-actions{display:flex;justify-content:flex-end}' +
-			'.kloxo-un-btn{appearance:none;border:0;border-radius:10px;padding:9px 20px;font:600 14px system-ui,sans-serif;cursor:pointer;' +
-			'background:var(--btn-primary,#4f5bd5);color:var(--btn-primary-ink,#fff)}' +
-			'.kloxo-un-btn:hover{background:var(--btn-primary-hover,#434ec0)}' +
-			'.kloxo-un-btn:focus-visible{outline:none;box-shadow:var(--focus-ring,0 0 0 3px rgba(79,91,213,.4))}' +
-			'.kloxo-un-btn[disabled]{opacity:.6;cursor:default}';
+			'@keyframes kloxo-un-rot{to{transform:rotate(360deg)}}';
 		(doc.head || doc.documentElement).appendChild(st);
 	}
 
@@ -97,11 +75,17 @@
 		banner.lastChild.textContent = text;
 	}
 
-	function closeModal() {
-		if (modal && modal.parentNode) {
-			modal.parentNode.removeChild(modal);
+	function toastEl() {
+		return doc.getElementById(TOAST_ID);
+	}
+
+	function closeToast() {
+		var t = toastEl();
+		if (t && win.KloxoToast && typeof win.KloxoToast.hide === 'function') {
+			win.KloxoToast.hide(t);
+		} else if (t && t.parentNode) {
+			t.parentNode.removeChild(t);
 		}
-		modal = null;
 		lastKey = '';
 	}
 
@@ -121,12 +105,28 @@
 		});
 	}
 
-	function ack(btn, errBox) {
+	function setToastNote(text) {
+		var t = toastEl();
+		var body = t && t.querySelector('.kloxo-toast-body');
+		if (!body) {
+			return;
+		}
+		var note = t.querySelector('.kloxo-un-note');
+		if (!note) {
+			note = el('div', 'kloxo-un-note');
+			body.appendChild(note);
+		}
+		note.textContent = text;
+	}
+
+	function ack(btn) {
 		if (ackBusy) {
 			return;
 		}
 		ackBusy = true;
-		btn.disabled = true;
+		if (btn) {
+			btn.disabled = true;
+		}
 		postAck(freshToken || win.kloxoCsrfToken || '').then(function (res) {
 			if (res.ok || res.status !== 403 || !res.j || res.j.error !== 'refused') {
 				return res;
@@ -144,91 +144,61 @@
 		}).then(function (res) {
 			ackBusy = false;
 			if (res.ok && res.j && res.j.ok) {
-				closeModal();
+				closeToast();
 				schedule(POLL_IDLE);
 				return;
 			}
-			btn.disabled = false;
-			errBox.textContent = 'Could not save the acknowledgement' + (res.j && res.j.error ? ': ' + res.j.error : '') + '. Try again.';
-			errBox.style.display = 'block';
+			if (btn) {
+				btn.disabled = false;
+			}
+			setToastNote('Could not save that this notice was closed' + (res.j && res.j.error ? ': ' + res.j.error : '') + '. Try again.');
 		}).catch(function () {
 			ackBusy = false;
-			btn.disabled = false;
-			errBox.textContent = 'The panel did not answer (it may be restarting). Try again in a moment.';
-			errBox.style.display = 'block';
+			if (btn) {
+				btn.disabled = false;
+			}
+			setToastNote('The panel did not answer (it may be restarting). Try again in a moment.');
 		});
+	}
+
+	function resultText(job) {
+		var title = job.ok ? 'Update complete' : (job.rolled_back ? 'Update failed and was rolled back' : 'Update failed');
+		var msg;
+		if (job.ok) {
+			msg = 'Kloxo CP was updated' + (job.trigger === 'auto' ? ' automatically' : '') +
+				' from ' + (job.from || 'unknown') + ' to ' + (job.to || 'unknown') +
+				'. The panel services were restarted.';
+		} else if (job.rolled_back) {
+			msg = 'The new version did not pass its health check, so the previous version was restored. Tried ' +
+				(job.to || 'unknown') + '.';
+		} else {
+			msg = 'The update did not finish. Check /var/log/kloxo-update.log on the server; a snapshot is kept for kloxocp rollback.';
+		}
+		if (!job.ok && job.error) {
+			msg += ' ' + String(job.error);
+		}
+		return title + '. ' + msg;
 	}
 
 	function showResult(job) {
 		var key = [job.state, job.from, job.to, job.finished_at, job.ok, job.rolled_back].join('|');
-		if (modal && key === lastKey) {
+		if (toastEl() && key === lastKey) {
 			return;
 		}
-		closeModal();
-		css();
+		closeToast();
 		lastKey = key;
-
-		var kind = job.ok ? 'ok' : (job.rolled_back ? 'warn' : 'bad');
-		var title = job.ok ? 'Update complete' : (job.rolled_back ? 'Update failed and was rolled back' : 'Update failed');
-		var msg;
-		if (job.ok) {
-			msg = 'Kloxo CP was updated' + (job.trigger === 'auto' ? ' automatically' : '') + '. The panel services were restarted.';
-		} else if (job.rolled_back) {
-			msg = 'The new version did not pass its health check, so the previous version was restored. Nothing was lost.';
-		} else {
-			msg = 'The update did not finish. Check /var/log/kloxo-update.log on the server; a snapshot is kept for kloxocp rollback.';
+		var kind = job.ok ? 'success' : (job.rolled_back ? 'warning' : 'error');
+		if (!win.KloxoToast || typeof win.KloxoToast.show !== 'function') {
+			return;
 		}
-
-		var back = el('div', 'kloxo-un-back');
-		var card = el('div', 'kloxo-un-card' + (kind === 'ok' ? '' : (kind === 'warn' ? ' is-warn' : ' is-bad')));
-		card.setAttribute('role', 'alertdialog');
-		card.setAttribute('aria-modal', 'true');
-		card.setAttribute('aria-labelledby', 'kloxo-un-title');
-		card.appendChild(el('div', 'kloxo-un-ico', job.ok ? '\u2713' : '!'));
-		var h = el('h2', 'kloxo-un-title', title);
-		h.id = 'kloxo-un-title';
-		card.appendChild(h);
-		card.appendChild(el('p', 'kloxo-un-msg', msg));
-
-		var ver = el('div', 'kloxo-un-ver');
-		var a = el('div');
-		a.appendChild(el('small', '', 'From'));
-		a.appendChild(doc.createTextNode(job.from || 'unknown'));
-		var arrow = el('span', 'kloxo-un-arrow', '\u2192');
-		var b = el('div');
-		b.appendChild(el('small', '', job.ok ? 'To' : 'Tried'));
-		b.appendChild(doc.createTextNode(job.to || 'unknown'));
-		ver.appendChild(a);
-		ver.appendChild(arrow);
-		ver.appendChild(b);
-		card.appendChild(ver);
-
-		if (!job.ok && job.error) {
-			card.appendChild(el('div', 'kloxo-un-err', job.error));
-		}
-		var errBox = el('div', 'kloxo-un-err');
-		errBox.style.display = 'none';
-		card.appendChild(errBox);
-
-		var actions = el('div', 'kloxo-un-actions');
-		var btn = el('button', 'kloxo-un-btn', 'Acknowledge');
-		btn.type = 'button';
-		btn.addEventListener('click', function () {
-			ack(btn, errBox);
-		});
-		actions.appendChild(btn);
-		card.appendChild(actions);
-		back.appendChild(card);
-		// No Esc / backdrop close: only Acknowledge.
-		back.addEventListener('keydown', function (e) {
-			if (e.key === 'Tab') {
-				e.preventDefault();
-				btn.focus();
+		win.KloxoToast.show(resultText(job), kind, {
+			id: TOAST_ID,
+			sticky: true,
+			closeLabel: 'Close',
+			onClose: function (toast, btn) {
+				ack(btn);
 			}
 		});
-		(doc.body || doc.documentElement).appendChild(back);
-		modal = back;
-		btn.focus();
 	}
 
 	function blockedByOtherModal() {
@@ -245,6 +215,7 @@
 	function apply(j) {
 		var job = j.job || {};
 		if (job.state === 'running') {
+			closeToast();
 			showBanner(job);
 			schedule(POLL_RUNNING);
 			return;
@@ -255,11 +226,14 @@
 			schedule(POLL_IDLE);
 			return;
 		}
+		if (!j.needs_ack) {
+			closeToast();
+		}
 		schedule(j.needs_ack ? 5000 : POLL_IDLE);
 	}
 
 	function poll() {
-		if (doc.hidden && !banner && !modal) {
+		if (doc.hidden && !banner && !toastEl()) {
 			schedule(POLL_IDLE);
 			return;
 		}
