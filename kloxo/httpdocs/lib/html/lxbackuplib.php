@@ -699,11 +699,30 @@ class lxbackup extends Lxdb
 		$this->write();
 		$jobAccount = self::jobAccount($parent);
 		if ($jobAccount !== '') {
-			KloxoBackupJob::write($jobAccount, array(
-				'kind' => $type === 'backup' ? 'backup' : 'restore',
-				'stage' => 'doing',
-				'text' => $type === 'backup' ? 'Running backup...' : 'Restoring...',
-			));
+			if ($type === 'backup') {
+				KloxoBackupJob::write($jobAccount, array(
+					'kind' => 'backup',
+					'stage' => 'doing',
+					'text' => 'Running backup...',
+				));
+			} else {
+				$bytes = 0;
+				$fromFile = isset($param['backup_from_file_f']) ? (string) $param['backup_from_file_f'] : '';
+				$fromFtp = isset($param['backup_ftp_file_f']) ? (string) $param['backup_ftp_file_f'] : '';
+				$pick = $fromFile !== '' ? $fromFile : $fromFtp;
+				if ($pick !== '') {
+					try {
+						$try = $bpath . '/' . KloxoBackup::normalizeBackupPick($fromFile !== '' ? $fromFile : ('_RESTORE_' . basename($fromFtp)));
+						if (is_file($try)) {
+							$got = @filesize($try);
+							$bytes = is_int($got) ? $got : 0;
+						}
+					} catch (Throwable $e) {
+						$bytes = 0;
+					}
+				}
+				KloxoBackupJob::beginRestore($jobAccount, $pick, $bytes);
+			}
 		}
 
 		$pclass = $parent->get__table();
@@ -793,36 +812,27 @@ class lxbackup extends Lxdb
 			@ignore_user_abort(true);
 			$stage = '';
 			try {
-				$got = rl_exec_get(null, 'localhost', array("lxbackup", "execrestorephp"),
+				$got = rl_exec_get(null, 'localhost', array("lxbackup", "startRestorephp"),
 					array($pclass, $pname, $file, $param), false);
 				$stage = is_string($got) ? $got : '';
 			} catch (Throwable $e) {
 				$stage = 'Restore failed due to ' . self::backendVersionSkewHint($e->getMessage());
 			}
-			if ($stage === '' || $stage === 'doing') {
-				$stage = 'Restore failed due to: restore did not finish';
-			} elseif (self::isBackendVersionSkew($stage)) {
-				$stage = 'Restore failed due to ' . self::backendVersionSkewHint($stage);
-			}
-			$this->restorestage = $stage;
-			$this->dbaction = 'update';
-			$this->write();
-			$this->dbaction = 'clean';
-			if ($jobAccount !== '') {
-				KloxoBackupJob::finish($jobAccount, str_starts_with(trim($stage), 'done') ? 'done' : 'failed', $stage);
-			}
-			if (str_starts_with(trim($stage), 'done')) {
+			if ($stage === 'started' || $stage === 'doing') {
+				$this->restorestage = 'doing';
+				$this->dbaction = 'update';
+				$this->write();
+				$this->dbaction = 'clean';
 				$url = function_exists('kloxo_backup_result_url')
-					? kloxo_backup_result_url('success', 'restore_completed')
+					? kloxo_backup_result_url('success', 'restore_started')
 					: (self::backupShowUrl() . (str_contains(self::backupShowUrl(), '?') ? '&' : '?')
-						. 'frm_smessage=restore_completed');
-				// Exit here: restore progress prints make Location fail → blank page.
+						. 'frm_smessage=restore_started');
 				try {
 					if (function_exists('save_login')) {
 						save_login();
 					}
 				} catch (Throwable $e) {
-					log_log('error', 'save_login after restore: ' . $e->getMessage());
+					log_log('error', 'save_login after restore start: ' . $e->getMessage());
 				}
 				if (function_exists('kloxo_backup_panel_redirect')) {
 					kloxo_backup_panel_redirect($url);
@@ -834,7 +844,18 @@ class lxbackup extends Lxdb
 
 				return $param;
 			}
-			// Pass the messagelib key so Status toast uses "Restore failed: [%s]".
+			if ($stage === '' || $stage === 'doing') {
+				$stage = 'Restore failed due to: restore did not start';
+			} elseif (self::isBackendVersionSkew($stage)) {
+				$stage = 'Restore failed due to ' . self::backendVersionSkewHint($stage);
+			}
+			$this->restorestage = $stage;
+			$this->dbaction = 'update';
+			$this->write();
+			$this->dbaction = 'clean';
+			if ($jobAccount !== '') {
+				KloxoBackupJob::finish($jobAccount, 'failed', $stage);
+			}
 			throw new lxException('restore_failed', '', $stage);
 		}
 	}
@@ -879,6 +900,58 @@ class lxbackup extends Lxdb
 	function construct_tarfilename($name)
 	{
 		return "backup-$name";
+	}
+
+	/**
+	 * Start Restore From File in the background and return at once.
+	 *
+	 * @param array<string,mixed> $param
+	 */
+	static function startRestorephp($class, $name, $file, $param)
+	{
+		if (!class_exists('KloxoBackup', false)) {
+			include_once dirname(__DIR__) . '/php/kloxo_backup.php';
+		}
+		if (!class_exists('KloxoBackupJob', false)) {
+			include_once dirname(__DIR__) . '/php/kloxo_backup_job.php';
+		}
+		$class = (string) $class;
+		$name = (string) $name;
+		$file = (string) $file;
+		if ($class === '' || $name === '' || $file === '' || !class_exists($class)) {
+			return 'Restore failed due to: invalid restore class, name or file';
+		}
+		if (!is_file($file)) {
+			return 'Restore failed due to: could not find file ' . $file;
+		}
+		if (!is_array($param)) {
+			$param = array();
+		}
+		$accounts = (isset($param['_accountselect']) && is_array($param['_accountselect'])
+			&& $param['_accountselect'] !== array())
+			? $param['_accountselect'] : array('all');
+		$job = KloxoBackupJob::read($name);
+		$livePid = (int) ($job['pid'] ?? 0);
+		if (($job['kind'] ?? '') === 'restore' && ($job['stage'] ?? '') === 'doing'
+			&& KloxoBackupJob::pidAlive($livePid)) {
+			return 'started';
+		}
+		$bytes = 0;
+		$got = @filesize($file);
+		if (is_int($got)) {
+			$bytes = $got;
+		}
+		KloxoBackupJob::beginRestore($name, $file, $bytes);
+		try {
+			KloxoBackup::launchRestoreNow($class, $name, $file, $accounts);
+		} catch (Throwable $e) {
+			$why = trim($e->getMessage());
+			KloxoBackupJob::finish($name, 'failed', 'Restore failed due to: ' . ($why !== '' ? $why : 'could not start restore'));
+
+			return 'Restore failed due to: ' . ($why !== '' ? $why : 'could not start restore');
+		}
+
+		return 'started';
 	}
 
 	static function execrestorephp($class, $name, $file, $param)
@@ -1128,7 +1201,12 @@ class lxbackup extends Lxdb
 		if (!class_exists('KloxoBackupJob', false)) {
 			include_once dirname(__DIR__) . '/php/kloxo_backup_job.php';
 		}
+		KloxoBackupJob::$liveAccount = KloxoBackupJob::accountName($name);
+		if (KloxoBackupJob::read($name) === array()) {
+			KloxoBackupJob::beginRestore($name, $file);
+		}
 		KloxoBackupJob::touch($name, (int) (function_exists('posix_getpid') ? posix_getpid() : getmypid()));
+		KloxoBackupJob::live('extract', basename($file));
 
 		try {
 			$backup->doUpdateRestore($file, $param);
@@ -1544,6 +1622,10 @@ class lxbackup extends Lxdb
 
 		try {
 			if ($real) {
+				if (!class_exists('KloxoBackupJob', false)) {
+					include_once dirname(__DIR__) . '/php/kloxo_backup_job.php';
+				}
+				KloxoBackupJob::live('extract', 'Unpacking ' . basename($file));
 				KloxoBackup::extractArchive($file, $vd);
 			} else {
 				$members = array("{$progname}.file", "{$progname}.metadata");

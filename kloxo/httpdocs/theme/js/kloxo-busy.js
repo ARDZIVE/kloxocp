@@ -866,7 +866,7 @@
 			// return at its "already loaded" guard: no Atlas header/dock (the old green
 			// strip came back), no dialogs, no busy modal, no toasts. Forget them so the
 			// new document boots from scratch.
-			['KloxoBusy', 'KloxoDialog', 'KloxoToast', 'KloxoSitephp', 'AtlasHome', 'AtlasChrome', 'AtlasMessages', 'AtlasHelpdesk', 'AtlasIpaddr', 'AtlasClients', 'AtlasLimits', 'AtlasUpdate', 'AtlasFiles'].forEach(function (k) {
+			['KloxoBusy', 'KloxoDialog', 'KloxoToast', 'KloxoSitephp', 'KloxoRestoreProgress', 'AtlasHome', 'AtlasChrome', 'AtlasMessages', 'AtlasHelpdesk', 'AtlasIpaddr', 'AtlasClients', 'AtlasLimits', 'AtlasUpdate', 'AtlasFiles'].forEach(function (k) {
 				try {
 					delete win[k];
 				} catch (e) {
@@ -1149,6 +1149,16 @@
 				return;
 			}
 			if (st.running) {
+				// Restore runs in the background. The Backup page card shows the
+				// step; other pages stay free. Extract / Backup Now still wait.
+				if (st.kind === 'restore') {
+					watchSet(account, st.text || 'Restoring...', st.started ? (st.started * 1000) : 0);
+					if (overlayOn()) {
+						forceClearBusy();
+					}
+					jobWatch = false;
+					return;
+				}
 				jobWatch = true;
 				longNav = true;
 				navLimit = LONG_WAIT;
@@ -1169,6 +1179,11 @@
 			var wasWatching = jobWatch || !!(w && w.account);
 			var stage = String(st.stage || '');
 			forceClearBusy();
+			watchClear();
+			// Restore progress lives on the Backup page card, not a blocking modal.
+			if (st.kind === 'restore') {
+				return;
+			}
 			// "ready" means the archive was opened and the tree page should stay.
 			if (wasWatching && stage !== 'ready'
 				&& (st.interrupted || /^(done|failed|program_interrupted)/.test(stage))) {

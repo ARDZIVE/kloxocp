@@ -136,6 +136,16 @@ function restore_main()
 
 	log_log("restore", "*** Restore from '{$name}' user - BEGIN ***");
 
+	if (!class_exists('KloxoBackupJob', false)) {
+		include_once $httpdocs . '/lib/php/kloxo_backup_job.php';
+	}
+	KloxoBackupJob::$liveAccount = KloxoBackupJob::accountName((string) $name);
+	if (KloxoBackupJob::read((string) $name) === array()) {
+		KloxoBackupJob::beginRestore((string) $name, (string) $file);
+	}
+	KloxoBackupJob::touch((string) $name, (int) (function_exists('posix_getpid') ? posix_getpid() : getmypid()));
+	KloxoBackupJob::live('extract', basename((string) $file));
+
 	try {
 		$backup->doUpdateRestore($file, $param);
 		$left = (is_object($gbl) && isset($gbl->__var_restore_leftover))
@@ -162,6 +172,10 @@ function restore_main()
 	clearLxbackup($backup);
 	if (function_exists('kloxo_release_core_lock')) {
 		kloxo_release_core_lock($lock);
+	}
+	if (class_exists('KloxoBackupJob', false)) {
+		$rstage = (string) $backup->restorestage;
+		KloxoBackupJob::finish((string) $name, str_starts_with(trim($rstage), 'done') ? 'done' : 'failed', $rstage);
 	}
 
 	log_log("restore", "*** Restore from '{$name}' user - END ***");

@@ -73,6 +73,27 @@ check(KloxoBackupJob::status('../etc')['ok'] === false, 'a bad account name is r
 check(KloxoBackupJob::pidAlive(getmypid()) === true, 'this process is alive');
 check(KloxoBackupJob::pidAlive(999999) === false, 'a missing pid is not alive');
 
+KloxoBackupJob::beginRestore('armcath', 'site.tgz', 80 * 1024 * 1024);
+$st = KloxoBackupJob::status('armcath');
+check(!empty($st['running']) && ($st['step'] ?? '') === 'extract' && (int) ($st['eta'] ?? 0) > 0,
+	'a restore that has been started but has no pid yet is still running, with a remaining-time estimate');
+KloxoBackupJob::progress('armcath', 'databases', 'armcath_fc', 1, 2);
+KloxoBackupJob::touch('armcath', getmypid());
+$st = KloxoBackupJob::status('armcath');
+check(!empty($st['running']) && ($st['step'] ?? '') === 'databases'
+	&& str_contains((string) ($st['text'] ?? ''), 'armcath_fc')
+	&& (int) ($st['percent'] ?? 0) > 25
+	&& is_array($st['steps'] ?? null) && count($st['steps']) === 8,
+	'the job reports the current restore step, percent and the step list');
+$doing = 0;
+foreach (($st['steps'] ?? array()) as $row) {
+	if (($row['state'] ?? '') === 'doing') {
+		$doing++;
+	}
+}
+check($doing === 1 && (($st['steps'][3]['id'] ?? '') === 'databases'),
+	'exactly one restore step is marked as the one in progress');
+
 echo "== endpoint and restore wiring\n";
 $ep = (string) file_get_contents($doc . '/theme/lbin/backup-status.php');
 check(str_contains($ep, 'initProgram()') && str_contains($ep, 'isAdmin')
@@ -82,14 +103,26 @@ $lib = (string) file_get_contents($doc . '/lib/html/lxbackuplib.php');
 check(str_contains($lib, "KloxoBackupJob::write") && str_contains($lib, "'kind' => 'extract'")
 	&& str_contains($lib, "KloxoBackupJob::finish(\$account, 'ready'"),
 	'opening a backup writes and then clears the extract job');
-check(str_contains($lib, "KloxoBackupJob::touch(\$name") && str_contains($lib, 'restoreAccountInProcess'),
-	'the backend restore updates the job pid');
+check(str_contains($lib, "KloxoBackupJob::touch(\$name") && str_contains($lib, 'restoreAccountInProcess')
+	&& str_contains($lib, 'function startRestorephp')
+	&& str_contains($lib, 'KloxoBackup::launchRestoreNow'),
+	'Finish starts restore in the background and the worker updates the job pid');
 $js = (string) file_get_contents($doc . '/theme/js/kloxo-busy.js');
 check(str_contains($js, 'backup-status.php') && str_contains($js, 'kloxo-backup-watch')
 	&& str_contains($js, 'function pollJob'),
 	'the busy modal polls the server job instead of trusting the overlay alone');
-check(str_contains($js, 'if (jobWatch || longNav)') && str_contains($js, 'LONG_WAIT'),
-	'Esc and the 3-minute flag expiry do not drop a live restore wait');
+check(str_contains($js, "st.kind === 'restore'") && str_contains($js, 'forceClearBusy'),
+	'a background restore does not keep a blocking modal over the panel');
+$prog = (string) file_get_contents($doc . '/theme/js/kloxo-restore-progress.js');
+check(str_contains($prog, 'backup-status.php') && str_contains($prog, 'kloxo-restore-progress')
+	&& str_contains($prog, 'remaining') && str_contains($prog, 'You can leave this page'),
+	'the Backup page shows the current restore step and remaining time, and lets the user leave');
+$html = (string) file_get_contents($doc . '/theme/htmllib.php');
+check(str_contains($html, 'kloxo-restore-progress.js'),
+	'every panel page loads the restore progress script');
+$cli = (string) file_get_contents($root . '/kloxo/bin/common/restore.php');
+check(str_contains($cli, 'KloxoBackupJob::live') && str_contains($cli, 'KloxoBackupJob::finish'),
+	'the background restore script writes each step and the final result');
 
 foreach (glob($tmp . '/*') ?: array() as $f) {
 	@unlink($f);

@@ -6359,6 +6359,16 @@ abstract class Lxclass
 		$progname = $sgbl->__var_program_name;
 		$cprogname = ucfirst($progname);
 
+		if (!class_exists('KloxoBackupJob', false) && is_file(dirname(__DIR__) . '/php/kloxo_backup_job.php')) {
+			include_once dirname(__DIR__) . '/php/kloxo_backup_job.php';
+		}
+		if (class_exists('KloxoBackupJob', false)) {
+			if (KloxoBackupJob::$liveAccount === '' && isset($this->nname)) {
+				KloxoBackupJob::$liveAccount = KloxoBackupJob::accountName((string) $this->nname);
+			}
+			KloxoBackupJob::live('extract', 'Unpacking ' . basename((string) $bfile));
+		}
+
 		$vd = lxbackup::createTmpDirIfitDoesntExist($bfile, true);
 
 		if ($sgbl->isKloxo()) {
@@ -6396,6 +6406,9 @@ abstract class Lxclass
 			print("Contents of the backfile: Owner: {$ob->nname}.....\n");
 		} else {
 			print("Restoring backup for {$ob->nname}.....\n");
+			if (class_exists('KloxoBackupJob', false)) {
+				KloxoBackupJob::live('records', 'Checking ' . (string) $ob->nname);
+			}
 		}
 
 		$accounts = null;
@@ -6443,6 +6456,9 @@ abstract class Lxclass
 			}
 			$expect = method_exists($ob, 'collectBackupRestoreExpect')
 				? $ob->collectBackupRestoreExpect() : array();
+			if (class_exists('KloxoBackupJob', false)) {
+				KloxoBackupJob::live('records', 'Writing domains, mailboxes and settings');
+			}
 			$ob->was();
 			if (method_exists($ob, 'missingBackupRestoreRows')) {
 				$missing = $ob->missingBackupRestoreRows($expect);
@@ -6452,9 +6468,26 @@ abstract class Lxclass
 				}
 			}
 
-			foreach ((array) ($sgbl->__var_objectrestorelist ?? array()) as $d) {
+			$restoreList = (array) ($sgbl->__var_objectrestorelist ?? array());
+			$restoreTotal = 0;
+			foreach ($restoreList as $dCount) {
+				if (is_object($dCount)) {
+					$restoreTotal++;
+				}
+			}
+			$restoreDone = 0;
+			if (class_exists('KloxoBackupJob', false)) {
+				KloxoBackupJob::live('files', $restoreTotal > 0 ? ('0 of ' . $restoreTotal) : 'Website files', 0, max(1, $restoreTotal));
+			}
+			foreach ($restoreList as $d) {
 				if (!is_object($d)) {
 					continue;
+				}
+				$restoreDone++;
+				if (class_exists('KloxoBackupJob', false)) {
+					$label = (method_exists($d, 'get__table') ? (string) $d->get__table() : 'object')
+						. ':' . (isset($d->nname) ? (string) $d->nname : '');
+					KloxoBackupJob::live('files', $label, $restoreDone, max(1, $restoreTotal));
 				}
 
 				try {
@@ -6483,7 +6516,13 @@ abstract class Lxclass
 				// and place the mail before rebuilding services.
 				try {
 					KloxoBackup::$restoreDataErrors = array();
+					if (class_exists('KloxoBackupJob', false)) {
+						KloxoBackupJob::live('databases', 'Importing database dumps');
+					}
 					KloxoBackup::restoreClientDatabases($vd, $ob);
+					if (class_exists('KloxoBackupJob', false)) {
+						KloxoBackupJob::live('mail', 'Placing mailboxes');
+					}
 					KloxoBackup::restoreClientMail($vd, $ob, (string) $rem->ddate);
 					if (KloxoBackup::$restoreDataErrors !== array()) {
 						$why = implode('; ', KloxoBackup::$restoreDataErrors);
@@ -6495,12 +6534,18 @@ abstract class Lxclass
 					throw new lxException($login->getThrow('restore_failed'), '', $e->getMessage());
 				}
 				$src = KloxoBackup::readEnvironment($vd);
+				if (class_exists('KloxoBackupJob', false)) {
+					KloxoBackupJob::live('extras', 'Certificates and extra files');
+				}
 				try {
 					KloxoBackup::unpackExtras($vd);
 				} catch (Throwable $e) {
 					log_log('restore', 'unpackExtras: ' . $e->getMessage());
 				}
 				$applied = array('applied' => array(), 'failed' => array(), 'rewrote_ip' => null);
+				if (class_exists('KloxoBackupJob', false)) {
+					KloxoBackupJob::live('services', 'Web, DNS and mail');
+				}
 				try {
 					$applied = KloxoBackup::applyAfterRestore($src);
 				} catch (Throwable $e) {
@@ -6508,6 +6553,9 @@ abstract class Lxclass
 					log_log('restore', 'applyAfterRestore: ' . $e->getMessage());
 				}
 				$left = KloxoBackup::leftoverManualSteps($src, KloxoBackup::environmentSnapshot(), $applied);
+				if (class_exists('KloxoBackupJob', false)) {
+					KloxoBackupJob::live('finish', 'Writing the restore result');
+				}
 				$gbl->__var_restore_leftover = KloxoBackup::formatLeftover($left);
 				if ($gbl->__var_restore_leftover !== '') {
 					print("Still do by hand:\n{$gbl->__var_restore_leftover}\n");

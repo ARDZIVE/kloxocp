@@ -1109,6 +1109,28 @@ body.atlas .bk-chip em { display: block; font-style: normal; font-size: 10.5px; 
 body.atlas .bk-chip b { display: block; margin-top: 1px; font-size: 13px; font-weight: 600; color: var(--hero-strong); overflow-wrap: anywhere; }
 body.atlas .bk-chip.bk-on b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #3be08f; box-shadow: 0 0 0 3px rgb(59 224 143 / .25); }
 
+body.atlas .kloxo-restore-progress {
+	margin: 0 0 16px; padding: 16px 18px; border: 1px solid var(--line, #d8dee8); border-radius: 16px;
+	background: var(--surface, #fff); box-shadow: var(--shadow, 0 8px 24px rgb(15 23 42 / .06));
+}
+body.atlas .kloxo-restore-progress[hidden] { display: none !important; }
+body.atlas .kloxo-restore-progress .krp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+body.atlas .kloxo-restore-progress .krp-title { font-size: 16px; font-weight: 700; color: var(--ink, #1b2430); }
+body.atlas .kloxo-restore-progress .krp-eta { font-size: 13px; font-weight: 600; color: var(--btn-primary, #3d4f8f); }
+body.atlas .kloxo-restore-progress .krp-now { margin: 8px 0 10px; font-size: 13.5px; color: var(--ink, #1b2430); }
+body.atlas .kloxo-restore-progress .krp-bar { height: 8px; border-radius: 99px; background: var(--line, #e6ebf2); overflow: hidden; }
+body.atlas .kloxo-restore-progress .krp-bar i { display: block; height: 100%; width: 0; background: var(--btn-primary, #3d4f8f); transition: width .3s ease; }
+body.atlas .kloxo-restore-progress .krp-steps { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+body.atlas .kloxo-restore-progress .krp-steps li { font-size: 13px; color: var(--muted, #667085); padding-left: 18px; position: relative; }
+body.atlas .kloxo-restore-progress .krp-steps li::before { content: ""; position: absolute; left: 0; top: .45em; width: 8px; height: 8px; border-radius: 50%; background: var(--line, #d0d7e2); }
+body.atlas .kloxo-restore-progress .krp-steps li.krp-done { color: var(--ink, #1b2430); }
+body.atlas .kloxo-restore-progress .krp-steps li.krp-done::before { background: #2f9e6b; }
+body.atlas .kloxo-restore-progress .krp-steps li.krp-doing { color: var(--ink, #1b2430); font-weight: 650; }
+body.atlas .kloxo-restore-progress .krp-steps li.krp-doing::before { background: var(--btn-primary, #3d4f8f); box-shadow: 0 0 0 3px rgb(61 79 143 / .18); }
+body.atlas .kloxo-restore-progress .krp-note { margin: 12px 0 0; font-size: 12.5px; color: var(--muted, #667085); }
+body.atlas .kloxo-restore-progress.krp-fail .krp-title { color: #b42318; }
+body.atlas .kloxo-restore-progress.krp-done .krp-title { color: #1f7a4d; }
+
 body.atlas .bk-main { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
 body.atlas .bk-main > .bk-ftp { grid-column: 1 / -1; }
 body.atlas .bk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: stretch; }

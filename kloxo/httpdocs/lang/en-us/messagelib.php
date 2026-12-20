@@ -79,6 +79,7 @@ $__emessage['upload_saving_refresh'] = 'Large upload: server is still saving int
 $__emessage['first_add_some_autoresponders'] = 'First add some autoresponders.';
 $__emessage['restore_started'] = 'Restore started in the background.';
 $__emessage['restore_completed'] = 'Restore completed.';
+$__emessage['restore_started'] = 'Restore started. You can leave this page; progress stays on Backup / Restore.';
 $__emessage['restore_failed'] = 'Restore failed: [%s]';
 $__emessage['ufw_rule_added'] = 'Firewall rule added: [%s]';
 $__emessage['ufw_rule_updated'] = 'Firewall rule updated: [%s]';

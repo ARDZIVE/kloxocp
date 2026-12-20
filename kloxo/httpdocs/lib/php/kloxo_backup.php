@@ -517,6 +517,16 @@ final class KloxoBackup
 	}
 
 	/**
+	 * Panel Restore From File: start restore.php and return at once.
+	 *
+	 * @param list<string> $accounts
+	 */
+	public static function launchRestoreNow(string $class, string $name, string $file, array $accounts = array()): void
+	{
+		self::launch(self::restoreArgv($class, $name, $file, $accounts, false), 'restore');
+	}
+
+	/**
 	 * Restore From File: run restore.php and wait until it finishes (same as Backup Now).
 	 *
 	 * @param list<string> $accounts
@@ -1215,9 +1225,22 @@ final class KloxoBackup
 		$done = array();
 		$list = (is_object($client) && isset($client->mysqldb_l) && is_array($client->mysqldb_l))
 			? $client->mysqldb_l : array();
+		$dbTotal = 0;
+		foreach ($list as $dbCount) {
+			if (is_object($dbCount)) {
+				$dbTotal++;
+			}
+		}
+		$dbDone = 0;
 		foreach ($list as $db) {
 			if (!is_object($db)) {
 				continue;
+			}
+			$dbDone++;
+			if (class_exists('KloxoBackupJob', false)) {
+				$dbLabel = isset($db->dbname) && is_string($db->dbname) && $db->dbname !== ''
+					? $db->dbname : (isset($db->nname) ? (string) $db->nname : 'database');
+				KloxoBackupJob::live('databases', $dbLabel, $dbDone, max(1, $dbTotal));
 			}
 			if (function_exists('exists_in_db') && isset($db->nname)
 				&& !exists_in_db(null, 'mysqldb', (string) $db->nname)
@@ -1430,9 +1453,20 @@ final class KloxoBackup
 		$done = array();
 		$domains = (is_object($client) && isset($client->domain_l) && is_array($client->domain_l))
 			? $client->domain_l : array();
+		$mailTotal = 0;
+		foreach ($domains as $domCount) {
+			if (is_object($domCount) && isset($domCount->nname)) {
+				$mailTotal++;
+			}
+		}
+		$mailDone = 0;
 		foreach ($domains as $dom) {
 			if (!is_object($dom) || !isset($dom->nname)) {
 				continue;
+			}
+			$mailDone++;
+			if (class_exists('KloxoBackupJob', false)) {
+				KloxoBackupJob::live('mail', (string) $dom->nname, $mailDone, max(1, $mailTotal));
 			}
 			$domain = strtolower((string) $dom->nname);
 			if ($domain === '' || !self::isDomainName($domain)) {

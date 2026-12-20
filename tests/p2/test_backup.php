@@ -537,10 +537,10 @@ check(str_contains($bak, "\$param['_accountselect'] = array('all')")
 	&& str_contains($bak, '__restore_flag = true'),
 	'restoreAccountInProcess defaults accounts=all and clears list-only flag');
 check(str_contains($bak, "rl_exec_get(null, 'localhost', array(\"lxbackup\", \"execbackupphp\")")
-	&& str_contains($bak, "rl_exec_get(null, 'localhost', array(\"lxbackup\", \"execrestorephp\")")
+	&& str_contains($bak, "rl_exec_get(null, 'localhost', array(\"lxbackup\", \"startRestorephp\")")
 	&& str_contains($bak, 'function backendVersionSkewHint')
 	&& str_contains($bak, 'systemctl restart kloxo-backend'),
-	'Backup/Restore call localhost backend and hint restart on slave_upgrading');
+	'Backup waits on the backend; Restore starts in the background and hints restart on slave_upgrading');
 check(str_contains($bak, 'mail after restore:')
 	|| (str_contains($bak, 'contactemail') && str_contains($bak, 'lx_mail')),
 	'client restore skips notify mail when contactemail is empty');
@@ -553,8 +553,9 @@ check(str_contains($bak, 'KloxoBackup::runBackup')
 	&& str_contains($bak, 'shortProcDetail')
 	&& str_contains($bak, 'function backupAccountInProcess')
 	&& str_contains($bak, 'function restoreAccountInProcess')
+	&& str_contains($bak, 'function startRestorephp')
 	&& str_contains($bak, 'backup archive was not created'),
-	'Backup Now and Restore From File wait on runBackup/runRestore');
+	'Backup Now waits; Restore From File starts restore.php in the background');
 check(!str_contains($bak, 'backup_has_been_scheduled')
 	&& str_contains($bak, 'backup_completed')
 	&& str_contains($bak, 'KloxoBackup::runBackup'),
@@ -562,10 +563,11 @@ check(!str_contains($bak, 'backup_has_been_scheduled')
 check(str_contains($kb = (string) file_get_contents($doc . '/lib/php/kloxo_backup.php'), 'function runBackup')
 	&& str_contains($kb, 'function launchBackup')
 	&& str_contains($kb, 'function runRestore')
+	&& str_contains($kb, 'function launchRestoreNow')
 	&& str_contains($kb, "str_ends_with(\$script, '/backup.php')")
 	&& str_contains($kb, 'proc_open($argv, $spec, $pipes, $cwd)')
 	&& str_contains($kb, 'bool $lowPriority = false'),
-	'runBackup/runRestore wait; launchBackup remains for cron');
+	'runBackup/runRestore wait; panel restore uses launchRestoreNow without the scheduled sleep');
 $bp = (string) file_get_contents($repo . '/kloxo/bin/common/backup.php');
 check(str_contains($bp, 'chdir($httpdocs)')
 	&& str_contains($bp, "dirname(__DIR__, 2) . '/httpdocs'")
@@ -621,7 +623,8 @@ check(str_contains($lxlib, 'function kloxo_is_long_backend_update')
 	&& str_contains($htmlSrc, 'kloxo_backup_result_url')
 	&& str_contains($bak, 'function backupShowUrl')
 	&& str_contains($bak, 'kloxo_backup_panel_redirect')
-	&& str_contains($bak, 'frm_smessage=restore_completed')
+	&& (str_contains($bak, 'frm_smessage=restore_completed')
+		|| str_contains($bak, 'restore_started'))
 	&& !str_contains($bak, 'Continue to Backup / Restore'),
 	'Backup/Restore returns to panel show with Status toast (no separate layout)');
 

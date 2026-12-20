@@ -1876,6 +1876,9 @@
 			(fs || ff ? '<button type="button" role="tab" data-view="settings">' + bkSvg('gear', 'bk-ic') + 'Settings</button>' : '') + '</div></div>' +
 			'<div class="bk-chips"></div>');
 		page.appendChild(hero);
+		var progressMount = el('div');
+		progressMount.id = 'kloxo-restore-progress-slot';
+		page.appendChild(progressMount);
 		var chipBox = hero.querySelector('.bk-chips');
 		function chip(id, label, value, on) {
 			var c = chipBox.querySelector('[data-chip="' + id + '"]');
