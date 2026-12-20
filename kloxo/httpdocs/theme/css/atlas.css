@@ -424,13 +424,13 @@ body.atlas input[type="file"]::file-selector-button:hover { background: var(--bt
 body.atlas option { background: var(--surface); color: var(--ink); }
 
 /* buttons: secondary by default, primary for submit, danger for logout */
-body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button, .submitbutton, .submitupdatebutton, .submitbuttonlogout):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more) {
+body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button, .submitbutton, .submitupdatebutton, .submitbuttonlogout):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more, .kloxo-toast-close) {
 	display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 14px !important; border-radius: var(--field-radius) !important;
 	border: 1px solid var(--btn-border) !important; background: transparent !important; background-image: none !important; color: var(--btn-text) !important;
 	font: 500 13px/1 var(--font) !important; cursor: pointer; text-decoration: none; transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
-body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button, .submitbutton):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more):hover { background: var(--btn-ghost-hover) !important; border-color: color-mix(in srgb, var(--btn-primary) 40%, var(--btn-border)) !important; }
-body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more):focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button, .submitbutton):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more, .kloxo-toast-close):hover { background: var(--btn-ghost-hover) !important; border-color: color-mix(in srgb, var(--btn-primary) 40%, var(--btn-border)) !important; }
+body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more, .kloxo-toast-close):focus-visible { outline: 0; box-shadow: var(--focus-ring); }
 body.atlas :is(input[type="submit"], .submitbutton, .submitupdatebutton, button[type="submit"]):not([name="Search"], .at-layer *, .at-x) {
 	background: var(--btn-primary) !important; border-color: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; box-shadow: none;
 }
@@ -604,7 +604,16 @@ body.atlas #kloxo-live-toast, body.atlas #kloxo-update-toast {
 body.atlas #kloxo-update-toast { max-width: min(760px, calc(100vw - 24px)); }
 body.atlas #kloxo-update-toast .kloxo-toast-body { overflow-wrap: break-word; word-break: normal; }
 body.atlas #kloxo-live-toast .kloxo-toast-body, body.atlas #kloxo-update-toast .kloxo-toast-body { color: var(--toast-ink); }
-body.atlas #kloxo-update-toast .kloxo-toast-close { border-color: rgb(255 255 255 / .35); color: var(--toast-ink); }
+body.atlas #kloxo-update-toast button.kloxo-toast-close {
+	display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 0 12px;
+	border: 1px solid color-mix(in srgb, var(--toast-ink) 55%, transparent); border-radius: 8px;
+	background: transparent; color: var(--toast-ink); font: 600 12.5px/1 var(--font); cursor: pointer;
+}
+body.atlas #kloxo-update-toast button.kloxo-toast-close:hover {
+	background: color-mix(in srgb, var(--toast-ink) 14%, transparent); border-color: var(--toast-ink); color: var(--toast-ink);
+}
+body.atlas #kloxo-update-toast button.kloxo-toast-close:focus-visible { outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--toast-ink) 35%, transparent); }
+body.atlas #kloxo-update-toast button.kloxo-toast-close[disabled] { opacity: .55; cursor: default; }
 body.atlas .kloxo-password-force .kloxo-toast, body.atlas .kloxo-mail-setup-force .kloxo-toast { position: relative; inset: auto; transform: none; animation: none; background: var(--surface-2); color: var(--ink); width: 100%; max-width: none; }
 @keyframes at-toast-in { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (max-width: 1023px) {

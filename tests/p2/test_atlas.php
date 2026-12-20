@@ -164,6 +164,7 @@ $icn = (string) file_get_contents($doc . '/theme/js/atlas-icons.js');
 check(str_contains($icn, "'all clients': 'Clients'") && str_contains($icn, "'all domains': 'Default Domain'") && str_contains($icn, "'all mail accounts'") && str_contains($icn, "'all databases': 'MySQL Databases'") && str_contains((string) file_get_contents($doc . '/theme/js/atlas-home.js'), 'tool-svg tool-svg-fb'), 'menu-only entries (All Clients, All Domains, All Mail ...) borrow a tool icon; unknown labels get a visible fallback icon');
 
 check(str_contains($js, 'function portalToasts()') && str_contains($js, ".div_fixed_top #div_cfstatus") && str_contains($js, 'try { portalToasts(); }'), 'Status/live toasts are moved from the backdrop-filter top bar to <body> (a fixed child of the bar was laid out above the screen)');
+check(str_contains($css, '.kloxo-toast-close)') && str_contains($css, 'body.atlas #kloxo-update-toast button.kloxo-toast-close') && str_contains($css, 'color: var(--toast-ink)'), 'update toast Close uses the toast text colour, not the dark generic button ink');
 
 $gen = (string) file_get_contents($doc . '/lib/php/generallib.php');
 $ahome = (string) file_get_contents($doc . '/theme/js/atlas-home.js');
