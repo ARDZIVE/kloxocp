@@ -4526,10 +4526,6 @@ class HtmlLib
 			$sortdir = exec_class_method($rclass, "defaultSortDir");
 		}
 
-		if ($rclass === 'mailcontent') {
-			Mailcontent::normalizeListSort($sortby, $sortdir);
-		}
-
 		$obj_list = $parent->getVirtualList($class, $total_num, $sortby, $sortdir);
 
 		if (exec_class_method($rclass, "isdefaultHardRefresh")) {

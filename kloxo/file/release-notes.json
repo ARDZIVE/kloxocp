@@ -6,6 +6,10 @@
             {
                 "subject": "Sort Spam Training messages by parsed Date header descending with filemtime fallback and normalize default sort state",
                 "summary": ""
+            },
+            {
+                "subject": "Revert \"Sort Spam Training messages by parsed Date header descending with filemtime fallback and normalize default sort state\"",
+                "summary": "This reverts commit c6f79621687ef441c923219c49e96d0e2bd2c928."
             }
         ]
     },

@@ -1663,14 +1663,6 @@ abstract class Lxclass
 			$filter['sortdir'] = exec_class_method($rclass, "defaultSortDir");
 		}
 
-		if ($rclass === 'mailcontent' && class_exists('Mailcontent')) {
-			$sortby = isset($filter['sortby']) ? $filter['sortby'] : '';
-			$sortdir = isset($filter['sortdir']) ? $filter['sortdir'] : '';
-			Mailcontent::normalizeListSort($sortby, $sortdir);
-			$filter['sortby'] = $sortby;
-			$filter['sortdir'] = $sortdir;
-		}
-
 		$this->$filtervar = $filter;
 
 		return $filter;

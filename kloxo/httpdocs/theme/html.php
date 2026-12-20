@@ -197,10 +197,6 @@ class Html extends Htmllib
 			$sortdir = exec_class_method($class, "defaultSortDir");
 		}
 
-		if ($class === 'mailcontent' && class_exists('Mailcontent')) {
-			Mailcontent::normalizeListSort($tsortby, $sortdir);
-		}
-
 		$obj_list = $parent->getVirtualList($class, $total_num, $tsortby, $sortdir);
 
 		if (!$sellist) {

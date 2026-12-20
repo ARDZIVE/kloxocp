@@ -112,65 +112,8 @@ check(str_contains($php, 'hash_equals') && str_contains($php, 'KloxoMailView::al
 $mc = (string) file_get_contents($repo . '/kloxo/httpdocs/driver/mmail/mailcontentlib.php');
 check(str_contains($mc, 'function readForView') && str_contains($mc, 'KloxoMailView::read'),
 	'backend mail driver can open one message for the modal');
-check(str_contains($mc, "function defaultSort() { return 'date'; }")
-	&& str_contains($mc, "function defaultSortDir() { return 'desc'; }")
-	&& str_contains($mc, 'function normalizeListSort')
-	&& str_contains($mc, 'function display($var)'),
-	'Spam Training defaults to Date descending');
 $htmlLib = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/htmllib.php');
 check(str_contains($htmlLib, 'kloxo-mail-view.js'), 'panel pages load the Spam Training modal script');
-check(str_contains($htmlLib, 'Mailcontent::normalizeListSort'),
-	'list renderer treats the old nname sort as Date descending');
-
-$sortDir = $dir;
-$oldMsg = $sortDir . '/sort-old';
-$midMsg = $sortDir . '/sort-mid';
-$newMsg = $sortDir . '/sort-new';
-file_put_contents($oldMsg, "From: a@example.test\r\nSubject: Old\r\nDate: Wed, 27 Jan 2016 13:16:36 -0600 (CST)\r\n\r\nold\r\n");
-file_put_contents($midMsg, "From: a@example.test\r\nSubject: Mid\r\nDate: 22 Oct 2018 12:43:08 -0000\r\n\r\nmid\r\n");
-file_put_contents($newMsg, "From: a@example.test\r\nSubject: New\r\nDate: Thu, 10 Nov 2018 09:00:00 +0000\r\n\r\nnew\r\n");
-touch($oldMsg, time());
-touch($midMsg, time() - 86400);
-touch($newMsg, time() - 172800);
-$sorted = KloxoBackup::listMailboxMessages('annonce@example.test');
-$order = array();
-foreach ($sorted as $row) {
-	$subj = (string) ($row['subject'] ?? '');
-	if ($subj === 'Old' || $subj === 'Mid' || $subj === 'New') {
-		$order[] = $subj;
-	}
-}
-check($order === array('New', 'Mid', 'Old'),
-	'Spam Training lists newest Date first even when mtime and header text disagree',
-	implode(',', $order));
-$bySub = array();
-foreach ($sorted as $row) {
-	$bySub[(string) ($row['subject'] ?? '')] = $row;
-}
-check(isset($bySub['New']['date']) && is_numeric($bySub['New']['date'])
-	&& (string) ($bySub['New']['datetext'] ?? '') === 'Thu, 10 Nov 2018 09:00:00 +0000',
-	'list rows keep a numeric Date sort key and the original header text');
-check(KloxoBackup::mailDateTimestamp('Wed, 27 Jan 2016 13:16:36 -0600 (CST)', 1) > 1,
-	'Date headers with a parenthetical zone parse');
-check(str_contains($mc, "\$sortby === 'nname'") && str_contains($mc, "\$sortdir = 'desc'"),
-	'the old nname/asc session sort becomes Date descending');
-
-$capBase = sys_get_temp_dir() . '/kloxo-mail-sort-' . getmypid();
-$capDir = $capBase . '/var/vmail/cap.test/box/Maildir/cur';
-@mkdir($capDir, 0700, true);
-$prevPrefix = KloxoBackup::$fsPrefix;
-KloxoBackup::$fsPrefix = $capBase;
-for ($i = 1; $i <= 201; $i++) {
-	$day = str_pad((string) $i, 3, '0', STR_PAD_LEFT);
-	file_put_contents($capDir . '/m' . $day, "Subject: m{$day}\r\nDate: " . gmdate('D, d M Y H:i:s O', 1600000000 + $i) . "\r\n\r\nx\r\n");
-}
-$capped = KloxoBackup::listMailboxMessages('box@cap.test');
-KloxoBackup::$fsPrefix = $prevPrefix;
-check(count($capped) === 200, 'Spam Training keeps at most 200 messages', (string) count($capped));
-check(($capped[0]['subject'] ?? '') === 'm201' && ($capped[199]['subject'] ?? '') === 'm002',
-	'the 200 kept messages are the newest by Date',
-	($capped[0]['subject'] ?? '') . '..' . ($capped[199]['subject'] ?? ''));
-exec('rm -rf ' . escapeshellarg($capBase));
 
 exec('rm -rf ' . escapeshellarg($base));
 printf("%d passed, %d failed\n", $pass, $fail);

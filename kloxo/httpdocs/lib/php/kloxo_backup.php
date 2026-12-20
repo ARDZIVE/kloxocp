@@ -1064,43 +1064,14 @@ final class KloxoBackup
 				break;
 			}
 		}
+		arsort($files, SORT_NUMERIC);
+		$files = array_slice($files, 0, 200, true);
 		$out = array();
 		foreach (array_keys($files) as $file) {
 			$out[] = self::parseMailFile($file);
 		}
-		usort($out, static function (array $a, array $b): int {
-			$da = (int) ($a['date'] ?? 0);
-			$db = (int) ($b['date'] ?? 0);
-			if ($da !== $db) {
-				return $db <=> $da;
-			}
 
-			return strcmp((string) ($b['nname'] ?? ''), (string) ($a['nname'] ?? ''));
-		});
-
-		return array_slice($out, 0, 200);
-	}
-
-	/**
-	 * Unix time from a Date header. Parenthetical zones such as "(CST)"
-	 * are stripped because strtotime rejects them on some PHP builds.
-	 */
-	public static function mailDateTimestamp(string $header, int $fallback): int
-	{
-		$header = trim($header);
-		if ($header === '') {
-			return $fallback;
-		}
-		$clean = preg_replace('/\s*\([^)]*\)\s*$/', '', $header);
-		if (!is_string($clean) || $clean === '') {
-			$clean = $header;
-		}
-		$ts = strtotime($clean);
-		if ($ts === false) {
-			$ts = strtotime($header);
-		}
-
-		return ($ts === false) ? $fallback : $ts;
+		return $out;
 	}
 
 	/**
@@ -1126,13 +1097,11 @@ final class KloxoBackup
 	/** @return array<string,string> */
 	private static function parseMailFile(string $file): array
 	{
-		$mtime = (int) @filemtime($file);
 		$ret = array(
 			'nname' => str_replace(array(',', ':'), array('_s_coma_s_', '_s_colon_s_'), $file),
 			'from' => '',
 			'subject' => '[no subject]',
-			'date' => (string) $mtime,
-			'datetext' => '',
+			'date' => '',
 			'location' => basename(dirname(dirname($file))),
 			'header' => '',
 			'body' => '',
@@ -1157,11 +1126,10 @@ final class KloxoBackup
 			} elseif (stripos($line, 'Subject:') === 0) {
 				$ret['subject'] = trim(substr($line, 8));
 			} elseif (stripos($line, 'Date:') === 0) {
-				$ret['datetext'] = trim(substr($line, 5));
+				$ret['date'] = trim(substr($line, 5));
 			}
 		}
 		fclose($fp);
-		$ret['date'] = (string) self::mailDateTimestamp($ret['datetext'], $mtime);
 
 		return $ret;
 	}

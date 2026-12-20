@@ -237,7 +237,7 @@ saved and what you still do by hand. Client Restore From File: unselected domain
     imports each MariaDB dump (creates the schema and DB user first) and places
     Maildirs at `/var/vmail/<domain>/<user>/Maildir`; a failed database or
     mailbox is recorded and the rest still restore. Spam Training lists up to
-    200 newest messages, Date descending (parsed Date header, filemtime if the header is missing; the Date column still shows the original header). Clicking a message opens a modal with From/To/Cc/Date, the other headers, the plain-text body, a sandboxed HTML preview and attachment names (`theme/lbin/mail-view.php`, `KloxoMailView`, `kloxo-mail-view.js`). The file must sit inside that mailbox Maildir; scripts, remote loads and event handlers are stripped; every field is inserted with `textContent`. `tests/p2/test_mail_view.php`. Live Ubuntu UNVERIFIED. The MySQL Databases list shows a live Tables count.
+    200 newest messages. Clicking a message opens a modal with From/To/Cc/Date, the other headers, the plain-text body, a sandboxed HTML preview and attachment names (`theme/lbin/mail-view.php`, `KloxoMailView`, `kloxo-mail-view.js`). The file must sit inside that mailbox Maildir; scripts, remote loads and event handlers are stripped; every field is inserted with `textContent`. `tests/p2/test_mail_view.php`. Live Ubuntu UNVERIFIED. The MySQL Databases list shows a live Tables count.
     phpMyAdmin sets DisableIS, ShowStats off and SkipLockedTables so SQL Manager
     does not hang on information_schema. Per-database sign-on checks the login
     before CREATE/GRANT repair and caps MariaDB lock waits; install writes

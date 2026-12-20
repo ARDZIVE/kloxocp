@@ -13,43 +13,6 @@ class Mailcontent extends Lxclass
 	static $__acdesc_update_edit = array("", "",  "Content");
 	static $__acdesc_list = array("", "",  "spam_training");
 
-	static function defaultSort() { return 'date'; }
-	static function defaultSortDir() { return 'desc'; }
-
-	/**
-	 * The list used to keep the hidden nname/asc default in the session.
-	 * Treat that as unset so Spam Training opens newest first.
-	 */
-	static function normalizeListSort(&$sortby, &$sortdir)
-	{
-		$sortby = (string) $sortby;
-		$sortdir = (string) $sortdir;
-		if ($sortby === '' || $sortby === 'nname') {
-			$sortby = 'date';
-			$sortdir = 'desc';
-		}
-		if ($sortdir !== 'asc' && $sortdir !== 'desc') {
-			$sortdir = 'desc';
-		}
-	}
-
-	function display($var)
-	{
-		if ($var === 'date') {
-			if (isset($this->datetext) && (string) $this->datetext !== '') {
-				return (string) $this->datetext;
-			}
-			if (isset($this->date) && is_numeric($this->date) && (int) $this->date > 0
-				&& function_exists('lxgettime')) {
-				return lxgettime((int) $this->date);
-			}
-
-			return isset($this->date) ? (string) $this->date : '';
-		}
-
-		return parent::display($var);
-	}
-
 	function get()
 	{
 		$file = str_replace(array('_s_coma_s_', '_s_colon_s_'), array(',', ':'), (string) $this->nname);
@@ -67,7 +30,7 @@ class Mailcontent extends Lxclass
 		if (!is_array($row)) {
 			return;
 		}
-		foreach (array('from', 'subject', 'date', 'datetext', 'header', 'body', 'location') as $k) {
+		foreach (array('from', 'subject', 'date', 'header', 'body', 'location') as $k) {
 			if (isset($row[$k])) {
 				$this->$k = $row[$k];
 			}
@@ -224,7 +187,6 @@ class Mailcontent extends Lxclass
 			'from' => (string) ($got['from'] ?? ''),
 			'subject' => (string) ($got['subject'] ?? '[no subject]'),
 			'date' => (string) ($got['date'] ?? ''),
-			'datetext' => (string) ($got['date'] ?? ''),
 			'location' => 'Maildir',
 			'header' => '',
 			'body' => (string) ($got['text'] ?? ''),

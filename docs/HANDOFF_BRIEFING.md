@@ -1221,8 +1221,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
     `/var/vmail/<domain>/<user>/Maildir` (Kloxo-MR packs are `user/Maildir`;
     a missing dump or mail pack is recorded and the other databases and
     mailboxes still restore).     Spam Training lists up to 200 newest messages
-    from that Maildir, Date descending (parsed Date header, filemtime if the
-    header is missing); the old qmail `getMailContent` driver is gone.
+    from that Maildir; the old qmail `getMailContent` driver is gone.
     Clicking a message opens a modal with the headers, plain-text body,
     a sandboxed HTML preview and attachment names (`mail-view.php`,
     `KloxoMailView`). The path must stay inside that mailbox Maildir;
