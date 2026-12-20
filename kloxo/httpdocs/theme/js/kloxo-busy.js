@@ -71,6 +71,11 @@
 	// Start of the current navigation and how long the failsafe may keep the modal up.
 	var navStart = Date.now();
 	var navLimit = MAX_WAIT;
+	var longNav = false;
+	var jobWatch = false;
+	var jobTimer = null;
+	var jobAccount = '';
+	var WATCH_KEY = 'kloxo-backup-watch';
 
 	function store() {
 		try {
@@ -80,11 +85,29 @@
 		}
 	}
 
+	function isLongText(text) {
+		return /(?:^|\s)(?:Restoring|Running backup|Reading backup)\b/i.test(String(text || ''));
+	}
+
+	function isLongSrc(src) {
+		return /(?:frm_subaction|frm_action|sa)=(backup|restore(?:_confirm(?:_confirm)?)?)/i.test(String(src || ''))
+			|| /restore_confirm/i.test(String(src || ''));
+	}
+
+	function flagAgeLimit(f) {
+		return (f && (f.long || isLongText(f.text))) ? LONG_WAIT : MAX_AGE;
+	}
+
 	function flagSet(text, shown) {
 		var s = store();
 		if (s) {
 			try {
-				s.setItem(KEY, JSON.stringify({t: Date.now(), text: text, shown: !!shown}));
+				s.setItem(KEY, JSON.stringify({
+					t: Date.now(),
+					text: text,
+					shown: !!shown,
+					long: isLongText(text) || longNav
+				}));
 			} catch (e) {
 				// storage full or disabled
 			}
@@ -100,7 +123,12 @@
 			var f = flagGet();
 			var msg = text || (f && f.text) || DEFAULT_TEXT;
 			var isShown = (typeof shown === 'boolean') ? shown : !!(f && f.shown);
-			s.setItem(KEY, JSON.stringify({t: Date.now(), text: msg, shown: isShown}));
+			s.setItem(KEY, JSON.stringify({
+				t: Date.now(),
+				text: msg,
+				shown: isShown,
+				long: !!(f && f.long) || isLongText(msg) || longNav
+			}));
 		} catch (e) {
 			// ignore
 		}
@@ -114,7 +142,7 @@
 		try {
 			var raw = s.getItem(KEY);
 			var f = raw ? JSON.parse(raw) : null;
-			if (f && typeof f.t === 'number' && Date.now() - f.t < MAX_AGE) {
+			if (f && typeof f.t === 'number' && Date.now() - f.t < flagAgeLimit(f)) {
 				return f;
 			}
 			if (raw) {
@@ -334,13 +362,20 @@
 		cancelRotate();
 		rotateBase = baseText || DEFAULT_TEXT;
 		rotateIndex = 0;
-		setLabel(rotateBase);
+		setLabel((longNav || jobWatch) ? longLabel(rotateBase) : rotateBase);
 		rotateTimer = win.setInterval(function () {
 			if (settled || !overlayOn()) {
 				cancelRotate();
 				return;
 			}
 			rotateIndex += 1;
+			// Restore / backup keep the real action text plus elapsed time so a
+			// refresh or a long wait still says the job is running.
+			if (longNav || jobWatch) {
+				setLabel(longLabel(rotateBase));
+				flagTouch(rotateBase, true);
+				return;
+			}
 			// Keep a custom action text for the first tick, then cycle formulations.
 			if (rotateIndex === 1 && rotateBase !== DEFAULT_TEXT
 				&& WAIT_TEXTS.indexOf(rotateBase) === -1) {
@@ -377,13 +412,33 @@
 	 * never block a deliberate Start/Stop/Update (it left settled=true and the
 	 * modal never appeared).
 	 */
-	function beginNavigation(text, shown) {
+	function beginNavigation(text, shown, src) {
 		clearSuppress();
 		settled = false;
 		navToken += 1;
 		navStart = Date.now();
-		navLimit = /restor|backup/i.test(String(text || '')) ? LONG_WAIT : MAX_WAIT;
+		longNav = isLongText(text) || isLongSrc(src);
+		navLimit = longNav ? LONG_WAIT : MAX_WAIT;
 		flagSet(text || DEFAULT_TEXT, !!shown);
+		if (longNav) {
+			armJobWatch();
+		}
+	}
+
+	function longLabel(base) {
+		var started = navStart;
+		try {
+			var w = watchGet();
+			if (w && w.started) {
+				started = w.started;
+			}
+		} catch (e) {
+			// ignore
+		}
+		var sec = Math.max(0, Math.round((Date.now() - started) / 1000));
+		var min = Math.floor(sec / 60);
+		var elapsed = min > 0 ? (min + ' min ' + (sec % 60) + ' s') : (sec + ' s');
+		return (base || DEFAULT_TEXT) + ' ' + elapsed;
 	}
 
 	function present(text) {
@@ -497,7 +552,7 @@
 		if (msg === DEFAULT_TEXT && heavy) {
 			msg = heavyText(src);
 		}
-		beginNavigation(msg, heavy);
+		beginNavigation(msg, heavy, src);
 		showSoon(msg, Date.now(), heavy);
 	}
 
@@ -534,6 +589,10 @@
 		if (followRedirectStub()) {
 			return;
 		}
+		if (jobWatch) {
+			pollJob(true);
+			return;
+		}
 		settled = true;
 		navToken += 1;
 		flagClear();
@@ -541,16 +600,36 @@
 	}
 
 	function clearBusyNow() {
+		if (jobWatch) {
+			pollJob(true);
+			return;
+		}
 		settled = true;
 		cancelPending();
 		cancelMaxWait();
 		cancelRotate();
 		flagClear();
 		api.hide();
+		stopJobPoll();
+	}
+
+	function forceClearBusy() {
+		jobWatch = false;
+		longNav = false;
+		watchClear();
+		settled = true;
+		cancelPending();
+		cancelMaxWait();
+		cancelRotate();
+		flagClear();
+		api.hide();
+		stopJobPoll();
 	}
 
 	// Toast on the URL (Domain added / errors) means the action finished.
 	if (hasToastQuery()) {
+		jobWatch = false;
+		watchClear();
 		clearBusyNow();
 	}
 
@@ -559,6 +638,15 @@
 	}
 
 	var arrived = flagGet();
+	if (arrived && (arrived.long || isLongText(arrived.text))) {
+		longNav = true;
+		navLimit = LONG_WAIT;
+	}
+	if (watchGet()) {
+		jobWatch = true;
+		longNav = true;
+		navLimit = LONG_WAIT;
+	}
 	if (arrived && !hasToastQuery() && !isSuppressed()) {
 		if (isImmediateRefresh()) {
 			followRedirectStub();
@@ -570,6 +658,9 @@
 		}
 	} else if (isImmediateRefresh()) {
 		followRedirectStub();
+	} else if (jobWatch && !hasToastQuery() && !isSuppressed()) {
+		settled = false;
+		present(watchGet() && watchGet().text ? watchGet().text : 'Restoring...');
 	}
 
 	/**
@@ -635,7 +726,7 @@
 			return;
 		}
 		var f = flagGet();
-		if (!f && overlayOn()) {
+		if (!f && overlayOn() && !jobWatch) {
 			clearBusyNow();
 		}
 	}, DELAY + 250);
@@ -649,14 +740,22 @@
 		if (!overlayOn() && !flagGet() && settled) {
 			return;
 		}
+		if (jobWatch) {
+			pollJob(false);
+			return;
+		}
 		if (Date.now() - navStart >= navLimit) {
 			clearBusyNow();
 		}
 	}, 5000);
 
 	// Esc dismisses a stuck overlay so the user can keep working.
+	// A live restore/backup stays up: the server job is the source of truth.
 	doc.addEventListener('keydown', function (ev) {
 		if (!ev || ev.key !== 'Escape') {
+			return;
+		}
+		if (jobWatch || longNav) {
 			return;
 		}
 		if (overlayOn() || flagGet()) {
@@ -714,7 +813,7 @@
 
 	function run(href, text) {
 		// Services always take noticeable time (systemctl): show the modal now.
-		beginNavigation(text, true);
+		beginNavigation(text, true, href);
 		present(text);
 		var tok = csrfToken();
 		var postUrl = href;
@@ -911,4 +1010,186 @@
 		}
 		showSoon(text, Date.now(), shown);
 	});
+
+	function watchGet() {
+		var s = store();
+		if (!s) {
+			return null;
+		}
+		try {
+			var raw = s.getItem(WATCH_KEY);
+			var w = raw ? JSON.parse(raw) : null;
+			if (w && w.account && typeof w.started === 'number' && Date.now() - w.started < LONG_WAIT) {
+				return w;
+			}
+			if (raw) {
+				s.removeItem(WATCH_KEY);
+			}
+		} catch (e) {
+			// ignore
+		}
+		return null;
+	}
+
+	function watchSet(account, text, startedMs) {
+		var s = store();
+		if (!s || !account) {
+			return;
+		}
+		try {
+			var prev = watchGet();
+			var started = Date.now();
+			if (typeof startedMs === 'number' && startedMs > 0) {
+				started = startedMs;
+			} else if (prev && prev.account === account && prev.started) {
+				started = prev.started;
+			}
+			s.setItem(WATCH_KEY, JSON.stringify({
+				account: account,
+				text: text || 'Restoring...',
+				started: started
+			}));
+		} catch (e) {
+			// ignore
+		}
+	}
+
+	function watchClear() {
+		var s = store();
+		if (!s) {
+			return;
+		}
+		try {
+			s.removeItem(WATCH_KEY);
+		} catch (e) {
+			// ignore
+		}
+	}
+
+	function accountFromDom() {
+		var account = '';
+		var lxName = '';
+		try {
+			for (var i = 0; i < 8; i++) {
+				var c = doc.querySelector('input[name="frm_o_o[' + i + '][class]"]');
+				if (!c) {
+					break;
+				}
+				var n = doc.querySelector('input[name="frm_o_o[' + i + '][nname]"]');
+				var cls = String(c.value || '');
+				var nname = n ? String(n.value || '') : '';
+				if (cls === 'client' && nname) {
+					account = nname;
+				}
+				if (cls === 'lxbackup' && nname) {
+					lxName = nname;
+				}
+			}
+		} catch (e) {
+			return '';
+		}
+		if (!account && lxName.indexOf('client-') === 0) {
+			account = lxName.slice(7);
+		}
+		if (account.indexOf('client-') === 0) {
+			account = account.slice(7);
+		}
+		return account;
+	}
+
+	function armJobWatch() {
+		var account = accountFromDom();
+		var w = watchGet();
+		if (!account && w) {
+			account = w.account;
+		}
+		if (!account) {
+			return;
+		}
+		jobAccount = account;
+		jobWatch = true;
+		watchSet(account, rotateBase || 'Restoring...');
+		startJobPoll();
+	}
+
+	function startJobPoll() {
+		if (jobTimer !== null) {
+			return;
+		}
+		jobTimer = win.setInterval(function () {
+			pollJob(false);
+		}, 3000);
+		pollJob(false);
+	}
+
+	function stopJobPoll() {
+		if (jobTimer !== null) {
+			win.clearInterval(jobTimer);
+			jobTimer = null;
+		}
+	}
+
+	function pollJob(fromArrive) {
+		var w = watchGet();
+		var account = jobAccount || (w && w.account) || accountFromDom();
+		if (!account || !win.fetch) {
+			if (fromArrive && !jobWatch) {
+				forceClearBusy();
+			}
+			return;
+		}
+		jobAccount = account;
+		win.fetch('/theme/lbin/backup-status.php?account=' + encodeURIComponent(account), {
+			credentials: 'same-origin',
+			cache: 'no-store'
+		}).then(function (res) {
+			return res.json();
+		}).then(function (st) {
+			if (!st || !st.ok) {
+				return;
+			}
+			if (st.running) {
+				jobWatch = true;
+				longNav = true;
+				navLimit = LONG_WAIT;
+				settled = false;
+				watchSet(account, st.text || 'Restoring...', st.started ? (st.started * 1000) : 0);
+				if (!overlayOn()) {
+					present(st.text || 'Restoring...');
+				} else {
+					setLabel(longLabel(st.text || rotateBase || 'Restoring...'));
+					flagTouch(st.text || 'Restoring...', true);
+				}
+				startJobPoll();
+				return;
+			}
+			if (!jobWatch && !fromArrive) {
+				return;
+			}
+			var wasWatching = jobWatch || !!(w && w.account);
+			var stage = String(st.stage || '');
+			forceClearBusy();
+			// "ready" means the archive was opened and the tree page should stay.
+			if (wasWatching && stage !== 'ready'
+				&& (st.interrupted || /^(done|failed|program_interrupted)/.test(stage))) {
+				try {
+					win.location.reload();
+				} catch (e) {
+					// ignore
+				}
+			}
+		}).catch(function () {
+			// Keep the modal if the status endpoint is briefly busy.
+		});
+	}
+
+	if (doc.readyState === 'loading') {
+		doc.addEventListener('DOMContentLoaded', function () {
+			if (!jobWatch && (accountFromDom() || watchGet())) {
+				pollJob(false);
+			}
+		});
+	} else if (!jobWatch && (accountFromDom() || watchGet())) {
+		pollJob(false);
+	}
 })(window, document);

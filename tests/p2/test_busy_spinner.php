@@ -181,7 +181,7 @@ if (str_contains($login, '/theme/js/kloxo-busy.js')) {
 // Click/submit must beginNavigation (clear settled + clear suppress) or the
 // spinner never shows again after DCL / Domain Home leftover suppress.
 $beginFn = '';
-if (preg_match('/function beginNavigation\(\s*text,\s*shown\s*\)\s*\{.*?^\tfunction /sm', $js, $mBegin) === 1) {
+if (preg_match('/function beginNavigation\(\s*text,\s*shown(?:,\s*src)?\s*\)\s*\{.*?^\tfunction /sm', $js, $mBegin) === 1) {
 	$beginFn = $mBegin[0];
 }
 if (str_contains($js, "addEventListener('beforeunload'") && str_contains($js, 'sessionStorage')
@@ -434,7 +434,8 @@ if (str_contains($js, 'proto.submit = wrapped') && str_contains($js, '__kloxoBus
 // Restore/Backup can run for many minutes: the failsafe counts from the navigation start
 // (not page load) and allows far longer than 3 minutes for them.
 if (preg_match('/LONG_WAIT\s*=\s*90 \* 60 \* 1000/', $js) === 1
-	&& str_contains($js, "navLimit = /restor|backup/i.test(String(text || '')) ? LONG_WAIT : MAX_WAIT")
+	&& str_contains($js, 'longNav = isLongText(text) || isLongSrc(src)')
+	&& str_contains($js, 'navLimit = longNav ? LONG_WAIT : MAX_WAIT')
 	&& str_contains($js, 'Date.now() - navStart >= navLimit')
 	&& !preg_match('/setTimeout\(function \(\) \{[^}]*clearBusyNow\(\);\s*\}\s*,\s*MAX_WAIT\)/', $js)) {
 	ok('Backup / Restore keep the modal up for up to 90 minutes; failsafe is counted from the navigation start');

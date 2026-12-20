@@ -3,6 +3,9 @@
 if (!class_exists('KloxoBackup', false)) {
 	include_once dirname(__DIR__) . '/php/kloxo_backup.php';
 }
+if (!class_exists('KloxoBackupJob', false)) {
+	include_once dirname(__DIR__) . '/php/kloxo_backup_job.php';
+}
 
 class lxbackup extends Lxdb
 {
@@ -269,27 +272,62 @@ class lxbackup extends Lxdb
 		$file = $this->getFtpOrLocal($param);
 		dprint($file);
 
-		if ($parent->isClient() || $parent->isLocalhost('syncserver')) {
-			$rem = self::getMetaData($file);
-		} else {
-			$rem = rl_exec_get($parent->__masterserver, $parent->syncserver, 
-				array("lxbackup", "getMetaData"), array($file));
+		$account = self::jobAccount($parent);
+		if ($account !== '') {
+			KloxoBackupJob::write($account, array(
+				'kind' => 'extract',
+				'stage' => 'doing',
+				'text' => 'Reading backup...',
+			));
 		}
 
-		print_time("check_cons");
-		$trulist = null;
+		try {
+			if ($parent->isClient() || $parent->isLocalhost('syncserver')) {
+				$rem = self::getMetaData($file);
+			} else {
+				$rem = rl_exec_get($parent->__masterserver, $parent->syncserver, 
+					array("lxbackup", "getMetaData"), array($file));
+			}
 
-		if (isset($param['_accountselect']) && $param['_accountselect']) {
-			$trulist = $param['_accountselect'];
+			print_time("check_cons");
+			$trulist = null;
+
+			if (isset($param['_accountselect']) && $param['_accountselect']) {
+				$trulist = $param['_accountselect'];
+			}
+
+			$this->__var_backup = $rem->bobject;
+			$this->__var_backup->checkForConsistency($tree, $trulist, false);
+			print_time("check_cons", "Checking Consistency");
+		} catch (Throwable $e) {
+			if ($account !== '') {
+				KloxoBackupJob::finish($account, 'failed', 'Could not read the backup.');
+			}
+			throw $e;
 		}
 
-		$this->__var_backup = $rem->bobject;
-		$this->__var_backup->checkForConsistency($tree, $trulist, false);
-		print_time("check_cons", "Checking Consistency");
+		if ($account !== '') {
+			KloxoBackupJob::finish($account, 'ready', 'Backup opened.');
+		}
 
 		if (csa($file, "__lx_temperoryftp_file")) {
 			lunlink($file);
 		}
+	}
+
+	/** Account name used for the live Backup / Restore job file. */
+	static function jobAccount($parent): string
+	{
+		if (!is_object($parent) || !isset($parent->nname)) {
+			return '';
+		}
+		if (!class_exists('KloxoBackupJob', false)) {
+			include_once dirname(__DIR__) . '/php/kloxo_backup_job.php';
+		}
+		$n = (string) $parent->nname;
+		$a = KloxoBackupJob::accountName($n);
+
+		return $a !== '' ? $a : $n;
 	}
 
 	function updateFtp_conf($param)
@@ -659,6 +697,14 @@ class lxbackup extends Lxdb
 		$this->metadbaction = 'writeonly';
 		$this->dbaction = 'update';
 		$this->write();
+		$jobAccount = self::jobAccount($parent);
+		if ($jobAccount !== '') {
+			KloxoBackupJob::write($jobAccount, array(
+				'kind' => $type === 'backup' ? 'backup' : 'restore',
+				'stage' => 'doing',
+				'text' => $type === 'backup' ? 'Running backup...' : 'Restoring...',
+			));
+		}
 
 		$pclass = $parent->get__table();
 		$pname = (string) $parent->nname;
@@ -693,6 +739,9 @@ class lxbackup extends Lxdb
 			$this->dbaction = 'update';
 			$this->write();
 			$this->dbaction = 'clean';
+			if ($jobAccount !== '') {
+				KloxoBackupJob::finish($jobAccount, str_starts_with(trim($stage), 'done') ? 'done' : 'failed', $stage);
+			}
 			if (trim($stage) === 'done' || str_starts_with(trim($stage), 'done')) {
 				$url = function_exists('kloxo_backup_result_url')
 					? kloxo_backup_result_url('success', 'backup_completed')
@@ -759,6 +808,9 @@ class lxbackup extends Lxdb
 			$this->dbaction = 'update';
 			$this->write();
 			$this->dbaction = 'clean';
+			if ($jobAccount !== '') {
+				KloxoBackupJob::finish($jobAccount, str_starts_with(trim($stage), 'done') ? 'done' : 'failed', $stage);
+			}
 			if (str_starts_with(trim($stage), 'done')) {
 				$url = function_exists('kloxo_backup_result_url')
 					? kloxo_backup_result_url('success', 'restore_completed')
@@ -986,6 +1038,12 @@ class lxbackup extends Lxdb
 
 			return (string) $backup->backupstage;
 		}
+		if (class_exists('KloxoBackupJob', false) || is_file(dirname(__DIR__) . '/php/kloxo_backup_job.php')) {
+			if (!class_exists('KloxoBackupJob', false)) {
+				include_once dirname(__DIR__) . '/php/kloxo_backup_job.php';
+			}
+			KloxoBackupJob::touch($name, (int) (function_exists('posix_getpid') ? posix_getpid() : getmypid()));
+		}
 
 		try {
 			$backup->doUpdateBackup($param);
@@ -1008,6 +1066,10 @@ class lxbackup extends Lxdb
 		clearLxbackup($backup);
 		if (function_exists('kloxo_release_core_lock')) {
 			kloxo_release_core_lock($lock);
+		}
+		if (class_exists('KloxoBackupJob', false)) {
+			$bstage = (string) $backup->backupstage;
+			KloxoBackupJob::finish($name, str_starts_with(trim($bstage), 'done') ? 'done' : 'failed', $bstage);
 		}
 
 		return (string) $backup->backupstage;
@@ -1063,6 +1125,10 @@ class lxbackup extends Lxdb
 
 			return (string) $backup->restorestage;
 		}
+		if (!class_exists('KloxoBackupJob', false)) {
+			include_once dirname(__DIR__) . '/php/kloxo_backup_job.php';
+		}
+		KloxoBackupJob::touch($name, (int) (function_exists('posix_getpid') ? posix_getpid() : getmypid()));
 
 		try {
 			$backup->doUpdateRestore($file, $param);
@@ -1081,6 +1147,10 @@ class lxbackup extends Lxdb
 		clearLxbackup($backup);
 		if (function_exists('kloxo_release_core_lock')) {
 			kloxo_release_core_lock($lock);
+		}
+		if (class_exists('KloxoBackupJob', false)) {
+			$rstage = (string) $backup->restorestage;
+			KloxoBackupJob::finish($name, str_starts_with(trim($rstage), 'done') ? 'done' : 'failed', $rstage);
 		}
 
 		return (string) $backup->restorestage;

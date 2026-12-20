@@ -556,6 +556,11 @@ if php "$HERE/test_backup_archives.php"; then
 else
   bad "test_backup_archives.php"
 fi
+if php "$HERE/test_backup_job.php"; then
+  ok "test_backup_job.php"
+else
+  bad "test_backup_job.php"
+fi
 if php "$HERE/test_sitepreview.php"; then
   ok "test_sitepreview.php"
 else
