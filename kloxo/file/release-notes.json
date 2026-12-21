@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122109",
+        "date": "2026-12-21",
+        "items": [
+            {
+                "subject": "Redesign Spam Training message modal with Details, Headers, and HTML tabs, enhance HTML sanitization, and update tests",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122108",
         "date": "2026-12-21",
         "items": [

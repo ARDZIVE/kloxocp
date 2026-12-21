@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122108**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122109**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -877,7 +877,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122108 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122109 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1227,11 +1227,12 @@ Work in this order. Keep every change small, tested and committed separately. Do
     kloxo-backend; a miss is an error, not an empty mailbox. Subject and
     From are decoded, and search matches those fields. The old qmail
     `getMailContent` driver is gone.
-    Clicking a message opens a modal with the headers, plain-text body,
-    a sandboxed HTML preview and attachment names (`mail-view.php`,
+    Clicking a message opens a modal with three tabs: Details (From, To,
+    Date, Return-Path, Message-ID, Mailbox), Headers (the header text),
+    and HTML (the message HTML in a sandboxed iframe) (`mail-view.php`,
     `KloxoMailView`). The path must stay inside that mailbox Maildir;
-    scripts and remote content are stripped. `tests/p2/test_mail_view.php`.
-    Live Ubuntu UNVERIFIED.
+    scripts, images, links and remote content are stripped.
+    `tests/p2/test_mail_view.php`. Live Ubuntu UNVERIFIED.
     phpMyAdmin uses `DisableIS`, `ShowStats` off and `SkipLockedTables` so
     opening SQL Manager after a large restore does not hang on
     information_schema or table stats. Per-database sign-on
@@ -1492,7 +1493,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122108**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122109**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

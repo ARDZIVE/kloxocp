@@ -220,6 +220,7 @@ final class KloxoMailView
 			'date' => self::headerValue($headers, 'date'),
 			'message_id' => self::headerValue($headers, 'message-id'),
 			'return_path' => self::headerValue($headers, 'return-path'),
+			'header_text' => self::clip($split['header'], self::MAX_HEADER),
 			'headers' => self::headerList($headers),
 			'text' => $text,
 			'html' => $html,
@@ -475,18 +476,19 @@ final class KloxoMailView
 
 	/**
 	 * HTML that may be shown only inside a sandboxed iframe.
-	 * Scripts, frames, forms, remote URLs and event handlers are removed.
+	 * Scripts, images, frames, forms, remote URLs and event handlers are removed.
 	 */
 	public static function sanitizeHtml(string $html): string
 	{
-		$html = preg_replace('#<(script|style|noscript|iframe|object|embed|form|svg|math|link|meta|base|frame|frameset)\b[^>]*>.*?</\1>#is', '', $html) ?? '';
-		$html = preg_replace('#<(script|style|noscript|iframe|object|embed|form|svg|math|link|meta|base|frame|frameset)\b[^>]*/?>#is', '', $html) ?? '';
+		$drop = 'script|style|noscript|iframe|object|embed|form|svg|math|link|meta|base|frame|frameset|img|picture|source|video|audio|track|canvas|applet|portal';
+		$html = preg_replace('#<(' . $drop . ')\b[^>]*>.*?</\1>#is', '', $html) ?? '';
+		$html = preg_replace('#<(' . $drop . ')\b[^>]*/?>#is', '', $html) ?? '';
 		$html = preg_replace('/\son[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? '';
-		$html = preg_replace('/\s(href|src|srcset|action|formaction|xlink:href|background|poster)\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? '';
+		$html = preg_replace('/\s(href|src|srcset|srcdoc|action|formaction|xlink:href|background|poster|cite|ping|longdesc|usemap|manifest|codebase|archive|profile|data)\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? '';
 		$html = preg_replace_callback('/\sstyle\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', static function (array $m): string {
 			$v = strtolower($m[1]);
 			if (str_contains($v, 'url(') || str_contains($v, 'expression') || str_contains($v, 'javascript')
-				|| str_contains($v, 'import') || str_contains($v, 'behavior')) {
+				|| str_contains($v, 'import') || str_contains($v, 'behavior') || str_contains($v, 'image(')) {
 				return '';
 			}
 
@@ -495,6 +497,7 @@ final class KloxoMailView
 		$html = preg_replace('/javascript\s*:/i', '', $html) ?? '';
 		$html = preg_replace('/vbscript\s*:/i', '', $html) ?? '';
 		$html = preg_replace('/data\s*:/i', '', $html) ?? '';
+		$html = preg_replace('#</?(?:a|area)\b[^>]*>#i', '', $html) ?? '';
 
 		return $html;
 	}

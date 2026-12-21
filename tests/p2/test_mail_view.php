@@ -41,6 +41,10 @@ $got = KloxoMailView::read('annonce@example.test', $token);
 check(!empty($got['ok']) && ($got['subject'] ?? '') === 'Hello <world>', 'encoded subject is decoded', json_encode($got['subject'] ?? null));
 check(($got['text'] ?? '') === "Plain body\n" || str_contains((string) ($got['text'] ?? ''), 'Plain body'), 'plain body is returned as text');
 check(($got['from'] ?? '') === 'Ann <ann@example.test>', 'From header is returned');
+check(str_contains((string) ($got['header_text'] ?? ''), 'From: Ann <ann@example.test>')
+	&& str_contains((string) ($got['header_text'] ?? ''), 'Message-ID: <a@example.test>')
+	&& ($got['to'] ?? '') === 'annonce@example.test' && ($got['date'] ?? '') === 'Sun, 20 Dec 2026 08:00:00 +0000',
+	'the reader returns the header text and the Details fields', (string) ($got['header_text'] ?? ''));
 
 $htmlFile = $dir . '/html1';
 file_put_contents($htmlFile, "From: a@example.test\r\nSubject: Html\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b1\"\r\n\r\n"
@@ -52,11 +56,15 @@ file_put_contents($htmlFile, "From: a@example.test\r\nSubject: Html\r\nMIME-Vers
 $html = KloxoMailView::read('annonce@example.test', KloxoMailView::encodeToken($htmlFile));
 check(!empty($html['ok']) && str_contains((string) ($html['text'] ?? ''), 'Hi'), 'HTML message yields a text body', (string) ($html['text'] ?? ''));
 check(!str_contains((string) ($html['html'] ?? ''), '<script') && !str_contains((string) ($html['html'] ?? ''), 'onclick')
-	&& !str_contains((string) ($html['html'] ?? ''), 'https://evil.test') && !str_contains((string) ($html['html'] ?? ''), 'javascript:'),
-	'HTML preview drops script, handlers, remote images and javascript URLs', (string) ($html['html'] ?? ''));
-$styled = KloxoMailView::sanitizeHtml('<p style="background:url(https://evil.test/x)">x</p><p style="color:red">ok</p>');
-check(!str_contains($styled, 'evil.test') && str_contains($styled, 'color:red'),
-	'HTML preview drops remote CSS urls and keeps plain colours', $styled);
+	&& !str_contains((string) ($html['html'] ?? ''), 'https://evil.test') && !str_contains((string) ($html['html'] ?? ''), 'javascript:')
+	&& !str_contains((string) ($html['html'] ?? ''), '<img') && !str_contains((string) ($html['html'] ?? ''), '<a'),
+	'HTML preview drops script, handlers, images, links and javascript URLs', (string) ($html['html'] ?? ''));
+$styled = KloxoMailView::sanitizeHtml('<p style="background:url(https://evil.test/x)">x</p><p style="color:red">ok</p>'
+	. '<img src="https://evil.test/p.png" alt="pic"><a href="https://evil.test/go">go</a><picture><source srcset="https://evil.test/s"></picture>');
+check(!str_contains($styled, 'evil.test') && str_contains($styled, 'color:red')
+	&& !str_contains($styled, '<img') && !str_contains($styled, '<a') && !str_contains($styled, '<picture')
+	&& str_contains($styled, 'go'),
+	'HTML preview drops remote CSS urls, images and links and keeps plain colours', $styled);
 check(isset($html['attachments'][0]['name']) && $html['attachments'][0]['name'] === 'invoice.pdf',
 	'attachment is listed by name and is not inlined');
 
@@ -105,6 +113,13 @@ $js = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/js/kloxo-mail-vi
 check(str_contains($js, 'textContent') && str_contains($js, "setAttribute('sandbox', '')")
 	&& str_contains($js, 'X-Kloxo-Token') && !str_contains($js, 'innerHTML'),
 	'modal inserts mail with textContent and a sandboxed iframe');
+check(str_contains($js, "label: 'Details'") && str_contains($js, "label: 'Headers'") && str_contains($js, "label: 'HTML'")
+	&& str_contains($js, "['From', data.from]") && str_contains($js, "['To', data.to]")
+	&& str_contains($js, "['Date', data.date]") && str_contains($js, "['Return-Path', data.return_path]")
+	&& str_contains($js, "['Message-ID', data.message_id]") && str_contains($js, "['Mailbox', data.mailbox]")
+	&& str_contains($js, 'header_text') && str_contains($js, "default-src \\'none\\'; style-src \\'unsafe-inline\\'")
+	&& !str_contains($js, 'img-src'),
+	'the message modal has Details, Headers and HTML tabs');
 $php = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/lbin/mail-view.php');
 check(str_contains($php, 'hash_equals') && str_contains($php, 'KloxoMailView::allows')
 	&& str_contains($php, 'JSON_HEX_TAG') && str_contains($php, "array('Mailcontent', 'readForView')"),
