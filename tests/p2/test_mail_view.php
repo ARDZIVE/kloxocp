@@ -161,6 +161,25 @@ file_put_contents($us . '/u1', "Subject: underscore-box\r\n\r\nu\r\n");
 $usRows = KloxoBackup::listMailboxMessages('bob_smith@example.test');
 check(count($usRows) === 1 && ($usRows[0]['subject'] ?? '') === 'underscore-box' && ($usRows[0]['location'] ?? '') === 'INBOX',
 	'a mailbox whose name contains an underscore is listed', json_encode($usRows));
+$enc = $base . '/var/vmail/example.test/fold/Maildir/cur/enc1';
+file_put_contents($enc, "From: =?UTF-8?Q?Ann_Example?= <ann@example.test>\r\nSubject: =?UTF-8?Q?Hello_=3Cworld=3E?=\r\n\r\nbody\r\n");
+$encRows = KloxoBackup::listMailboxMessages('fold@example.test');
+$encHit = null;
+foreach ($encRows as $row) {
+	if (($row['subject'] ?? '') === 'Hello <world>') {
+		$encHit = $row;
+	}
+}
+check(is_array($encHit) && ($encHit['from'] ?? '') === 'Ann Example <ann@example.test>',
+	'Spam Training decodes the subject and From shown in the list', json_encode($encHit));
+$found = KloxoBackup::listMailboxPage('fold@example.test', 0, 50, 'client-one', 'nname', 'asc');
+check(($found['total'] ?? 0) === 1 && (($found['rows'][0]['subject'] ?? '') === 'client-one'),
+	'Spam Training search matches the subject', json_encode($found));
+$nestedFile = $nested . '/cl1';
+$nestedGot = KloxoMailView::read('fold@example.test', KloxoMailView::encodeToken($nestedFile));
+check(!empty($nestedGot['ok']), 'a nested folder message can be opened from the list', json_encode($nestedGot));
+$usGot = KloxoMailView::read('bob_smith@example.test', KloxoMailView::encodeToken($us . '/u1'));
+check(!empty($usGot['ok']), 'a mailbox stored without a Maildir wrapper can be opened', json_encode($usGot));
 
 $lx = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/lxlib.php');
 if (preg_match('/function kloxo_pager_window\(int \$current, int \$total\): array\n\{.*?\n\}/s', $lx, $fn) === 1) {

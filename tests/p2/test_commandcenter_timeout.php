@@ -16,7 +16,8 @@ function check(bool $c, string $d): void
 
 $src = file_get_contents(dirname(__DIR__, 2) . '/kloxo/httpdocs/lib/php/lxlib.php');
 foreach (array('kloxo_request_object_class', 'kloxo_is_long_backend_update', 'kloxo_is_switchprogram_update',
-	'kloxo_is_commandcenter_update', 'kloxo_is_fail2ban_request', 'kloxo_backup_job_is_running',
+	'kloxo_is_commandcenter_update', 'kloxo_is_fail2ban_request', 'kloxo_is_spam_training_request',
+	'kloxo_backup_job_is_running',
 	'kloxo_backend_io_timeouts') as $fn) {
 	if (!preg_match('/^function ' . $fn . '\(.*?^\}$/ms', $src, $m)) {
 		check(false, "found $fn in lxlib.php");
@@ -51,6 +52,14 @@ check(kloxo_backend_io_timeouts('localhost') === array(10, 90), 'Fail2Ban local 
 check(kloxo_backend_io_timeouts('203.0.113.9') === array(30, 120), 'Fail2Ban remote window is 120s');
 $ghtml->frm_o_o = array();
 check(!kloxo_is_fail2ban_request(), 'a page that is not Fail2Ban is not treated as Fail2Ban');
+$ghtml->frm_o_cname = 'mailcontent';
+$ghtml->frm_o_o = array(array('class' => 'mailaccount', 'nname' => 'annonce@example.test'), array('class' => 'mailcontent', 'nname' => 'x'));
+check(kloxo_is_spam_training_request(), 'Spam Training list is recognised');
+check(kloxo_backend_io_timeouts('localhost') === array(10, 90), 'Spam Training local window covers a mailbox scan');
+$ghtml->frm_o_cname = '';
+$ghtml->frm_o_o = array();
+check(!kloxo_is_spam_training_request(), 'a page that is not Spam Training keeps the short window');
+check(kloxo_backend_io_timeouts('localhost') === array(2, 5), 'ordinary page read window stays 5s after Spam Training');
 
 $cc = file_get_contents(dirname(__DIR__, 2) . '/kloxo/httpdocs/lib/php/lxclass.php');
 check(substr_count($cc, "array('find', '/script/', '-maxdepth'") === 3 && !str_contains($cc, "array('find', '/script', "),

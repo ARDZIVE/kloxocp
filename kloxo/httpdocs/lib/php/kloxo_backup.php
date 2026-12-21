@@ -1119,8 +1119,11 @@ final class KloxoBackup
 		$homes = array(
 			$domainDir . '/' . $user,
 			$domainDir . '/' . $user . '@' . $domain,
-			rtrim(self::mailRoot(), '/') . '/' . $user,
 		);
+		$legacy = rtrim(self::mailRoot(), '/') . '/' . $user;
+		if (self::isMaildir($legacy) || self::isMaildir($legacy . '/Maildir')) {
+			$homes[] = $legacy;
+		}
 		$files = array();
 		$usedHomes = array();
 		foreach ($homes as $home) {
@@ -1138,9 +1141,11 @@ final class KloxoBackup
 		}
 		$search = strtolower(trim($search));
 		if ($search !== '') {
-			foreach ($files as $file => $_mtime) {
-				$encoded = strtolower(str_replace(array(',', ':'), array('_s_coma_s_', '_s_colon_s_'), (string) $file));
-				if (!str_contains($encoded, $search) && !str_contains(strtolower(basename((string) $file)), $search)) {
+			foreach (array_keys($files) as $file) {
+				$row = self::messageRow((string) $file, $usedHomes);
+				$hay = strtolower(($row['subject'] ?? '') . "\n" . ($row['from'] ?? '') . "\n"
+					. ($row['location'] ?? '') . "\n" . ($row['nname'] ?? '') . "\n" . basename((string) $file));
+				if (!str_contains($hay, $search)) {
 					unset($files[$file]);
 				}
 			}
@@ -1333,6 +1338,8 @@ final class KloxoBackup
 			return $ret;
 		}
 		$read = 0;
+		$current = '';
+		$fields = array();
 		while (!feof($fp) && $read < 8192) {
 			$line = fgets($fp);
 			if ($line === false) {
@@ -1343,17 +1350,49 @@ final class KloxoBackup
 				break;
 			}
 			$ret['header'] .= $line;
-			if (stripos($line, 'From:') === 0) {
-				$ret['from'] = trim(substr($line, 5));
-			} elseif (stripos($line, 'Subject:') === 0) {
-				$ret['subject'] = trim(substr($line, 8));
-			} elseif (stripos($line, 'Date:') === 0) {
-				$ret['date'] = trim(substr($line, 5));
+			if (($line[0] === ' ' || $line[0] === "\t") && $current !== '') {
+				$current .= ' ' . trim($line);
+				continue;
 			}
+			if ($current !== '') {
+				$fields[] = $current;
+			}
+			$current = rtrim($line, "\r\n");
+		}
+		if ($current !== '') {
+			$fields[] = $current;
 		}
 		fclose($fp);
+		foreach ($fields as $field) {
+			if (stripos($field, 'From:') === 0) {
+				$ret['from'] = self::decodeMailHeader(trim(substr($field, 5)));
+			} elseif (stripos($field, 'Subject:') === 0) {
+				$ret['subject'] = self::decodeMailHeader(trim(substr($field, 8)));
+			} elseif (stripos($field, 'Date:') === 0) {
+				$ret['date'] = self::decodeMailHeader(trim(substr($field, 5)));
+			}
+		}
+		if ($ret['subject'] === '') {
+			$ret['subject'] = '[no subject]';
+		}
 
 		return $ret;
+	}
+
+	private static function decodeMailHeader(string $value): string
+	{
+		$value = trim($value);
+		if ($value === '') {
+			return '';
+		}
+		if (function_exists('iconv_mime_decode')) {
+			$got = @iconv_mime_decode($value, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8');
+			if (is_string($got) && $got !== '') {
+				return $got;
+			}
+		}
+
+		return $value;
 	}
 
 	private static function copyTree(string $src, string $dest): void

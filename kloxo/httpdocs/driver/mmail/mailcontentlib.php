@@ -149,13 +149,11 @@ class Mailcontent extends Lxclass
 		// pg_mailcontent, so the old driver call always returned an empty list.
 		$page = null;
 		if (function_exists('rl_exec_get')) {
-			try {
-				$res = rl_exec_get(null, 'localhost', array('Mailcontent', 'listMailboxPage'), array($mailbox, $offset, $pagesize, $search, $sortby, $sortdir));
-				if (is_array($res) && isset($res['rows']) && is_array($res['rows'])) {
-					$page = $res;
-				}
-			} catch (Throwable $e) {
-				log_log('error', 'spam training list: ' . $e->getMessage());
+			// The panel user cannot read /var/vmail. A backend miss must not
+			// fall through to a local scan and look like an empty mailbox.
+			$res = rl_exec_get(null, 'localhost', array('Mailcontent', 'listMailboxPage'), array($mailbox, $offset, $pagesize, $search, $sortby, $sortdir), false);
+			if (is_array($res) && isset($res['rows']) && is_array($res['rows'])) {
+				$page = $res;
 			}
 		}
 		if (!is_array($page)) {
@@ -238,7 +236,7 @@ class Mailcontent extends Lxclass
 		}
 		$root = class_exists('KloxoBackup', false) ? rtrim(str_replace('\\', '/', KloxoBackup::mailRoot()), '/') . '/' : '';
 		if ($root !== '' && str_starts_with($path, $root)
-			&& preg_match('#^([^/]+)/([^/]+)/Maildir/#', substr($path, strlen($root)), $m) === 1) {
+			&& preg_match('#^([^/]+)/([^/]+)/(?:Maildir/|(?:cur|new)/|\.[^/]+/)#', substr($path, strlen($root)), $m) === 1) {
 			$user = $m[2];
 			if (str_contains($user, '@')) {
 				$user = explode('@', $user, 2)[0];

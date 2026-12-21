@@ -28,7 +28,7 @@ final class KloxoMailView
 	public static function read(string $mailbox, string $token): array
 	{
 		$mailbox = strtolower(trim($mailbox));
-		if (preg_match('/^[a-z0-9._+-]{1,64}@[a-z0-9.-]{1,253}$/', $mailbox) !== 1) {
+		if (preg_match('/^[a-z0-9._%+=-]{1,64}@[a-z0-9.-]{1,253}$/', $mailbox) !== 1 || str_contains($mailbox, '..')) {
 			return self::fail('invalid_mailbox');
 		}
 		$file = self::resolve($mailbox, $token);
@@ -59,7 +59,7 @@ final class KloxoMailView
 		?string $mailParent, ?string $domainParent, callable $parentOf): bool
 	{
 		$mailbox = strtolower(trim($mailbox));
-		if (preg_match('/^[a-z0-9._+-]{1,64}@[a-z0-9.-]{1,253}$/', $mailbox) !== 1) {
+		if (preg_match('/^[a-z0-9._%+=-]{1,64}@[a-z0-9.-]{1,253}$/', $mailbox) !== 1 || str_contains($mailbox, '..')) {
 			return false;
 		}
 		$domain = substr($mailbox, (int) strrpos($mailbox, '@') + 1);
@@ -121,10 +121,17 @@ final class KloxoMailView
 			return '';
 		}
 		$bases = array(
+			$domainDir . '/' . $user,
 			$domainDir . '/' . $user . '/Maildir',
+			$domainDir . '/' . $user . '@' . $domain,
 			$domainDir . '/' . $user . '@' . $domain . '/Maildir',
-			rtrim(KloxoBackup::mailRoot(), '/') . '/' . $user . '/Maildir',
 		);
+		$legacy = rtrim(KloxoBackup::mailRoot(), '/') . '/' . $user;
+		if (is_dir($legacy . '/cur') || is_dir($legacy . '/new')
+			|| is_dir($legacy . '/Maildir/cur') || is_dir($legacy . '/Maildir/new')) {
+			$bases[] = $legacy;
+			$bases[] = $legacy . '/Maildir';
+		}
 		$want = self::decodeToken($token);
 		if ($want === '' || str_contains($want, '..') || str_contains($want, "\0")) {
 			return '';

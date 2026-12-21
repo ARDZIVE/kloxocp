@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122107",
+        "date": "2026-12-21",
+        "items": [
+            {
+                "subject": "Improve Spam Training list performance, header decoding, search matching, and backend timeout handling",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122106",
         "date": "2026-12-21",
         "items": [

@@ -3876,6 +3876,25 @@ function kloxo_is_fail2ban_request(): bool
 }
 
 /**
+ * Spam Training lists a mailbox through kloxo-backend. A real mailbox scan
+ * can take longer than the ordinary 5s local read window.
+ */
+function kloxo_is_spam_training_request(): bool
+{
+	global $ghtml;
+
+	if (function_exists('kloxo_request_object_class')
+		&& kloxo_request_object_class() === 'mailcontent') {
+		return true;
+	}
+	if (is_object($ghtml) && strtolower((string) ($ghtml->frm_o_cname ?? '')) === 'mailcontent') {
+		return true;
+	}
+
+	return false;
+}
+
+/**
  * True when a Backup / Restore job file says work is still running.
  * Read-only: does not finish or rewrite the job.
  */
@@ -3979,6 +3998,11 @@ function kloxo_backend_io_timeouts(string $raddress = 'localhost'): array
 
 	if (kloxo_is_fail2ban_request()) {
 		// 16 jail status calls, fail2ban-client -t, and a unit restart.
+		return array($local ? 10 : 30, $local ? 90 : 120);
+	}
+
+	if (function_exists('kloxo_is_spam_training_request') && kloxo_is_spam_training_request()) {
+		// Walking a large Maildir and reading one page of headers.
 		return array($local ? 10 : 30, $local ? 90 : 120);
 	}
 
