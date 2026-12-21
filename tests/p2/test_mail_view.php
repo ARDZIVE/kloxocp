@@ -161,6 +161,15 @@ file_put_contents($us . '/u1', "Subject: underscore-box\r\n\r\nu\r\n");
 $usRows = KloxoBackup::listMailboxMessages('bob_smith@example.test');
 check(count($usRows) === 1 && ($usRows[0]['subject'] ?? '') === 'underscore-box' && ($usRows[0]['location'] ?? '') === 'INBOX',
 	'a mailbox whose name contains an underscore is listed', json_encode($usRows));
+$dot = $base . '/var/vmail/aklor.com/hampik.talatinian/Maildir/cur';
+@mkdir($dot, 0700, true);
+file_put_contents($dot . '/1700000001.old', "Subject: older\r\n\r\nold\r\n");
+file_put_contents($dot . '/1700000003.new', "Subject: newer\r\n\r\nnew\r\n");
+file_put_contents($dot . '/1700000002.mid', "Subject: middle\r\n\r\nmid\r\n");
+$dotPage = KloxoBackup::listMailboxPage('hampik.talatinian@aklor.com', 0, 2, '', 'date', 'asc');
+check(($dotPage['total'] ?? 0) === 3 && count($dotPage['rows']) === 2
+	&& ($dotPage['rows'][0]['subject'] ?? '') === 'older' && ($dotPage['rows'][1]['subject'] ?? '') === 'middle',
+	'a dotted mailbox sorted by date lists a page without reading every message', json_encode($dotPage));
 $enc = $base . '/var/vmail/example.test/fold/Maildir/cur/enc1';
 file_put_contents($enc, "From: =?UTF-8?Q?Ann_Example?= <ann@example.test>\r\nSubject: =?UTF-8?Q?Hello_=3Cworld=3E?=\r\n\r\nbody\r\n");
 $encRows = KloxoBackup::listMailboxMessages('fold@example.test');
@@ -192,6 +201,8 @@ $htmlLibPager = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/htmlli
 check(str_contains($htmlLibPager, "=== 'mailcontent'") && str_contains($htmlLibPager, 'kloxo_pager_window')
 	&& str_contains($htmlLibPager, "'Prev'") && str_contains($htmlLibPager, "'Next'"),
 	'Spam Training pager shows Prev, nearby pages and Next');
+check(str_contains($htmlLibPager, 'checkIfFilter($login->getHPFilter($filtername))'),
+	'an empty Spam Training list does not blame a date sort on search');
 $lxclass = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/lxclass.php');
 check(str_contains($lxclass, 'Mailcontent::$paged') && str_contains($mc, 'listMailboxPage'),
 	'a paged Spam Training list is not sliced a second time');

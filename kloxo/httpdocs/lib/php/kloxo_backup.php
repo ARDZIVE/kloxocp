@@ -1155,7 +1155,10 @@ final class KloxoBackup
 			$sortby = 'nname';
 		}
 		$desc = strtolower(trim($sortdir)) === 'desc';
-		if ($sortby === 'from' || $sortby === 'subject' || $sortby === 'date' || $sortby === 'location') {
+		// Date and location are known from the path. Reading every header in a
+		// multi-gigabyte mailbox is what made the list come back empty.
+		$headerSort = ($sortby === 'from' || $sortby === 'subject') && count($files) <= 2000;
+		if ($headerSort) {
 			$rows = array();
 			foreach (array_keys($files) as $file) {
 				$rows[] = self::messageRow((string) $file, $usedHomes);
@@ -1175,13 +1178,15 @@ final class KloxoBackup
 		$ordered = array();
 		foreach ($files as $file => $mtime) {
 			$file = (string) $file;
-			if ($sortby === 'mtime') {
+			if ($sortby === 'mtime' || $sortby === 'date' || $sortby === 'from' || $sortby === 'subject') {
 				$ordered[$file] = (int) $mtime;
+			} elseif ($sortby === 'location') {
+				$ordered[$file] = strtolower(self::folderLabel($file, $usedHomes));
 			} else {
 				$ordered[$file] = strtolower(str_replace(array(',', ':'), array('_s_coma_s_', '_s_colon_s_'), $file));
 			}
 		}
-		if ($sortby === 'mtime') {
+		if ($sortby === 'mtime' || $sortby === 'date' || $sortby === 'from' || $sortby === 'subject') {
 			$desc ? arsort($ordered, SORT_NUMERIC) : asort($ordered, SORT_NUMERIC);
 		} else {
 			$desc ? arsort($ordered, SORT_STRING) : asort($ordered, SORT_STRING);
@@ -1194,6 +1199,16 @@ final class KloxoBackup
 		$rows = self::rowsFromFiles($paths, $usedHomes);
 
 		return array('total' => $total, 'rows' => $rows);
+	}
+
+	/** Dovecot names start with the arrival time. Avoid one stat per message. */
+	private static function maildirStamp(string $name, string $file): int
+	{
+		if (preg_match('/^(\d{9,})/', $name, $m) === 1) {
+			return (int) $m[1];
+		}
+
+		return (int) @filemtime($file);
 	}
 
 	/** @return array<string,int> path => mtime */
@@ -1224,7 +1239,7 @@ final class KloxoBackup
 				if (!is_file($file) || is_link($file)) {
 					continue;
 				}
-				$files[$file] = (int) @filemtime($file);
+				$files[$file] = self::maildirStamp($name, $file);
 			}
 		}
 		foreach ((array) @scandir($dir) as $entry) {

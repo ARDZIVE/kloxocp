@@ -5064,7 +5064,8 @@ class HtmlLib
 			$esc = static function ($s): string {
 				return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 			};
-			if ($login->issetHpFilter($filtername, 'searchstring') && $login->getHPFilter($filtername, 'searchstring')) {
+			$searchOn = $login->issetHpFilter($filtername, 'searchstring') ? (string) $login->getHPFilter($filtername, 'searchstring') : '';
+			if ($searchOn !== '') {
 				$noMatchEsc = $esc($login->getKeywordUc('no_matches_found'));
 ?>
 
@@ -5074,7 +5075,7 @@ class HtmlLib
 			} else {
 				$filtermessagstring = null;
 
-				if ($login->issetHpFilter($filtername)) {
+				if ($login->issetHpFilter($filtername) && $this->checkIfFilter($login->getHPFilter($filtername))) {
 					$filtermessagstring = $esc($login->getKeywordUc('search_note'));
 ?>
 
