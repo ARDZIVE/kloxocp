@@ -424,13 +424,13 @@ body.atlas input[type="file"]::file-selector-button:hover { background: var(--bt
 body.atlas option { background: var(--surface); color: var(--ink); }
 
 /* buttons: secondary by default, primary for submit, danger for logout */
-body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button, .submitbutton, .submitupdatebutton, .submitbuttonlogout):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more, .kloxo-toast-close, .kmv-tab, .kloxo-sitephp-check, .kloxo-phpnew-add, .kloxo-phpnew-close) {
+body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button, .submitbutton, .submitupdatebutton, .submitbuttonlogout):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more, .kloxo-toast-close, .kmv-tab, .kloxo-sitephp-check, .kloxo-phpnew-add, .kloxo-phpnew-close, .kloxo-copyfield-btn) {
 	display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 12px !important; border-radius: var(--field-radius) !important;
 	border: 1px solid var(--btn-border) !important; background: transparent !important; background-image: none !important; color: var(--btn-text) !important;
 	font: 500 13px/1 var(--font) !important; cursor: pointer; text-decoration: none; transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
-body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button, .submitbutton):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more, .kloxo-toast-close, .kmv-tab, .kloxo-sitephp-check, .kloxo-phpnew-add, .kloxo-phpnew-close):hover { background: var(--btn-ghost-hover) !important; border-color: color-mix(in srgb, var(--btn-primary) 40%, var(--btn-border)) !important; }
-body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more, .kloxo-toast-close, .kmv-tab, .kloxo-sitephp-check, .kloxo-phpnew-add, .kloxo-phpnew-close):focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button, .submitbutton):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more, .kloxo-toast-close, .kmv-tab, .kloxo-sitephp-check, .kloxo-phpnew-add, .kloxo-phpnew-close, .kloxo-copyfield-btn):hover { background: var(--btn-ghost-hover) !important; border-color: color-mix(in srgb, var(--btn-primary) 40%, var(--btn-border)) !important; }
+body.atlas :is(input[type="submit"], input[type="button"], input[type="reset"], button):not(.at-layer *, .at-ib, .at-cmd, .at-x, .at-btn, .at-cpill, .tool, .rs-more, .kloxo-toast-close, .kmv-tab, .kloxo-sitephp-check, .kloxo-phpnew-add, .kloxo-phpnew-close, .kloxo-copyfield-btn):focus-visible { outline: 0; box-shadow: var(--focus-ring); }
 body.atlas :is(input[type="submit"], .submitbutton, .submitupdatebutton, button[type="submit"]):not([name="Search"], .at-layer *, .at-x) {
 	background: var(--btn-primary) !important; border-color: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; box-shadow: none;
 }
@@ -1528,3 +1528,16 @@ body.atlas .kloxo-phpnew-foot button { min-height: 32px; padding: 0 12px; border
 body.atlas .kloxo-phpnew-add { border: 1px solid var(--btn-primary) !important; background: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; }
 body.atlas .kloxo-phpnew-add:hover { background: var(--btn-primary-hover) !important; border-color: var(--btn-primary-hover) !important; }
 body.atlas .kloxo-phpnew-close { border: 1px solid var(--btn-border) !important; background: transparent !important; color: var(--btn-text) !important; }
+body.atlas .kloxo-copyfield {
+	display: flex; align-items: center; gap: 8px;
+}
+body.atlas .kloxo-copyfield-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+body.atlas button.kloxo-copyfield-btn {
+	display: inline-flex; align-items: center; justify-content: center; flex: none;
+	width: 28px; height: 28px; min-height: 28px; margin: 0; padding: 0 !important;
+	border: 0 !important; border-radius: 6px !important; background: transparent !important;
+	color: var(--muted) !important; cursor: pointer; box-shadow: none !important;
+}
+body.atlas button.kloxo-copyfield-btn:hover { background: var(--btn-ghost-hover) !important; color: var(--ink) !important; }
+body.atlas button.kloxo-copyfield-btn:focus-visible { outline: 0; box-shadow: var(--focus-ring) !important; }
+body.atlas button.kloxo-copyfield-btn svg { display: block; }

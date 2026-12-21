@@ -96,6 +96,13 @@ check(str_contains($core, "no-store") && !preg_match('/__this_redirect\s*=[^;]*p
 check(str_contains($core, "viaBackend('revealDetails'") && str_contains($rec, "'revealDetails'], true)"), 'root file is read through kloxo-backend only');
 check(str_contains($disp, '$k === "reveal_password_f"'), 'the password box is a masked password input');
 check(str_contains($html, "'_nolink_f'"), 'the address is shown as text, not turned into a Click Here link');
+$copyJs = (string) file_get_contents($root . '/theme/js/kloxo-copyfield.js');
+check(str_contains($html, 'kloxo-copyfield-btn') && str_contains($html, 'recovery_url_nolink_f')
+	&& str_contains($html, 'recovery_pass_f') && str_contains($html, 'kloxo-copyfield.js'),
+	'Address and Password fields get a copy button');
+check(str_contains($copyJs, 'navigator.clipboard') && str_contains($copyJs, 'kloxo-copyfield-text')
+	&& !str_contains($copyJs, 'recovery password'),
+	'copy script reads the field text and does not hard-code the password');
 check(str_contains($cl, "frm_subaction === 'recoveryconsole'") && str_contains($cl, '"a=updateform&sa=recoveryconsole";'), 'page declares a single tab (no Home/Domains/Subdomains/Mail Accounts strip)');
 check(str_contains($icons, '"Recovery Console":'), 'Atlas has a Recovery Console icon');
 

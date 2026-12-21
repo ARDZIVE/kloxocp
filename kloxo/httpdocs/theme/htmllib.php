@@ -5715,6 +5715,7 @@ class HtmlLib
 		$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-sitephp.js")));
 		$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-ftptest.js")));
 		$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-logretention.js")));
+		$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-copyfield.js")));
 		// Update notice: progress banner and the result toast of the background kloxocp upcp (admin only).
 		if (is_object($login) && method_exists($login, 'isAdmin') && $login->isAdmin()) {
 			$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-update-notice.js")));
@@ -8943,12 +8944,28 @@ class HtmlLib
 				}
 
 				$ttname = $variable->name;
+				$copyField = (strpos((string) $variable->name, 'recovery_url_nolink_f') !== false
+					|| strpos((string) $variable->name, 'recovery_pass_f') !== false);
 
 				// Don't ever make this hidden. It is absolutely not necessary. The value is available directly itself.
 ?>
 
 					<?= $variable_description ?>
+<?php
+				if ($copyField) {
+					$copyIcon = self::faTileIcon('copy', 'currentColor', '', 16);
+?>
+					<div class="kloxo-copyfield" style='border: 1px solid #aaa; background-color: #dfe; padding: 2px'>
+						<span class="kloxo-copyfield-text"><?= $value ?></span>
+						<button type="button" class="kloxo-copyfield-btn" title="Copy to clipboard" aria-label="Copy to clipboard"><?= $copyIcon ?></button>
+					</div>
+<?php
+				} else {
+?>
 					<div style='border: 1px solid #aaa; background-color: #dfe; padding: 2px'><?= $value ?></div>
+<?php
+				}
+?>
 
 <?php
 				break;
