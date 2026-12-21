@@ -396,6 +396,7 @@ class Mysqldb__mysql extends lxDriverClass
 				$docf,
 				(string) ($cred['host'] ?? '127.0.0.1')
 			);
+			KloxoBackup::markDatabaseImported($dbname);
 		} catch (Throwable $e) {
 			lxfile_tmp_rm_rec($vd);
 			if (is_object($login) && method_exists($login, 'getThrow')) {

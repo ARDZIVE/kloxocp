@@ -87,6 +87,12 @@ echo "== convert\n";
 $out = $base . '/converted.tgz';
 $inv = KloxoCpanel::convert($cpTgz, $out, null);
 check(is_file($out), 'conversion writes a Kloxo archive');
+$prepared = KloxoCpanel::prepareRestoreArchive($cpTgz);
+$mtime = is_file($prepared) ? (int) filemtime($prepared) : 0;
+$again = KloxoCpanel::prepareRestoreArchive($cpTgz);
+check($prepared !== $cpTgz && $again === $prepared && $mtime > 0
+	&& (int) filemtime($again) === $mtime,
+	'a finished cPanel conversion is reused');
 check(($inv['main'] ?? '') === 'example.test', 'inventory keeps the main domain', json_encode($inv['main'] ?? null));
 check(isset($inv['mail'][0]['user']) && $inv['mail'][0]['user'] === 'info',
 	'inventory lists the mailbox', json_encode($inv['mail'] ?? null));

@@ -836,21 +836,29 @@ final class KloxoBackup
 		if ($archive === '') {
 			return false;
 		}
-		$tmp = rtrim($bdir, '/') . '/.mail-unpack-' . preg_replace('/[^a-z0-9.-]/', '', $d);
+		$root = rtrim(self::mailRoot(), '/');
+		if (!is_dir($root) && !@mkdir($root, 0750, true) && !is_dir($root)) {
+			throw new KloxoBackupException('cannot create ' . $root);
+		}
+		// Unpack on the mail filesystem so each Maildir can be renamed into place.
+		$tmp = $root . '/.kloxo-unpack-' . preg_replace('/[^a-z0-9.-]/', '', $d);
 		if (is_dir($tmp)) {
 			self::removeTree($tmp);
 		}
 		@mkdir($tmp, 0700, true);
-		self::extractArchive($archive, $tmp);
-		$n = self::installExtractedMaildirs($d, $tmp);
-		// Older unpack wrote Kloxo-MR members (user/Maildir) straight into /var/vmail.
-		$n += self::installExtractedMaildirs($d, rtrim(self::mailRoot(), '/'), true);
-		self::removeTree($tmp);
-		if ($n < 1) {
-			throw new KloxoBackupException('mail archive for ' . $d . ' contained no Maildir');
+		try {
+			self::extractArchive($archive, $tmp);
+			$n = self::installExtractedMaildirs($d, $tmp);
+			// Older unpack wrote Kloxo-MR members (user/Maildir) straight into /var/vmail.
+			$n += self::installExtractedMaildirs($d, $root, true);
+			if ($n < 1) {
+				throw new KloxoBackupException('mail archive for ' . $d . ' contained no Maildir');
+			}
+			self::chownMailDomain($d);
+			self::$mailPlaced[$d] = true;
+		} finally {
+			self::removeTree($tmp);
 		}
-		self::chownMailDomain($d);
-		self::$mailPlaced[$d] = true;
 
 		return true;
 	}
@@ -1332,14 +1340,23 @@ final class KloxoBackup
 				continue;
 			}
 			$nname = isset($db->nname) ? (string) $db->nname : $dbname;
+			$user = isset($db->username) ? (string) $db->username : $dbname;
+			$pass = isset($db->dbpassword) ? (string) $db->dbpassword : '';
+			$pass = self::normalizeDbPassword($pass);
+			if (!empty(self::$dbImported[strtolower($dbname)])) {
+				try {
+					self::ensureDatabaseUser($dbname, $user, $pass);
+					$done[] = $dbname;
+				} catch (Throwable $e) {
+					self::$restoreDataErrors[] = $dbname . ': ' . $e->getMessage();
+				}
+				continue;
+			}
 			$dump = self::locateDatabaseDump($bdir, $dbname, $nname);
 			if ($dump === '') {
 				self::$restoreDataErrors[] = 'no SQL dump in the backup for database ' . $dbname;
 				continue;
 			}
-			$user = isset($db->username) ? (string) $db->username : $dbname;
-			$pass = isset($db->dbpassword) ? (string) $db->dbpassword : '';
-			$pass = self::normalizeDbPassword($pass);
 			try {
 				self::ensureDatabaseUser($dbname, $user, $pass);
 				$cred = self::mysqlLoginForDump('', '', $user, $pass);
@@ -1356,6 +1373,7 @@ final class KloxoBackup
 					self::$restoreDataErrors[] = 'database ' . $dbname . ' imported with no tables';
 					continue;
 				}
+				self::$dbImported[strtolower($dbname)] = true;
 				$done[] = $dbname;
 			} catch (Throwable $e) {
 				self::$restoreDataErrors[] = $dbname . ': ' . $e->getMessage();
@@ -1371,9 +1389,21 @@ final class KloxoBackup
 	/** Domains whose mail archive was already placed in this restore. */
 	public static array $mailPlaced = array();
 
+	/** Databases already imported during the object restore loop. */
+	public static array $dbImported = array();
+
 	public static function resetMailRestoreState(): void
 	{
 		self::$mailPlaced = array();
+		self::$dbImported = array();
+	}
+
+	public static function markDatabaseImported(string $dbname): void
+	{
+		$dbname = strtolower(trim($dbname));
+		if ($dbname !== '') {
+			self::$dbImported[$dbname] = true;
+		}
 	}
 
 	/**
@@ -2454,8 +2484,8 @@ final class KloxoBackup
 		$tar = self::firstExec(array('/usr/bin/tar', '/bin/tar', 'tar'));
 		$bin = $tar !== '' ? $tar : 'tar';
 		$argv = array($bin, '-x', '-C', $dest, '-f', $archive);
-		if ($gzip) {
-			array_splice($argv, 1, 0, '-z');
+		foreach (array_reverse(self::tarGzipFlags($gzip)) as $flag) {
+			array_splice($argv, 1, 0, $flag);
 		}
 		$argv[] = '--';
 		foreach ($want as $m) {
@@ -2484,8 +2514,8 @@ final class KloxoBackup
 				);
 			}
 			$argv2 = array($bin, '-x', '-C', $dest, '-f', $archive, '-T', $listFile);
-			if ($gzip) {
-				array_splice($argv2, 1, 0, '-z');
+			foreach (array_reverse(self::tarGzipFlags($gzip)) as $flag) {
+				array_splice($argv2, 1, 0, $flag);
 			}
 			$r2 = self::run($argv2);
 			if (($r2['code'] ?? 1) !== 0 && !self::wantedMembersPresent($dest, $want)) {
@@ -2514,8 +2544,8 @@ final class KloxoBackup
 		// (ARG_MAX) and never `tar -tv` the whole multi-GB stream first.
 		// GNU/bsdtar refuse `..` / absolute members; scrub drops symlinks.
 		$argv = array($bin, '-x', '-C', $dest, '-f', $archive);
-		if ($gzip) {
-			array_splice($argv, 1, 0, '-z');
+		foreach (array_reverse(self::tarGzipFlags($gzip)) as $flag) {
+			array_splice($argv, 1, 0, $flag);
 		}
 		$r = self::run($argv);
 		self::scrubExtractTree($dest);
@@ -2807,12 +2837,49 @@ final class KloxoBackup
 		return $n;
 	}
 
+	/** @return list<string> */
+	private static function tarGzipFlags(bool $gzip): array
+	{
+		if (!$gzip) {
+			return array();
+		}
+		if (self::$runCmd === null) {
+			foreach (array('/usr/bin/pigz', '/bin/pigz') as $pigz) {
+				if (is_executable($pigz)) {
+					return array('-I', $pigz);
+				}
+			}
+		}
+
+		return array('-z');
+	}
+
 	/** Remove symlinks and any path that fails archiveMemberIsSafe under $dest. */
 	private static function scrubExtractTree(string $dest): void
 	{
 		$destReal = realpath($dest);
 		if ($destReal === false || !is_dir($destReal)) {
 			return;
+		}
+		if (self::$runCmd === null) {
+			$find = '';
+			foreach (array('/usr/bin/find', '/bin/find') as $cand) {
+				if (is_executable($cand)) {
+					$find = $cand;
+					break;
+				}
+			}
+			if ($find !== '') {
+				$r = self::run(array(
+					$find, $destReal, '-xdev',
+					'(', '-type', 'l', '-o', '-type', 'b', '-o', '-type', 'c',
+					'-o', '-type', 'p', '-o', '-type', 's', ')',
+					'-delete',
+				));
+				if (($r['code'] ?? 1) === 0) {
+					return;
+				}
+			}
 		}
 		$iterator = new RecursiveIteratorIterator(
 			new RecursiveDirectoryIterator($destReal, FilesystemIterator::SKIP_DOTS),

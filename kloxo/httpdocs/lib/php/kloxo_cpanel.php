@@ -181,6 +181,10 @@ final class KloxoCpanel
 		$who = (is_object($client) && isset($client->nname)) ? (string) $client->nname : 'account';
 		$who = preg_replace('/[^A-Za-z0-9._-]+/', '_', $who) ?: 'account';
 		$out = $dir . '/cpanel-converted-' . $who . '-' . $base . '.tgz';
+		if (is_file($out) && (int) @filemtime($out) >= (int) @filemtime($archive)
+			&& (int) @filesize($out) > 24 && self::hasKloxoMetadata($out)) {
+			return $out;
+		}
 		self::convert($archive, $out, $client);
 
 		return $out;
@@ -776,6 +780,43 @@ final class KloxoCpanel
 		if (!is_dir($dest) && !@mkdir($dest, 0750, true) && !is_dir($dest)) {
 			throw new KloxoCpanelException('could not create ' . $dest);
 		}
+		$cp = is_executable('/bin/cp') ? '/bin/cp' : (is_executable('/usr/bin/cp') ? '/usr/bin/cp' : '');
+		if ($cp !== '') {
+			$ok = true;
+			foreach ((array) @scandir($src) as $entry) {
+				if (!is_string($entry) || $entry === '.' || $entry === '..') {
+					continue;
+				}
+				if (in_array($entry, $skip, true)) {
+					continue;
+				}
+				$from = $src . '/' . $entry;
+				if (is_link($from)) {
+					continue;
+				}
+				$p = proc_open(
+					array($cp, '-a', $from, $dest . '/' . $entry),
+					array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')),
+					$pipes
+				);
+				if (!is_resource($p)) {
+					$ok = false;
+					break;
+				}
+				fclose($pipes[0]);
+				stream_get_contents($pipes[1]);
+				stream_get_contents($pipes[2]);
+				fclose($pipes[1]);
+				fclose($pipes[2]);
+				if (proc_close($p) !== 0) {
+					$ok = false;
+					break;
+				}
+			}
+			if ($ok) {
+				return;
+			}
+		}
 		$it = new RecursiveIteratorIterator(
 			new RecursiveDirectoryIterator($src, FilesystemIterator::SKIP_DOTS),
 			RecursiveIteratorIterator::SELF_FIRST
@@ -810,8 +851,26 @@ final class KloxoCpanel
 
 	private static function removeTree(string $dir): void
 	{
-		if ($dir === '' || !is_dir($dir)) {
+		if ($dir === '' || $dir === '/' || !is_dir($dir) || is_link($dir)) {
 			return;
+		}
+		$rm = is_executable('/bin/rm') ? '/bin/rm' : (is_executable('/usr/bin/rm') ? '/usr/bin/rm' : '');
+		if ($rm !== '') {
+			$p = proc_open(
+				array($rm, '-rf', '--', $dir),
+				array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')),
+				$pipes
+			);
+			if (is_resource($p)) {
+				fclose($pipes[0]);
+				stream_get_contents($pipes[1]);
+				stream_get_contents($pipes[2]);
+				fclose($pipes[1]);
+				fclose($pipes[2]);
+				if (proc_close($p) === 0 && !is_dir($dir)) {
+					return;
+				}
+			}
 		}
 		$it = new RecursiveIteratorIterator(
 			new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),

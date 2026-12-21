@@ -159,6 +159,12 @@ $client = (object) array('domain_l' => array((object) array('nname' => 'armenien
 $skipped = KloxoBackup::restoreClientMail($extract, $client, '1794851010');
 check($again && in_array('armeniencatholique.fr', $skipped, true),
 	'restoreClientMail skips a domain already placed in this restore');
+check(!is_dir($base . '/var/vmail/.kloxo-unpack-armeniencatholique.fr'),
+	'mail unpack staging directory is removed');
+$bakSrc = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_backup.php');
+check(str_contains($bakSrc, '.kloxo-unpack-')
+	&& str_contains($bakSrc, 'Unpack on the mail filesystem'),
+	'mail archives unpack on the mail filesystem');
 
 echo "== schema create before import\n";
 $seen = array();
