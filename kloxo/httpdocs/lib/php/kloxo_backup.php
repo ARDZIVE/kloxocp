@@ -1123,7 +1123,6 @@ final class KloxoBackup
 			}
 		}
 		arsort($files, SORT_NUMERIC);
-		$files = array_slice($files, 0, 200, true);
 		$out = array();
 		foreach (array_keys($files) as $file) {
 			$out[] = self::parseMailFile($file);

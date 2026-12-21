@@ -4037,6 +4037,16 @@ class HtmlLib
 		return array((int) ($rpagesize / 2), $rpagesize, $rpagesize * 2, $rpagesize * 4, $rpagesize * 8, $rpagesize * 16);
 	}
 
+	function pageSizeLabel($rclass, $n)
+	{
+		$label = exec_class_method($rclass, 'pageSizeLabel', $n);
+		if (is_string($label) && $label !== '') {
+			return $label;
+		}
+
+		return (string) (int) $n;
+	}
+
 	function print_next_previous($object, $class, $place, $cgi_pagenum, $total_num, $pagesize)
 	{
 		global $gbl, $sgbl, $login;
@@ -4694,50 +4704,59 @@ class HtmlLib
 
 					<td><b>Page</b>&nbsp;</td>
 <?php
-			$last = false;
-
-			foreach (range(1, $total_page) as $i) {
-				if ($i > 6) {
-					$last = true;
+			$pagerSlots = array();
+			if (strtolower((string) $class) === 'mailcontent' && function_exists('kloxo_pager_window')) {
+				if ((int) $cgi_pagenum > 1) {
+					$pagerSlots[] = array('nav' => 'Prev', 'page' => (int) $cgi_pagenum - 1);
 				}
-
+				foreach (kloxo_pager_window((int) $cgi_pagenum, (int) $total_page) as $slot) {
+					$pagerSlots[] = array('page' => (int) $slot);
+				}
+				if ((int) $cgi_pagenum < (int) $total_page) {
+					$pagerSlots[] = array('nav' => 'Next', 'page' => (int) $cgi_pagenum + 1);
+				}
+			} else {
+				foreach (range(1, max(1, (int) $total_page)) as $i) {
+					if ($i > 6) {
+						$pagerSlots[] = array('nav' => '...Last', 'page' => (int) $total_page);
+						break;
+					}
+					$pagerSlots[] = array('page' => (int) $i);
+				}
+			}
+			$pagerN = 0;
+			foreach ($pagerSlots as $slot) {
+				$pagerN++;
+				$slotPage = (int) ($slot['page'] ?? 0);
+				$slotNav = isset($slot['nav']) ? (string) $slot['nav'] : '';
+				if ($slotPage < 1) {
+?>
+					<td class="kloxo-pager-gap">&hellip;</td>
+<?php
+					continue;
+				}
 				if ($sgbl->isBlackBackground()) {
 					$col = "333";
 				}
-
-				if ($i == $cgi_pagenum) {
-					$bgcolorstring = "background: #$col";
-				} else {
-					$bgcolorstring = "";
-				}
+				$bgcolorstring = ($slotNav === '' && $slotPage === (int) $cgi_pagenum) ? "background: #$col" : "";
+				$cellClass = $slotNav !== '' ? ' class="kloxo-pager-nav"' : '';
+				$cellWidth = $slotNav !== '' ? '' : ' width="6"';
+				$formName = 'page' . $unique_name . $pagerN;
 ?>
 
-					<td width="6" style="border: 1px solid #<?= $col ?>; <?= $bgcolorstring ?>">
-						<form name="page<?= $unique_name ?><?= $i ?>" method="get" action="/display.php" accept-charset="utf-8">
+					<td<?= $cellWidth ?><?= $cellClass ?> style="border: 1px solid #<?= $col ?>; <?= $bgcolorstring ?>">
+						<form name="<?= $formName ?>" method="get" action="/display.php" accept-charset="utf-8">
 <?php
 				$this->print_current_input_var_unset_filter($filtername, array('pagenum'));
 				$this->print_current_input_vars(array('frm_hpfilter'));
-
-				if ($last) {
+				$slotLabel = $slotNav !== '' ? $slotNav : (string) $slotPage;
 ?>
 
-							<input type="hidden" id="frm_hpfilter[<?= $filternameEsc ?>][pagenum]" name="frm_hpfilter[<?= $filternameEsc ?>][pagenum]" value="<?= (int) $total_page ?>" class="small">
-							<a href="javascript:page<?= $unique_name ?><?= (int) $i ?>.submit()">...Last&nbsp;</a>
-<?php
-				} else {
-?>
-
-							<input type="hidden" id="frm_hpfilter[<?= $filternameEsc ?>][pagenum]" name="frm_hpfilter[<?= $filternameEsc ?>][pagenum]" value="<?= (int) $i ?>" class="small">
-							<a href="javascript:page<?= $unique_name ?><?= (int) $i ?>.submit()">&nbsp;<?= (int) $i ?>&nbsp;</a>
-<?php
-				}
-?>
+							<input type="hidden" name="frm_hpfilter[<?= $filternameEsc ?>][pagenum]" value="<?= $slotPage ?>" class="small">
+							<a href="javascript:<?= $formName ?>.submit()">&nbsp;<?= htmlspecialchars($slotLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>&nbsp;</a>
 						</form>
 					</td>
 <?php
-				if ($last) {
-					break;
-				}
 			}
 ?>
 					<td width="100%"></td>
@@ -4773,7 +4792,7 @@ class HtmlLib
 ?>
 							<input type="hidden" id="frm_hpfilter[<?= $filternameEsc ?>][pagesize]" name="frm_hpfilter[<?= $filternameEsc ?>][pagesize]" value="<?= (int) $l ?>">
 						</form>
-						<a href="javascript:perpage_<?= (int) $i ?><?= $unique_name ?>.submit()">&nbsp;<?= (int) $l ?>&nbsp;</a>
+						<a href="javascript:perpage_<?= (int) $i ?><?= $unique_name ?>.submit()">&nbsp;<?= htmlspecialchars($this->pageSizeLabel($rclass, $l), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>&nbsp;</a>
 					</td>
 <?php
 
@@ -5210,7 +5229,7 @@ class HtmlLib
 					}
 ?>
 
-															<option <?= $sel ?> value="<?= $l ?>"><?= $l ?></option>
+															<option <?= $sel ?> value="<?= $l ?>"><?= htmlspecialchars($this->pageSizeLabel($rclass, $l), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
 <?php
 				}
 

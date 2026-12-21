@@ -2065,6 +2065,35 @@ function kloxo_list_total_pages(int $total, int $pagesize): int
 	return (int) ceil($total / $pagesize);
 }
 
+/**
+ * Page numbers for a list pager. 0 is a gap.
+ *
+ * @return list<int>
+ */
+function kloxo_pager_window(int $current, int $total): array
+{
+	$total = max(1, $total);
+	$current = min($total, max(1, $current));
+	if ($total <= 9) {
+		return range(1, $total);
+	}
+	$pages = array(1);
+	$start = max(2, $current - 2);
+	$end = min($total - 1, $current + 2);
+	if ($start > 2) {
+		$pages[] = 0;
+	}
+	for ($i = $start; $i <= $end; $i++) {
+		$pages[] = $i;
+	}
+	if ($end < $total - 1) {
+		$pages[] = 0;
+	}
+	$pages[] = $total;
+
+	return $pages;
+}
+
 function kloxo_list_from($v)
 {
 	if (is_array($v)) {

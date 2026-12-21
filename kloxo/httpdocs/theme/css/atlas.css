@@ -492,6 +492,11 @@ body.atlas td[width="6"][style*="border: 1px solid #" i][style*="background: #" 
 body.atlas td[width="6"][style*="border: 1px solid #" i][style*="background: #" i] a { color: var(--accent-ink) !important; font-weight: 700; }
 body.atlas td[width="6"][style*="border: 1px solid #" i] a { display: block; padding: 4px 6px; font-weight: 600; }
 body.atlas .div_showhide td > b { font-size: 12px; color: var(--muted); font-weight: 600; }
+body.atlas .kloxo-pager-nav {
+	border: 1px solid var(--line) !important; border-radius: 10px; background: transparent !important; text-align: center; white-space: nowrap;
+}
+body.atlas .kloxo-pager-nav a { display: block; padding: 4px 10px; font-weight: 600; }
+body.atlas td.kloxo-pager-gap { color: var(--muted); padding: 0 4px; border: 0 !important; background: transparent !important; }
 
 /* table pass: one rounded card per data table, quiet header, zebra, compact pager chips */
 body.atlas .at-scroll:has(td.collist, .tableheadtext) { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }

@@ -13,6 +13,24 @@ class Mailcontent extends Lxclass
 	static $__acdesc_update_edit = array("", "",  "Content");
 	static $__acdesc_list = array("", "",  "spam_training");
 
+	/** Page size that lists every message in the mailbox. */
+	const PAGE_ALL = 99999;
+
+	static function perPage()
+	{
+		return 50;
+	}
+
+	static function pageSizes()
+	{
+		return array(25, 50, 100, 200, self::PAGE_ALL);
+	}
+
+	static function pageSizeLabel($n)
+	{
+		return ((int) $n >= self::PAGE_ALL) ? 'All' : (string) (int) $n;
+	}
+
 	function get()
 	{
 		$file = str_replace(array('_s_coma_s_', '_s_colon_s_'), array(',', ':'), (string) $this->nname);

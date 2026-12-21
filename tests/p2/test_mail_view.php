@@ -112,6 +112,31 @@ check(str_contains($php, 'hash_equals') && str_contains($php, 'KloxoMailView::al
 $mc = (string) file_get_contents($repo . '/kloxo/httpdocs/driver/mmail/mailcontentlib.php');
 check(str_contains($mc, 'function readForView') && str_contains($mc, 'KloxoMailView::read'),
 	'backend mail driver can open one message for the modal');
+check(str_contains($mc, 'function pageSizes') && str_contains($mc, 'PAGE_ALL')
+	&& str_contains($mc, "'All'"),
+	'Spam Training page sizes include All');
+
+$many = $base . '/var/vmail/example.test/many/Maildir/cur';
+@mkdir($many, 0700, true);
+for ($i = 1; $i <= 210; $i++) {
+	file_put_contents($many . '/m' . $i, "Subject: m{$i}\r\n\r\nbody\r\n");
+	touch($many . '/m' . $i, 1700000000 + $i);
+}
+$all = KloxoBackup::listMailboxMessages('many@example.test');
+check(count($all) === 210, 'Spam Training lists every message, including past 200', (string) count($all));
+check(($all[0]['subject'] ?? '') === 'm210', 'the newest message is first', (string) ($all[0]['subject'] ?? ''));
+
+$lx = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/lxlib.php');
+if (preg_match('/function kloxo_pager_window\(int \$current, int \$total\): array\n\{.*?\n\}/s', $lx, $fn) === 1) {
+	eval($fn[0]);
+}
+$win = function_exists('kloxo_pager_window') ? kloxo_pager_window(8, 20) : array();
+check($win === array(1, 0, 6, 7, 8, 9, 10, 0, 20), 'pager window keeps first, nearby and last pages', json_encode($win));
+check(kloxo_pager_window(1, 4) === array(1, 2, 3, 4), 'a short mailbox lists every page');
+$htmlLibPager = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/htmllib.php');
+check(str_contains($htmlLibPager, "=== 'mailcontent'") && str_contains($htmlLibPager, 'kloxo_pager_window')
+	&& str_contains($htmlLibPager, "'Prev'") && str_contains($htmlLibPager, "'Next'"),
+	'Spam Training pager shows Prev, nearby pages and Next');
 $htmlLib = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/htmllib.php');
 check(str_contains($htmlLib, 'kloxo-mail-view.js'), 'panel pages load the Spam Training modal script');
 
