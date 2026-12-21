@@ -51,7 +51,7 @@ html body.atlas .cl button.cl-tool.cl-danger { color: var(--bad) !important; bor
 html body.atlas .cl button.cl-tool.cl-danger:hover { background: var(--bad-soft) !important; }
 body.atlas .cl-adv { margin: 0 0 14px; padding: 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; }
 body.atlas .cl-selbar {
-	position: sticky; top: calc(var(--at-top, 56px) + 8px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px;
+	position: sticky; top: calc(var(--at-top, 40px) + 8px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px;
 	border-radius: 14px; background: var(--btn-primary-tint); border: 1px solid color-mix(in srgb, var(--btn-primary) 30%, var(--line)); box-shadow: var(--shadow);
 }
 body.atlas .cl-sel-n { margin-right: auto; font-size: 13px; font-weight: 650; color: var(--btn-primary); }

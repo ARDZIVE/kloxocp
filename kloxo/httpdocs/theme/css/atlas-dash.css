@@ -29,7 +29,7 @@ html.at-js body.atlas .div_fixed_left, html.at-js body.atlas .div_fixed_right { 
 body.atlas .at-brand { order: 0; }
 body.atlas .at-cmd { order: 2; margin: 0 auto; max-width: 34rem; }
 body.atlas .at-tools { order: 4; }
-body.atlas .at-hchip { display: inline-flex; height: 28px; align-items: center; gap: 7px; padding: 0 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; font-weight: 600; white-space: nowrap; }
+body.atlas .at-hchip { display: inline-flex; height: 26px; align-items: center; gap: 7px; padding: 0 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; font-weight: 600; white-space: nowrap; }
 body.atlas .at-hchip[hidden] { display: none; }
 body.atlas .at-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
 body.atlas .at-hchip[data-level="warn"] .at-dot { background: var(--warn); }
@@ -292,16 +292,7 @@ html.at-home-nav body.atlas .at-dash .tool-glyph .if32 { font-size: 24px !import
 html.at-home-nav body.atlas .at-dash .tool-l { font-size: 13.5px; }
 
 /* Admin Home: denser overview so tools start higher, without shrinking tap targets. */
-html.at-home-on:not(.at-home-nav) { --at-top: 44px; }
 html.at-home-on:not(.at-home-nav) body.atlas .div_mmm_simplicity { margin-top: calc(var(--at-top) + 8px); }
-html.at-home-on:not(.at-home-nav) body.atlas .at-brand { gap: 8px; }
-html.at-home-on:not(.at-home-nav) body.atlas .at-brand-mark,
-html.at-home-on:not(.at-home-nav) body.atlas .at-brand-mark img { width: 26px; height: 26px; }
-html.at-home-on:not(.at-home-nav) body.atlas .at-brand .at-brand-name { font-size: 20.8px !important; }
-html.at-home-on:not(.at-home-nav) body.atlas .at-cmd { height: 32px; border-radius: 11px; }
-html.at-home-on:not(.at-home-nav) body.atlas .at-ib { width: 32px; height: 32px; border-radius: 10px; }
-html.at-home-on:not(.at-home-nav) body.atlas .div_header_message { height: 26px; padding: 0 10px !important; }
-html.at-home-on:not(.at-home-nav) body.atlas .at-hchip { height: 26px; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-home .at-bento { border-radius: 14px; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-home .st { gap: 7px; padding: 5px 10px; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-home .st-ic { width: 24px; height: 24px; border-radius: 8px; }

@@ -93,7 +93,7 @@ html body.atlas .hd button.hd-catchip.hd-catchip:hover { color: var(--ink) !impo
 html body.atlas .hd button.hd-catchip.hd-on.hd-on { background: var(--btn-primary-tint) !important; color: var(--btn-primary) !important; border-color: color-mix(in srgb, var(--btn-primary) 45%, var(--line)) !important; }
 body.atlas .hd-catchip .hd-ic { width: 13px; height: 13px; }
 body.atlas .hd-selbar {
-	position: sticky; top: calc(var(--at-top, 56px) + 8px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 12px;
+	position: sticky; top: calc(var(--at-top, 40px) + 8px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 12px;
 	border-radius: 14px; background: var(--btn-primary-tint); border: 1px solid color-mix(in srgb, var(--btn-primary) 30%, var(--line)); box-shadow: var(--shadow);
 }
 body.atlas .hd-sel-n { margin-right: auto; font-size: 13px; font-weight: 650; color: var(--btn-primary); }
@@ -232,7 +232,7 @@ html body.atlas .hd button.hd-fmt.hd-fmt:hover { background: var(--btn-ghost-hov
 body.atlas .hd-reply .hd-c-label { margin-top: 12px; }
 body.atlas .hd-reply .hd-c-foot { padding: 12px 0 10px; }
 
-body.atlas .hd-aside { position: sticky; top: calc(var(--at-top, 56px) + 14px); display: flex; flex-direction: column; gap: 14px; }
+body.atlas .hd-aside { position: sticky; top: calc(var(--at-top, 40px) + 14px); display: flex; flex-direction: column; gap: 14px; }
 body.atlas .hd-side-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 16px; box-shadow: 0 1px 2px rgb(13 22 38 / .04); }
 body.atlas .hd-side-card h4 { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 body.atlas .hd-dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 9px 14px; align-items: center; font-size: 13px; }

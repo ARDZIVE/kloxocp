@@ -100,7 +100,7 @@ html body.atlas .fm .fm-search input[type="search"] {
 }
 
 body.atlas .fm-selbar {
-	position: sticky; top: calc(var(--at-top, 56px) + 8px); z-index: 5;
+	position: sticky; top: calc(var(--at-top, 40px) + 8px); z-index: 5;
 	display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 12px;
 	border-radius: 14px; background: var(--btn-primary-tint);
 	border: 1px solid color-mix(in srgb, var(--btn-primary) 30%, var(--line)); box-shadow: var(--shadow);

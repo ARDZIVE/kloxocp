@@ -35,7 +35,7 @@
 	--focus-ring: 0 0 0 3px rgb(91 95 151 / .28); --field-bg: #ffffff; --field-radius: 6px;
 	--font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 	--mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-	--at-top: 56px;
+	--at-top: 40px;
 }
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme="light"]) {
@@ -144,8 +144,8 @@ body.atlas .at-brand-mark { display: grid; place-items: center; width: 32px; hei
 body.atlas .at-brand-mark img { display: block; width: 32px; height: 32px; filter: drop-shadow(0 4px 8px rgb(37 99 235 / .28)); }
 body.atlas .at-brand svg, body.atlas .at-cmd svg, body.atlas .at-ib svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 body.atlas .at-cmd {
-	order: 1; display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; max-width: 32rem; height: 38px;
-	margin: 0 auto 0 8px; padding: 0 8px 0 14px; border: 1px solid var(--line); border-radius: 14px;
+	order: 1; display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; max-width: 32rem; height: 32px;
+	margin: 0 auto 0 8px; padding: 0 8px 0 14px; border: 1px solid var(--line); border-radius: 11px;
 	background: var(--surface); color: var(--muted); font-size: 13px; text-align: left; cursor: pointer;
 	box-shadow: 0 1px 2px rgb(13 22 38 / .04); transition: box-shadow .15s, border-color .15s;
 }
@@ -157,14 +157,14 @@ body.atlas .at-cmd:focus-visible { outline: 0; border-color: var(--btn-primary);
 /* the shortcut chip must keep its own size and mono face (the generic span reset and the label rule stretched it) */
 body.atlas span.at-kbd { flex: none !important; font: 600 11px/1 var(--mono) !important; color: var(--muted) !important; letter-spacing: .02em; }
 body.atlas .at-cmd svg { width: 16px; height: 16px; flex: none; }
-body.atlas .at-kbd { display: inline-flex; height: 22px; align-items: center; padding: 0 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 7px; background: var(--surface-2); font: 500 11px/1 var(--mono); color: var(--muted); }
+body.atlas .at-kbd { display: inline-flex; height: 20px; align-items: center; padding: 0 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--surface-2); font: 500 11px/1 var(--mono); color: var(--muted); }
 body.atlas .div_fixed_left { order: 2; margin-left: 0; gap: 6px; }
 body.atlas .div_fixed_right { order: 3; gap: 6px; }
 body.atlas .at-tools { order: 4; display: flex; align-items: center; gap: 4px; flex: none; }
 body.atlas .div_fixed_left a, body.atlas .div_fixed_right a { text-decoration: none; }
 /* chips: Message / Ticket / Status / clock. Inline hover handlers set colours; beat them. */
 body.atlas .div_header_message {
-	display: inline-flex !important; align-items: center; gap: 6px; height: 30px; padding: 0 12px !important; margin: 0 !important;
+	display: inline-flex !important; align-items: center; gap: 6px; height: 26px; padding: 0 10px !important; margin: 0 !important;
 	border-radius: 999px; background: var(--surface) !important; color: var(--ink) !important; border: 1px solid var(--line);
 	font-size: 12px !important; font-weight: 600 !important; line-height: 1; white-space: nowrap; float: none !important;
 	cursor: pointer; transition: border-color .12s, background .12s;
@@ -175,7 +175,7 @@ body.atlas #clock_div:hover { border-color: var(--line); background: var(--surfa
 body.atlas #div_ticket.kloxo-has-unread { position: relative; }
 body.atlas #div_ticket .kloxo-unread-dot { position: static; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); box-shadow: none; }
 body.atlas .at-ib {
-	display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 12px;
+	display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 10px;
 	background: transparent; color: var(--muted); cursor: pointer; transition: background .12s, color .12s;
 }
 body.atlas .at-ib:hover { background: var(--accent-soft); color: var(--ink); }
@@ -191,7 +191,7 @@ body.atlas .at-ib .at-sun { display: none; }
 
 /* ------------------------------------------------------------------ page shell */
 body.atlas .div_mmm_simplicity {
-	width: min(1296px, calc((100% - 32px) * .9)); margin: calc(var(--at-top) + 18px) auto 0; padding: 0 0 120px;
+	width: min(1296px, calc((100% - 32px) * .9)); margin: calc(var(--at-top) + 12px) auto 0; padding: 0 0 120px;
 	min-height: 0; background: transparent; display: block; position: relative; z-index: 1;
 }
 @media (max-width: 1023px) { body.atlas .div_mmm_simplicity { width: calc(100% - 32px); } }
@@ -841,7 +841,7 @@ body.atlas .at-layer .at-pal-in input { flex: 1 1 auto; min-width: 0; height: 10
 }
 @media (max-width: 767px) {
 	body.atlas { font-size: 14px !important; }
-	body.atlas .div_mmm_simplicity { width: calc(100% - 20px); margin-top: calc(var(--at-top) + 10px); }
+	body.atlas .div_mmm_simplicity { width: calc(100% - 20px); margin-top: calc(var(--at-top) + 8px); }
 	body.atlas .div_fixed_top { padding: 0 10px; gap: 6px; }
 	body.atlas .at-cmd { margin-left: 0; }
 	body.atlas .at-cmd .at-kbd, body.atlas .at-tools .at-hide-sm { display: none; }

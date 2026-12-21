@@ -59,7 +59,7 @@ html body.atlas .ms .ms-tool:hover { background: var(--btn-ghost-hover) !importa
 html body.atlas .ms .ms-tool.ms-danger { color: var(--bad) !important; border-color: color-mix(in srgb, var(--bad) 45%, var(--btn-border)) !important; }
 html body.atlas .ms .ms-tool.ms-danger:hover { background: var(--bad-soft) !important; }
 body.atlas .ms-selbar {
-	position: sticky; top: calc(var(--at-top, 56px) + 8px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 12px;
+	position: sticky; top: calc(var(--at-top, 40px) + 8px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 12px;
 	border-radius: 14px; background: var(--btn-primary-tint); border: 1px solid color-mix(in srgb, var(--btn-primary) 30%, var(--line)); box-shadow: var(--shadow);
 }
 body.atlas .ms-sel-n { margin-right: auto; font-size: 13px; font-weight: 650; color: var(--btn-primary); }
