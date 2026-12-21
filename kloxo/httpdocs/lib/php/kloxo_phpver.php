@@ -207,6 +207,105 @@ final class KloxoPhpver
         return self::programRoot() . '/etc/conf/sitephp-discovered.json';
     }
 
+    public static function stableCachePath(): string
+    {
+        return self::programRoot() . '/etc/conf/sitephp-stable.json';
+    }
+
+    /**
+     * Official stable PHP series from php.net (currently supported branches).
+     *
+     * @return list<string>
+     */
+    public static function stableSeries(bool $refresh = true): array
+    {
+        if (self::$stableProbe !== null) {
+            $series = [];
+            foreach ((array) (self::$stableProbe)() as $ver) {
+                $ver = (string) $ver;
+                if (self::seriesOk($ver) && !in_array($ver, $series, true)) {
+                    $series[] = $ver;
+                }
+            }
+            usort($series, static fn(string $a, string $b): int => version_compare($b, $a));
+
+            return $series;
+        }
+        $cache = self::stableCachePath();
+        $cached = self::readStableCache();
+        if (!$refresh && $cached !== []) {
+            return $cached;
+        }
+        $series = self::fetchStableSeries();
+        if ($series === []) {
+            return $cached;
+        }
+        $dir = dirname($cache);
+        if (is_dir($dir) && is_writable($dir)) {
+            @file_put_contents($cache, json_encode([
+                'series' => $series,
+                'at' => time(),
+            ], JSON_UNESCAPED_SLASHES) . "\n", LOCK_EX);
+        }
+
+        return $series;
+    }
+
+    public static function packageVersionStable(string $debVer): bool
+    {
+        $debVer = trim($debVer);
+        if ($debVer === '') {
+            return false;
+        }
+        $debVer = (string) preg_replace('/^\d+:/', '', $debVer);
+        $upstream = explode('-', $debVer, 2)[0];
+        if (preg_match('/(?:~|rc|alpha|beta|dev)/i', $upstream) === 1) {
+            return false;
+        }
+
+        return preg_match('/^\d+\.\d+\.\d+$/', $upstream) === 1;
+    }
+
+    /**
+     * GA phpX.Y series from a Debian Packages index. Pre-release versions are dropped.
+     *
+     * @return list<string>
+     */
+    public static function parsePackagesGaSeries(string $text): array
+    {
+        $found = [];
+        $pkg = '';
+        $ver = '';
+        $flush = static function () use (&$found, &$pkg, &$ver): void {
+            if (preg_match('/^php(\d+\.\d+)(?:-fpm)?$/', $pkg, $m) !== 1 || !self::seriesOk($m[1])) {
+                $pkg = '';
+                $ver = '';
+                return;
+            }
+            if ($ver === '' || self::packageVersionStable($ver)) {
+                $found[$m[1]] = true;
+            }
+            $pkg = '';
+            $ver = '';
+        };
+        foreach (preg_split("/\r\n|\n|\r/", $text) ?: [] as $line) {
+            if ($line === '') {
+                $flush();
+                continue;
+            }
+            if (preg_match('/^Package:\s*(\S+)\s*$/', $line, $m) === 1) {
+                $pkg = $m[1];
+            } elseif (preg_match('/^Version:\s*(\S+)\s*$/', $line, $m) === 1) {
+                $ver = $m[1];
+            }
+        }
+        $flush();
+        $out = array_keys($found);
+        usort($out, static fn(string $a, string $b): int => version_compare($b, $a));
+
+        return $out;
+    }
+
     /** @return list<string> extra X.Y series the admin added to Available */
     public static function offeredSeries(): array
     {
@@ -267,6 +366,10 @@ final class KloxoPhpver
                     $series[] = $ver;
                 }
             }
+            if (self::stableSeries(false) === []) {
+                return ['ok' => false, 'series' => [], 'error' => 'Could not read the stable PHP version list.', 'codename' => self::codename()];
+            }
+            $series = self::onlyStableSeries($series);
             usort($series, static fn(string $a, string $b): int => version_compare($b, $a));
 
             return ['ok' => true, 'series' => $series, 'error' => '', 'codename' => self::codename()];
@@ -281,7 +384,7 @@ final class KloxoPhpver
         $error = '';
         $text = self::fetchSuryPackages($c);
         if ($text !== '') {
-            $series = self::parsePackagesSeries($text);
+            $series = self::parsePackagesGaSeries($text);
         } elseif ($c === '') {
             $error = 'This host is not Ubuntu, so the PHP package list cannot be read.';
         } else {
@@ -291,6 +394,13 @@ final class KloxoPhpver
             if (!in_array($ver, $series, true)) {
                 $series[] = $ver;
             }
+        }
+        $stable = self::stableSeries($refresh);
+        if ($stable === []) {
+            $error = $error !== '' ? $error : 'Could not read the stable PHP version list.';
+            $series = [];
+        } else {
+            $series = self::onlyStableSeries($series, $stable);
         }
         usort($series, static fn(string $a, string $b): int => version_compare($b, $a));
         $ok = $series !== [] || $error === '';
@@ -328,10 +438,10 @@ final class KloxoPhpver
 
         return [
             'ok' => !empty($j['ok']),
-            'series' => self::parsePackagesSeries(implode("\n", array_map(
+            'series' => self::onlyStableSeries(self::parsePackagesSeries(implode("\n", array_map(
                 static fn($v): string => 'Package: php' . (string) $v,
                 $j['series']
-            ))),
+            )))),
             'error' => (string) ($j['error'] ?? ''),
             'codename' => $codename,
         ];
@@ -397,6 +507,9 @@ final class KloxoPhpver
             $id = 'php' . $ver;
             if (isset($have[$id])) {
                 continue;
+            }
+            if (!in_array($ver, self::stableSeries(false), true)) {
+                return ['ok' => false, 'error' => 'That PHP version is not a stable release.'];
             }
             if (!isset($known[$ver]) && !isset($catalog[$ver])) {
                 return ['ok' => false, 'error' => 'That PHP version is not in the package list.'];
@@ -468,7 +581,8 @@ final class KloxoPhpver
         proc_close($p);
         $found = [];
         foreach (preg_split("/\r\n|\n|\r/", $out) ?: [] as $name) {
-            if (preg_match('/^php(\d+\.\d+)-fpm$/', trim($name), $m) === 1 && self::seriesOk($m[1])) {
+            if (preg_match('/^php(\d+\.\d+)-fpm$/', trim($name), $m) === 1 && self::seriesOk($m[1])
+                && self::aptPackageStable('php' . $m[1] . '-fpm')) {
                 $found[$m[1]] = true;
             }
         }
@@ -476,6 +590,114 @@ final class KloxoPhpver
         usort($series, static fn(string $a, string $b): int => version_compare($b, $a));
 
         return $series;
+    }
+
+    /**
+     * @param list<string> $series
+     * @param list<string>|null $stable
+     * @return list<string>
+     */
+    private static function onlyStableSeries(array $series, ?array $stable = null): array
+    {
+        $stable ??= self::stableSeries(false);
+        if ($stable === []) {
+            return [];
+        }
+        $allow = array_fill_keys($stable, true);
+        $out = [];
+        foreach ($series as $ver) {
+            if (isset($allow[$ver]) && !in_array($ver, $out, true)) {
+                $out[] = $ver;
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return list<string> */
+    private static function readStableCache(): array
+    {
+        $cache = self::stableCachePath();
+        if (!is_file($cache) || !is_readable($cache)) {
+            return [];
+        }
+        $j = json_decode((string) @file_get_contents($cache), true);
+        if (!is_array($j) || !isset($j['series'], $j['at']) || !is_array($j['series'])
+            || time() - (int) $j['at'] >= 86400) {
+            return [];
+        }
+        $out = [];
+        foreach ($j['series'] as $ver) {
+            $ver = (string) $ver;
+            if (self::seriesOk($ver) && !in_array($ver, $out, true)) {
+                $out[] = $ver;
+            }
+        }
+        usort($out, static fn(string $a, string $b): int => version_compare($b, $a));
+
+        return $out;
+    }
+
+    /** @return list<string> */
+    private static function fetchStableSeries(): array
+    {
+        $found = [];
+        foreach (['8', '9'] as $major) {
+            $json = self::fetchStableJson($major);
+            if ($json === '') {
+                continue;
+            }
+            $data = json_decode($json, true);
+            if (!is_array($data) || !isset($data['supported_versions']) || !is_array($data['supported_versions'])) {
+                continue;
+            }
+            foreach ($data['supported_versions'] as $ver) {
+                $ver = (string) $ver;
+                if (self::seriesOk($ver)) {
+                    $found[$ver] = true;
+                }
+            }
+        }
+        $out = array_keys($found);
+        usort($out, static fn(string $a, string $b): int => version_compare($b, $a));
+
+        return $out;
+    }
+
+    private static function fetchStableJson(string $major): string
+    {
+        if (is_string(self::$stableJsonProbe)) {
+            return self::$stableJsonProbe;
+        }
+        if (preg_match('/^[0-9]+$/', $major) !== 1) {
+            return '';
+        }
+        $url = 'https://www.php.net/releases/index.php?json&version=' . rawurlencode($major);
+        $ctx = stream_context_create(['http' => ['method' => 'GET', 'timeout' => 10, 'ignore_errors' => true]]);
+        $raw = @file_get_contents($url, false, $ctx);
+
+        return is_string($raw) ? $raw : '';
+    }
+
+    private static function aptPackageStable(string $pkg): bool
+    {
+        $bin = '/usr/bin/apt-cache';
+        if (!is_executable($bin) || preg_match('/^php\d+\.\d+-fpm$/', $pkg) !== 1) {
+            return false;
+        }
+        $p = @proc_open([$bin, 'show', $pkg],
+            [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+        if (!is_resource($p)) {
+            return false;
+        }
+        $out = (string) stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        proc_close($p);
+        if (preg_match('/^Version:\s*(\S+)\s*$/m', $out, $m) !== 1) {
+            return false;
+        }
+
+        return self::packageVersionStable($m[1]);
     }
 
     /**
@@ -500,6 +722,10 @@ final class KloxoPhpver
     public static $discoverProbe = null;
     /** @var string|null Packages text override (tests) */
     public static $packagesTextProbe = null;
+    /** @var callable|null fn(): list<string> stable X.Y series (tests) */
+    public static $stableProbe = null;
+    /** @var string|null php.net JSON override (tests) */
+    public static $stableJsonProbe = null;
     /** @var array<string,bool> */
     private static array $aptMemo = [];
 

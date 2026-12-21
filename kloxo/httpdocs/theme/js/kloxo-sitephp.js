@@ -555,10 +555,10 @@
 			note.textContent = (data && data.error) ? String(data.error) : 'Could not check for new PHP versions.';
 			addBtn.disabled = true;
 		} else if (versions.length === 0) {
-			note.textContent = 'No new PHP versions were found. The Available list already has every version this server can install.';
+			note.textContent = 'No new stable PHP versions were found. The Available list already has every stable version this server can install.';
 			addBtn.disabled = true;
 		} else {
-			note.textContent = 'Select versions to add to Available. They are not installed until you choose them and press Update.';
+			note.textContent = 'Select stable versions to add to Available. They are not installed until you choose them and press Update.';
 			for (i = 0; i < versions.length; i++) {
 				if (!versions[i] || typeof versions[i].id !== 'string') {
 					continue;

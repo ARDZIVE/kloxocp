@@ -206,7 +206,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     the `user` directive then emergs on `/var/log/nginx` and aborts Add
     Domain. `validateWeb` tests only the active web driver.     Webserver Configure
     Multiple PHP Install has **Check for new PHP versions**: a modal lists
-    Sury/apt `phpX.Y` series that are not already Available; selected
+    only php.net stable `phpX.Y` series that are not already Available; selected
     extras are saved in `etc/conf/sitephp-offer.json` and appear in
     Available so they can be installed later (the check does not install
     them). Multiple PHP Install submits selected `phpX.Y` ids (dual-listbox
@@ -261,7 +261,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122127**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122128**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -881,7 +881,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122127 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122128 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1524,7 +1524,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122127**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122128**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
@@ -1595,7 +1595,7 @@ AlmaLinux/Rocky support via distro map (paths, package and service names); billi
    **Apache** labels + MPM/proxy_fcgi choices, optimize writes
    `/etc/apache2/conf-available/kloxo-optimize.conf` (`apache2ctl -t`
    rollback).    Multiple PHP Install has **Check for new PHP versions** (modal of
-   Sury/apt series not already Available; selected extras go to
+   php.net stable Sury/apt series not already Available; selected extras go to
    `etc/conf/sitephp-offer.json` and then Available for a later install;
    the check does not install). Multiple PHP Install submits the dual-listbox selection
    (Available highlights and/or Selected) as `phpX.Y` ids and sends
