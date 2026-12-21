@@ -3013,44 +3013,32 @@ final class KloxoBackup
 
 			return $n;
 		}
-		$spec = array(
-			0 => array('file', '/dev/null', 'r'),
-			1 => array('pipe', 'w'),
-			2 => array('pipe', 'w'),
-		);
-		$p = @proc_open($argv, $spec, $pipes);
-		if (!is_resource($p)) {
-			return 0;
-		}
 		$fh = fopen($listFile, 'wb');
 		if ($fh === false) {
-			fclose($pipes[1]);
-			fclose($pipes[2]);
-			proc_close($p);
-
 			return 0;
 		}
 		$n = 0;
-		while (($line = fgets($pipes[1])) !== false) {
-			$name = trim($line);
-			if ($name === '' || str_starts_with($name, 'tar:')
-				|| str_starts_with($name, 'gzip:') || str_contains($name, ': ')) {
-				continue;
-			}
-			$norm = ltrim(preg_replace('#^(?:\./)+#', '', str_replace('\\', '/', $name)) ?? $name, '/');
-			if ($norm === '' || !self::archiveMemberIsSafe($norm)) {
-				continue;
-			}
-			if (isset($wantExact[$norm]) || isset($wantBase[basename($norm)])) {
-				fwrite($fh, $name . "\n");
-				$n++;
-			}
+		try {
+			self::streamTarLines($argv, static function (string $line) use ($fh, $wantExact, $wantBase, &$n): bool {
+				$name = trim($line);
+				if ($name === '' || str_starts_with($name, 'tar:')
+					|| str_starts_with($name, 'gzip:') || str_contains($name, ': ')) {
+					return true;
+				}
+				$norm = ltrim(preg_replace('#^(?:\./)+#', '', str_replace('\\', '/', $name)) ?? $name, '/');
+				if ($norm === '' || !self::archiveMemberIsSafe($norm)) {
+					return true;
+				}
+				if (isset($wantExact[$norm]) || isset($wantBase[basename($norm)])) {
+					fwrite($fh, $name . "\n");
+					$n++;
+				}
+
+				return true;
+			});
+		} finally {
+			fclose($fh);
 		}
-		stream_get_contents($pipes[2]);
-		fclose($pipes[1]);
-		fclose($pipes[2]);
-		fclose($fh);
-		proc_close($p);
 
 		return $n;
 	}
@@ -3285,69 +3273,128 @@ final class KloxoBackup
 		if ($gzip) {
 			array_splice($argv, 1, 0, '-z');
 		}
-		$listFile = tempnam(sys_get_temp_dir(), 'kloxo-tar-');
-		if ($listFile === false) {
-			throw new KloxoBackupException('could not list ' . basename($archive));
+		$listed = self::consumeTarListing($argv, $fn);
+		if ($listed['code'] !== 0 && $listed['got'] === 0) {
+			$alt = $argv;
+			$zPos = array_search('-z', $alt, true);
+			if ($gzip && $zPos !== false) {
+				unset($alt[$zPos]);
+				$alt = array_values($alt);
+			} elseif (!$gzip) {
+				array_splice($alt, 1, 0, '-z');
+			} else {
+				$alt = array();
+			}
+			if ($alt !== array()) {
+				$listed = self::consumeTarListing($alt, $fn);
+			}
 		}
-		try {
-			$listed = self::streamTarToFile($argv, $listFile);
-			if ($listed['code'] !== 0) {
-				$alt = $argv;
-				$zPos = array_search('-z', $alt, true);
-				if ($gzip && $zPos !== false) {
-					unset($alt[$zPos]);
-					$alt = array_values($alt);
-				} elseif (!$gzip) {
-					array_splice($alt, 1, 0, '-z');
-				} else {
-					$alt = array();
-				}
-				if ($alt !== array()) {
-					$listed = self::streamTarToFile($alt, $listFile);
-				}
-			}
-			if ($listed['code'] !== 0) {
-				$detail = self::shortCmdError($listed['err']);
-				throw new KloxoBackupException(
-					'could not list ' . basename($archive) . ($detail !== '' ? ': ' . $detail : '')
-				);
-			}
-			$fh = @fopen($listFile, 'r');
-			if ($fh === false) {
-				throw new KloxoBackupException('could not list ' . basename($archive));
-			}
-			while (($line = fgets($fh)) !== false) {
-				$name = trim($line);
-				if ($name === '' || str_starts_with($name, 'tar:')
-					|| str_starts_with($name, 'gzip:') || str_contains($name, ': ')) {
-					continue;
-				}
-				if ($fn(array('name' => $name, 'link' => false)) === false) {
-					break;
-				}
-			}
-			fclose($fh);
-		} finally {
-			@unlink($listFile);
+		if ($listed['code'] !== 0) {
+			$detail = self::shortCmdError($listed['err']);
+			throw new KloxoBackupException(
+				'could not list ' . basename($archive) . ($detail !== '' ? ': ' . $detail : '')
+			);
 		}
 	}
 
 	/**
+	 * Read `tar -t` from a pipe, one member at a time. A temp listing file
+	 * made GNU tar fail with "stdout: write error" when the panel private
+	 * /tmp could not hold the names.
+	 *
 	 * @param list<string> $argv
+	 * @param callable(array{name:string,link:bool}): (bool|void) $fn
+	 * @return array{code:int,err:string,got:int}
+	 */
+	private static function consumeTarListing(array $argv, callable $fn): array
+	{
+		$got = 0;
+		$listed = self::streamTarLines($argv, static function (string $line) use ($fn, &$got): bool {
+			$name = trim($line);
+			if ($name === '' || str_starts_with($name, 'tar:')
+				|| str_starts_with($name, 'gzip:') || str_contains($name, ': ')) {
+				return true;
+			}
+			$got++;
+
+			return $fn(array('name' => $name, 'link' => false)) !== false;
+		});
+		$listed['got'] = $got;
+
+		return $listed;
+	}
+
+	/**
+	 * @param list<string> $argv
+	 * @param callable(string): (bool|void) $onLine Return false to stop delivering lines.
+	 *        Remaining stdout is still drained so tar does not get a write error.
 	 * @return array{code:int,err:string}
 	 */
-	private static function streamTarToFile(array $argv, string $dest): array
+	private static function streamTarLines(array $argv, callable $onLine): array
 	{
 		$p = @proc_open($argv, array(
 			0 => array('file', '/dev/null', 'r'),
-			1 => array('file', $dest, 'w'),
+			1 => array('pipe', 'w'),
 			2 => array('pipe', 'w'),
 		), $pipes);
 		if (!is_resource($p)) {
 			return array('code' => 127, 'err' => 'could not start tar');
 		}
-		$err = (string) stream_get_contents($pipes[2]);
-		fclose($pipes[2]);
+		stream_set_blocking($pipes[1], false);
+		stream_set_blocking($pipes[2], false);
+		$err = '';
+		$carry = '';
+		$deliver = true;
+		try {
+			while (true) {
+				$read = array();
+				if (!feof($pipes[1])) {
+					$read[] = $pipes[1];
+				}
+				if (!feof($pipes[2])) {
+					$read[] = $pipes[2];
+				}
+				if ($read === array()) {
+					break;
+				}
+				$write = null;
+				$except = null;
+				$ready = @stream_select($read, $write, $except, null);
+				if ($ready === false) {
+					break;
+				}
+				if ($ready === 0) {
+					continue;
+				}
+				foreach ($read as $stream) {
+					$chunk = fread($stream, 65536);
+					if (!is_string($chunk) || $chunk === '') {
+						continue;
+					}
+					if ($stream === $pipes[2]) {
+						$err .= $chunk;
+						if (strlen($err) > 8000) {
+							$err = substr($err, -8000);
+						}
+						continue;
+					}
+					$carry .= $chunk;
+					while (($pos = strpos($carry, "\n")) !== false) {
+						$line = substr($carry, 0, $pos);
+						$carry = substr($carry, $pos + 1);
+						if ($deliver && $onLine($line) === false) {
+							$deliver = false;
+						}
+					}
+				}
+			}
+			if ($carry !== '' && $deliver) {
+				$onLine($carry);
+			}
+		} finally {
+			fclose($pipes[1]);
+			fclose($pipes[2]);
+		}
 
 		return array('code' => proc_close($p), 'err' => $err);
 	}

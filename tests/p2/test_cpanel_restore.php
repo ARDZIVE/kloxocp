@@ -78,6 +78,63 @@ check(($det['format'] ?? '') === 'cpanel' && ($det['user'] ?? '') === 'bob',
 	'a cpmove archive is detected as cPanel', json_encode($det));
 check(!KloxoCpanel::hasKloxoMetadata($cpTgz), 'a cPanel archive has no kloxo.file');
 
+$listed = 0;
+KloxoBackup::eachArchiveMember($cpTgz, static function (array $row) use (&$listed): bool {
+	$listed++;
+	return true;
+});
+check($listed > 5, 'archive listing reads every tar member', (string) $listed);
+
+$stopped = 0;
+$stopThrew = '';
+try {
+	KloxoBackup::eachArchiveMember($cpTgz, static function (array $row) use (&$stopped): bool {
+		$stopped++;
+		return false;
+	});
+} catch (Throwable $e) {
+	$stopThrew = $e->getMessage();
+}
+check($stopped === 1 && $stopThrew === '',
+	'stopping the listing early still lets tar finish', $stopThrew . ' stopped=' . $stopped);
+
+$noTmp = $base . '/no-tmp';
+@mkdir($noTmp, 0700, true);
+@chmod($noTmp, 0555);
+$prevTmp = getenv('TMPDIR');
+putenv('TMPDIR=' . $noTmp);
+$noTmpListed = 0;
+$noTmpErr = '';
+try {
+	KloxoBackup::eachArchiveMember($cpTgz, static function (array $row) use (&$noTmpListed): bool {
+		$noTmpListed++;
+		return true;
+	});
+} catch (Throwable $e) {
+	$noTmpErr = $e->getMessage();
+}
+if (is_string($prevTmp) && $prevTmp !== '') {
+	putenv('TMPDIR=' . $prevTmp);
+} else {
+	putenv('TMPDIR');
+}
+@chmod($noTmp, 0700);
+check($noTmpListed > 5 && $noTmpErr === '',
+	'listing does not need a writable temp directory', $noTmpErr . ' listed=' . $noTmpListed);
+
+$badTar = $base . '/broken.tar.gz';
+file_put_contents($badTar, "not a tar archive\n");
+$badList = '';
+try {
+	KloxoBackup::eachArchiveMember($badTar, static function (array $row): bool {
+		return true;
+	});
+} catch (Throwable $e) {
+	$badList = $e->getMessage();
+}
+check(str_contains($badList, 'could not list broken.tar.gz'),
+	'a listing failure surfaces the tar error', $badList);
+
 $trav = KloxoCpanel::detectFromMembers(array('homedir/../../etc/passwd', 'cp/bob', 'homedir/public_html'));
 check(($trav['format'] ?? '') === 'unknown' && ($trav['detail'] ?? '') === 'unsafe archive member',
 	'a listing with a traversal member is refused', json_encode($trav));
@@ -180,7 +237,9 @@ check(str_contains($core, 'KloxoCpanel::prepareRestoreArchive'),
 $cpSrc = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_cpanel.php');
 $bakSrc = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_backup.php');
 check(str_contains($cpSrc, 'eachArchiveMember') && str_contains($bakSrc, 'function eachArchiveMember')
-	&& str_contains($bakSrc, 'streamTarToFile') && !str_contains($cpSrc, "file_get_contents(\$root . '/mysql.sql')"),
+	&& str_contains($bakSrc, 'function streamTarLines') && !str_contains($bakSrc, 'streamTarToFile')
+	&& !str_contains($cpSrc, "file_get_contents(\$root . '/mysql.sql')")
+	&& str_contains($cpSrc, 'function scratchDir') && !str_contains($cpSrc, "sys_get_temp_dir() . '/kloxo-cpanel-'"),
 	'cPanel detect streams the archive listing and grant file');
 $inc = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/html/include.php');
 check(str_contains($inc, 'kloxo_cpanel.php'), 'panel boot loads the cPanel converter');

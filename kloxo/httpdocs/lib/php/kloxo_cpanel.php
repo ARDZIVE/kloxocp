@@ -68,8 +68,8 @@ final class KloxoCpanel
 		if (!class_exists('KloxoBackup', false)) {
 			include_once __DIR__ . '/kloxo_backup.php';
 		}
-		$tmp = sys_get_temp_dir() . '/kloxo-meta-' . getmypid() . '-' . bin2hex(random_bytes(3));
-		if (!@mkdir($tmp, 0700, true)) {
+		$tmp = self::scratchDir($archive, 'kloxo-meta-');
+		if ($tmp === '') {
 			return false;
 		}
 		try {
@@ -232,10 +232,13 @@ final class KloxoCpanel
 		if (!class_exists('KloxoBackup', false)) {
 			include_once __DIR__ . '/kloxo_backup.php';
 		}
-		$work = sys_get_temp_dir() . '/kloxo-cpanel-' . getmypid() . '-' . bin2hex(random_bytes(4));
+		$work = self::scratchDir($archive, 'kloxo-cpanel-');
 		$extract = $work . '/extract';
 		$pack = $work . '/pack';
-		if (!@mkdir($extract, 0700, true) || !@mkdir($pack, 0700, true)) {
+		if ($work === '' || !@mkdir($extract, 0700, true) || !@mkdir($pack, 0700, true)) {
+			if ($work !== '') {
+				self::removeTree($work);
+			}
 			throw new KloxoCpanelException('could not create convert directory');
 		}
 		try {
@@ -910,6 +913,28 @@ final class KloxoCpanel
 				@copy($f->getPathname(), $to);
 			}
 		}
+	}
+
+	/**
+	 * Scratch space beside the backup. The panel PHP pool uses PrivateTmp,
+	 * so a multi-GB cPanel unpack must not land in /tmp.
+	 */
+	private static function scratchDir(string $archive, string $prefix): string
+	{
+		$suffix = getmypid() . '-' . bin2hex(random_bytes(4));
+		$parent = dirname($archive);
+		if ($parent !== '' && $parent !== '.' && is_dir($parent) && is_writable($parent)) {
+			$dir = $parent . '/.' . $prefix . $suffix;
+			if (@mkdir($dir, 0700, true)) {
+				return $dir;
+			}
+		}
+		$dir = sys_get_temp_dir() . '/' . $prefix . $suffix;
+		if (@mkdir($dir, 0700, true)) {
+			return $dir;
+		}
+
+		return '';
 	}
 
 	private static function removeTree(string $dir): void
