@@ -108,13 +108,13 @@ The CLI in `kloxo/bin/kloxocp` is PHP 8.3, `declare(strict_types=1)`, argument-a
 |---|---|
 | `status` | Program root, `kloxoversion`, PHP, TLS file presence, login page, `systemctl is-active` when available |
 | `doctor` | Layout, PHP ≥ 8.3, login page, TLS mode, Ubuntu 24.04 or 26.x (warn unless `--install`), required binaries. `--install` also requires root and rejects cPanel/Plesk/ISPConfig |
-| `snapshot` | Copies `bin/kloxoversion`, `init`, `etc`, `file/ssl`, `httpdocs/login` into `<snap-dir>/<UTC stamp>/` plus `MANIFEST.json`. Keeps last `--keep` (default 5) |
-| `rollback` | Restores those paths from `--stamp` or the latest stamp |
+| `snapshot` | Copies the panel codebase (`bin`, `sbin`, `init`, `pscript`, `file`, `httpdocs/{lib,driver,theme,lang,login}`) into `<snap-dir>/<UTC stamp>/` plus `MANIFEST.json`. Does not copy `etc/`, `panel.sqlite`, sites, mail, DNS, FTP, or customer databases. Keeps the last 3 minor snapshots and 1 major (`--keep=N` overrides). `--list` prints the kept stamps |
+| `rollback` | Restores those panel paths from `--stamp` or the latest stamp. Does not restore hosting content |
 | `component list` | Names from the design table |
 | `update` / `upcp` | Pre-flight → snapshot → sync from git clone (`--src`, default `/usr/local/src/kloxo-cp`) → refresh `/script` + `lxphp.exe` links → health check; **auto-rollback** on failure (unless `--no-rollback`). Sync includes `bin`, `sbin`, `init`, `pscript`, `file`, and `httpdocs/{lib,driver,theme,lang,login}`. Same-tree installs (`/opt/kloxo` → clone) skip the copy after `git fetch`. `--check` is plan-only. Lock file prevents concurrent runs. Log `/var/log/kloxo-update.log`. Operators: `sudo kloxocp upcp` or `sudo sh /script/upcp`. |
 | `component upgrade`, apt `install` | Exit 2 (signed apt repo not built) |
 
-Snapshot covers `bin/kloxoversion`, `bin/kloxocp`, `init`, `etc`, `file/ssl`, `httpdocs/{login,lib,driver,theme,lang}` and a sidecar copy of `panel.sqlite` when present. Not yet: generated nginx/exim configs, LVM/ZFS snapshots. Treat `--snap-dir` as secret.
+Snapshot covers the panel codebase only: `bin`, `sbin`, `init`, `pscript`, `file`, `httpdocs/{login,lib,driver,theme,lang}`. It does not copy `etc/`, `/var/lib/kloxo/panel.sqlite`, customer homes, `/var/vmail`, MariaDB, or generated nginx/exim/DNS configs. Rollback restores that panel codebase and leaves hosting content as it is. Default retention is the last 3 minor panel snapshots plus 1 major (previous dotted release). Treat `--snap-dir` as secret (`file/ssl` may hold panel keys).
 
 ## 3. Stability plan
 

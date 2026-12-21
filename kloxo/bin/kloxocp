@@ -13,9 +13,12 @@ declare(strict_types=1);
  * your option) any later version. See LICENSE.txt.
  *
  * Standalone: no legacy panel includes. PHP 8.3, argument-array process
- * execution, validated paths. update/upcp: snapshot, apply, health check,
- * automatic rollback on failure (cPanel-style). Signed apt packages are not
- * built; the update syncs from the git clone (or --src=DIR).
+ * execution, validated paths. update/upcp: snapshot of the panel codebase,
+ * apply, health check, automatic rollback on failure. Snapshots keep the last
+ * 3 minor panel versions and 1 major. Hosting content (panel.sqlite, sites,
+ * mail, DNS, FTP, customer databases, live etc/) is never snapshotted or
+ * restored. Signed apt packages are not built; the update syncs from the git
+ * clone (or --src=DIR).
  *
  * Usage: kloxocp <command> [arguments] [--options]
  */
@@ -73,28 +76,31 @@ declare(strict_types=1);
 	}
 })();
 
-const KCP_VERSION = '10.1-2026122120';
+const KCP_VERSION = '10.1-2026122121';
 
-/** Paths copied by snapshot / rollback, relative to the program root. */
+/**
+ * Panel codebase copied by snapshot / rollback, relative to the program root.
+ * Same trees update/upcp replaces. Never etc/, panel.sqlite, homes, mail, or DNS.
+ */
 const KCP_SNAP_PATHS = [
-    'bin/kloxoversion',
-    'bin/kloxocp',
+    'bin',
+    'sbin',
     'init',
-    'etc',
     'pscript',
-    'file/ssl',
-    'httpdocs/login',
+    'file',
     'httpdocs/lib',
     'httpdocs/driver',
     'httpdocs/theme',
     'httpdocs/lang',
+    'httpdocs/login',
+    'bin/kloxoversion',
 ];
 
-/** Extra host files stored inside a snapshot as sidecar copies. */
-const KCP_SNAP_SIDECARS = [
-    // panel SQLite (login/UI); path is absolute host path => name inside snapshot
-    '/var/lib/kloxo/panel.sqlite' => 'var/panel.sqlite',
-];
+/** Last N panel snapshots of the current dotted release (minor updates). */
+const KCP_KEEP_MINOR = 3;
+
+/** Last N panel snapshots from a different dotted release (one major update). */
+const KCP_KEEP_MAJOR = 1;
 
 const KCP_UPDATE_SYNC = [
     'bin',
@@ -444,7 +450,7 @@ kloxocp — Kloxo CP operator CLI ($v)
   kloxocp version
   kloxocp status [--root=DIR] [--json]
   kloxocp doctor [--root=DIR] [--json] [--install]
-  kloxocp snapshot [--root=DIR] [--snap-dir=DIR] [--keep=N] [--json]
+  kloxocp snapshot [--root=DIR] [--snap-dir=DIR] [--list] [--keep=N] [--json]
   kloxocp rollback [--root=DIR] [--snap-dir=DIR] [--stamp=UTC] [--json]
   kloxocp update|upcp [--root=DIR] [--src=DIR] [--branch=NAME] [--check] [--yes]
                       [--no-fetch] [--no-rollback] [--keep=N] [--json]
@@ -453,9 +459,14 @@ kloxocp — Kloxo CP operator CLI ($v)
   kloxocp test-mail --to=ADDR [--root=DIR]   queue a panel welcome-style test via sendmail
   kloxocp install           (pre-flight; Ubuntu bootstrap is install.sh)
 
-  update / upcp   cPanel-style panel update (run as root: sudo kloxocp upcp):
+  update / upcp   panel codebase update (run as root: sudo kloxocp upcp):
                   pre-flight → snapshot → apply → health check; on failure
-                  restores the snapshot automatically.
+                  restores the panel snapshot automatically. Hosting content
+                  (clients, domains, mail, DNS, FTP, databases) is not touched.
+  snapshot        copy the panel codebase only. Default keep: last 3 minor
+                  snapshots and 1 major. --list shows the kept stamps.
+  rollback        restore a panel snapshot. Does not restore panel.sqlite,
+                  etc/, sites, mail, DNS, FTP, or customer databases.
   --check         show the plan only (no snapshot, no apply)
   --src=DIR       source tree with kloxo/ (default: /usr/local/src/kloxo-cp)
   --branch=NAME   git branch to fetch (default: main; ignored with --no-fetch)
@@ -464,6 +475,8 @@ kloxocp — Kloxo CP operator CLI ($v)
   --yes           non-interactive (assumed when stdin is not a TTY)
   --root=DIR      program root (default: /opt/kloxo if present, else this tree)
   --snap-dir=DIR  snapshot directory (default: <root>/var/backups/kloxocp)
+  --list          snapshot: print kept panel snapshots
+  --keep=N        keep the last N snapshots instead of 3 minor + 1 major
   --json          machine-readable output
   --install       doctor in installer mode (extra host checks)
   recovery-password sets the login of https://<server>:7777/recovery/, the console that
@@ -945,28 +958,47 @@ TXT;
 
     private function snapshot(): int
     {
+        if (isset($this->opt['list'])) {
+            return $this->listSnapshotsCmd();
+        }
         $manifest = $this->createSnapshot();
         $msg = 'snapshot ' . $manifest['stamp'] . ' (' . count($manifest['paths']) . ' paths) -> ' . $manifest['dir'];
         return $this->say($manifest, $msg);
     }
 
-    /** @return array{stamp:string,created_utc:string,kloxocp:string,root:string,paths:list<string>,dir:string} */
+    private function listSnapshotsCmd(): int
+    {
+        $current = $this->versionRelease($this->readVersion($this->root));
+        $rows = [];
+        foreach ($this->snapshotIndex() as $row) {
+            $row['kind'] = $row['release'] === $current ? 'minor' : 'major';
+            $rows[] = $row;
+        }
+        if ($this->json) {
+            return $this->say(['snapshots' => $rows, 'keep_minor' => KCP_KEEP_MINOR, 'keep_major' => KCP_KEEP_MAJOR], '');
+        }
+        if ($rows === []) {
+            echo "no panel snapshots in {$this->snapDir}\n";
+            return 0;
+        }
+        foreach ($rows as $row) {
+            echo $row['stamp'] . '  ' . $row['version'] . '  ' . $row['kind'] . "\n";
+        }
+        return 0;
+    }
+
+    /** @return array{stamp:string,created_utc:string,kloxocp:string,root:string,version:string,release:string,paths:list<string>,dir:string} */
     private function createSnapshot(): array
     {
         if (!is_dir($this->root . '/httpdocs')) {
             throw new KcpException("Not a program root (no httpdocs): {$this->root}");
         }
-        $keep = 5;
-        if (isset($this->opt['keep']) && is_string($this->opt['keep']) && ctype_digit($this->opt['keep'])) {
-            $keep = (int) $this->opt['keep'];
-            if ($keep < 1 || $keep > 50) {
-                throw new KcpException('--keep must be 1–50');
-            }
-        }
+        $keepOverride = $this->keepOverride();
         $dest = '';
         $stamp = '';
         for ($i = 0; $i < 20; $i++) {
-            $stamp = gmdate('YmdHis') . sprintf('%03d', (int) ((microtime(true) * 1000) % 1000));
+            $now = microtime(true);
+            $stamp = gmdate('YmdHis') . sprintf('%03d', (int) floor(($now - floor($now)) * 1000));
             $dest = Fs::realDir($this->snapDir, 'snap-dir') . '/' . $stamp;
             if (!is_dir($dest)) {
                 break;
@@ -988,33 +1020,19 @@ TXT;
             Fs::copyPath($src, $dest . '/' . $rel);
             $copied[] = $rel;
         }
-        foreach (KCP_SNAP_SIDECARS as $host => $rel) {
-            if (!is_file($host)) {
-                $alt = $this->root . '/var/lib/kloxo/panel.sqlite';
-                if ($rel === 'var/panel.sqlite' && is_file($alt)) {
-                    $host = $alt;
-                } else {
-                    continue;
-                }
-            }
-            $target = $dest . '/' . $rel;
-            $dir = dirname($target);
-            if (!is_dir($dir) && !mkdir($dir, 0750, true) && !is_dir($dir)) {
-                throw new KcpException("Cannot create $dir");
-            }
-            Fs::copyPath($host, $target);
-            $copied[] = $rel;
-        }
+        $version = $this->readVersion($this->root);
         $manifest = [
             'stamp' => $stamp,
             'created_utc' => gmdate('c'),
             'kloxocp' => KCP_VERSION,
             'root' => $this->root,
+            'version' => $version,
+            'release' => $this->versionRelease($version),
             'paths' => $copied,
             'dir' => $dest,
         ];
         file_put_contents($dest . '/MANIFEST.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
-        $this->pruneSnapshots($keep);
+        $this->pruneSnapshots($keepOverride);
         return $manifest;
     }
 
@@ -1025,8 +1043,9 @@ TXT;
             $stamp = $this->latestStamp($this->snapDir) ?? '';
         }
         $restored = $this->quietRestoreSnapshot($stamp);
+        $this->restartPanelServices();
         $rep = ['stamp' => $stamp, 'restored' => $restored, 'root' => $this->root];
-        return $this->say($rep, 'restored snapshot ' . $stamp . ' (' . count($restored) . ' paths)');
+        return $this->say($rep, 'restored panel snapshot ' . $stamp . ' (' . count($restored) . ' paths)');
     }
 
     /** @return list<string> */
@@ -1059,31 +1078,9 @@ TXT;
                 rename($to, $bak);
             }
             Fs::copyPath($from, $to);
+            Fs::publishPanelTree($to);
             Fs::rmTree($bak);
             $restored[] = $rel;
-        }
-        $side = $src . '/var/panel.sqlite';
-        if (is_file($side)) {
-            $targets = [];
-            if (is_dir('/var/lib/kloxo')) {
-                $targets[] = '/var/lib/kloxo/panel.sqlite';
-            }
-            $alt = $this->root . '/var/lib/kloxo';
-            if (is_dir($alt)) {
-                $targets[] = $alt . '/panel.sqlite';
-            }
-            foreach (array_unique($targets) as $db) {
-                $bak = $db . '.kloxocp-pre-rollback';
-                if (is_file($db)) {
-                    @rename($db, $bak);
-                }
-                Fs::copyPath($side, $db);
-                @chmod($db, 0640);
-                if (is_file($bak) || is_dir($bak) || is_link($bak)) {
-                    Fs::rmTree($bak);
-                }
-                $restored[] = $db;
-            }
         }
         return $restored;
     }
@@ -1101,20 +1098,117 @@ TXT;
         return $best;
     }
 
-    private function pruneSnapshots(int $keep): void
+    private function keepOverride(): ?int
+    {
+        if (!isset($this->opt['keep']) || !is_string($this->opt['keep']) || !ctype_digit($this->opt['keep'])) {
+            return null;
+        }
+        $keep = (int) $this->opt['keep'];
+        if ($keep < 1 || $keep > 50) {
+            throw new KcpException('--keep must be 1–50');
+        }
+        return $keep;
+    }
+
+    private function versionRelease(string $ver): string
+    {
+        if (preg_match('/^([0-9]+(?:\.[0-9]+)*)/', $ver, $m) === 1) {
+            return $m[1];
+        }
+        return $ver;
+    }
+
+    /**
+     * @return list<array{stamp:string,version:string,release:string,kind:string,dir:string}>
+     */
+    private function snapshotIndex(): array
+    {
+        if (!is_dir($this->snapDir)) {
+            return [];
+        }
+        $rows = [];
+        foreach (scandir($this->snapDir) ?: [] as $n) {
+            if (!preg_match('/^[0-9]{14,17}$/', $n) || !is_dir($this->snapDir . '/' . $n)) {
+                continue;
+            }
+            $dir = $this->snapDir . '/' . $n;
+            $version = '';
+            $release = '';
+            $mf = $dir . '/MANIFEST.json';
+            if (is_file($mf)) {
+                $j = json_decode((string) file_get_contents($mf), true);
+                if (is_array($j)) {
+                    $version = is_string($j['version'] ?? null) ? $j['version'] : '';
+                    $release = is_string($j['release'] ?? null) ? $j['release'] : '';
+                }
+            }
+            if ($version === '' && is_file($dir . '/bin/kloxoversion')) {
+                $version = trim((string) file_get_contents($dir . '/bin/kloxoversion'));
+            }
+            if ($release === '') {
+                $release = $this->versionRelease($version !== '' ? $version : '0');
+            }
+            $rows[] = [
+                'stamp' => $n,
+                'version' => $version,
+                'release' => $release,
+                'kind' => '',
+                'dir' => $dir,
+            ];
+        }
+        usort($rows, static fn(array $a, array $b): int => $b['stamp'] <=> $a['stamp']);
+        return $rows;
+    }
+
+    /**
+     * Snapshots the default policy would keep, newest first.
+     *
+     * @return list<array{stamp:string,version:string,release:string,kind:string,dir:string}>
+     */
+    private function keptSnapshots(): array
+    {
+        $current = $this->versionRelease($this->readVersion($this->root));
+        $minor = 0;
+        $major = 0;
+        $kept = [];
+        foreach ($this->snapshotIndex() as $row) {
+            if ($row['release'] === $current) {
+                if ($minor < KCP_KEEP_MINOR) {
+                    $row['kind'] = 'minor';
+                    $kept[] = $row;
+                    $minor++;
+                }
+                continue;
+            }
+            if ($major < KCP_KEEP_MAJOR) {
+                $row['kind'] = 'major';
+                $kept[] = $row;
+                $major++;
+            }
+        }
+        return $kept;
+    }
+
+    private function pruneSnapshots(?int $keepOverride): void
     {
         if (!is_dir($this->snapDir)) {
             return;
         }
-        $stamps = [];
-        foreach (scandir($this->snapDir) ?: [] as $n) {
-            if (preg_match('/^[0-9]{14,17}$/', $n) && is_dir($this->snapDir . '/' . $n)) {
-                $stamps[] = $n;
+        $index = $this->snapshotIndex();
+        if ($keepOverride !== null) {
+            foreach (array_slice($index, $keepOverride) as $old) {
+                Fs::rmTree($old['dir']);
             }
+            return;
         }
-        rsort($stamps, SORT_STRING);
-        foreach (array_slice($stamps, $keep) as $old) {
-            Fs::rmTree($this->snapDir . '/' . $old);
+        $keep = [];
+        foreach ($this->keptSnapshots() as $row) {
+            $keep[$row['stamp']] = true;
+        }
+        foreach ($index as $row) {
+            if (!isset($keep[$row['stamp']])) {
+                Fs::rmTree($row['dir']);
+            }
         }
     }
 
@@ -1257,6 +1351,7 @@ TXT;
             }
 
             $this->ulog($logFile, "update ok {$toVersion} snapshot={$stamp}");
+            $this->pruneSnapshots($this->keepOverride());
             $plan['ok'] = true;
             $plan['rolled_back'] = false;
             return $this->say($plan, "update ok: {$fromVersion} -> {$toVersion} (snapshot {$stamp})");

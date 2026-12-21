@@ -82,6 +82,116 @@ fi
 got="$(cat "$FAKE/httpdocs/login/index.php")"
 [ "$got" = "login" ] && ok "rollback restored login page" || bad "rollback restored login page" "got [$got]"
 
+echo "== panel-only snapshot: content stays, keep 3 minor + 1 major"
+CONTENT="$T/content"
+CSNAP="$T/content-snaps"
+mkdir -p "$CONTENT/httpdocs/login" "$CONTENT/httpdocs/lib" "$CONTENT/httpdocs/driver" \
+  "$CONTENT/httpdocs/theme" "$CONTENT/httpdocs/lang" "$CONTENT/bin" "$CONTENT/init" \
+  "$CONTENT/etc/conf" "$CONTENT/file/ssl" "$CONTENT/var/lib/kloxo" "$CONTENT/pscript"
+printf '10.1-2026120101\n' > "$CONTENT/bin/kloxoversion"
+printf 'panel-a\n' > "$CONTENT/httpdocs/login/index.php"
+printf 'lib-a\n' > "$CONTENT/httpdocs/lib/keep.txt"
+printf 'etc-secret\n' > "$CONTENT/etc/conf/kloxo.pass"
+printf 'sqlite-clients-v1\n' > "$CONTENT/var/lib/kloxo/panel.sqlite"
+printf 'site-files\n' > "$CONTENT/httpdocs/login/not-used.txt"
+# Hosting content beside the panel tree (homes / mail) must survive rollback.
+mkdir -p "$T/home/client1" "$T/vmail/example.test/info"
+printf 'index-v1\n' > "$T/home/client1/index.html"
+printf 'mail-v1\n' > "$T/vmail/example.test/info/msg"
+
+if "${TOOL[@]}" snapshot --root="$CONTENT" --snap-dir="$CSNAP" --json >"$T/csnap.json"; then
+  ok "content snapshot created"
+else
+  bad "content snapshot created"
+fi
+cstamp="$(php -r 'echo json_decode(file_get_contents($argv[1]), true)["stamp"] ?? "";' "$T/csnap.json" 2>/dev/null || true)"
+if [ -z "$cstamp" ]; then
+  cstamp="$(ls -1 "$CSNAP" 2>/dev/null | head -1)"
+fi
+[ -n "$cstamp" ] && [ ! -e "$CSNAP/$cstamp/etc" ] && ok "snapshot does not copy etc/" \
+  || bad "snapshot does not copy etc/" "stamp=$cstamp"
+[ -n "$cstamp" ] && [ ! -e "$CSNAP/$cstamp/var/panel.sqlite" ] && [ ! -e "$CSNAP/$cstamp/var/lib/kloxo/panel.sqlite" ] \
+  && ok "snapshot does not copy panel.sqlite" || bad "snapshot does not copy panel.sqlite"
+[ -f "$CSNAP/$cstamp/httpdocs/lib/keep.txt" ] && ok "snapshot copies panel lib" || bad "snapshot copies panel lib"
+
+printf 'panel-b\n' > "$CONTENT/httpdocs/login/index.php"
+printf 'lib-b\n' > "$CONTENT/httpdocs/lib/keep.txt"
+printf 'etc-secret-changed\n' > "$CONTENT/etc/conf/kloxo.pass"
+printf 'sqlite-clients-v2-new-domain\n' > "$CONTENT/var/lib/kloxo/panel.sqlite"
+printf 'index-v2\n' > "$T/home/client1/index.html"
+printf 'mail-v2\n' > "$T/vmail/example.test/info/msg"
+if "${TOOL[@]}" rollback --root="$CONTENT" --snap-dir="$CSNAP" --stamp="$cstamp" >/dev/null; then
+  ok "panel-only rollback runs"
+else
+  bad "panel-only rollback runs"
+fi
+[ "$(cat "$CONTENT/httpdocs/login/index.php")" = 'panel-a' ] && ok "rollback restored panel login" \
+  || bad "rollback restored panel login"
+[ "$(cat "$CONTENT/httpdocs/lib/keep.txt")" = 'lib-a' ] && ok "rollback restored panel lib" \
+  || bad "rollback restored panel lib"
+[ "$(cat "$CONTENT/etc/conf/kloxo.pass")" = 'etc-secret-changed' ] && ok "rollback left etc/ alone" \
+  || bad "rollback left etc/ alone" "$(cat "$CONTENT/etc/conf/kloxo.pass")"
+[ "$(cat "$CONTENT/var/lib/kloxo/panel.sqlite")" = 'sqlite-clients-v2-new-domain' ] \
+  && ok "rollback left panel.sqlite (clients/domains/mail records) alone" \
+  || bad "rollback left panel.sqlite (clients/domains/mail records) alone"
+[ "$(cat "$T/home/client1/index.html")" = 'index-v2' ] && ok "rollback left site files alone" \
+  || bad "rollback left site files alone"
+[ "$(cat "$T/vmail/example.test/info/msg")" = 'mail-v2' ] && ok "rollback left mailbox files alone" \
+  || bad "rollback left mailbox files alone"
+
+# Old snapshots that still contain etc/ or panel.sqlite must not restore them.
+OLD="$CSNAP/20200101000000000"
+mkdir -p "$OLD/etc/conf" "$OLD/var" "$OLD/httpdocs/login" "$OLD/bin"
+printf 'old-login\n' > "$OLD/httpdocs/login/index.php"
+printf '10.1-2026010101\n' > "$OLD/bin/kloxoversion"
+printf 'stolen-etc\n' > "$OLD/etc/conf/kloxo.pass"
+printf 'stolen-sqlite\n' > "$OLD/var/panel.sqlite"
+printf '{"stamp":"20200101000000000","paths":["etc","httpdocs/login"]}\n' > "$OLD/MANIFEST.json"
+printf 'panel-now\n' > "$CONTENT/httpdocs/login/index.php"
+if "${TOOL[@]}" rollback --root="$CONTENT" --snap-dir="$CSNAP" --stamp=20200101000000000 >/dev/null; then
+  ok "rollback of a legacy snapshot runs"
+else
+  bad "rollback of a legacy snapshot runs"
+fi
+[ "$(cat "$CONTENT/etc/conf/kloxo.pass")" = 'etc-secret-changed' ] && ok "legacy snapshot does not restore etc/" \
+  || bad "legacy snapshot does not restore etc/"
+[ "$(cat "$CONTENT/var/lib/kloxo/panel.sqlite")" = 'sqlite-clients-v2-new-domain' ] \
+  && ok "legacy snapshot does not restore panel.sqlite" \
+  || bad "legacy snapshot does not restore panel.sqlite"
+
+# Retention: 5 minor snapshots -> keep 3; then a major snapshot keeps 1 previous release.
+RET="$T/retain"
+RSNAP="$T/retain-snaps"
+mkdir -p "$RET/httpdocs/login" "$RET/httpdocs/lib" "$RET/bin" "$RET/init"
+printf 'login\n' > "$RET/httpdocs/login/index.php"
+i=1
+while [ "$i" -le 5 ]; do
+  printf '10.1-202612010%s\n' "$i" > "$RET/bin/kloxoversion"
+  printf 'lib-%s\n' "$i" > "$RET/httpdocs/lib/keep.txt"
+  "${TOOL[@]}" snapshot --root="$RET" --snap-dir="$RSNAP" >/dev/null || bad "minor snapshot $i"
+  i=$((i+1))
+  sleep 0.02
+done
+nmin="$(find "$RSNAP" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')"
+[ "$nmin" = "3" ] && ok "keeps last 3 minor panel snapshots" || bad "keeps last 3 minor panel snapshots" "count=$nmin"
+# Newest kept minor is lib-5 / 10.1-2026120105
+newest="$(ls -1 "$RSNAP" | sort | tail -1)"
+[ "$(cat "$RSNAP/$newest/bin/kloxoversion")" = '10.1-2026120105' ] \
+  && ok "newest minor snapshot is the latest 10.1 build" \
+  || bad "newest minor snapshot is the latest 10.1 build"
+
+printf '10.2-2026120201\n' > "$RET/bin/kloxoversion"
+printf 'lib-major\n' > "$RET/httpdocs/lib/keep.txt"
+"${TOOL[@]}" snapshot --root="$RET" --snap-dir="$RSNAP" >/dev/null || bad "major snapshot"
+nmaj="$(find "$RSNAP" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')"
+# current is 10.2: 1 minor (this snapshot) + 1 major (newest 10.1)
+[ "$nmaj" = "2" ] && ok "after a major snapshot keeps 1 minor and 1 previous major" \
+  || bad "after a major snapshot keeps 1 minor and 1 previous major" "count=$nmaj"
+list="$("${TOOL[@]}" snapshot --list --root="$RET" --snap-dir="$RSNAP")"
+echo "$list" | grep -q '10.2-2026120201' && echo "$list" | grep -q 'major' \
+  && ok "snapshot --list shows the major rollback point" \
+  || bad "snapshot --list shows the major rollback point" "$list"
+
 fails "snap-dir with .. rejected" "${TOOL[@]}" snapshot --root="$FAKE" --snap-dir="$SNAP/../evil"
 fails "root with .. rejected" "${TOOL[@]}" status --root="$ROOT/kloxo/../kloxo"
 

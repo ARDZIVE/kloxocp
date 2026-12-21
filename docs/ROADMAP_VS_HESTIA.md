@@ -67,7 +67,7 @@ The briefing says do not expose the legacy PHP publicly.
   FTP path.
 - Retention per target, and a verify step (list/extract test) after upload.
 - Restore test on a real server: files, databases, mail, DNS, certificates.
-- Include the panel SQLite database and `etc/conf` in the update snapshot (briefing P3 item 3).
+- Update snapshots stay panel-code only. Do not put `panel.sqlite`, `etc/conf`, sites, mail, DNS, FTP, or customer databases in the update snapshot.
 
 ### Step 5: packaging and update channel
 - `debian/` packaging and a private signed apt repo (briefing P3 item 3, first suggested prompt).

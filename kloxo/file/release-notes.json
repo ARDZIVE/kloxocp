@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122121",
+        "date": "2026-12-21",
+        "items": [
+            {
+                "subject": "Limit kloxocp snapshots to panel codebase only, excluding hosting content and panel.sqlite, implement minor/major retention rules, add list command, and update tests",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122120",
         "date": "2026-12-21",
         "items": [

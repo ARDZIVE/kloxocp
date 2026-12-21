@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122120**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122121**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -877,7 +877,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122120 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122121 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1503,14 +1503,19 @@ Work in this order. Keep every change small, tested and committed separately. Do
 ### P3: installer, packaging, updater (phase 1d)
 1. **DONE: CLI skeleton.** `kloxo/bin/kloxocp` implements `help`, `version`, `status`,
    `doctor` (optional `--install` host checks: root, Ubuntu 24.04 or 26.x, no cPanel/Plesk/ISPConfig),
-   `snapshot` / `rollback` of allow-listed paths (`bin/kloxoversion`, `init`, `etc`,
-   `file/ssl`, `httpdocs/login`) under `--root` / `--snap-dir`. `component list` works;
-   `update` and `component upgrade` exit 2. PHP 8.3, `declare(strict_types=1)`,
-   argument-array `proc_open`, no shell strings. Tests: `tests/p3/` (20 checks, php-cli only).
+   `snapshot` / `rollback` of the panel codebase only (`bin`, `sbin`, `init`, `pscript`,
+   `file`, `httpdocs/{lib,driver,theme,lang,login}`) under `--root` / `--snap-dir`.
+   Hosting content is not snapshotted: `etc/`, `panel.sqlite`, sites, mail, DNS, FTP,
+   customer databases. Default keep is 3 minor panel snapshots and 1 major.
+   `component list` works;
+   `update` / `upcp` snapshots the panel codebase, applies, health-checks, and
+   auto-rolls back the panel files on failure. `component upgrade` exits 2.
+   PHP 8.3, `declare(strict_types=1)`, argument-array `proc_open`, no shell strings.
+   Tests: `tests/p3/run-tests.sh` (php-cli only).
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122120**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122121**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
@@ -1532,9 +1537,11 @@ Work in this order. Keep every change small, tested and committed separately. Do
    `wait_for_apt_locks` names the holder, `NEEDRESTART_SUSPEND=1` skips the
    long “outdated binaries” session scan. **UNVERIFIED on a real Ubuntu VM.**
    Does not add a signed apt repo. Live two-host add is **UNVERIFIED**.
-3. **NOT DONE.** Signed apt repo, `debian/` packaging, `kloxocp update` (pre-flight →
-   snapshot → apt → migrate → validate → health-check → auto-rollback), LVM/ZFS snapshots,
-   panel-DB dump in the snapshot. `init-panel-db` / `install-hiawatha` exist
+3. **NOT DONE.** Signed apt repo, `debian/` packaging, apt-based component upgrade,
+   LVM/ZFS snapshots. `kloxocp update` / `upcp` already snapshots the panel codebase
+   (not `panel.sqlite` or hosting content), applies, health-checks, and auto-rolls
+   back those panel files. Keep 3 minor panel snapshots and 1 major.
+   `init-panel-db` / `install-hiawatha` exist
    (not verified on a real VM). Reuse `kloxo-mail apply` for service config once
    packages exist.
 
