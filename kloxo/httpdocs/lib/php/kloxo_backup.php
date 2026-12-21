@@ -1105,7 +1105,7 @@ final class KloxoBackup
 	{
 		$empty = array('total' => 0, 'rows' => array());
 		$mailbox = strtolower(trim($mailbox));
-		if (preg_match('/^[a-z0-9._+-]{1,64}@[a-z0-9.-]{1,253}$/', $mailbox) !== 1) {
+		if (preg_match('/^[a-z0-9._%+=-]{1,64}@[a-z0-9.-]{1,253}$/', $mailbox) !== 1 || str_contains($mailbox, '..')) {
 			return $empty;
 		}
 		if ($offset < 0) {
@@ -1115,16 +1115,25 @@ final class KloxoBackup
 			$limit = 0;
 		}
 		[$user, $domain] = explode('@', $mailbox, 2);
-		$bases = array(
-			self::mailDomainDir($domain) . '/' . $user . '/Maildir',
-			self::mailDomainDir($domain) . '/' . $user . '@' . $domain . '/Maildir',
-			rtrim(self::mailRoot(), '/') . '/' . $user . '/Maildir',
+		$domainDir = self::mailDomainDir($domain);
+		$homes = array(
+			$domainDir . '/' . $user,
+			$domainDir . '/' . $user . '@' . $domain,
+			rtrim(self::mailRoot(), '/') . '/' . $user,
 		);
 		$files = array();
-		foreach ($bases as $base) {
-			$files = self::collectMailboxFiles($base);
-			if ($files !== array()) {
-				break;
+		$usedHomes = array();
+		foreach ($homes as $home) {
+			if (!is_dir($home) || is_link($home)) {
+				continue;
+			}
+			$found = self::collectMailboxFiles($home);
+			if ($found === array()) {
+				continue;
+			}
+			$usedHomes[] = $home;
+			foreach ($found as $file => $mtime) {
+				$files[$file] = $mtime;
 			}
 		}
 		$search = strtolower(trim($search));
@@ -1141,10 +1150,10 @@ final class KloxoBackup
 			$sortby = 'nname';
 		}
 		$desc = strtolower(trim($sortdir)) === 'desc';
-		if ($sortby === 'from' || $sortby === 'subject' || $sortby === 'date') {
+		if ($sortby === 'from' || $sortby === 'subject' || $sortby === 'date' || $sortby === 'location') {
 			$rows = array();
 			foreach (array_keys($files) as $file) {
-				$rows[] = self::parseMailFile((string) $file);
+				$rows[] = self::messageRow((string) $file, $usedHomes);
 			}
 			usort($rows, static function (array $a, array $b) use ($sortby, $desc): int {
 				$cmp = strcasecmp((string) ($a[$sortby] ?? ''), (string) ($b[$sortby] ?? ''));
@@ -1163,8 +1172,6 @@ final class KloxoBackup
 			$file = (string) $file;
 			if ($sortby === 'mtime') {
 				$ordered[$file] = (int) $mtime;
-			} elseif ($sortby === 'location') {
-				$ordered[$file] = strtolower(basename(dirname(dirname($file))));
 			} else {
 				$ordered[$file] = strtolower(str_replace(array(',', ':'), array('_s_coma_s_', '_s_colon_s_'), $file));
 			}
@@ -1179,50 +1186,114 @@ final class KloxoBackup
 		if ($limit > 0) {
 			$paths = array_slice($paths, $offset, $limit);
 		}
-		$rows = array();
-		foreach ($paths as $file) {
-			$rows[] = self::parseMailFile((string) $file);
-		}
+		$rows = self::rowsFromFiles($paths, $usedHomes);
 
 		return array('total' => $total, 'rows' => $rows);
 	}
 
 	/** @return array<string,int> path => mtime */
-	private static function collectMailboxFiles(string $maildir): array
+	private static function collectMailboxFiles(string $root): array
 	{
 		$files = array();
-		if ($maildir === '' || !is_dir($maildir) || is_link($maildir)) {
-			return $files;
+		self::walkMailbox($root, $files, 0);
+
+		return $files;
+	}
+
+	/** @param array<string,int> $files */
+	private static function walkMailbox(string $dir, array &$files, int $depth): void
+	{
+		if ($depth > 12 || $dir === '' || !is_dir($dir) || is_link($dir)) {
+			return;
 		}
-		$dirs = array($maildir . '/new', $maildir . '/cur');
-		foreach ((array) @scandir($maildir) as $entry) {
-			if (!is_string($entry) || $entry === '.' || $entry === '..' || $entry === 'new' || $entry === 'cur' || $entry === 'tmp') {
+		foreach (array('new', 'cur') as $sub) {
+			$box = $dir . '/' . $sub;
+			if (!is_dir($box) || is_link($box)) {
 				continue;
 			}
-			$folder = $maildir . '/' . $entry;
-			if (!is_dir($folder) || is_link($folder)) {
-				continue;
-			}
-			$dirs[] = $folder . '/new';
-			$dirs[] = $folder . '/cur';
-		}
-		foreach ($dirs as $dir) {
-			if (!is_dir($dir) || is_link($dir)) {
-				continue;
-			}
-			foreach ((array) @scandir($dir) as $name) {
-				if (!is_string($name) || $name === '.' || $name === '..' || $name[0] === '.') {
+			foreach ((array) @scandir($box) as $name) {
+				if (!is_string($name) || $name === '' || $name === '.' || $name === '..' || $name[0] === '.') {
 					continue;
 				}
-				$file = $dir . '/' . $name;
+				$file = $box . '/' . $name;
 				if (!is_file($file) || is_link($file)) {
 					continue;
 				}
 				$files[$file] = (int) @filemtime($file);
 			}
 		}
+		foreach ((array) @scandir($dir) as $entry) {
+			if (!is_string($entry) || $entry === '.' || $entry === '..' || $entry === 'new' || $entry === 'cur' || $entry === 'tmp') {
+				continue;
+			}
+			$child = $dir . '/' . $entry;
+			if (!is_dir($child) || is_link($child)) {
+				continue;
+			}
+			self::walkMailbox($child, $files, $depth + 1);
+		}
+	}
 
-		return $files;
+	/**
+	 * @param list<string> $paths
+	 * @param list<string> $homes
+	 * @return list<array<string,string>>
+	 */
+	private static function rowsFromFiles(array $paths, array $homes): array
+	{
+		$rows = array();
+		foreach ($paths as $file) {
+			$rows[] = self::messageRow((string) $file, $homes);
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * @param list<string> $homes
+	 * @return array<string,string>
+	 */
+	private static function messageRow(string $file, array $homes): array
+	{
+		$row = self::parseMailFile($file);
+		$row['location'] = self::folderLabel($file, $homes);
+
+		return $row;
+	}
+
+	/** @param list<string> $homes */
+	private static function folderLabel(string $file, array $homes): string
+	{
+		$folder = dirname(dirname($file));
+		$home = '';
+		foreach ($homes as $cand) {
+			$cand = rtrim((string) $cand, '/');
+			if ($cand === '') {
+				continue;
+			}
+			if (($folder === $cand || str_starts_with($folder, $cand . '/')) && strlen($cand) > strlen($home)) {
+				$home = $cand;
+			}
+		}
+		$rel = $folder;
+		if ($home !== '' && $folder === $home) {
+			$rel = '';
+		} elseif ($home !== '' && str_starts_with($folder, $home . '/')) {
+			$rel = substr($folder, strlen($home) + 1);
+		}
+		$rel = str_replace('\\', '/', $rel);
+		if ($rel === '' || strcasecmp($rel, 'Maildir') === 0) {
+			return 'INBOX';
+		}
+		if (str_starts_with($rel, 'Maildir/')) {
+			$rel = substr($rel, strlen('Maildir/'));
+		}
+		if (str_starts_with($rel, '.')) {
+			$rel = substr($rel, 1);
+		}
+		$rel = trim(str_replace('.', '/', $rel), '/');
+
+		return $rel === '' ? 'INBOX' : $rel;
 	}
 
 	/**

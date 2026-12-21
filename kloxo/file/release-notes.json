@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122106",
+        "date": "2026-12-21",
+        "items": [
+            {
+                "subject": "Add recursive nested subfolder support and improved location labeling for Spam Training mailbox messages",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122105",
         "date": "2026-12-21",
         "items": [

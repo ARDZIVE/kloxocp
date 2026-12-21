@@ -141,11 +141,26 @@ file_put_contents($sentDir . '/out1', "Subject: sent-one\r\n\r\nout\r\n");
 $archiveDir = $base . '/var/vmail/example.test/fold/Maildir/Archive/cur';
 @mkdir($archiveDir, 0700, true);
 file_put_contents($archiveDir . '/ar1', "Subject: archive-one\r\n\r\nar\r\n");
+$nested = $base . '/var/vmail/example.test/fold/Maildir/.Sent/Clients/cur';
+@mkdir($nested, 0700, true);
+file_put_contents($nested . '/cl1', "Subject: client-one\r\n\r\ncl\r\n");
 $fold = KloxoBackup::listMailboxMessages('fold@example.test');
 $foldSubjects = array_column($fold, 'subject');
-check(count($fold) === 3 && in_array('inbox-one', $foldSubjects, true) && in_array('sent-one', $foldSubjects, true)
-	&& in_array('archive-one', $foldSubjects, true),
+$foldWhere = array();
+foreach ($fold as $row) {
+	$foldWhere[$row['subject'] ?? ''] = $row['location'] ?? '';
+}
+check(count($fold) === 4 && isset($foldWhere['inbox-one'], $foldWhere['sent-one'], $foldWhere['archive-one'], $foldWhere['client-one']),
 	'Spam Training includes messages in other Maildir folders', implode(',', $foldSubjects));
+check(($foldWhere['inbox-one'] ?? '') === 'INBOX' && ($foldWhere['sent-one'] ?? '') === 'Sent'
+	&& ($foldWhere['archive-one'] ?? '') === 'Archive' && ($foldWhere['client-one'] ?? '') === 'Sent/Clients',
+	'each message is labelled with its folder', json_encode($foldWhere));
+$us = $base . '/var/vmail/example.test/bob_smith/cur';
+@mkdir($us, 0700, true);
+file_put_contents($us . '/u1', "Subject: underscore-box\r\n\r\nu\r\n");
+$usRows = KloxoBackup::listMailboxMessages('bob_smith@example.test');
+check(count($usRows) === 1 && ($usRows[0]['subject'] ?? '') === 'underscore-box' && ($usRows[0]['location'] ?? '') === 'INBOX',
+	'a mailbox whose name contains an underscore is listed', json_encode($usRows));
 
 $lx = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/lxlib.php');
 if (preg_match('/function kloxo_pager_window\(int \$current, int \$total\): array\n\{.*?\n\}/s', $lx, $fn) === 1) {
