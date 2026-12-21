@@ -6,13 +6,13 @@
 
 body.atlas .cl-hide { display: none !important; }
 body.atlas .cl [hidden] { display: none !important; }
-body.atlas .cl { margin: 6px 0 0; text-align: left; color: var(--ink); }
+body.atlas .cl { margin: 2px 0 0; text-align: left; color: var(--ink); }
 body.atlas .cl * { box-sizing: border-box; }
 html.at-clk body.atlas .div_content .div_home_page:not(:has(.div_home_right > *)) { display: none; }
 body.atlas .cl .cl-ic { width: 16px; height: 16px; flex: none; }
 
 /* ---- hero ---- */
-body.atlas .cl-hero { margin-bottom: 12px; }
+body.atlas .cl-hero { margin-bottom: 8px; }
 body.atlas .cl-hero-act { flex: none; margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
 html body.atlas .cl a.cl-btn.cl-btn {
 	display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px; border-radius: 999px; cursor: pointer; text-decoration: none !important;
@@ -27,7 +27,7 @@ html body.atlas .cl .cl-switch a { display: inline-flex; align-items: center; ga
 html body.atlas .cl .cl-switch a:hover { color: var(--accent); }
 
 /* ---- toolbar ---- */
-body.atlas .cl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
+body.atlas .cl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
 body.atlas .cl-seg { display: inline-flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
 html body.atlas .cl button.cl-seg-b.cl-seg-b {
 	display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px !important; border: 0 !important; border-radius: 9px !important; cursor: pointer; flex: none; white-space: nowrap;
@@ -60,7 +60,7 @@ body.atlas .cl-sel-n { margin-right: auto; font-size: 13px; font-weight: 650; co
 body.atlas .cl-grid { display: flex; flex-direction: column; gap: 8px; container-type: inline-size; }
 body.atlas .cl-card {
 	--rail: var(--ok); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head meta" "ms ms" "foot foot"; align-items: center; gap: 10px 16px;
-	padding: 12px 16px 12px 20px; background: var(--surface); border: 1px solid var(--line);
+	padding: 8px 12px 8px 16px; background: var(--surface); border: 1px solid var(--line);
 	border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgb(13 22 38 / .04); transition: border-color .15s, box-shadow .15s, transform .15s;
 }
 body.atlas .cl-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--rail); }

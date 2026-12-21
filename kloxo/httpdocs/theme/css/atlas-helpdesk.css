@@ -6,12 +6,12 @@
 
 body.atlas .hd-hide { display: none !important; }
 body.atlas .hd [hidden] { display: none !important; }
-body.atlas .hd { margin: 6px 0 0; text-align: left; color: var(--ink); }
+body.atlas .hd { margin: 2px 0 0; text-align: left; color: var(--ink); }
 body.atlas .hd * { box-sizing: border-box; }
 html.at-hdk body.atlas .div_content .div_home_page:not(:has(.div_home_right > *)) { display: none; }
 
 /* ---- hero ---- */
-body.atlas .hd-hero { margin-bottom: 14px; }
+body.atlas .hd-hero { margin-bottom: 8px; }
 body.atlas .hd-hero-act { flex: none; margin-left: auto; }
 body.atlas .hd .hd-ic { width: 16px; height: 16px; flex: none; }
 html body.atlas .hd button.hd-new.hd-new {

@@ -20,17 +20,17 @@ body.atlas .div_content.at-fm .div_home_page:not(:has(.div_home_right > *)) { di
 body.atlas .fm .fm-ic { width: 16px; height: 16px; flex: none; }
 
 body.atlas .fm-hero {
-	display: flex; flex-wrap: wrap; align-items: center; gap: 14px 16px;
-	margin: 0 0 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px;
+	display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
+	margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px;
 	background: var(--surface); box-shadow: var(--shadow);
 }
 body.atlas .fm-badge {
-	flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
+	flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
 	color: var(--btn-primary); background: var(--btn-primary-tint);
 }
-body.atlas .fm-badge .fm-ic { width: 24px; height: 24px; }
+body.atlas .fm-badge .fm-ic { width: 20px; height: 20px; }
 body.atlas .fm-hero-txt { flex: 1 1 180px; min-width: 0; }
-body.atlas .fm-hero-txt h2 { margin: 0 0 4px; font: 750 20px/1.2 var(--font); color: var(--ink); }
+body.atlas .fm-hero-txt h2 { margin: 0 0 2px; font: 750 17px/1.2 var(--font); color: var(--ink); }
 body.atlas .fm-hero-txt p { margin: 0; font-size: 13.5px; color: var(--muted); }
 body.atlas .fm-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; }
 html body.atlas .fm a.fm-cr { color: var(--btn-primary); text-decoration: none; }
@@ -39,7 +39,7 @@ body.atlas .fm-cr-now { color: var(--ink); font-weight: 650; }
 body.atlas .fm-cr-s { color: var(--muted); }
 body.atlas .fm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 body.atlas .fm-chip {
-	display: flex; flex-direction: column; gap: 1px; min-width: 72px; padding: 8px 12px;
+	display: flex; flex-direction: column; gap: 1px; min-width: 72px; padding: 5px 10px;
 	border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line);
 }
 body.atlas .fm-chip em { font-style: normal; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
@@ -50,18 +50,18 @@ body.atlas .fm-octal em { display: block; font-style: normal; font-size: 11px; l
 body.atlas .fm-octal b { font: 800 28px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; color: var(--btn-primary); }
 
 body.atlas .fm-seg {
-	display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 14px; padding: 4px;
+	display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; padding: 3px;
 	border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line);
 }
 html body.atlas .fm a.fm-seg-b {
-	display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 10px;
+	display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border-radius: 9px;
 	color: var(--muted); text-decoration: none; font: 600 13px/1 var(--font);
 }
 html body.atlas .fm a.fm-seg-b:hover { color: var(--ink); background: var(--btn-ghost-hover); }
 html body.atlas .fm a.fm-seg-on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(13 22 38 / .12); }
 
 body.atlas .fm-drop {
-	display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 16px 18px;
+	display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 10px 12px;
 	border: 1.5px dashed var(--line); border-radius: 16px; background: var(--surface-2); cursor: pointer;
 	transition: border-color .15s, background .15s;
 }
@@ -230,7 +230,7 @@ html body.atlas .fm button.fm-bit-on {
 }
 body.atlas .fm-presets {
 	display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-	width: 100%; margin: 0 0 16px;
+	width: 100%; margin: 0 0 10px;
 }
 body.atlas .fm-thumb .fm-presets { justify-content: center; align-items: stretch; }
 body.atlas .fm-presets > span { font-size: 12px; color: var(--muted); margin-right: 4px; }
@@ -243,27 +243,27 @@ html body.atlas .fm button.fm-pre {
 html body.atlas .fm button.fm-pre:hover { border-color: var(--btn-primary); }
 html body.atlas .fm button.fm-pre b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
 html body.atlas .fm button.fm-pre span { font-size: 11px; color: var(--muted); }
-body.atlas .fm-extra { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 0 0 16px; }
+body.atlas .fm-extra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 10px; }
 body.atlas .fm-field { display: flex; flex-direction: column; gap: 6px; min-width: 180px; font-size: 13px; font-weight: 650; }
 html body.atlas .fm .fm-field select, html body.atlas .fm .fm-card input[type="text"], html body.atlas .fm .fm-card input[type="number"], html body.atlas .fm .fm-card input.textbox {
-	min-height: 38px; width: 100% !important; max-width: 100% !important; border-radius: 10px !important;
-	box-sizing: border-box; padding: 8px 12px !important; font-size: 14px !important;
+	min-height: 34px; width: 100% !important; max-width: 100% !important; border-radius: 10px !important;
+	box-sizing: border-box; padding: 6px 10px !important; font-size: 14px !important;
 }
 html body.atlas .fm .fm-card form { width: 100% !important; max-width: 100% !important; }
 html body.atlas .fm .fm-card input.submitbutton {
-	display: inline-flex; align-items: center; min-height: 42px; padding: 0 22px !important; margin-top: 12px !important;
+	display: inline-flex; align-items: center; min-height: 36px; padding: 0 18px !important; margin-top: 8px !important;
 	border: 0 !important; border-radius: 12px !important; cursor: pointer;
 	background: var(--btn-primary) !important; color: #fff !important; font: 650 14px/1 var(--font) !important;
 }
 body.atlas .fm-switch { display: flex; align-items: center; gap: 10px; font-size: 13.5px; cursor: pointer; }
 body.atlas .fm-actions { display: flex; justify-content: flex-end; }
 html body.atlas .fm button.fm-save {
-	display: inline-flex; align-items: center; min-height: 42px; padding: 0 22px !important; border: 0 !important;
+	display: inline-flex; align-items: center; min-height: 36px; padding: 0 18px !important; border: 0 !important;
 	border-radius: 12px !important; cursor: pointer; background: var(--btn-primary) !important; color: #fff !important;
 	font: 650 14px/1 var(--font) !important;
 }
 html body.atlas .fm button.fm-save:hover { filter: brightness(1.05); }
-body.atlas .fm-up { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+body.atlas .fm-up { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
 body.atlas .fm-up-card { min-width: 0; }
 body.atlas .fm-up-card form { margin: 0; width: 100% !important; }
 body.atlas .fm-up-card form > div,

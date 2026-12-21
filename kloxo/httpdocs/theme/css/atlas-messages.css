@@ -6,12 +6,12 @@
 
 body.atlas .ms-hide { display: none !important; }
 body.atlas .ms [hidden] { display: none !important; }
-body.atlas .ms { margin: 6px 0 0; text-align: left; color: var(--ink); }
+body.atlas .ms { margin: 2px 0 0; text-align: left; color: var(--ink); }
 body.atlas .ms * { box-sizing: border-box; }
 html.at-ms body.atlas .div_content .div_home_page:not(:has(.div_home_right > *)) { display: none; }
 
 /* ---- hero (reuses the Atlas .bk-hero look) ---- */
-body.atlas .ms-hero { margin-bottom: 14px; }
+body.atlas .ms-hero { margin-bottom: 8px; }
 body.atlas .ms-hero-act { flex: none; margin-left: auto; }
 html body.atlas .ms button.ms-new.ms-new {
 	display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px !important; border-radius: 999px !important; cursor: pointer;
