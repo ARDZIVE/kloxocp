@@ -327,7 +327,7 @@
 		var box = $('#at-pinned');
 		if (!box) { return; }
 		var list = A.pins.items();
-		box.innerHTML = '<div class="cat tone-amber"><div class="cat-h"><span class="cat-ic">' + icon('star') + '</span><h3 id="at-pin-h" title="Star an item in a menu to pin it, star it again to unpin">Pinned</h3><span class="cat-n">' + list.length + '</span></div>' +
+		box.innerHTML = '<div class="cat tone-amber"><div class="cat-h"><span class="cat-ic">' + icon('star') + '</span><h3 id="at-pin-h">Pinned</h3><span class="muted at-hide-xs">Star an item in a menu to pin it, star it again to unpin</span><span class="cat-n">' + list.length + '</span></div>' +
 			(list.length ? '<div class="tgrid">' + list.map(pinTile).join('') + '</div>'
 				: '<p class="muted at-pin-empty">Nothing pinned yet. Open a dock menu and star an item.</p>') + '</div>';
 		$$('button[data-pinkey]', box).forEach(function (b) {
