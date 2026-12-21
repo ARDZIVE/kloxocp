@@ -3132,6 +3132,27 @@ final class KloxoBackup
 		return self::listTarMembers($archive, $type === 'tgz');
 	}
 
+	/**
+	 * Walk archive members without holding the whole `tar -t` listing.
+	 * $fn receives array{name:string,link:bool}. Return false to stop.
+	 *
+	 * @param callable(array{name:string,link:bool}): (bool|void) $fn
+	 */
+	public static function eachArchiveMember(string $archive, callable $fn): void
+	{
+		$type = self::archiveType($archive);
+		if ($type === 'zip') {
+			foreach (self::listZipMembers($archive) as $row) {
+				if ($fn($row) === false) {
+					return;
+				}
+			}
+
+			return;
+		}
+		self::eachTarMember($archive, $type === 'tgz', $fn);
+	}
+
 	/** @return list<array{kind:string,name:string}> */
 	public static function serializedClasses(string $raw): array
 	{
@@ -3236,73 +3257,129 @@ final class KloxoBackup
 
 	private static function listTarMembers(string $archive, bool $gzip): array
 	{
+		$out = array();
+		self::eachTarMember($archive, $gzip, static function (array $row) use (&$out): void {
+			$out[] = $row;
+		});
+
+		return $out;
+	}
+
+	/**
+	 * @param callable(array{name:string,link:bool}): (bool|void) $fn
+	 */
+	private static function eachTarMember(string $archive, bool $gzip, callable $fn): void
+	{
+		if (self::$runCmd !== null) {
+			foreach (self::listTarMembersViaRun($archive, $gzip) as $row) {
+				if ($fn($row) === false) {
+					return;
+				}
+			}
+
+			return;
+		}
 		$tar = self::firstExec(array('/usr/bin/tar', '/bin/tar', 'tar'));
 		$bin = $tar !== '' ? $tar : 'tar';
 		$argv = array($bin, '-t', '-f', $archive);
 		if ($gzip) {
 			array_splice($argv, 1, 0, '-z');
 		}
-		// Capture stderr too so a failed list shows "not in gzip format" / permission.
-		$r = self::run($argv, null, null, false);
-		if (($r['code'] ?? 1) !== 0) {
-			// Retry the other compression guess when magic/extension disagree
-			// (truncated upload often has gzip magic but a broken stream).
-			$alt = $argv;
-			$zPos = array_search('-z', $alt, true);
-			if ($gzip && $zPos !== false) {
-				unset($alt[$zPos]);
-				$alt = array_values($alt);
-			} elseif (!$gzip) {
-				array_splice($alt, 1, 0, '-z');
-			} else {
-				$alt = array();
-			}
-			if ($alt !== array()) {
-				$r2 = self::run($alt, null, null, false);
-				if (($r2['code'] ?? 1) === 0) {
-					$r = $r2;
-					$argv = $alt;
+		$listFile = tempnam(sys_get_temp_dir(), 'kloxo-tar-');
+		if ($listFile === false) {
+			throw new KloxoBackupException('could not list ' . basename($archive));
+		}
+		try {
+			$listed = self::streamTarToFile($argv, $listFile);
+			if ($listed['code'] !== 0) {
+				$alt = $argv;
+				$zPos = array_search('-z', $alt, true);
+				if ($gzip && $zPos !== false) {
+					unset($alt[$zPos]);
+					$alt = array_values($alt);
+				} elseif (!$gzip) {
+					array_splice($alt, 1, 0, '-z');
+				} else {
+					$alt = array();
+				}
+				if ($alt !== array()) {
+					$listed = self::streamTarToFile($alt, $listFile);
 				}
 			}
+			if ($listed['code'] !== 0) {
+				$detail = self::shortCmdError($listed['err']);
+				throw new KloxoBackupException(
+					'could not list ' . basename($archive) . ($detail !== '' ? ': ' . $detail : '')
+				);
+			}
+			$fh = @fopen($listFile, 'r');
+			if ($fh === false) {
+				throw new KloxoBackupException('could not list ' . basename($archive));
+			}
+			while (($line = fgets($fh)) !== false) {
+				$name = trim($line);
+				if ($name === '' || str_starts_with($name, 'tar:')
+					|| str_starts_with($name, 'gzip:') || str_contains($name, ': ')) {
+					continue;
+				}
+				if ($fn(array('name' => $name, 'link' => false)) === false) {
+					break;
+				}
+			}
+			fclose($fh);
+		} finally {
+			@unlink($listFile);
 		}
+	}
+
+	/**
+	 * @param list<string> $argv
+	 * @return array{code:int,err:string}
+	 */
+	private static function streamTarToFile(array $argv, string $dest): array
+	{
+		$p = @proc_open($argv, array(
+			0 => array('file', '/dev/null', 'r'),
+			1 => array('file', $dest, 'w'),
+			2 => array('pipe', 'w'),
+		), $pipes);
+		if (!is_resource($p)) {
+			return array('code' => 127, 'err' => 'could not start tar');
+		}
+		$err = (string) stream_get_contents($pipes[2]);
+		fclose($pipes[2]);
+
+		return array('code' => proc_close($p), 'err' => $err);
+	}
+
+	/**
+	 * Fake-command path used by tests: keep the old slurped listing.
+	 *
+	 * @return list<array{name:string,link:bool}>
+	 */
+	private static function listTarMembersViaRun(string $archive, bool $gzip): array
+	{
+		$tar = self::firstExec(array('/usr/bin/tar', '/bin/tar', 'tar'));
+		$bin = $tar !== '' ? $tar : 'tar';
+		$argv = array($bin, '-t', '-f', $archive);
+		if ($gzip) {
+			array_splice($argv, 1, 0, '-z');
+		}
+		$r = self::run($argv, null, null, false);
 		if (($r['code'] ?? 1) !== 0) {
 			$detail = self::shortCmdError($r['out'] ?? '');
 			throw new KloxoBackupException(
 				'could not list ' . basename($archive) . ($detail !== '' ? ': ' . $detail : '')
 			);
 		}
-		$names = array();
+		$out = array();
 		foreach (preg_split("/\r\n|\n|\r/", (string) ($r['out'] ?? '')) as $line) {
 			$name = trim($line);
 			if ($name === '' || str_starts_with($name, 'tar:')
 				|| str_starts_with($name, 'gzip:') || str_contains($name, ': ')) {
 				continue;
 			}
-			$names[] = $name;
-		}
-		$links = array();
-		$vArgv = $argv;
-		$tPos = array_search('-t', $vArgv, true);
-		if ($tPos !== false) {
-			$vArgv[$tPos] = '-tv';
-			$vr = self::run($vArgv, null, null, true);
-			if (($vr['code'] ?? 1) === 0) {
-				foreach (preg_split("/\r\n|\n|\r/", (string) ($vr['out'] ?? '')) as $line) {
-					$line = trim($line);
-					if ($line === '' || ($line[0] !== 'l' && $line[0] !== 'h')) {
-						continue;
-					}
-					foreach ($names as $n) {
-						if ($n !== '' && str_contains($line, $n)) {
-							$links[$n] = true;
-						}
-					}
-				}
-			}
-		}
-		$out = array();
-		foreach ($names as $name) {
-			$out[] = array('name' => $name, 'link' => isset($links[$name]));
+			$out[] = array('name' => $name, 'link' => false);
 		}
 
 		return $out;

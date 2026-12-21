@@ -73,7 +73,7 @@ declare(strict_types=1);
 	}
 })();
 
-const KCP_VERSION = '10.1-2026122110';
+const KCP_VERSION = '10.1-2026122111';
 
 /** Paths copied by snapshot / rollback, relative to the program root. */
 const KCP_SNAP_PATHS = [
@@ -1720,9 +1720,10 @@ TXT;
             return ['ok' => false, 'detail' => 'empty conf'];
         }
         $want = [
-            'memory_limit] = 256M',
+            'php_value[memory_limit] = 256M',
+            'php_value[max_execution_time] = 90',
             'request_terminate_timeout = 14400s',
-            'default_socket_timeout] = 15',
+            'php_value[default_socket_timeout] = 15',
             'pm.max_children = 4',
             'zlib.output_compression] = off',
             'upload_max_filesize] = 65536M',
@@ -1749,20 +1750,20 @@ TXT;
             $raw2 = preg_replace('/^pm\.max_children\s*=\s*.*$/m', 'pm.max_children = 4', $raw2, 1) ?? $raw2;
             $raw2 = preg_replace('/^request_terminate_timeout\s*=\s*.*$/m', 'request_terminate_timeout = 14400s', $raw2, 1) ?? $raw2;
             $raw2 = preg_replace(
-                '/^php_admin_value\[memory_limit\]\s*=\s*.*$/m',
-                'php_admin_value[memory_limit] = 256M',
+                '/^php_(?:admin_)?value\[memory_limit\]\s*=\s*.*$/m',
+                'php_value[memory_limit] = 256M',
                 $raw2,
                 1
             ) ?? $raw2;
             $raw2 = preg_replace(
-                '/^php_admin_value\[default_socket_timeout\]\s*=\s*.*$/m',
-                'php_admin_value[default_socket_timeout] = 15',
+                '/^php_(?:admin_)?value\[default_socket_timeout\]\s*=\s*.*$/m',
+                'php_value[default_socket_timeout] = 15',
                 $raw2,
                 1
             ) ?? $raw2;
             $raw2 = preg_replace(
-                '/^php_admin_value\[max_execution_time\]\s*=\s*.*$/m',
-                'php_admin_value[max_execution_time] = 90',
+                '/^php_(?:admin_)?value\[max_execution_time\]\s*=\s*.*$/m',
+                'php_value[max_execution_time] = 90',
                 $raw2,
                 1
             ) ?? $raw2;

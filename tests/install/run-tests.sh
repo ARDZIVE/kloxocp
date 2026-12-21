@@ -424,14 +424,16 @@ else
 fi
 # Domain Home hang used to OOM the host: unlimited memory_limit, 12000s
 # terminate, 600s socket timeout, 6 uncapped workers, zlib+flush spin.
-if grep -q 'memory_limit] = 256M' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
+if grep -q 'php_value\[memory_limit\] = 256M' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
+  && ! grep -q 'php_admin_value\[memory_limit\]' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
   && ! grep -q 'memory_limit] = -1' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
   && grep -q 'request_terminate_timeout = 14400s' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
   && ! grep -q 'request_terminate_timeout = 600s' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
   && ! grep -q 'request_terminate_timeout = 12000s' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
   && grep -q 'default_socket_timeout] = 15' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
   && grep -q 'pm.max_children = 4' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
-  && grep -q 'max_execution_time] = 90' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
+  && grep -q 'php_value\[max_execution_time\] = 90' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
+  && ! grep -q 'php_admin_value\[max_execution_time\]' "$ROOT/kloxo/init/kloxo-php-fpm.conf" \
   && grep -q 'zlib.output_compression] = off' "$ROOT/kloxo/init/kloxo-php-fpm.conf"; then
   ok "panel FPM caps memory/timeouts so Domain Home cannot OOM the host"
 else

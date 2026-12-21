@@ -37,7 +37,8 @@ $lxclass = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/lxclass.p
 $linuxFs = (string) file_get_contents($root . '/kloxo/httpdocs/lib/html/linuxfslib.php');
 
 // --- FPM hard caps ---
-if (str_contains($fpm, 'memory_limit] = 256M')
+if (str_contains($fpm, 'php_value[memory_limit] = 256M')
+	&& !str_contains($fpm, 'php_admin_value[memory_limit]')
 	&& !str_contains($fpm, 'memory_limit] = -1')
 	&& str_contains($fpm, 'request_terminate_timeout = 14400s')
 	&& !str_contains($fpm, 'request_terminate_timeout = 600s')
@@ -45,7 +46,8 @@ if (str_contains($fpm, 'memory_limit] = 256M')
 	&& str_contains($fpm, 'default_socket_timeout] = 15')
 	&& !str_contains($fpm, 'default_socket_timeout] = 600')
 	&& str_contains($fpm, 'pm.max_children = 4')
-	&& str_contains($fpm, 'max_execution_time] = 90')
+	&& str_contains($fpm, 'php_value[max_execution_time] = 90')
+	&& !str_contains($fpm, 'php_admin_value[max_execution_time]')
 	&& str_contains($fpm, 'zlib.output_compression] = off')) {
 	ok('FPM: 256M / 14400s terminate / 15s socket / 4 children / zlib off');
 } else {

@@ -33,25 +33,31 @@ final class KloxoCpanel
 		if (!class_exists('KloxoBackup', false)) {
 			include_once __DIR__ . '/kloxo_backup.php';
 		}
+		$state = self::emptyDetectState();
 		try {
-			$members = KloxoBackup::listArchiveMembers($archive);
+			KloxoBackup::eachArchiveMember($archive, static function (array $row) use (&$state): bool {
+				$name = isset($row['name']) ? (string) $row['name'] : '';
+				if ($name === '' || !self::safeMember($name)) {
+					$state['unsafe'] = true;
+
+					return false;
+				}
+				self::noteMember($state, $name);
+
+				return true;
+			});
 		} catch (Throwable $e) {
 			$empty['detail'] = $e->getMessage();
 
 			return $empty;
 		}
-		$names = array();
-		foreach ($members as $row) {
-			$name = isset($row['name']) ? (string) $row['name'] : '';
-			if ($name === '' || !self::safeMember($name)) {
-				$empty['detail'] = 'unsafe archive member';
+		if (!empty($state['unsafe'])) {
+			$empty['detail'] = 'unsafe archive member';
 
-				return $empty;
-			}
-			$names[] = $name;
+			return $empty;
 		}
 
-		return self::detectFromMembers($names);
+		return self::detectFromState($state);
 	}
 
 	public static function hasKloxoMetadata(string $archive): bool
@@ -97,61 +103,88 @@ final class KloxoCpanel
 	 */
 	public static function detectFromMembers(array $names): array
 	{
-		$kloxo = false;
-		$homedir = false;
-		$cp = false;
-		$userdata = false;
-		$mysql = false;
-		$root = '';
-		$user = '';
+		$state = self::emptyDetectState();
 		foreach ($names as $raw) {
 			if (!self::safeMember((string) $raw)) {
 				return array('format' => 'unknown', 'user' => '', 'root' => '', 'detail' => 'unsafe archive member');
 			}
-			$name = self::normMember((string) $raw);
-			if ($name === '') {
-				continue;
-			}
-			$base = basename($name);
-			if ($base === 'kloxo.file' || $base === 'lxadmin.file') {
-				$kloxo = true;
-			}
-			if ($name === 'homedir' || str_starts_with($name, 'homedir/')
-				|| str_contains($name, '/homedir/') || str_ends_with($name, '/homedir')) {
-				$homedir = true;
-			}
-			if (preg_match('#(?:^|/)cp/([^/]+)$#', $name, $m) === 1) {
-				$cp = true;
-				$user = $user !== '' ? $user : $m[1];
-			}
-			if ($name === 'userdata' || str_starts_with($name, 'userdata/')
-				|| str_contains($name, '/userdata/')) {
-				$userdata = true;
-			}
-			if ($name === 'mysql' || str_starts_with($name, 'mysql/')
-				|| str_contains($name, '/mysql/') || $base === 'mysql.sql') {
-				$mysql = true;
-			}
-			if ($root === '' && preg_match('#^(cpmove-[A-Za-z0-9._-]+|backup-[^/]+)/#', $name, $m) === 1) {
-				$root = $m[1];
-				if ($user === '' && str_starts_with($root, 'cpmove-')) {
-					$user = substr($root, 7);
-				}
+			self::noteMember($state, (string) $raw);
+		}
+
+		return self::detectFromState($state);
+	}
+
+	/** @return array{kloxo:bool,homedir:bool,cp:bool,userdata:bool,mysql:bool,root:string,user:string,unsafe:bool} */
+	private static function emptyDetectState(): array
+	{
+		return array(
+			'kloxo' => false,
+			'homedir' => false,
+			'cp' => false,
+			'userdata' => false,
+			'mysql' => false,
+			'root' => '',
+			'user' => '',
+			'unsafe' => false,
+		);
+	}
+
+	/**
+	 * @param array{kloxo:bool,homedir:bool,cp:bool,userdata:bool,mysql:bool,root:string,user:string,unsafe:bool} $state
+	 */
+	private static function noteMember(array &$state, string $raw): void
+	{
+		$name = self::normMember($raw);
+		if ($name === '') {
+			return;
+		}
+		$base = basename($name);
+		if ($base === 'kloxo.file' || $base === 'lxadmin.file') {
+			$state['kloxo'] = true;
+		}
+		if ($name === 'homedir' || str_starts_with($name, 'homedir/')
+			|| str_contains($name, '/homedir/') || str_ends_with($name, '/homedir')) {
+			$state['homedir'] = true;
+		}
+		if (preg_match('#(?:^|/)cp/([^/]+)$#', $name, $m) === 1) {
+			$state['cp'] = true;
+			$state['user'] = $state['user'] !== '' ? $state['user'] : $m[1];
+		}
+		if ($name === 'userdata' || str_starts_with($name, 'userdata/')
+			|| str_contains($name, '/userdata/')) {
+			$state['userdata'] = true;
+		}
+		if ($name === 'mysql' || str_starts_with($name, 'mysql/')
+			|| str_contains($name, '/mysql/') || $base === 'mysql.sql') {
+			$state['mysql'] = true;
+		}
+		if ($state['root'] === '' && preg_match('#^(cpmove-[A-Za-z0-9._-]+|backup-[^/]+)/#', $name, $m) === 1) {
+			$state['root'] = $m[1];
+			if ($state['user'] === '' && str_starts_with($state['root'], 'cpmove-')) {
+				$state['user'] = substr($state['root'], 7);
 			}
 		}
-		if ($kloxo) {
+	}
+
+	/**
+	 * @param array{kloxo:bool,homedir:bool,cp:bool,userdata:bool,mysql:bool,root:string,user:string,unsafe:bool} $state
+	 * @return array{format:string,user:string,root:string,detail:string}
+	 */
+	private static function detectFromState(array $state): array
+	{
+		if (!empty($state['kloxo'])) {
 			return array('format' => 'kloxo', 'user' => '', 'root' => '', 'detail' => 'Kloxo backup');
 		}
-		if ($homedir && ($cp || $userdata || $mysql)) {
+		if (!empty($state['homedir']) && (!empty($state['cp']) || !empty($state['userdata']) || !empty($state['mysql']))) {
 			return array(
 				'format' => 'cpanel',
-				'user' => $user,
-				'root' => $root,
+				'user' => (string) $state['user'],
+				'root' => (string) $state['root'],
 				'detail' => 'cPanel account backup',
 			);
 		}
 
-		return array('format' => 'unknown', 'user' => '', 'root' => $root, 'detail' => 'unrecognised backup');
+		return array('format' => 'unknown', 'user' => '', 'root' => (string) $state['root'], 'detail' => 'unrecognised backup');
 	}
 
 	/**
@@ -518,7 +551,7 @@ final class KloxoCpanel
 	private static function stageDatabases(string $root, string $pack, array &$inv, string $id): void
 	{
 		$mysql = $root . '/mysql';
-		$grants = is_file($root . '/mysql.sql') ? (string) file_get_contents($root . '/mysql.sql') : '';
+		$grantFile = is_file($root . '/mysql.sql') ? $root . '/mysql.sql' : '';
 		$out = array();
 		foreach ((array) ($inv['databases'] ?? array()) as $db) {
 			if (!is_array($db)) {
@@ -531,14 +564,11 @@ final class KloxoCpanel
 			}
 			$user = $name;
 			$pass = self::randomPass();
-			if ($grants !== '' && preg_match(
-				"/GRANT\\s+.+\\s+ON\\s+`?" . preg_quote($name, '/') . "`?\\.\\*\\s+TO\\s+'([^']+)'@[^ ]+\\s+IDENTIFIED BY(?: PASSWORD)?\\s+'([^']*)'/i",
-				$grants,
-				$m
-			) === 1) {
-				$user = $m[1];
-				if ($m[2] !== '' && $m[2][0] !== '*') {
-					$pass = $m[2];
+			$grant = $grantFile !== '' ? self::grantForDatabase($grantFile, $name) : array('user' => '', 'password' => '');
+			if ($grant['user'] !== '') {
+				$user = $grant['user'];
+				if ($grant['password'] !== '') {
+					$pass = $grant['password'];
 				}
 			}
 			$stage = $pack . '/.db-' . $name;
@@ -551,6 +581,39 @@ final class KloxoCpanel
 		}
 		$inv['databases'] = $out;
 		unset($mysql);
+	}
+
+	/** @return array{user:string,password:string} */
+	private static function grantForDatabase(string $file, string $db): array
+	{
+		$empty = array('user' => '', 'password' => '');
+		$fh = @fopen($file, 'r');
+		if ($fh === false) {
+			return $empty;
+		}
+		$pat = "/GRANT\\s+.+\\s+ON\\s+`?" . preg_quote($db, '/') . "`?\\.\\*\\s+TO\\s+'([^']+)'@[^ ]+\\s+IDENTIFIED BY(?: PASSWORD)?\\s+'([^']*)'/i";
+		$carry = '';
+		while (($line = fgets($fh)) !== false) {
+			$carry .= $line;
+			if (strlen($carry) > 8192) {
+				$carry = substr($carry, -4096);
+			}
+			if (preg_match($pat, $carry, $m) === 1) {
+				fclose($fh);
+				$pass = (string) $m[2];
+				if ($pass !== '' && $pass[0] === '*') {
+					$pass = '';
+				}
+
+				return array('user' => (string) $m[1], 'password' => $pass);
+			}
+			if (str_ends_with(rtrim($carry), ';')) {
+				$carry = '';
+			}
+		}
+		fclose($fh);
+
+		return $empty;
 	}
 
 	private static function stageMail(string $root, string $pack, array $inv, string $id): void

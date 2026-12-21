@@ -69,6 +69,7 @@ file_put_contents($cp . '/homedir/public_html/index.html', "hello-cpanel\n");
 file_put_contents($cp . '/homedir/mail/example.test/info/cur/1.msg', "Subject: hi\n\nbody\n");
 file_put_contents($cp . '/homedir/etc/example.test/passwd', "info:x:0:0:::\n");
 file_put_contents($cp . '/mysql/bob_wp.sql', "CREATE TABLE wp (id int);\nINSERT INTO wp VALUES (1);\n");
+file_put_contents($cp . '/mysql.sql', "GRANT ALL PRIVILEGES ON `bob_wp`.* TO 'bob_wp'@'localhost' IDENTIFIED BY 'WpPass_9';\n");
 $cpTgz = $base . '/cpmove-bob.tar.gz';
 tar_create($cpTgz, $base, array('cpmove-bob'));
 
@@ -98,6 +99,8 @@ check(isset($inv['mail'][0]['user']) && $inv['mail'][0]['user'] === 'info',
 	'inventory lists the mailbox', json_encode($inv['mail'] ?? null));
 check(isset($inv['databases'][0]['name']) && $inv['databases'][0]['name'] === 'bob_wp',
 	'inventory lists the database', json_encode($inv['databases'] ?? null));
+check(($inv['databases'][0]['user'] ?? '') === 'bob_wp' && ($inv['databases'][0]['password'] ?? '') === 'WpPass_9',
+	'cPanel database grant is read without loading mysql.sql whole', json_encode($inv['databases'][0] ?? null));
 
 $unpack = $base . '/unpack';
 @mkdir($unpack, 0700, true);
@@ -174,6 +177,11 @@ check(str_contains($src, 'KloxoCpanel::prepareRestoreArchive'),
 $core = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/lxclass.php');
 check(str_contains($core, 'KloxoCpanel::prepareRestoreArchive'),
 	'doCoreRestore converts a cPanel archive before unpack');
+$cpSrc = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_cpanel.php');
+$bakSrc = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_backup.php');
+check(str_contains($cpSrc, 'eachArchiveMember') && str_contains($bakSrc, 'function eachArchiveMember')
+	&& str_contains($bakSrc, 'streamTarToFile') && !str_contains($cpSrc, "file_get_contents(\$root . '/mysql.sql')"),
+	'cPanel detect streams the archive listing and grant file');
 $inc = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/html/include.php');
 check(str_contains($inc, 'kloxo_cpanel.php'), 'panel boot loads the cPanel converter');
 

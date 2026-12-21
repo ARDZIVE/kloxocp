@@ -227,6 +227,12 @@ $lxbackupSrc = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/html/lxba
 check(str_contains($lxbackupSrc, "ini_set('memory_limit', '1024M')")
 	&& str_contains($lxbackupSrc, '@set_time_limit(0)'),
 	'restore metadata and in-process restore lift the panel memory and time caps');
+$fpmRestore = (string) file_get_contents($repo . '/kloxo/init/kloxo-php-fpm.conf');
+check(str_contains($fpmRestore, 'php_value[memory_limit] = 256M')
+	&& !str_contains($fpmRestore, 'php_admin_value[memory_limit]')
+	&& str_contains($fpmRestore, 'php_value[max_execution_time] = 90')
+	&& !str_contains($fpmRestore, 'php_admin_value[max_execution_time]'),
+	'panel FPM lets a restore request raise the 256M and 90s caps');
 
 echo "$pass passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);
