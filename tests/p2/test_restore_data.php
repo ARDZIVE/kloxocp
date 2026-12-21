@@ -112,6 +112,54 @@ $n = KloxoBackup::installExtractedMaildirs('armeniencatholique.fr', $atPack);
 check($n >= 1 && is_file($base . '/var/vmail/armeniencatholique.fr/reservation/Maildir/cur/m'),
 	'user@domain Maildir folders install under the local part');
 
+$curPack = $base . '/mailcur';
+@mkdir($curPack . '/armeniencatholique.fr/info/Maildir/cur', 0700, true);
+@mkdir($curPack . '/armeniencatholique.fr/info/Maildir/new', 0700, true);
+file_put_contents($curPack . '/armeniencatholique.fr/info/Maildir/cur/now', "From: i@example\nSubject: Now\n\nnow\n");
+$curTgz = $extract . '/armeniencatholique.fr-mmail-any-1794851011.tgz';
+$p = proc_open(
+	array('tar', '-czf', $curTgz, '-C', $curPack, 'armeniencatholique.fr'),
+	array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')),
+	$cpipes
+);
+fclose($cpipes[0]);
+stream_get_contents($cpipes[1]);
+stream_get_contents($cpipes[2]);
+fclose($cpipes[1]);
+fclose($cpipes[2]);
+check(proc_close($p) === 0 && is_file($curTgz), 'packed a current Kloxo mail archive');
+$curOk = false;
+$curErr = '';
+try {
+	$curOk = KloxoBackup::unpackMailDomain('armeniencatholique.fr', $extract, '1794851011');
+} catch (Throwable $e) {
+	$curErr = $e->getMessage();
+}
+check($curOk && $curErr === ''
+	&& is_file($base . '/var/vmail/armeniencatholique.fr/info/Maildir/cur/now'),
+	'current Kloxo pack domain/user/Maildir restores', $curErr);
+
+$cpPack = $base . '/mailcp';
+@mkdir($cpPack . '/armeniencatholique.fr/sales/cur', 0700, true);
+@mkdir($cpPack . '/armeniencatholique.fr/sales/new', 0700, true);
+file_put_contents($cpPack . '/armeniencatholique.fr/sales/cur/c', "From: s@example\nSubject: Sale\n\nsale\n");
+$n = KloxoBackup::installExtractedMaildirs('armeniencatholique.fr', $cpPack);
+check($n >= 1 && is_file($base . '/var/vmail/armeniencatholique.fr/sales/Maildir/cur/c'),
+	'cPanel domain/user Maildir installs under Maildir');
+
+KloxoBackup::resetMailRestoreState();
+$again = false;
+try {
+	$again = KloxoBackup::unpackMailDomain('armeniencatholique.fr', $extract, '1794851010');
+} catch (Throwable $e) {
+	$again = false;
+}
+@unlink($mailTgz);
+$client = (object) array('domain_l' => array((object) array('nname' => 'armeniencatholique.fr')));
+$skipped = KloxoBackup::restoreClientMail($extract, $client, '1794851010');
+check($again && in_array('armeniencatholique.fr', $skipped, true),
+	'restoreClientMail skips a domain already placed in this restore');
+
 echo "== schema create before import\n";
 $seen = array();
 KloxoBackup::$runCmd = static function (array $argv) use (&$seen): array {

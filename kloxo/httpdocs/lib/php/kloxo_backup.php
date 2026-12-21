@@ -850,6 +850,7 @@ final class KloxoBackup
 			throw new KloxoBackupException('mail archive for ' . $d . ' contained no Maildir');
 		}
 		self::chownMailDomain($d);
+		self::$mailPlaced[$d] = true;
 
 		return true;
 	}
@@ -876,6 +877,12 @@ final class KloxoBackup
 	{
 		$d = strtolower($domain);
 		$id = self::safeName($id);
+		foreach (array('tgz', 'tar', 'zip') as $ext) {
+			$direct = rtrim($bdir, '/') . '/' . $d . '-mmail-any-' . $id . '.' . $ext;
+			if (is_file($direct)) {
+				return $direct;
+			}
+		}
 		$exact = self::findExtractedFile($bdir, '/^' . preg_quote($d, '/') . '-mmail-[^-]+-' . preg_quote($id, '/') . '\.(tgz|tar|zip)$/i');
 		if ($exact !== '') {
 			return $exact;
@@ -951,7 +958,12 @@ final class KloxoBackup
 				$n++;
 				continue;
 			}
-			self::copyTree($src, $dest);
+			// Leftover /var/vmail/<user>/Maildir must not replace mail just restored.
+			if ($onlyDirect && self::isMaildir($dest)) {
+				$n++;
+				continue;
+			}
+			self::placeMaildir($src, $dest);
 			$n++;
 		}
 
@@ -964,6 +976,29 @@ final class KloxoBackup
 		$found = array();
 		$root = realpath($srcRoot);
 		if ($root === false) {
+			return $found;
+		}
+		foreach (array($root, $root . '/' . $domain) as $base) {
+			if (!is_dir($base)) {
+				continue;
+			}
+			foreach ((array) @scandir($base) as $entry) {
+				if (!is_string($entry) || $entry === '.' || $entry === '..' || $entry[0] === '.') {
+					continue;
+				}
+				$user = self::mailLocalPart($entry, $domain);
+				if ($user === '' || strcasecmp($user, $domain) === 0) {
+					continue;
+				}
+				$cand = $base . '/' . $entry . '/Maildir';
+				if (self::isMaildir($cand)) {
+					$found[$user] = $cand;
+				} elseif (self::isMaildir($base . '/' . $entry)) {
+					$found[$user] = $base . '/' . $entry;
+				}
+			}
+		}
+		if ($found !== array()) {
 			return $found;
 		}
 		$it = new RecursiveIteratorIterator(
@@ -983,11 +1018,11 @@ final class KloxoBackup
 				continue;
 			}
 			$user = '';
-			$base = $f->getFilename();
-			if (strcasecmp($base, 'Maildir') === 0) {
+			$baseName = $f->getFilename();
+			if (strcasecmp($baseName, 'Maildir') === 0) {
 				$user = basename(dirname($path));
 			} else {
-				$user = $base;
+				$user = $baseName;
 			}
 			$user = self::mailLocalPart($user, $domain);
 			if ($user === '' || strcasecmp($user, $domain) === 0) {
@@ -997,6 +1032,21 @@ final class KloxoBackup
 		}
 
 		return $found;
+	}
+
+	private static function placeMaildir(string $src, string $dest): void
+	{
+		$parent = dirname($dest);
+		if (!is_dir($parent) && !@mkdir($parent, 0750, true) && !is_dir($parent)) {
+			throw new KloxoBackupException('cannot create ' . $parent);
+		}
+		if (is_dir($dest)) {
+			self::removeTree($dest);
+		}
+		if (@rename($src, $dest)) {
+			return;
+		}
+		self::copyTree($src, $dest);
 	}
 
 	private static function isMaildir(string $dir): bool
@@ -1142,6 +1192,13 @@ final class KloxoBackup
 		if (!is_dir($dest) && !@mkdir($dest, 0750, true) && !is_dir($dest)) {
 			throw new KloxoBackupException('cannot create ' . $dest);
 		}
+		if (self::$runCmd === null) {
+			$cp = self::firstExec(array('/bin/cp', '/usr/bin/cp', 'cp'));
+			$r = self::run(array($cp !== '' ? $cp : 'cp', '-a', rtrim($src, '/') . '/.', $dest));
+			if (($r['code'] ?? 1) === 0) {
+				return;
+			}
+		}
 		$it = new RecursiveIteratorIterator(
 			new RecursiveDirectoryIterator($src, FilesystemIterator::SKIP_DOTS),
 			RecursiveIteratorIterator::SELF_FIRST
@@ -1177,6 +1234,13 @@ final class KloxoBackup
 		if (!is_dir($dest) || !function_exists('posix_getpwnam') || !@posix_getpwnam('vmail')) {
 			return;
 		}
+		if (self::$runCmd === null) {
+			$chown = self::firstExec(array('/bin/chown', '/usr/bin/chown', 'chown'));
+			$r = self::run(array($chown !== '' ? $chown : 'chown', '-R', 'vmail:vmail', $dest));
+			if (($r['code'] ?? 1) === 0) {
+				return;
+			}
+		}
 		$it = new RecursiveIteratorIterator(
 			new RecursiveDirectoryIterator($dest, FilesystemIterator::SKIP_DOTS),
 			RecursiveIteratorIterator::SELF_FIRST
@@ -1194,8 +1258,15 @@ final class KloxoBackup
 
 	private static function removeTree(string $dir): void
 	{
-		if (!is_dir($dir)) {
+		if (!is_dir($dir) || is_link($dir) || $dir === '' || $dir === '/') {
 			return;
+		}
+		if (self::$runCmd === null) {
+			$rm = self::firstExec(array('/bin/rm', '/usr/bin/rm', 'rm'));
+			$r = self::run(array($rm !== '' ? $rm : 'rm', '-rf', '--', $dir));
+			if (($r['code'] ?? 1) === 0 && !is_dir($dir)) {
+				return;
+			}
 		}
 		$it = new RecursiveIteratorIterator(
 			new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
@@ -1296,6 +1367,14 @@ final class KloxoBackup
 
 	/** @var list<string> */
 	public static array $restoreDataErrors = array();
+
+	/** Domains whose mail archive was already placed in this restore. */
+	public static array $mailPlaced = array();
+
+	public static function resetMailRestoreState(): void
+	{
+		self::$mailPlaced = array();
+	}
 
 	/**
 	 * Live table count. SHOW TABLES, not information_schema, and a short timeout
@@ -1473,6 +1552,10 @@ final class KloxoBackup
 				continue;
 			}
 			if (function_exists('exists_in_db') && !exists_in_db(null, 'domain', (string) $dom->nname)) {
+				continue;
+			}
+			if (!empty(self::$mailPlaced[$domain])) {
+				$done[] = $domain;
 				continue;
 			}
 			try {

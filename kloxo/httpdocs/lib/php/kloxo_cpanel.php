@@ -564,26 +564,8 @@ final class KloxoCpanel
 			if ($domain === '' || !is_dir($src)) {
 				continue;
 			}
-			$stage = $pack . '/.mail-' . $domain;
-			@mkdir($stage . '/' . $domain, 0700, true);
-			foreach ((array) @scandir($src) as $box) {
-				if (!is_string($box) || $box === '.' || $box === '..' || $box[0] === '.') {
-					continue;
-				}
-				$from = $src . '/' . $box;
-				if (!is_dir($from)) {
-					continue;
-				}
-				$dest = $stage . '/' . $domain . '/' . $box . '/Maildir';
-				if (is_dir($from . '/Maildir')) {
-					self::copyTree($from . '/Maildir', $dest, array());
-				} elseif (is_dir($from . '/cur') || is_dir($from . '/new')) {
-					self::copyTree($from, $dest, array());
-				}
-			}
 			$tgz = $pack . '/' . $domain . '-mmail-any-' . $id . '.tgz';
-			self::tarCreate($tgz, $stage, array($domain));
-			self::removeTree($stage);
+			self::tarCreate($tgz, $mailRoot, array($domain));
 		}
 	}
 

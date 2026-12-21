@@ -6368,6 +6368,12 @@ abstract class Lxclass
 			}
 			KloxoBackupJob::live('extract', 'Unpacking ' . basename((string) $bfile));
 		}
+		if (!class_exists('KloxoBackup', false) && is_file(dirname(__DIR__) . '/php/kloxo_backup.php')) {
+			include_once dirname(__DIR__) . '/php/kloxo_backup.php';
+		}
+		if (class_exists('KloxoBackup', false)) {
+			KloxoBackup::resetMailRestoreState();
+		}
 
 		if (!class_exists('KloxoCpanel', false) && is_file(dirname(__DIR__) . '/php/kloxo_cpanel.php')) {
 			include_once dirname(__DIR__) . '/php/kloxo_cpanel.php';

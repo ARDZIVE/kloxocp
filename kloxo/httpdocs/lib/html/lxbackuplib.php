@@ -1215,6 +1215,9 @@ class lxbackup extends Lxdb
 		if (KloxoBackupJob::read($name) === array()) {
 			KloxoBackupJob::beginRestore($name, $file);
 		}
+		if (class_exists('KloxoBackup', false)) {
+			KloxoBackup::resetMailRestoreState();
+		}
 		KloxoBackupJob::touch($name, (int) (function_exists('posix_getpid') ? posix_getpid() : getmypid()));
 		KloxoBackupJob::live('extract', basename($file));
 

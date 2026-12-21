@@ -128,8 +128,19 @@ check(is_file($home . '/example.test/index.html')
 $mail = $base . '/mail';
 @mkdir($mail, 0700, true);
 KloxoBackup::extractArchive($mailTgz, $mail);
-check(is_dir($mail . '/example.test/info/Maildir/cur'),
-	'cPanel mail is packed as domain/user/Maildir');
+check(is_dir($mail . '/example.test/info/cur') || is_dir($mail . '/example.test/info/Maildir/cur'),
+	'cPanel mail is packed as domain/user Maildir');
+KloxoBackup::$fsPrefix = $base;
+$mailPlaced = false;
+$mailErr = '';
+try {
+	$mailPlaced = KloxoBackup::unpackMailDomain('example.test', $unpack, (string) ($inv['backupid'] ?? ''));
+} catch (Throwable $e) {
+	$mailErr = $e->getMessage();
+}
+check($mailPlaced && $mailErr === ''
+	&& is_file($base . '/var/vmail/example.test/info/Maildir/cur/1.msg'),
+	'converted cPanel mail restores to /var/vmail/<domain>/<user>/Maildir', $mailErr);
 
 $db = $base . '/db';
 @mkdir($db, 0700, true);
