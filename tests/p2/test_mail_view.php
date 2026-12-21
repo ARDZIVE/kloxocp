@@ -125,6 +125,27 @@ for ($i = 1; $i <= 210; $i++) {
 $all = KloxoBackup::listMailboxMessages('many@example.test');
 check(count($all) === 210, 'Spam Training lists every message, including past 200', (string) count($all));
 check(($all[0]['subject'] ?? '') === 'm210', 'the newest message is first', (string) ($all[0]['subject'] ?? ''));
+$p1 = KloxoBackup::listMailboxPage('many@example.test', 0, 50, '', 'nname', 'asc');
+$p2 = KloxoBackup::listMailboxPage('many@example.test', 50, 50, '', 'nname', 'asc');
+$names1 = array_column($p1['rows'], 'nname');
+$names2 = array_column($p2['rows'], 'nname');
+check(($p1['total'] ?? 0) === 210 && count($names1) === 50 && ($p2['total'] ?? 0) === 210 && count($names2) === 50
+	&& $names1 !== array() && array_intersect($names1, $names2) === array(),
+	'each Spam Training page is one slice and the total stays the full mailbox',
+	(string) count($names1) . '+' . (string) count($names2));
+$sentDir = $base . '/var/vmail/example.test/fold/Maildir/.Sent/cur';
+@mkdir($sentDir, 0700, true);
+@mkdir($base . '/var/vmail/example.test/fold/Maildir/cur', 0700, true);
+file_put_contents($base . '/var/vmail/example.test/fold/Maildir/cur/in1', "Subject: inbox-one\r\n\r\nin\r\n");
+file_put_contents($sentDir . '/out1', "Subject: sent-one\r\n\r\nout\r\n");
+$archiveDir = $base . '/var/vmail/example.test/fold/Maildir/Archive/cur';
+@mkdir($archiveDir, 0700, true);
+file_put_contents($archiveDir . '/ar1', "Subject: archive-one\r\n\r\nar\r\n");
+$fold = KloxoBackup::listMailboxMessages('fold@example.test');
+$foldSubjects = array_column($fold, 'subject');
+check(count($fold) === 3 && in_array('inbox-one', $foldSubjects, true) && in_array('sent-one', $foldSubjects, true)
+	&& in_array('archive-one', $foldSubjects, true),
+	'Spam Training includes messages in other Maildir folders', implode(',', $foldSubjects));
 
 $lx = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/lxlib.php');
 if (preg_match('/function kloxo_pager_window\(int \$current, int \$total\): array\n\{.*?\n\}/s', $lx, $fn) === 1) {
@@ -137,6 +158,9 @@ $htmlLibPager = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/htmlli
 check(str_contains($htmlLibPager, "=== 'mailcontent'") && str_contains($htmlLibPager, 'kloxo_pager_window')
 	&& str_contains($htmlLibPager, "'Prev'") && str_contains($htmlLibPager, "'Next'"),
 	'Spam Training pager shows Prev, nearby pages and Next');
+$lxclass = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/lxclass.php');
+check(str_contains($lxclass, 'Mailcontent::$paged') && str_contains($mc, 'listMailboxPage'),
+	'a paged Spam Training list is not sliced a second time');
 $htmlLib = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/htmllib.php');
 check(str_contains($htmlLib, 'kloxo-mail-view.js'), 'panel pages load the Spam Training modal script');
 

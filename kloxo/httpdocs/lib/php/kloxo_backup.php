@@ -1084,15 +1084,35 @@ final class KloxoBackup
 	}
 
 	/**
-	 * Messages in a Dovecot Maildir, for Spam Training.
+	 * Messages in a Dovecot Maildir, for Spam Training. Newest first.
 	 *
 	 * @return list<array<string,string>>
 	 */
 	public static function listMailboxMessages(string $mailbox): array
 	{
+		$page = self::listMailboxPage($mailbox, 0, 0, '', 'mtime', 'desc');
+
+		return $page['rows'];
+	}
+
+	/**
+	 * One page of a mailbox. Headers are read only for the returned rows.
+	 * $limit of 0 returns every row.
+	 *
+	 * @return array{total:int,rows:list<array<string,string>>}
+	 */
+	public static function listMailboxPage(string $mailbox, int $offset, int $limit, string $search = '', string $sortby = 'nname', string $sortdir = 'asc'): array
+	{
+		$empty = array('total' => 0, 'rows' => array());
 		$mailbox = strtolower(trim($mailbox));
 		if (preg_match('/^[a-z0-9._+-]{1,64}@[a-z0-9.-]{1,253}$/', $mailbox) !== 1) {
-			return array();
+			return $empty;
+		}
+		if ($offset < 0) {
+			$offset = 0;
+		}
+		if ($limit < 0) {
+			$limit = 0;
 		}
 		[$user, $domain] = explode('@', $mailbox, 2);
 		$bases = array(
@@ -1102,33 +1122,107 @@ final class KloxoBackup
 		);
 		$files = array();
 		foreach ($bases as $base) {
-			foreach (array('/new', '/cur', '/.Spam/new', '/.Spam/cur', '/.Junk/new', '/.Junk/cur') as $sub) {
-				$dir = $base . $sub;
-				if (!is_dir($dir)) {
-					continue;
-				}
-				foreach ((array) @scandir($dir) as $name) {
-					if (!is_string($name) || $name === '.' || $name === '..' || $name[0] === '.') {
-						continue;
-					}
-					$file = $dir . '/' . $name;
-					if (!is_file($file) || is_link($file)) {
-						continue;
-					}
-					$files[$file] = (int) @filemtime($file);
-				}
-			}
+			$files = self::collectMailboxFiles($base);
 			if ($files !== array()) {
 				break;
 			}
 		}
-		arsort($files, SORT_NUMERIC);
-		$out = array();
-		foreach (array_keys($files) as $file) {
-			$out[] = self::parseMailFile($file);
+		$search = strtolower(trim($search));
+		if ($search !== '') {
+			foreach ($files as $file => $_mtime) {
+				$encoded = strtolower(str_replace(array(',', ':'), array('_s_coma_s_', '_s_colon_s_'), (string) $file));
+				if (!str_contains($encoded, $search) && !str_contains(strtolower(basename((string) $file)), $search)) {
+					unset($files[$file]);
+				}
+			}
+		}
+		$sortby = strtolower(trim($sortby));
+		if (!in_array($sortby, array('nname', 'location', 'from', 'subject', 'date', 'mtime'), true)) {
+			$sortby = 'nname';
+		}
+		$desc = strtolower(trim($sortdir)) === 'desc';
+		if ($sortby === 'from' || $sortby === 'subject' || $sortby === 'date') {
+			$rows = array();
+			foreach (array_keys($files) as $file) {
+				$rows[] = self::parseMailFile((string) $file);
+			}
+			usort($rows, static function (array $a, array $b) use ($sortby, $desc): int {
+				$cmp = strcasecmp((string) ($a[$sortby] ?? ''), (string) ($b[$sortby] ?? ''));
+
+				return $desc ? -$cmp : $cmp;
+			});
+			$total = count($rows);
+			if ($limit > 0) {
+				$rows = array_slice($rows, $offset, $limit);
+			}
+
+			return array('total' => $total, 'rows' => $rows);
+		}
+		$ordered = array();
+		foreach ($files as $file => $mtime) {
+			$file = (string) $file;
+			if ($sortby === 'mtime') {
+				$ordered[$file] = (int) $mtime;
+			} elseif ($sortby === 'location') {
+				$ordered[$file] = strtolower(basename(dirname(dirname($file))));
+			} else {
+				$ordered[$file] = strtolower(str_replace(array(',', ':'), array('_s_coma_s_', '_s_colon_s_'), $file));
+			}
+		}
+		if ($sortby === 'mtime') {
+			$desc ? arsort($ordered, SORT_NUMERIC) : asort($ordered, SORT_NUMERIC);
+		} else {
+			$desc ? arsort($ordered, SORT_STRING) : asort($ordered, SORT_STRING);
+		}
+		$paths = array_keys($ordered);
+		$total = count($paths);
+		if ($limit > 0) {
+			$paths = array_slice($paths, $offset, $limit);
+		}
+		$rows = array();
+		foreach ($paths as $file) {
+			$rows[] = self::parseMailFile((string) $file);
 		}
 
-		return $out;
+		return array('total' => $total, 'rows' => $rows);
+	}
+
+	/** @return array<string,int> path => mtime */
+	private static function collectMailboxFiles(string $maildir): array
+	{
+		$files = array();
+		if ($maildir === '' || !is_dir($maildir) || is_link($maildir)) {
+			return $files;
+		}
+		$dirs = array($maildir . '/new', $maildir . '/cur');
+		foreach ((array) @scandir($maildir) as $entry) {
+			if (!is_string($entry) || $entry === '.' || $entry === '..' || $entry === 'new' || $entry === 'cur' || $entry === 'tmp') {
+				continue;
+			}
+			$folder = $maildir . '/' . $entry;
+			if (!is_dir($folder) || is_link($folder)) {
+				continue;
+			}
+			$dirs[] = $folder . '/new';
+			$dirs[] = $folder . '/cur';
+		}
+		foreach ($dirs as $dir) {
+			if (!is_dir($dir) || is_link($dir)) {
+				continue;
+			}
+			foreach ((array) @scandir($dir) as $name) {
+				if (!is_string($name) || $name === '.' || $name === '..' || $name[0] === '.') {
+					continue;
+				}
+				$file = $dir . '/' . $name;
+				if (!is_file($file) || is_link($file)) {
+					continue;
+				}
+				$files[$file] = (int) @filemtime($file);
+			}
+		}
+
+		return $files;
 	}
 
 	/**

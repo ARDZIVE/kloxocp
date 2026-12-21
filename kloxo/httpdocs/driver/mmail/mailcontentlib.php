@@ -16,6 +16,11 @@ class Mailcontent extends Lxclass
 	/** Page size that lists every message in the mailbox. */
 	const PAGE_ALL = 99999;
 
+	/** Set when initThisList already returned one page. */
+	public static bool $paged = false;
+
+	public static int $pageTotal = 0;
+
 	static function perPage()
 	{
 		return 50;
@@ -117,21 +122,49 @@ class Mailcontent extends Lxclass
 
 	static function initThisList($parent, $class)
 	{
+		self::$paged = false;
+		self::$pageTotal = 0;
 		$mailbox = (is_object($parent) && isset($parent->nname)) ? (string) $parent->nname : '';
+		$filter = (is_object($parent) && method_exists($parent, 'getFilterForThis'))
+			? $parent->getFilterForThis($class) : array();
+		if (!is_array($filter)) {
+			$filter = array();
+		}
+		$pagesize = isset($filter['pagesize']) ? (int) $filter['pagesize'] : (int) self::perPage();
+		$pagenum = isset($filter['pagenum']) ? (int) $filter['pagenum'] : 1;
+		if ($pagesize < 1) {
+			$pagesize = (int) self::perPage();
+		}
+		if ($pagesize > self::PAGE_ALL) {
+			$pagesize = self::PAGE_ALL;
+		}
+		if ($pagenum < 1) {
+			$pagenum = 1;
+		}
+		$offset = $pagesize * ($pagenum - 1);
+		$search = isset($filter['searchstring']) ? (string) $filter['searchstring'] : '';
+		$sortby = isset($filter['sortby']) ? (string) $filter['sortby'] : 'nname';
+		$sortdir = isset($filter['sortdir']) ? (string) $filter['sortdir'] : 'asc';
 		// The qmail mailcontent driver is gone, and Switch Program has no
 		// pg_mailcontent, so the old driver call always returned an empty list.
+		$page = null;
 		if (function_exists('rl_exec_get')) {
 			try {
-				$res = rl_exec_get(null, 'localhost', array('Mailcontent', 'listMailboxMessages'), array($mailbox));
-				if (is_array($res)) {
-					return $res;
+				$res = rl_exec_get(null, 'localhost', array('Mailcontent', 'listMailboxPage'), array($mailbox, $offset, $pagesize, $search, $sortby, $sortdir));
+				if (is_array($res) && isset($res['rows']) && is_array($res['rows'])) {
+					$page = $res;
 				}
 			} catch (Throwable $e) {
 				log_log('error', 'spam training list: ' . $e->getMessage());
 			}
 		}
+		if (!is_array($page)) {
+			$page = self::listMailboxPage($mailbox, $offset, $pagesize, $search, $sortby, $sortdir);
+		}
+		self::$pageTotal = (int) ($page['total'] ?? 0);
+		self::$paged = true;
 
-		return self::listMailboxMessages($mailbox);
+		return is_array($page['rows'] ?? null) ? $page['rows'] : array();
 	}
 
 	/**
@@ -150,6 +183,26 @@ class Mailcontent extends Lxclass
 		}
 
 		return KloxoBackup::listMailboxMessages((string) $mailbox);
+	}
+
+	/**
+	 * One pager page. Runs on kloxo-backend so the panel does not read every message.
+	 *
+	 * @return array{total:int,rows:list<array<string,string>>}
+	 */
+	static function listMailboxPage($mailbox, $offset, $limit, $search = '', $sortby = 'nname', $sortdir = 'asc')
+	{
+		if (!class_exists('KloxoBackup', false)) {
+			$kb = dirname(__DIR__, 2) . '/lib/php/kloxo_backup.php';
+			if (is_file($kb)) {
+				include_once $kb;
+			}
+		}
+		if (!class_exists('KloxoBackup', false)) {
+			return array('total' => 0, 'rows' => array());
+		}
+
+		return KloxoBackup::listMailboxPage((string) $mailbox, (int) $offset, (int) $limit, (string) $search, (string) $sortby, (string) $sortdir);
 	}
 
 	/**

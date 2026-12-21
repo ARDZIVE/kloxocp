@@ -4783,8 +4783,10 @@ class HtmlLib
 					}
 
 					$el = explode("__", $filtername);
+					$sizeLabel = $this->pageSizeLabel($rclass, $l);
+					$sizeWide = strlen($sizeLabel) > 2;
 ?>
-					<td width="6" style="border: 1px solid #<?= $col ?>; <?= $bgcolorstring ?>">
+					<td<?= $sizeWide ? '' : ' width="6"' ?><?= $sizeWide ? ' class="kloxo-pager-nav"' : '' ?> style="border: 1px solid #<?= $col ?>; <?= $bgcolorstring ?>">
 						<form name="perpage_<?= (int) $i ?><?= $unique_name ?>" method="get" action="/display.php" accept-charset="utf-8">
 <?php
 					$this->print_current_input_var_unset_filter($filtername, array('pagesize', 'pagenum'));
@@ -4792,7 +4794,7 @@ class HtmlLib
 ?>
 							<input type="hidden" id="frm_hpfilter[<?= $filternameEsc ?>][pagesize]" name="frm_hpfilter[<?= $filternameEsc ?>][pagesize]" value="<?= (int) $l ?>">
 						</form>
-						<a href="javascript:perpage_<?= (int) $i ?><?= $unique_name ?>.submit()">&nbsp;<?= htmlspecialchars($this->pageSizeLabel($rclass, $l), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>&nbsp;</a>
+						<a href="javascript:perpage_<?= (int) $i ?><?= $unique_name ?>.submit()">&nbsp;<?= htmlspecialchars($sizeLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>&nbsp;</a>
 					</td>
 <?php
 

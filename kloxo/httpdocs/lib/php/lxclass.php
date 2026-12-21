@@ -2659,6 +2659,18 @@ abstract class Lxclass
 				}
 			}
 
+			// Mailcontent::initThisList already returned this page and the full count.
+			if ($class === 'mailcontent' && Mailcontent::$paged) {
+				$count = Mailcontent::$pageTotal;
+				foreach ((array) $res as $row) {
+					if (is_object($row)) {
+						$newres[$row->nname] = $row;
+					}
+				}
+
+				return $newres;
+			}
+
 			$filter = $this->getFilterForThis($class);
 			if (!is_array($filter)) {
 				$filter = array();

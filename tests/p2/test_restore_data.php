@@ -201,7 +201,7 @@ check(str_contains($bak, 'self::ensureSchema($dbname')
 check(KloxoBackup::normalizeDbPassword("Secret\\'12") === "Secret'12",
 	'restore unescapes a mangled database password');
 $mc = (string) file_get_contents($repo . '/kloxo/httpdocs/driver/mmail/mailcontentlib.php');
-check(str_contains($mc, "array('Mailcontent', 'listMailboxMessages')")
+check(str_contains($mc, "array('Mailcontent', 'listMailboxPage')")
 	&& !str_contains($mc, 'rl_exec_in_driver($parent, $class, "getMailContent"'),
 	'Spam Training lists Dovecot Maildir messages');
 $find = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/lxclass.php');
