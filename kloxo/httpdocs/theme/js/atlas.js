@@ -774,7 +774,7 @@
 		th.addEventListener('click', toggleTheme);
 		tools.appendChild(th);
 		if (model.logout) {
-			var lb = el('button', 'at-btn at-logout at-hide-sm', esc(model.logout.label));
+			var lb = el('button', 'at-btn at-logout at-hide-sm', ic('logout') + '<span>' + esc(model.logout.label) + '</span>');
 			lb.type = 'button'; lb.setAttribute('aria-label', model.logout.label);
 			lb.addEventListener('click', askLogout);
 			tools.appendChild(lb);
@@ -880,7 +880,7 @@
 		tt.addEventListener('click', function () { toggleTheme(); closeFly(); });
 		foot.appendChild(tt);
 		if (model.logout) {
-			var l = el('button', 'at-chip', ic('logout') + esc(model.logout.label));
+			var l = el('button', 'at-chip at-logout', ic('logout') + esc(model.logout.label));
 			l.type = 'button'; l.addEventListener('click', askLogout); foot.appendChild(l);
 		}
 		layer.appendChild(fly);
