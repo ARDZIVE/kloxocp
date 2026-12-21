@@ -345,18 +345,14 @@
 		cats.innerHTML = [['all', 'All tools', all, '']].concat(tools.map(function (s) { return [s.id, s.title, s.items.length, s.tone]; })).map(function (c) {
 			return '<button type="button" class="at-cpill' + (c[3] ? ' tone-' + c[3] : '') + '" data-cat="' + A.esc(c[0]) + '" aria-pressed="' + (c[0] === homeCat) + '">' + (c[3] ? '<i></i>' : '') + A.esc(c[1]) + '<b>' + c[2] + '</b></button>';
 		}).join('');
-		var total = 0;
 		var html = tools.filter(function (s) { return q || homeCat === 'all' || s.id === homeCat; }).map(function (s) {
 			var list = s.items.filter(function (it) { return !q || it.label.toLowerCase().indexOf(q) >= 0 || s.title.toLowerCase().indexOf(q) >= 0; });
 			if (!list.length) { return ''; }
-			total += list.length;
 			var ci = CAT_ICON[s.title.toLowerCase()] || 'grid';
 			return '<section class="cat tone-' + s.tone + '" aria-label="' + A.esc(s.title) + '"><div class="cat-h"><span class="cat-ic">' + icon(ci) + '</span><h3>' + A.esc(s.title) + '</h3><span class="cat-n">' + list.length + '</span></div><div class="tgrid">' +
 				list.map(function (it) { return toolEl(it, q); }).join('') + '</div></section>';
 		}).join('');
 		box.innerHTML = html || '<div class="at-nomatch">No tools match \u201c' + A.esc(homeQ) + '\u201d.</div>';
-		var cnt = $('#at-count');
-		if (cnt) { cnt.textContent = q ? total + ' match' + (total === 1 ? '' : 'es') : all + ' tools in ' + tools.length + ' categories'; }
 	}
 
 	function infoVal(keys) {
@@ -618,11 +614,11 @@
 			(admin ? '<dl id="at-status" class="at-bento at-st-grid" aria-label="Status"></dl>' : '') +
 			(own ? '<section id="at-pinned" class="at-mt4" aria-labelledby="at-pin-h"></section>' : '') +
 			(admin ? '<div id="at-metrics" class="at-metrics"></div>' : '') +
-			'<section class="at-tools-sec"' + (admin ? ' aria-labelledby="at-tools-h"' : ' aria-label="Tools"') + '>' +
-			// Client / domain Home: just the category chips and the tools (no "All tools" heading or filter box).
-			(admin ? '<div class="at-tools-bar"><div class="at-tools-head"><div class="at-tools-ttl"><h2 id="at-tools-h">Tools</h2><p id="at-count" class="muted"></p></div>' +
-				'<div class="at-filter"><span class="at-filter-ic">' + icon('search') + '</span><input id="at-q" type="search" autocomplete="off" aria-label="Filter tools" placeholder="Filter tools, for example \u201cfirewall\u201d"></div></div>' +
-				'<div class="at-cats-wrap"><div id="at-cats" class="at-cats" role="group" aria-label="Filter tools by category"></div></div></div>'
+			'<section class="at-tools-sec" aria-label="Tools">' +
+			// Client / domain Home: just the category chips and the tools (no filter box).
+			(admin ? '<div class="at-tools-bar"><div class="at-tools-head">' +
+				'<div class="at-cats-wrap"><div id="at-cats" class="at-cats" role="group" aria-label="Filter tools by category"></div></div>' +
+				'<div class="at-filter"><span class="at-filter-ic">' + icon('search') + '</span><input id="at-q" type="search" autocomplete="off" aria-label="Filter tools" placeholder="Filter tools, for example \u201cfirewall\u201d"></div></div></div>'
 				: '<div class="at-cats-wrap"><div id="at-cats" class="at-cats" role="group" aria-label="Filter tools by category"></div></div>') +
 			'<div id="at-sections" class="at-sections"></div></section>';
 		table.parentNode.insertBefore(wrap, table);
