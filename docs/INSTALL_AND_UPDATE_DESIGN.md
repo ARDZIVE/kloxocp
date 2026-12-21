@@ -109,7 +109,7 @@ The CLI in `kloxo/bin/kloxocp` is PHP 8.3, `declare(strict_types=1)`, argument-a
 | `status` | Program root, `kloxoversion`, PHP, TLS file presence, login page, `systemctl is-active` when available |
 | `doctor` | Layout, PHP ≥ 8.3, login page, TLS mode, Ubuntu 24.04 or 26.x (warn unless `--install`), required binaries. `--install` also requires root and rejects cPanel/Plesk/ISPConfig |
 | `snapshot` | Copies the panel codebase (`bin`, `sbin`, `init`, `pscript`, `file`, `httpdocs/{lib,driver,theme,lang,login}`) into `<snap-dir>/<UTC stamp>/` plus `MANIFEST.json`. Does not copy `etc/`, `panel.sqlite`, sites, mail, DNS, FTP, or customer databases. Keeps the last 3 minor snapshots and 1 major (`--keep=N` overrides). `--list` prints the kept stamps |
-| `rollback` | Restores those panel paths from `--stamp` or the latest stamp. Does not restore hosting content |
+| `rollback` | Restores those panel paths from `--stamp` or the latest stamp. Does not restore hosting content. The Update page lists kept snapshots with dates and can start this rollback |
 | `component list` | Names from the design table |
 | `update` / `upcp` | Pre-flight → snapshot → sync from git clone (`--src`, default `/usr/local/src/kloxo-cp`) → refresh `/script` + `lxphp.exe` links → health check; **auto-rollback** on failure (unless `--no-rollback`). Sync includes `bin`, `sbin`, `init`, `pscript`, `file`, and `httpdocs/{lib,driver,theme,lang,login}`. Same-tree installs (`/opt/kloxo` → clone) skip the copy after `git fetch`. `--check` is plan-only. Lock file prevents concurrent runs. Log `/var/log/kloxo-update.log`. Operators: `sudo kloxocp upcp` or `sudo sh /script/upcp`. |
 | `component upgrade`, apt `install` | Exit 2 (signed apt repo not built) |

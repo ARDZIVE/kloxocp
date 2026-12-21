@@ -46,6 +46,10 @@ check(str_contains($js, "name=\"frm_submit\"") && str_contains($js, 'frm_lxupdat
 check(!str_contains($js, 'cloneNode'), 'no cloned form fields');
 check(str_contains($ul, "'label' => 'Update Now'") && str_contains($ul, '__v_extra_buttons') && !str_contains($ul, "'disabled' => !\$st['available']"), 'Update Now is always in the form so live status can show it');
 check(str_contains($js, "nowBtn.hidden") && str_contains($js, '/theme/lbin/update-status.php') && str_contains($js, 'POLL_RUNNING'), 'Update now is hidden until live status says a version is waiting; the page polls');
+check(str_contains($js, 'Available rollback versions') && str_contains($js, 'frm_lxupdate_c_rollbacknow') && str_contains($js, 'frm_lxupdate_c_rollbackstamp'), 'Update page lists rollback versions and posts the selected stamp');
+check(str_contains($js, 'row.created') && str_contains($js, 'Roll the panel back to'), 'each rollback row shows its date and Roll back asks first');
+check(str_contains($css, 'up-rb-list') && str_contains($css, 'up-btn-rb'), 'rollback list is styled on the Update page');
+check(str_contains($ul, "'label' => 'Roll back'") && str_contains($msg, 'update_rollback_started'), 'Roll back is a real form button with a toast');
 
 echo "== easier behaviour\n";
 check(str_contains($ul, "\$__desc_saveauto") && str_contains($ul, "saveauto") && str_contains($ul, "redirectBack('update_autosaved'"), 'Nightly switch can save without checking the repository');

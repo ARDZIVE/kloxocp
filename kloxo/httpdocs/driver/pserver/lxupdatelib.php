@@ -20,6 +20,9 @@ class Lxupdate extends lxClass
 	static $__desc_installnow = array("", "",  "update_now");
 	// Posted when the Nightly switch is saved on its own (no repository check).
 	static $__desc_saveauto = array("", "",  "save_auto");
+	// Posted by Roll back: the snapshot stamp chosen on the Update page.
+	static $__desc_rollbackstamp = array("h", "",  "rollback_stamp");
+	static $__desc_rollbacknow = array("", "",  "rollback_now");
 
 	static $__desc_buglist_f = array("T", "",  "bugs_in_this_version");
 
@@ -69,6 +72,8 @@ class Lxupdate extends lxClass
 			'running' => (isset($job['state']) && $job['state'] === 'running'),
 			'from' => isset($job['from']) ? (string) $job['from'] : '',
 			'to' => isset($job['to']) ? (string) $job['to'] : '',
+			'trigger' => isset($job['trigger']) ? (string) $job['trigger'] : '',
+			'snapshots' => self::rollbackSnapshots(),
 		);
 		$json = json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
 		if (!is_string($json)) {
@@ -140,8 +145,10 @@ class Lxupdate extends lxClass
 				// Always print both so Atlas can show/hide them as live status changes
 				// (a Check that finds a version, or a job that finishes, without a reload).
 				$vlist['__v_button'] = "Check For Update";
+				$vlist['rollbackstamp'] = array('h', '');
 				$vlist['__v_extra_buttons'] = array(
 					array('name' => 'frm_lxupdate_c_installnow', 'label' => 'Update Now'),
+					array('name' => 'frm_lxupdate_c_rollbacknow', 'label' => 'Roll back'),
 				);
 
 				return $vlist;
@@ -179,7 +186,32 @@ class Lxupdate extends lxClass
 			'check_error' => isset($st['check_error']) ? (string) $st['check_error'] : '',
 			'auto' => !array_key_exists('auto', $st) || !empty($st['auto']),
 			'job' => $job,
+			'snapshots' => isset($st['snapshots']) && is_array($st['snapshots']) ? $st['snapshots'] : self::rollbackSnapshots(),
 		);
+	}
+
+	/**
+	 * Kept panel snapshots for the Update page. Prefer a local read; the backend
+	 * is used when the snapshot directory is not readable by the panel user.
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	static function rollbackSnapshots()
+	{
+		$local = is_callable(array('KloxoSelfUpdate', 'snapshots')) ? KloxoSelfUpdate::snapshots() : array();
+		if ($local !== array()) {
+			return $local;
+		}
+		$dir = is_callable(array('KloxoSelfUpdate', 'snapDir')) ? KloxoSelfUpdate::snapDir() : '';
+		if ($dir === '' || !is_dir($dir) || is_readable($dir)) {
+			return $local;
+		}
+		$got = self::selfUpdateCall('snapshots');
+		if (isset($got[0]) || $got === array()) {
+			return is_array($got) ? $got : array();
+		}
+
+		return array();
 	}
 
 	/** Backend call as root; never falls back to running as the panel user. */
@@ -205,10 +237,22 @@ class Lxupdate extends lxClass
 		}
 
 		$install = is_array($param) && isset($param['installnow']) && $param['installnow'] !== '';
+		$rollback = is_array($param) && isset($param['rollbacknow']) && $param['rollbacknow'] !== '';
 		$saveAuto = is_array($param) && isset($param['saveauto']) && $param['saveauto'] !== '' && $param['saveauto'] !== '0';
 
-		if ($saveAuto && !$install) {
+		if ($saveAuto && !$install && !$rollback) {
 			$this->redirectBack('update_autosaved', $auto ? 'on' : 'off');
+
+			return null;
+		}
+
+		if ($rollback) {
+			$stamp = is_array($param) && isset($param['rollbackstamp']) ? (string) $param['rollbackstamp'] : '';
+			$r = self::selfUpdateCall('startRollback', array($stamp));
+			if (empty($r['ok'])) {
+				throw new lxException((string) ($r['error'] ?? 'could not start the rollback'), '', 'kloxocp rollback');
+			}
+			$this->redirectBack('update_rollback_started', ($r['from'] ?? '') . ' to ' . ($r['to'] ?? ''));
 
 			return null;
 		}
@@ -273,7 +317,7 @@ class Lxupdate extends lxClass
 			$upversion = getInstalledVersion();
 		}
 
-		return ($upversion !== '') ? $upversion : '10.1-2026122121';
+		return ($upversion !== '') ? $upversion : '10.1-2026122122';
 	}
 
 	static function initThisObject($parent, $class, $name = null)

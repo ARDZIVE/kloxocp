@@ -116,7 +116,7 @@
 		var title = 'You\'re up to date';
 		var sub = d.installed ? ('Installed version ' + d.installed + '.') : 'No version is recorded yet.';
 		if (running) {
-			title = 'Updating…';
+			title = d.trigger === 'rollback' ? 'Rolling back…' : 'Updating…';
 			sub = (d.from && d.to) ? (d.from + ' → ' + d.to + '. The panel may restart for a minute.') : 'The panel is updating in the background.';
 		} else if (failed) {
 			title = d.rolled_back ? 'Update rolled back' : 'Update failed';
@@ -170,6 +170,55 @@
 		if (ui.autoSw && typeof data.auto === 'boolean' && ui.autoSw.checked !== !!data.auto) {
 			ui.autoSw.checked = !!data.auto;
 		}
+		paintRollback(v.running);
+	}
+
+	function snapshotsOf(d) {
+		return d && Array.isArray(d.snapshots) ? d.snapshots : [];
+	}
+
+	function selectedStamp() {
+		if (!ui || !ui.rbList) { return ''; }
+		var on = ui.rbList.querySelector('input[name="up-rb-pick"]:checked');
+		return on ? String(on.value || '') : '';
+	}
+
+	function paintRollback(running) {
+		if (!ui || !ui.rbCard) { return; }
+		var rows = snapshotsOf(data);
+		var keep = selectedStamp();
+		ui.rbList.textContent = '';
+		if (rows.length === 0) {
+			ui.rbEmpty.hidden = false;
+			ui.rbList.hidden = true;
+		} else {
+			ui.rbEmpty.hidden = true;
+			ui.rbList.hidden = false;
+			rows.forEach(function (row, i) {
+				if (!row || typeof row.stamp !== 'string') { return; }
+				var lab = el('label', 'up-rb-row');
+				var inp = doc.createElement('input');
+				inp.type = 'radio';
+				inp.name = 'up-rb-pick';
+				inp.value = row.stamp;
+				if ((keep && keep === row.stamp) || (!keep && i === 0)) { inp.checked = true; }
+				inp.disabled = !!running;
+				lab.appendChild(inp);
+				var txtWrap = el('span', 'up-rb-txt');
+				txtWrap.appendChild(txt('b', 'up-mono', row.version || row.stamp));
+				var meta = (row.created || '') + (row.kind === 'major' ? ' · major' : ' · minor');
+				txtWrap.appendChild(txt('small', null, meta));
+				lab.appendChild(txtWrap);
+				ui.rbList.appendChild(lab);
+			});
+		}
+		if (ui.rbBtn) {
+			ui.rbBtn.hidden = rows.length === 0 || !!running;
+			ui.rbBtn.disabled = !!running;
+		}
+		if (ui.rbStamp) {
+			ui.rbStamp.value = selectedStamp();
+		}
 	}
 
 	function mergePoll(j) {
@@ -182,9 +231,11 @@
 		if (j.auto !== undefined) { data.auto = !!j.auto; }
 		if (typeof j.check_error === 'string') { data.check_error = j.check_error; }
 		if (typeof j.checked_at === 'number') { data.checked_at = j.checked_at; }
+		if (Array.isArray(j.snapshots)) { data.snapshots = j.snapshots; }
 		data.running = job.state === 'running';
 		data.from = typeof job.from === 'string' ? job.from : '';
 		data.to = typeof job.to === 'string' ? job.to : '';
+		data.trigger = typeof job.trigger === 'string' ? job.trigger : '';
 		data.job_state = typeof job.state === 'string' ? job.state : '';
 		data.job_ok = !!job.ok;
 		data.rolled_back = !!job.rolled_back;
@@ -287,6 +338,8 @@
 
 		var checkBtn = form.querySelector('input.submitbutton[name="frm_submit"]');
 		var nowBtn = form.querySelector('input[name="frm_lxupdate_c_installnow"]');
+		var rbBtn = form.querySelector('input[name="frm_lxupdate_c_rollbacknow"]');
+		var rbStamp = form.querySelector('input[name="frm_lxupdate_c_rollbackstamp"]');
 		var autoSw = form.querySelector('input.kloxo-switch[name*="autoupdate"]');
 		var autoRow = autoSw ? autoSw.closest('div[align="left"]') : null;
 
@@ -390,6 +443,53 @@
 		}
 		sec.appendChild(autoCard);
 
+		var rbCard = el('div', 'up-rb');
+		rbCard.appendChild(txt('b', 'up-rb-title', 'Available rollback versions'));
+		rbCard.appendChild(txt('small', 'up-rb-help', 'Restores the panel software only. Sites, mail, domains, and accounts stay as they are.'));
+		var rbEmpty = txt('p', 'up-rb-empty', 'No rollback versions yet. A snapshot is saved before each update.');
+		var rbList = el('div', 'up-rb-list');
+		rbCard.appendChild(rbEmpty);
+		rbCard.appendChild(rbList);
+		if (rbBtn) {
+			rbBtn.classList.add('up-btn', 'up-btn-rb');
+			rbBtn.value = 'Roll back';
+			rbBtn.removeAttribute('style');
+			rbBtn.addEventListener('click', function (ev) {
+				if (rbBtn.getAttribute('data-up-go') === '1') {
+					rbBtn.removeAttribute('data-up-go');
+					form.setAttribute('data-kloxo-busy', 'Starting the rollback…');
+					return;
+				}
+				var stamp = selectedStamp();
+				if (!stamp) {
+					ev.preventDefault();
+					win.alert('Select a rollback version first.');
+					return;
+				}
+				if (rbStamp) { rbStamp.value = stamp; }
+				var pick = null;
+				snapshotsOf(data).forEach(function (row) { if (row && row.stamp === stamp) { pick = row; } });
+				var label = pick && pick.version ? pick.version : stamp;
+				var when = pick && pick.created ? (' (' + pick.created + ')') : '';
+				var msg = 'Roll the panel back to ' + label + when + '? Sites, mail, domains, and accounts stay as they are. The panel may restart for a minute.';
+				if (!win.confirm(msg)) { ev.preventDefault(); return; }
+				ev.preventDefault();
+				submitFresh(rbBtn, 'Starting the rollback…');
+				data.running = true;
+				data.from = data.installed || '';
+				data.to = label;
+				data.job_state = 'running';
+				sawRunning = true;
+				paint();
+				schedule(POLL_RUNNING);
+			});
+			rbCard.appendChild(rbBtn);
+		}
+		rbList.addEventListener('change', function () {
+			if (rbStamp) { rbStamp.value = selectedStamp(); }
+		});
+		sec.appendChild(rbCard);
+
 		if (autoSw && saveAuto && !autoSw.getAttribute('data-up-bound')) {
 			autoSw.setAttribute('data-up-bound', '1');
 			autoSw.addEventListener('change', function () {
@@ -422,7 +522,7 @@
 			sec: sec, hero: hero, h2: h2, p: p, badge: badge, acts: acts,
 			checkBtn: checkBtn, nowBtn: nowBtn, spin: spin, runLbl: runLbl,
 			factInst: inst.b, factLatest: lat.b, factLast: last.b, factLastSmall: lastSmall,
-			autoSw: autoSw
+			autoSw: autoSw, rbCard: rbCard, rbList: rbList, rbEmpty: rbEmpty, rbBtn: rbBtn, rbStamp: rbStamp
 		};
 		paint();
 		win.AtlasUpdate.ready = true;

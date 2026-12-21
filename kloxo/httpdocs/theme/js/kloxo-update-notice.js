@@ -63,8 +63,9 @@
 
 	function showBanner(job) {
 		css();
-		var text = 'Updating Kloxo CP' + (job.from ? ' from ' + job.from : '') + (job.to ? ' to ' + job.to : '') +
-			' in the background. The panel may restart for a moment.';
+		var text = (job.trigger === 'rollback' ? 'Rolling Kloxo CP back' : 'Updating Kloxo CP')
+			+ (job.from ? ' from ' + job.from : '') + (job.to ? ' to ' + job.to : '')
+			+ ' in the background. The panel may restart for a moment.';
 		if (!banner) {
 			banner = el('div', 'kloxo-un-banner');
 			banner.setAttribute('role', 'status');
@@ -162,9 +163,14 @@
 	}
 
 	function resultText(job) {
-		var title = job.ok ? 'Update complete' : (job.rolled_back ? 'Update failed and was rolled back' : 'Update failed');
+		var title = job.trigger === 'rollback'
+			? (job.ok ? 'Rollback complete' : 'Rollback failed')
+			: (job.ok ? 'Update complete' : (job.rolled_back ? 'Update failed and was rolled back' : 'Update failed'));
 		var msg;
-		if (job.ok) {
+		if (job.ok && job.trigger === 'rollback') {
+			msg = 'The panel was restored from ' + (job.from || 'unknown') + ' to ' + (job.to || 'unknown') +
+				'. Sites, mail, and accounts were left as they are.';
+		} else if (job.ok) {
 			msg = 'Kloxo CP was updated' + (job.trigger === 'auto' ? ' automatically' : '') +
 				' from ' + (job.from || 'unknown') + ' to ' + (job.to || 'unknown') +
 				'. The panel services were restarted.';

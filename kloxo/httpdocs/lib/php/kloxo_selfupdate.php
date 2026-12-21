@@ -210,7 +210,7 @@ final class KloxoSelfUpdate
         $job = $st['job'];
         // upcp writes bin/kloxoversion before the job process can save "done" (it often dies
         // across the panel restart). Treat that as finished so the Update page is not stuck.
-        if ($job['state'] === 'running' && $job['to'] !== '' && $st['installed'] === $job['to']) {
+        if ($job['state'] === 'running' && ($job['trigger'] ?? '') !== 'rollback' && $job['to'] !== '' && $st['installed'] === $job['to']) {
             $job['state'] = 'done';
             $job['ok'] = true;
             $job['error'] = '';
@@ -229,8 +229,231 @@ final class KloxoSelfUpdate
         $st['major'] = $st['available'] && self::isMajorChange((string) $st['installed'], (string) $st['latest']);
         $st['auto'] = self::config()['auto'];
         $st['needs_ack'] = $st['job']['state'] === 'done' && !$st['job']['acked'];
+        $st['snapshots'] = self::snapshots();
 
         return $st;
+    }
+
+    public static function snapDir(): string
+    {
+        return self::root() . '/var/backups/kloxocp';
+    }
+
+    /**
+     * Panel snapshots the Update page may roll back to: last 3 minor + 1 major.
+     *
+     * @return list<array{stamp:string,version:string,release:string,kind:string,created_at:int,created:string}>
+     */
+    public static function snapshots(): array
+    {
+        $dir = self::snapDir();
+        clearstatcache(true, $dir);
+        if (!is_dir($dir) || !is_readable($dir)) {
+            return [];
+        }
+        $installed = self::installedVersion();
+        $current = self::releaseOf($installed !== '' ? $installed : '0');
+        $rows = [];
+        foreach (scandir($dir) ?: [] as $n) {
+            if (preg_match('/^[0-9]{14,17}$/', $n) !== 1 || !is_dir($dir . '/' . $n)) {
+                continue;
+            }
+            $mf = $dir . '/' . $n . '/MANIFEST.json';
+            clearstatcache(true, $mf);
+            if (!is_file($mf) || !is_readable($mf)) {
+                continue;
+            }
+            $j = json_decode((string) @file_get_contents($mf), true);
+            if (!is_array($j)) {
+                continue;
+            }
+            $version = is_string($j['version'] ?? null) ? $j['version'] : '';
+            if ($version === '' && is_file($dir . '/' . $n . '/bin/kloxoversion')) {
+                $version = trim((string) @file_get_contents($dir . '/' . $n . '/bin/kloxoversion'));
+            }
+            $release = is_string($j['release'] ?? null) && $j['release'] !== '' ? $j['release'] : self::releaseOf($version);
+            $createdAt = 0;
+            if (is_string($j['created_utc'] ?? null) && $j['created_utc'] !== '') {
+                $createdAt = (int) strtotime($j['created_utc']);
+            }
+            if ($createdAt <= 0 && preg_match('/^([0-9]{14})/', $n, $m) === 1) {
+                $createdAt = (int) strtotime(
+                    substr($m[1], 0, 4) . '-' . substr($m[1], 4, 2) . '-' . substr($m[1], 6, 2) . ' '
+                    . substr($m[1], 8, 2) . ':' . substr($m[1], 10, 2) . ':' . substr($m[1], 12, 2) . ' UTC'
+                );
+            }
+            $rows[] = [
+                'stamp' => $n,
+                'version' => $version,
+                'release' => $release,
+                'kind' => $release === $current ? 'minor' : 'major',
+                'created_at' => $createdAt,
+                'created' => $createdAt > 0 ? date('Y-m-d H:i:s', $createdAt) : '',
+            ];
+        }
+        usort($rows, static fn(array $a, array $b): int => $b['stamp'] <=> $a['stamp']);
+        $minor = 0;
+        $major = 0;
+        $kept = [];
+        foreach ($rows as $row) {
+            if ($row['kind'] === 'minor') {
+                if ($minor < 3) {
+                    $kept[] = $row;
+                    $minor++;
+                }
+                continue;
+            }
+            if ($major < 1) {
+                $kept[] = $row;
+                $major++;
+            }
+        }
+
+        return $kept;
+    }
+
+    public static function releaseOf(string $ver): string
+    {
+        if (preg_match('/^([0-9]+(?:\.[0-9]+)*)/', $ver, $m) === 1) {
+            return $m[1];
+        }
+
+        return $ver;
+    }
+
+    /**
+     * Start a panel-code rollback to one kept snapshot (root). Hosting content is not restored.
+     *
+     * @return array<string,mixed>
+     */
+    public static function startRollback(string $stamp): array
+    {
+        if (!self::isRoot()) {
+            return ['ok' => false, 'error' => 'not root'];
+        }
+        if (preg_match('/^[0-9]{14,17}$/', $stamp) !== 1) {
+            return ['ok' => false, 'error' => 'Invalid rollback version.'];
+        }
+        $now = self::status();
+        if ($now['job']['state'] === 'running') {
+            return ['ok' => false, 'error' => 'An update or rollback is already running.'];
+        }
+        $pick = null;
+        foreach (self::snapshots() as $row) {
+            if ($row['stamp'] === $stamp) {
+                $pick = $row;
+                break;
+            }
+        }
+        if ($pick === null) {
+            return ['ok' => false, 'error' => 'That rollback version is not available.'];
+        }
+        $st = self::rawState();
+        $st['job'] = [
+            'state' => 'running',
+            'from' => (string) $now['installed'],
+            'to' => (string) $pick['version'],
+            'trigger' => 'rollback',
+            'started_at' => self::now(),
+            'finished_at' => 0,
+            'ok' => false,
+            'rolled_back' => false,
+            'error' => '',
+            'acked' => false,
+            'stamp' => $stamp,
+        ];
+        if (!self::save($st)) {
+            return ['ok' => false, 'error' => 'cannot write ' . self::statePath()];
+        }
+        $php = self::phpBinary();
+        $script = self::root() . '/bin/kloxo-selfupdate';
+        $sd = '/usr/bin/systemd-run';
+        $argv = [$sd, '--no-block', '--collect', '--unit=kloxocp-rollback-' . self::now(),
+            '--description=Kloxo CP panel rollback',
+            $php, $script, 'rollback-run', '--root=' . self::root(), '--stamp=' . $stamp];
+        $r = self::run($argv, 20);
+        if ($r['code'] !== 0) {
+            $st['job'] = array_merge($st['job'], ['state' => 'done', 'ok' => false, 'finished_at' => self::now(), 'acked' => false,
+                'error' => 'Could not start the rollback job: ' . self::tail($r['err'] !== '' ? $r['err'] : $r['out'])]);
+            self::save($st);
+
+            return ['ok' => false, 'error' => $st['job']['error']];
+        }
+
+        return ['ok' => true, 'from' => $st['job']['from'], 'to' => $st['job']['to'], 'stamp' => $stamp];
+    }
+
+    public static function runRollback(string $stamp): int
+    {
+        if (!self::isRoot()) {
+            return 1;
+        }
+        if (preg_match('/^[0-9]{14,17}$/', $stamp) !== 1) {
+            return 1;
+        }
+        @mkdir(self::dir(), 0755, true);
+        $lock = @fopen(self::lockPath(), 'c');
+        if ($lock === false || !@flock($lock, LOCK_EX | LOCK_NB)) {
+            return 1;
+        }
+        $st = self::rawState();
+        $job = $st['job'];
+        if ($job['state'] !== 'running' || ($job['trigger'] ?? '') !== 'rollback') {
+            $pickVer = '';
+            foreach (self::snapshots() as $row) {
+                if ($row['stamp'] === $stamp) {
+                    $pickVer = (string) $row['version'];
+                    break;
+                }
+            }
+            $job = array_merge(self::blankJob(), [
+                'state' => 'running',
+                'from' => self::installedVersion(),
+                'to' => $pickVer,
+                'trigger' => 'rollback',
+                'started_at' => self::now(),
+                'acked' => false,
+                'stamp' => $stamp,
+            ]);
+        }
+        $st['job'] = $job;
+        self::save($st);
+
+        $outFile = self::dir() . '/rollback-last.json';
+        $errFile = self::dir() . '/rollback-last.err';
+        $argv = [self::phpBinary(), self::root() . '/bin/kloxocp', 'rollback', '--json',
+            '--root=' . self::root(), '--stamp=' . $stamp];
+        $res = self::runToFiles($argv, $outFile, $errFile);
+        $json = json_decode((string) @file_get_contents($outFile), true);
+        $json = is_array($json) ? $json : [];
+        $ok = $res === 0;
+        $error = '';
+        if (!$ok) {
+            $error = (string) ($json['error'] ?? '');
+            if ($error === '') {
+                $error = self::tail((string) @file_get_contents($errFile));
+            }
+            if ($error === '') {
+                $error = 'kloxocp rollback exited with code ' . $res;
+            }
+        }
+        $st = self::rawState();
+        $installed = self::installedVersion();
+        $st['installed'] = $installed;
+        $st['job'] = array_merge($job, [
+            'state' => 'done',
+            'to' => $installed !== '' ? $installed : (string) $job['to'],
+            'ok' => $ok,
+            'rolled_back' => $ok,
+            'error' => $error,
+            'finished_at' => self::now(),
+            'acked' => false,
+        ]);
+        self::save($st);
+        @flock($lock, LOCK_UN);
+        @fclose($lock);
+
+        return $ok ? 0 : 1;
     }
 
     /** @param array<string,mixed> $job */

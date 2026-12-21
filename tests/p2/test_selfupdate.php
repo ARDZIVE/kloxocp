@@ -83,6 +83,9 @@ KloxoSelfUpdate::$runner = static function (array $argv, int $t) use (&$calls, &
 	if (str_ends_with($argv[0], 'systemd-run')) {
 		return ['code' => 0, 'out' => 'Running as unit: x', 'err' => ''];
 	}
+	if (str_contains(implode(' ', $argv), 'kloxocp') && in_array('rollback', $argv, true)) {
+		return ['code' => 0, 'out' => json_encode(['stamp' => 'x']), 'err' => ''];
+	}
 	if (str_contains(implode(' ', $argv), 'kloxocp') && in_array('upcp', $argv, true)) {
 		if ($mode === 'ok') {
 			file_put_contents($tmp . '/prog/bin/kloxoversion', "10.1-2026121101\n");
@@ -247,6 +250,54 @@ $ul = file_get_contents($repo . '/kloxo/httpdocs/driver/pserver/lxupdatelib.php'
 check(str_contains($ul, '"Check For Update"') && !str_contains($ul, 'Check Now') && str_contains($ul, "'label' => 'Update Now'") && str_contains($ul, '__v_extra_buttons'), 'Update page: Check For Update + Update Now in the form (Atlas shows Update Now when a version is waiting)');
 check(str_contains($ul, '$__desc_installnow') && str_contains(file_get_contents($repo . '/kloxo/httpdocs/theme/coredisplaylib.php'), '__v_extra_buttons'), 'Update Now is a declared form variable (security_check allows it)');
 check(str_contains($ul, "selfUpdateCall('check')") && str_contains($ul, "selfUpdateCall('start', array('manual'))") && str_contains($ul, "redirectBack('update_autosaved'"), 'Check only checks; Update Now starts; Nightly saves on its own');
+check(str_contains($ul, "selfUpdateCall('startRollback'") && str_contains($ul, '$__desc_rollbackstamp') && str_contains($ul, 'frm_lxupdate_c_rollbacknow'), 'Update page can post a selected rollback stamp through the backend');
+
+// ---- rollback list + start
+KloxoSelfUpdate::$rootOverride = $tmp . '/prog';
+KloxoSelfUpdate::$rootUserOverride = true;
+$snapRoot = $tmp . '/prog/var/backups/kloxocp';
+foreach ([
+	['20261201010101000', '10.1-2026120101', '2026-12-01T01:01:01+00:00'],
+	['20261202020202000', '10.1-2026120201', '2026-12-02T02:02:02+00:00'],
+	['20261203030303000', '10.1-2026120301', '2026-12-03T03:03:03+00:00'],
+	['20261204040404000', '10.1-2026120401', '2026-12-04T04:04:04+00:00'],
+	['20261205050505000', '10.2-2026120501', '2026-12-05T05:05:05+00:00'],
+] as $row) {
+	@mkdir($snapRoot . '/' . $row[0], 0755, true);
+	file_put_contents($snapRoot . '/' . $row[0] . '/MANIFEST.json', json_encode([
+		'stamp' => $row[0], 'version' => $row[1], 'release' => explode('-', $row[1], 2)[0], 'created_utc' => $row[2],
+	]));
+}
+file_put_contents($tmp . '/prog/bin/kloxoversion', "10.2-2026120501\n");
+$list = KloxoSelfUpdate::snapshots();
+check(count($list) === 2, 'rollback list keeps 1 minor of 10.2 and 1 major 10.1');
+check(($list[0]['version'] ?? '') === '10.2-2026120501' && ($list[0]['kind'] ?? '') === 'minor', 'newest rollback row is the current-release snapshot');
+check(($list[1]['version'] ?? '') === '10.1-2026120401' && ($list[1]['kind'] ?? '') === 'major', 'major rollback row is the newest previous release');
+check(($list[0]['created'] ?? '') !== '' && ($list[1]['created'] ?? '') !== '', 'each rollback row has a date');
+$bad = KloxoSelfUpdate::startRollback('../etc');
+check($bad['ok'] === false, 'rollback refuses a bad stamp');
+$miss = KloxoSelfUpdate::startRollback('20261201010101000');
+check($miss['ok'] === false, 'rollback refuses a snapshot that is no longer kept');
+$n = count($calls);
+$go = KloxoSelfUpdate::startRollback('20261204040404000');
+check($go['ok'] === true && $go['to'] === '10.1-2026120401', 'startRollback accepts a kept stamp');
+$rb = null;
+foreach (array_slice($calls, $n) as $c) {
+	if (str_ends_with($c[0], 'systemd-run')) {
+		$rb = $c;
+	}
+}
+check(is_array($rb) && in_array('rollback-run', $rb, true) && in_array('--stamp=20261204040404000', $rb, true), 'rollback job is detached with the chosen stamp');
+KloxoSelfUpdate::$runner = static function (array $argv, int $t) use ($tmp): array {
+	if (str_contains(implode(' ', $argv), 'kloxocp') && in_array('rollback', $argv, true)) {
+		file_put_contents($tmp . '/prog/bin/kloxoversion', "10.1-2026120401\n");
+		return ['code' => 0, 'out' => json_encode(['stamp' => '20261204040404000']), 'err' => ''];
+	}
+	return ['code' => 0, 'out' => '', 'err' => ''];
+};
+check(KloxoSelfUpdate::runRollback('20261204040404000') === 0, 'runRollback restores the chosen panel version');
+$s = KloxoSelfUpdate::status();
+check($s['job']['ok'] === true && $s['job']['trigger'] === 'rollback' && $s['installed'] === '10.1-2026120401', 'rollback job is recorded as done');
 
 // cleanup
 sh(['rm', '-rf', $tmp]);

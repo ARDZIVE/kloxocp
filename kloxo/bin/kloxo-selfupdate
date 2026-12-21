@@ -9,12 +9,13 @@ declare(strict_types=1);
  * Copyright (C) 2026 Kloxo CP contributors
  * GNU Affero General Public License v3 or later. See LICENSE.txt.
  *
- * Usage: kloxo-selfupdate check|auto|start|run|status|ack|auto-on|auto-off [--root=DIR] [--json]
+ * Usage: kloxo-selfupdate check|auto|start|run|rollback-run|status|ack|auto-on|auto-off [--root=DIR] [--stamp=UTC] [--json]
  */
 
 $root = dirname(__DIR__);
 $json = false;
 $cmd = '';
+$stamp = '';
 foreach (array_slice($argv, 1) as $a) {
     if ($a === '--help' || $a === '-h' || $a === 'help') {
         echo "kloxo-selfupdate <command> [--root=DIR] [--json]\n"
@@ -22,6 +23,7 @@ foreach (array_slice($argv, 1) as $a) {
             . "  auto       check; start the update in the background when one is available and automatic updates are on (timer)\n"
             . "  start      check; start the update in the background when one is available\n"
             . "  run        run `kloxocp upcp` now, in this process (used by the background job)\n"
+            . "  rollback-run --stamp=UTC  restore that panel snapshot (used by the background job)\n"
             . "  status     print the stored state\n"
             . "  ack        mark the last update result as read\n"
             . "  auto-on|auto-off  switch automatic updates (etc/conf/selfupdate.json)\n";
@@ -31,6 +33,8 @@ foreach (array_slice($argv, 1) as $a) {
         $json = true;
     } elseif (str_starts_with($a, '--root=')) {
         $root = rtrim(substr($a, 7), '/');
+    } elseif (str_starts_with($a, '--stamp=')) {
+        $stamp = substr($a, 8);
     } elseif ($cmd === '' && $a !== '' && $a[0] !== '-') {
         $cmd = $a;
     } else {
@@ -84,6 +88,8 @@ switch ($cmd) {
         exit(($r['ok'] ?? false) ? 0 : 1);
     case 'run':
         exit(KloxoSelfUpdate::runJob());
+    case 'rollback-run':
+        exit(KloxoSelfUpdate::runRollback($stamp));
     case 'status':
         $out(KloxoSelfUpdate::status());
         exit(0);
@@ -96,6 +102,6 @@ switch ($cmd) {
         $out($r + KloxoSelfUpdate::status());
         exit($r['ok'] ? 0 : 1);
     default:
-        fwrite(STDERR, "usage: kloxo-selfupdate check|auto|start|run|status|ack|auto-on|auto-off\n");
+        fwrite(STDERR, "usage: kloxo-selfupdate check|auto|start|run|rollback-run|status|ack|auto-on|auto-off\n");
         exit(2);
 }
