@@ -309,6 +309,25 @@ class Ipaddress extends Lxdb
 	}
 
 	/**
+	 * Server whose interfaces Re Read IPaddress should pull. The Resource menu opens
+	 * IP Addresses as `a=list&c=ipaddress` with no pserver in the path, so the list
+	 * parent is the admin client; that page still belongs to localhost.
+	 */
+	static function rereadServer($parent)
+	{
+		$name = '';
+		if (is_object($parent) && method_exists($parent, 'isClass') && $parent->isClass('pserver')
+			&& isset($parent->nname) && is_string($parent->nname)) {
+			$name = trim($parent->nname);
+		}
+		if ($name === '' || preg_match('/^[A-Za-z0-9._-]+$/', $name) !== 1) {
+			return 'localhost';
+		}
+
+		return $name;
+	}
+
+	/**
 	 * Compare the stored addresses with what the server has right now (read only, `ip -4 addr`).
 	 * Only for this machine: a remote server would need the backend round trip, so it is not checked.
 	 *
@@ -317,10 +336,7 @@ class Ipaddress extends Lxdb
 	static function driftData($parent, array $items)
 	{
 		$none = array('checked' => false, 'new' => array(), 'gone' => array());
-		if (!is_object($parent) || !method_exists($parent, 'isClass') || !$parent->isClass('pserver')) {
-			return $none;
-		}
-		if ((string) $parent->nname !== 'localhost') {
+		if (self::rereadServer($parent) !== 'localhost') {
 			return $none;
 		}
 		include_once dirname(__DIR__, 2) . '/lib/php/kloxo_ipaddr.php';
@@ -422,13 +438,15 @@ class Ipaddress extends Lxdb
 
 		$items = self::boardData($parent);
 		$isAdmin = (is_object($login) && method_exists($login, 'isAdmin') && $login->isAdmin());
-		$canReread = $isAdmin && is_object($parent) && method_exists($parent, 'isClass') && $parent->isClass('pserver');
+		$server = self::rereadServer($parent);
+		// Admin on the unscoped Resource list (parent = admin client) still re-reads localhost.
+		$canReread = $isAdmin;
 
 		$json = json_encode(
 			array(
 				'admin' => $isAdmin,
 				'canReread' => $canReread,
-				'server' => (is_object($parent) && isset($parent->nname)) ? (string) $parent->nname : '',
+				'server' => $server,
 				'drift' => self::driftData($parent, $items),
 				'items' => $items,
 			),
@@ -448,7 +466,7 @@ class Ipaddress extends Lxdb
 				. '<input type="hidden" name="frm_action" value="update">'
 				. '<input type="hidden" name="frm_subaction" value="readipaddress">'
 				. '<input type="hidden" name="frm_o_o[0][class]" value="pserver">'
-				. '<input type="hidden" name="frm_o_o[0][nname]" value="' . $h($parent->nname) . '">'
+				. '<input type="hidden" name="frm_o_o[0][nname]" value="' . $h($server) . '">'
 				. '<button type="submit">Re Read IPaddress</button></form>';
 		}
 	}

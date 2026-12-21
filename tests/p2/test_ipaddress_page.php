@@ -32,7 +32,9 @@ check(strpos($psc, 'function updateReadIpAddress') !== false && strpos($psc, 'fr
 /* ---- island + form ---- */
 check(strpos($ipl, 'id="kloxo-ip-board"') !== false && strpos($ipl, $flags) !== false, 'data island is printed and JSON_HEX_* encoded');
 check(strpos($ipl, 'id="kloxo-ip-reread"') !== false && strpos($ipl, 'name="frm_token"') !== false && strpos($ipl, 'value="readipaddress"') !== false, 'Re Read is a POST form with the CSRF token');
-check(strpos($ipl, '$canReread = $isAdmin') !== false, 'only the admin on a server list gets the Re Read form');
+check(strpos($ipl, '$canReread = $isAdmin') !== false, 'only the admin gets the Re Read form');
+check(strpos($ipl, 'function rereadServer') !== false && strpos($ipl, "return 'localhost'") !== false, 'the unscoped admin IP list re-reads localhost');
+check(strpos($ipl, '$h($server)') !== false && strpos($ipl, '$h($parent->nname)') === false, 'the Re Read form posts the resolved server, not the list parent name');
 check(strpos($core, "\$cname === 'ipaddress'") !== false && strpos($core, 'Ipaddress::printListExtra') !== false, 'do_list_class prints the island next to the legacy list');
 check(strpos($html, 'atlas-ipaddr.css') !== false && strpos($html, 'atlas-ipaddr.js') !== false, 'assets are loaded in the Atlas block');
 
@@ -56,8 +58,9 @@ check(preg_match('/^(?!body\.atlas|html body\.atlas|html\.at-ipk|@|\}|\s|\/|:roo
 /* ---- runtime: netmask, drift ---- */
 require_once $root . 'lib/php/kloxo_ipaddr.php';
 preg_match('/static function netmaskToCidr.*?\n\t\}\n/s', $ipl, $a);
+preg_match('/static function rereadServer.*?\n\t\}\n/s', $ipl, $r);
 preg_match('/static function driftData.*?\n\t\}\n/s', $ipl, $b);
-$src = str_replace("dirname(__DIR__, 2) . '/lib/php/kloxo_ipaddr.php'", var_export($root . 'lib/php/kloxo_ipaddr.php', true), $a[0] . $b[0]);
+$src = str_replace("dirname(__DIR__, 2) . '/lib/php/kloxo_ipaddr.php'", var_export($root . 'lib/php/kloxo_ipaddr.php', true), $a[0] . $r[0] . $b[0]);
 eval('final class IpShim { ' . $src . ' }');
 
 check(IpShim::netmaskToCidr('255.255.255.0') === 24, 'netmask /24');
@@ -96,6 +99,17 @@ $d = IpShim::driftData($parent, array(array('ip' => '203.0.113.10', 'dev' => 'en
 check($d['checked'] === true && $d['new'] === array() && $d['gone'] === array(), 'matching lists are in sync (loopback ignored)');
 $d = IpShim::driftData($remote, array());
 check($d['checked'] === false, 'a remote server is not compared with this machine');
+$clientParent = new class {
+	public string $nname = 'admin';
+	public function isClass(string $c): bool
+	{
+		return $c === 'client';
+	}
+};
+check(IpShim::rereadServer($clientParent) === 'localhost', 'admin client parent re-reads localhost');
+check(IpShim::rereadServer($parent) === 'localhost' && IpShim::rereadServer($remote) === 'web2', 'a pserver parent keeps its own name');
+$d = IpShim::driftData($clientParent, array());
+check($d['checked'] === true, 'the unscoped admin IP list is compared with this machine');
 putenv('KLOXO_IP_BIN=/nonexistent/ip');
 check(KloxoIpaddr::ipBinaryPath() === null || KloxoIpaddr::ipBinaryPath() !== '/nonexistent/ip', 'an unusable KLOXO_IP_BIN is ignored');
 putenv('KLOXO_IP_BIN=relative/ip');
