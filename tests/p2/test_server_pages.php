@@ -3561,6 +3561,7 @@ $discoverEp = (string) file_get_contents($doc . '/theme/lbin/sitephp-discover.ph
 if (str_contains($discoverJs, 'Check for new PHP versions')
 	&& str_contains($discoverJs, 'sitephp-discover.php')
 	&& str_contains($discoverJs, 'Add to available')
+	&& str_contains($discoverJs, 'kloxo-sitephp-head')
 	&& str_contains($discoverJs, 'textContent')
 	&& str_contains($discoverEp, 'isAdmin()')
 	&& str_contains($discoverEp, 'isCSRFTokenMatch()')

@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122127",
+        "date": "2026-12-21",
+        "items": [
+            {
+                "subject": "Align 'Check for new PHP versions' button to the right of the Multiple PHP Install title row",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122126",
         "date": "2026-12-21",
         "items": [

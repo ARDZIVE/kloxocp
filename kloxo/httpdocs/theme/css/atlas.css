@@ -1511,11 +1511,16 @@ body.atlas .kloxo-mail-modal .kmv-html { width: 100%; min-height: 220px; border:
 body.atlas .kloxo-mail-modal .kmv-att-list { margin: 0; padding-left: 18px; font-size: 13px; }
 body.atlas .kloxo-mail-modal .kmv-note, body.atlas .kloxo-mail-modal .kmv-err { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 body.atlas .kloxo-mail-modal .kmv-err { color: #b42318; }
+body.atlas .kloxo-sitephp-head {
+	display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px;
+}
+body.atlas .kloxo-sitephp-title { font-weight: 600; color: var(--ink); }
+body.atlas .kloxo-sitephp-head + br { display: none; }
 body.atlas button.kloxo-sitephp-check {
-	display: inline-flex; align-items: center; justify-content: center; min-height: 32px; margin: 0 0 10px; padding: 0 14px;
+	display: inline-flex; align-items: center; justify-content: center; min-height: 32px; margin: 0 0 0 auto; padding: 0 14px;
 	border: 1px solid var(--btn-primary) !important; border-radius: var(--field-radius) !important;
 	background: var(--btn-primary) !important; color: var(--btn-primary-ink) !important;
-	font: 500 13px/1 var(--font) !important; cursor: pointer;
+	font: 500 13px/1 var(--font) !important; cursor: pointer; flex: none;
 }
 body.atlas button.kloxo-sitephp-check:hover { background: var(--btn-primary-hover) !important; border-color: var(--btn-primary-hover) !important; }
 body.atlas .kloxo-phpnew-card h2 { color: var(--ink); }

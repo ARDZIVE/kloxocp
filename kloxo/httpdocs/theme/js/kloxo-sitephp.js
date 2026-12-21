@@ -463,9 +463,11 @@
 		s = doc.createElement('style');
 		s.id = 'kloxo-sitephp-discover-style';
 		s.appendChild(doc.createTextNode(
-			'.kloxo-sitephp-check{display:inline-flex;align-items:center;justify-content:center;min-height:32px;margin:0 0 10px 0;padding:0 14px;' +
+			'.kloxo-sitephp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px}' +
+			'.kloxo-sitephp-title{font-weight:600}' +
+			'.kloxo-sitephp-check{display:inline-flex;align-items:center;justify-content:center;min-height:32px;margin:0 0 0 auto;padding:0 14px;' +
 			'border:1px solid var(--btn-border,#cbd5e1);border-radius:6px;background:var(--btn-primary,#5b5f97);color:var(--btn-primary-ink,#fff);' +
-			'font:500 13px/1 var(--font,system-ui,sans-serif);cursor:pointer}' +
+			'font:500 13px/1 var(--font,system-ui,sans-serif);cursor:pointer;flex:none}' +
 			'.kloxo-sitephp-check:hover{background:var(--btn-primary-hover,#4a4d7d)}' +
 			'.kloxo-phpnew-back{position:fixed;inset:0;z-index:2147482900;display:flex;align-items:center;justify-content:center;padding:16px;' +
 			'background:rgb(8 12 20 / .5)}' +
@@ -635,6 +637,64 @@
 			.catch(function () { showDiscover({ok: false, error: 'Could not check for new PHP versions.'}); });
 	}
 
+	function installHead(form) {
+		var divs = form ? form.querySelectorAll('div') : [];
+		var i;
+		var d;
+		var n;
+		var own;
+		for (i = 0; i < divs.length; i++) {
+			d = divs[i];
+			if (!d.querySelector(':scope > table')) {
+				continue;
+			}
+			own = '';
+			for (n = d.firstChild; n; n = n.nextSibling) {
+				if (n.nodeType === 3) {
+					own += n.nodeValue || '';
+				} else if (n.nodeType === 1 && n.tagName === 'TABLE') {
+					break;
+				}
+			}
+			if (/Multiple PHP Install/.test(own)) {
+				return d;
+			}
+		}
+		return null;
+	}
+
+	function placeDiscoverButton(form, btn) {
+		var head = installHead(form);
+		var row;
+		var title;
+		var n;
+		var next;
+		if (!head) {
+			if (form && form.parentNode) {
+				form.parentNode.insertBefore(btn, form);
+			}
+			return;
+		}
+		row = doc.createElement('div');
+		row.className = 'kloxo-sitephp-head';
+		title = doc.createElement('span');
+		title.className = 'kloxo-sitephp-title';
+		title.textContent = 'Multiple PHP Install';
+		n = head.firstChild;
+		while (n) {
+			next = n.nextSibling;
+			if (n.nodeType === 3) {
+				head.removeChild(n);
+				n = next;
+				continue;
+			}
+			break;
+		}
+		row.appendChild(title);
+		row.appendChild(btn);
+		head.insertBefore(row, head.firstChild);
+	}
+
 	function wireDiscover(form) {
 		var btn;
 		if (!form || !form.parentNode || $('kloxo-sitephp-check')) {
@@ -648,7 +708,7 @@
 		btn.textContent = 'Check for new PHP versions';
 		btn.setAttribute('data-kloxo-nobusy', '1');
 		btn.addEventListener('click', checkNewPhp);
-		form.parentNode.insertBefore(btn, form);
+		placeDiscoverButton(form, btn);
 	}
 
 	function boot() {
