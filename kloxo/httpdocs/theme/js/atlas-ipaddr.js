@@ -1,7 +1,7 @@
 /*
  * Atlas "IP Addresses": one page for the address list and the Re Read IPaddress action.
  *
- * Rebuilds the legacy IP Addresses list (Ipaddress list under a server) as a hero, a sync strip and
+ * Rebuilds the legacy IP Addresses list (Ipaddress list under a server) as a hero and
  * address cards grouped by network interface. The legacy table and toolbar stay in the DOM (hidden)
  * and the Re Read IPaddress POST form printed next to it (CSRF token) is what the button submits, so
  * nothing posts differently. If anything here throws, the legacy list stays as it was and the error is
@@ -82,7 +82,6 @@
 		var data;
 		try { data = JSON.parse(dataEl.textContent); } catch (e) { return; }
 		var items = data.items || [];
-		var drift = data.drift || { checked: false, 'new': [], gone: [] };
 		var server = data.server || '';
 
 		/* legacy bits that keep working: Re Read form, row links, row checkboxes, delete link */
@@ -99,7 +98,6 @@
 		var canDelete = data.admin === true && !!delLink && Object.keys(legacy).some(function (k) { return !legacy[k].cb.disabled; });
 
 		var sec = el('section', 'ip');
-		var drifted = drift.checked && (drift['new'].length || drift.gone.length);
 
 		/* ---------- hero ---------- */
 		var ifaces = {};
@@ -118,7 +116,7 @@
 			'<div class="bk-hero-txt"><h2>IP Addresses</h2><p></p></div><div class="ip-hero-act"></div></div><div class="bk-chips"></div>');
 		var heroP = hero.querySelector('p');
 		heroP.textContent = canReread
-			? 'The addresses ' + (server || 'this server') + ' answers on. Sites, DNS and mail pick from this list; re-read it after the network changes.'
+			? 'The addresses ' + (server || 'this server') + ' answers on.'
 			: 'The addresses assigned to you. Sites, DNS and mail use these.';
 		var chips = hero.querySelector('.bk-chips');
 		var cl = [['Addresses', items.length, items.length > 0], ['Interfaces', nIf, false], ['Used by sites', nUsed, nUsed > 0]];
@@ -152,39 +150,6 @@
 			hero.querySelector('.ip-hero-act').appendChild(rrBtn);
 		}
 		sec.appendChild(hero);
-
-		/* ---------- sync strip ---------- */
-		if (canReread) {
-			var strip = el('div', 'ip-strip ' + (drifted ? 'ip-strip-warn' : (drift.checked ? 'ip-strip-ok' : 'ip-strip-info')));
-			strip.appendChild(el('span', 'ip-strip-ico', svg(drifted ? 'alert' : (drift.checked ? 'shield' : 'info'))));
-			var body = el('div', 'ip-strip-body');
-			if (drifted) {
-				body.appendChild(txt('b', null, plural(drift['new'].length + drift.gone.length, 'change', 'changes') + ' on the server'));
-				body.appendChild(txt('span', null, ' since the panel last read the network interfaces.'));
-				var lst = el('div', 'ip-strip-list');
-				drift['new'].forEach(function (n) {
-					var c = el('span', 'ip-tag ip-tag-new', svg('plus'));
-					c.appendChild(txt('code', null, n.ip));
-					c.appendChild(txt('small', null, n.dev));
-					lst.appendChild(c);
-				});
-				drift.gone.forEach(function (n) {
-					var c = el('span', 'ip-tag ip-tag-gone', svg('minus'));
-					c.appendChild(txt('code', null, n.ip));
-					c.appendChild(txt('small', null, n.dev));
-					lst.appendChild(c);
-				});
-				body.appendChild(lst);
-			} else if (drift.checked) {
-				body.appendChild(txt('b', null, 'In sync'));
-				body.appendChild(txt('span', null, ' — the list matches the addresses the server has right now.'));
-			} else {
-				body.appendChild(txt('b', null, 'Read from the server'));
-				body.appendChild(txt('span', null, ' — use Re-read to pull the current interfaces and addresses into the panel.'));
-			}
-			strip.appendChild(body);
-			sec.appendChild(strip);
-		}
 
 		/* ---------- toolbar ---------- */
 		var cur = 'all';
@@ -340,36 +305,9 @@
 			groupEls.push({ el: g, cards: cards, count: cnt, total: list.length });
 		}
 
-		if (drift.checked && drift['new'].length) {
-			addGroup('Found on the server', drift['new'].map(function (n) { return { ip: n.ip, dev: n.dev, mask: n.mask }; }), {
-				cls: 'ip-group-new', icon: 'plus', note: 'Not in the panel yet — Re-read to add them.',
-				make: function (n) {
-					var c = el('div', 'ip-card ip-card-new');
-					c.setAttribute('data-ip', n.ip);
-					var main = el('div', 'ip-main');
-					var addr = el('div', 'ip-addr');
-					addr.appendChild(txt('code', 'ip-code', n.ip));
-					addr.appendChild(el('div', 'ip-badges')).appendChild(pill('ip-p-acc', 'New · ' + n.dev, 'plus'));
-					main.appendChild(addr);
-					c.appendChild(main);
-					return c;
-				}
-			});
-		}
 		order.forEach(function (d) {
 			addGroup(d, groups[d], { icon: 'plug' });
 		});
-		if (drift.checked && drift.gone.length) {
-			var goneSet = {};
-			drift.gone.forEach(function (g) { goneSet[g.ip] = true; });
-			Array.prototype.forEach.call(listWrap.querySelectorAll('.ip-card[data-ip]'), function (c) {
-				if (goneSet[c.getAttribute('data-ip')] && !c.classList.contains('ip-card-new')) {
-					c.classList.add('ip-card-gone');
-					var b = c.querySelector('.ip-badges');
-					if (b) { b.appendChild(pill('ip-p-bad', 'Not on server', 'minus')); }
-				}
-			});
-		}
 
 		/* ---------- filtering ---------- */
 		function visible(i) {
@@ -388,7 +326,7 @@
 			groupEls.forEach(function (g) {
 				var n = 0;
 				g.cards.forEach(function (c) {
-					var show = g.el.classList.contains('ip-group-new') ? (!sin.value.trim() || c._item.ip.indexOf(sin.value.trim()) >= 0) && cur === 'all' : visible(c._item);
+					var show = visible(c._item);
 					c.hidden = !show;
 					if (show) { n++; }
 				});
@@ -402,7 +340,7 @@
 				if (!items.length) {
 					empty.appendChild(el('div', 'ip-empty-ico', svg('globe')));
 					empty.appendChild(txt('h3', null, 'No addresses yet'));
-					empty.appendChild(txt('p', null, canReread ? 'Read the network interfaces of this server to fill the list.' : 'No address has been assigned to you.'));
+					empty.appendChild(txt('p', null, canReread ? 'No address is configured on this server.' : 'No address has been assigned to you.'));
 					if (canReread) { empty.appendChild(makeReread('ip-btn-soft')); }
 				} else {
 					empty.appendChild(el('div', 'ip-empty-ico', svg('search')));

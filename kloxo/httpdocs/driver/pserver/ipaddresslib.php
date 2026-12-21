@@ -327,45 +327,6 @@ class Ipaddress extends Lxdb
 		return $name;
 	}
 
-	/**
-	 * Compare the stored addresses with what the server has right now (read only, `ip -4 addr`).
-	 * Only for this machine: a remote server would need the backend round trip, so it is not checked.
-	 *
-	 * @return array{checked:bool,new:list<array<string,string>>,gone:list<array<string,string>>}
-	 */
-	static function driftData($parent, array $items)
-	{
-		$none = array('checked' => false, 'new' => array(), 'gone' => array());
-		if (self::rereadServer($parent) !== 'localhost') {
-			return $none;
-		}
-		include_once dirname(__DIR__, 2) . '/lib/php/kloxo_ipaddr.php';
-		if (!KloxoIpaddr::available()) {
-			return $none;
-		}
-		$sys = KloxoIpaddr::currentIpv4();
-		$have = array();
-		foreach ($items as $it) {
-			$have[$it['ip']] = true;
-		}
-		$seen = array();
-		$new = array();
-		foreach ($sys as $r) {
-			$seen[$r['ipaddr']] = true;
-			if (!isset($have[$r['ipaddr']])) {
-				$new[] = array('ip' => $r['ipaddr'], 'dev' => $r['devname'], 'mask' => $r['netmask']);
-			}
-		}
-		$gone = array();
-		foreach ($items as $it) {
-			if (!isset($seen[$it['ip']])) {
-				$gone[] = array('ip' => $it['ip'], 'dev' => $it['dev']);
-			}
-		}
-
-		return array('checked' => true, 'new' => $new, 'gone' => $gone);
-	}
-
 	/** Rows for the Atlas IP Addresses page (plain data; the legacy table stays in the page). */
 	static function boardData($parent, $max = 500)
 	{
@@ -429,6 +390,77 @@ class Ipaddress extends Lxdb
 	}
 
 	/**
+	 * Admin list: stored rows plus any address this machine has right now.
+	 * The page lists those addresses; it does not describe a difference from the last read.
+	 *
+	 * @param list<array<string,mixed>> $items
+	 * @return list<array<string,mixed>>
+	 */
+	static function withLiveAddresses($parent, array $items)
+	{
+		if (self::rereadServer($parent) !== 'localhost') {
+			return $items;
+		}
+		include_once dirname(__DIR__, 2) . '/lib/php/kloxo_ipaddr.php';
+		if (!KloxoIpaddr::available()) {
+			return $items;
+		}
+		$have = array();
+		foreach ($items as $it) {
+			$ip = isset($it['ip']) ? (string) $it['ip'] : '';
+			if ($ip !== '') {
+				$have[$ip] = true;
+			}
+		}
+		$sites = array();
+		if (class_exists('Sqlite')) {
+			try {
+				$sq = new Sqlite(null, 'web');
+				$res = $sq->getTable(array('ipaddress'));
+				if (is_array($res)) {
+					foreach ($res as $r) {
+						$ip = is_array($r) ? trim((string) ($r['ipaddress'] ?? '')) : '';
+						if ($ip !== '') {
+							$sites[$ip] = ($sites[$ip] ?? 0) + 1;
+						}
+					}
+				}
+			} catch (Throwable $e) {
+				$sites = array();
+			}
+		}
+		foreach (KloxoIpaddr::currentIpv4() as $r) {
+			$ip = trim((string) ($r['ipaddr'] ?? ''));
+			if ($ip === '' || isset($have[$ip])) {
+				continue;
+			}
+			$mask = trim((string) ($r['netmask'] ?? ''));
+			$items[] = array(
+				'id' => '',
+				'dev' => trim((string) ($r['devname'] ?? '')),
+				'ip' => $ip,
+				'mask' => $mask,
+				'cidr' => self::netmaskToCidr($mask),
+				'gw' => trim((string) ($r['gateway'] ?? '')),
+				'itype' => trim((string) ($r['itype'] ?? '')),
+				'bproto' => trim((string) ($r['bproto'] ?? '')),
+				'status' => 'on',
+				'sync' => 'localhost',
+				'client' => '',
+				'sites' => (int) ($sites[$ip] ?? 0),
+			);
+			$have[$ip] = true;
+		}
+		usort($items, function ($a, $b) {
+			$c = strcmp((string) ($a['dev'] ?? ''), (string) ($b['dev'] ?? ''));
+
+			return $c !== 0 ? $c : (ip2long((string) ($a['ip'] ?? '')) <=> ip2long((string) ($b['ip'] ?? '')));
+		});
+
+		return $items;
+	}
+
+	/**
 	 * JSON island for theme/js/atlas-ipaddr.js plus the Re Read IPaddress POST form (CSRF token),
 	 * which the page shows as a button. Without the script the form is a plain visible button.
 	 */
@@ -441,13 +473,15 @@ class Ipaddress extends Lxdb
 		$server = self::rereadServer($parent);
 		// Admin on the unscoped Resource list (parent = admin client) still re-reads localhost.
 		$canReread = $isAdmin;
+		if ($isAdmin) {
+			$items = self::withLiveAddresses($parent, $items);
+		}
 
 		$json = json_encode(
 			array(
 				'admin' => $isAdmin,
 				'canReread' => $canReread,
 				'server' => $server,
-				'drift' => self::driftData($parent, $items),
 				'items' => $items,
 			),
 			JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE

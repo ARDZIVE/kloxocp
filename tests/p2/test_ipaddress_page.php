@@ -1,6 +1,6 @@
 <?php
 /**
- * IP Addresses + Re Read IPaddress merged into one Atlas page: data island, drift check against `ip`,
+ * IP Addresses + Re Read IPaddress merged into one Atlas page: data island, live addresses from `ip`,
  * the no-wipe guard, alias row ids, menu/tab removal, assets. Runtime parts use a fake `ip` binary.
  */
 declare(strict_types=1);
@@ -52,14 +52,16 @@ check(strpos($js, 'requestSubmit(') !== false && strpos($js, "getElementById('kl
 check(strpos($js, 'data-at-error-ip') !== false, 'failures are recorded on <html>');
 check(strpos($js, 'ip-hide') !== false && strpos($css, '.ip-hide') !== false, 'legacy elements are hidden, not removed');
 check(strpos($js, 'data.admin === true') !== false, 'select/delete/edit controls are admin only');
+check(strpos($js, 'since the panel last read') === false && strpos($js, 'Found on the server') === false && strpos($js, 'In sync') === false && strpos($js, 'ip-strip') === false, 'the page lists addresses and does not explain changes since the last read');
+check(strpos($ipl, "'drift'") === false && strpos($ipl, 'function withLiveAddresses') !== false, 'the island lists live addresses and does not send a drift report');
 check(strpos($css, 'prefers-reduced-motion') !== false && strpos($css, '@media (max-width: 760px)') !== false, 'reduced motion and phone layout');
 check(preg_match('/^(?!body\.atlas|html body\.atlas|html\.at-ipk|@|\}|\s|\/|:root|\*)/m', $css) !== 1, 'CSS rules are scoped to body.atlas');
 
-/* ---- runtime: netmask, drift ---- */
+/* ---- runtime: netmask, live addresses ---- */
 require_once $root . 'lib/php/kloxo_ipaddr.php';
 preg_match('/static function netmaskToCidr.*?\n\t\}\n/s', $ipl, $a);
 preg_match('/static function rereadServer.*?\n\t\}\n/s', $ipl, $r);
-preg_match('/static function driftData.*?\n\t\}\n/s', $ipl, $b);
+preg_match('/static function withLiveAddresses.*?\n\t\}\n/s', $ipl, $b);
 $src = str_replace("dirname(__DIR__, 2) . '/lib/php/kloxo_ipaddr.php'", var_export($root . 'lib/php/kloxo_ipaddr.php', true), $a[0] . $r[0] . $b[0]);
 eval('final class IpShim { ' . $src . ' }');
 
@@ -92,13 +94,19 @@ $remote = new class {
 
 putenv('KLOXO_IP_BIN=' . $fake);
 check(KloxoIpaddr::available() && KloxoIpaddr::ipBinaryPath() === $fake, 'KLOXO_IP_BIN points the reader at the fake ip');
-$d = IpShim::driftData($parent, array(array('ip' => '203.0.113.10', 'dev' => 'ens160'), array('ip' => '198.51.100.7', 'dev' => 'ens160')));
-check($d['checked'] === true && count($d['new']) === 1 && $d['new'][0]['ip'] === '203.0.113.11' && $d['new'][0]['mask'] === '255.255.255.0', 'new address on the server is reported');
-check(count($d['gone']) === 1 && $d['gone'][0]['ip'] === '198.51.100.7', 'stored address missing on the server is reported');
-$d = IpShim::driftData($parent, array(array('ip' => '203.0.113.10', 'dev' => 'ens160'), array('ip' => '203.0.113.11', 'dev' => 'ens160-1')));
-check($d['checked'] === true && $d['new'] === array() && $d['gone'] === array(), 'matching lists are in sync (loopback ignored)');
-$d = IpShim::driftData($remote, array());
-check($d['checked'] === false, 'a remote server is not compared with this machine');
+$live = IpShim::withLiveAddresses($parent, array(array('id' => 'ens160___localhost', 'ip' => '203.0.113.10', 'dev' => 'ens160', 'mask' => '255.255.255.0')));
+$liveIps = array_map(static function ($row) { return $row['ip']; }, $live);
+check(in_array('203.0.113.10', $liveIps, true) && in_array('203.0.113.11', $liveIps, true), 'a live address missing from the panel is listed');
+check(!in_array('127.0.0.1', $liveIps, true), 'loopback is not listed');
+$kept = null;
+foreach ($live as $row) {
+	if (($row['ip'] ?? '') === '203.0.113.10') {
+		$kept = $row;
+	}
+}
+check(is_array($kept) && ($kept['id'] ?? '') === 'ens160___localhost', 'a stored address keeps its panel row');
+$remoteLive = IpShim::withLiveAddresses($remote, array());
+check($remoteLive === array(), 'a remote server is not filled from this machine');
 $clientParent = new class {
 	public string $nname = 'admin';
 	public function isClass(string $c): bool
@@ -108,8 +116,9 @@ $clientParent = new class {
 };
 check(IpShim::rereadServer($clientParent) === 'localhost', 'admin client parent re-reads localhost');
 check(IpShim::rereadServer($parent) === 'localhost' && IpShim::rereadServer($remote) === 'web2', 'a pserver parent keeps its own name');
-$d = IpShim::driftData($clientParent, array());
-check($d['checked'] === true, 'the unscoped admin IP list is compared with this machine');
+$unscoped = IpShim::withLiveAddresses($clientParent, array());
+$unscopedIps = array_map(static function ($row) { return $row['ip']; }, $unscoped);
+check(in_array('203.0.113.10', $unscopedIps, true) && in_array('203.0.113.11', $unscopedIps, true), 'the unscoped admin IP list shows this machine addresses');
 putenv('KLOXO_IP_BIN=/nonexistent/ip');
 check(KloxoIpaddr::ipBinaryPath() === null || KloxoIpaddr::ipBinaryPath() !== '/nonexistent/ip', 'an unusable KLOXO_IP_BIN is ignored');
 putenv('KLOXO_IP_BIN=relative/ip');
