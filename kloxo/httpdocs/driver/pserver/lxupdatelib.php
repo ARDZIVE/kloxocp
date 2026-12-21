@@ -186,13 +186,16 @@ class Lxupdate extends lxClass
 			'check_error' => isset($st['check_error']) ? (string) $st['check_error'] : '',
 			'auto' => !array_key_exists('auto', $st) || !empty($st['auto']),
 			'job' => $job,
-			'snapshots' => isset($st['snapshots']) && is_array($st['snapshots']) ? $st['snapshots'] : self::rollbackSnapshots(),
+			'snapshots' => self::rollbackSnapshots(),
 		);
 	}
 
 	/**
-	 * Kept panel snapshots for the Update page. Prefer a local read; the backend
-	 * is used when the snapshot directory is not readable by the panel user.
+	 * Kept panel snapshots for the Update page. Prefer a local read. The snapshot
+	 * tree is created as 0750 root:root, so the panel user often cannot even
+	 * stat the directory (`is_dir` is then false). Ask kloxo-backend whenever
+	 * the local list is empty and the panel user cannot confirm the directory
+	 * is readable.
 	 *
 	 * @return list<array<string,mixed>>
 	 */
@@ -203,12 +206,36 @@ class Lxupdate extends lxClass
 			return $local;
 		}
 		$dir = is_callable(array('KloxoSelfUpdate', 'snapDir')) ? KloxoSelfUpdate::snapDir() : '';
-		if ($dir === '' || !is_dir($dir) || is_readable($dir)) {
+		if ($dir !== '') {
+			clearstatcache(true, $dir);
+		}
+		$needBackend = true;
+		if ($dir !== '' && is_dir($dir) && is_readable($dir)) {
+			$needBackend = false;
+			foreach (scandir($dir) ?: array() as $n) {
+				if (preg_match('/^[0-9]{14,17}$/', $n) !== 1 || !is_dir($dir . '/' . $n)) {
+					continue;
+				}
+				$stamp = $dir . '/' . $n;
+				$mf = $stamp . '/MANIFEST.json';
+				clearstatcache(true, $stamp);
+				clearstatcache(true, $mf);
+				if (!is_readable($stamp) || !is_readable($mf)) {
+					$needBackend = true;
+					break;
+				}
+			}
+		}
+		if (!$needBackend) {
 			return $local;
 		}
-		$got = self::selfUpdateCall('snapshots');
-		if (isset($got[0]) || $got === array()) {
-			return is_array($got) ? $got : array();
+		try {
+			$got = self::selfUpdateCall('snapshots');
+		} catch (Throwable $e) {
+			return array();
+		}
+		if (is_array($got) && ($got === array() || isset($got[0]))) {
+			return $got;
 		}
 
 		return array();
@@ -317,7 +344,7 @@ class Lxupdate extends lxClass
 			$upversion = getInstalledVersion();
 		}
 
-		return ($upversion !== '') ? $upversion : '10.1-2026122124';
+		return ($upversion !== '') ? $upversion : '10.1-2026122125';
 	}
 
 	static function initThisObject($parent, $class, $name = null)

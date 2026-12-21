@@ -256,6 +256,32 @@ php -r 'exit(((fileperms($argv[1]) & 0777) === 0644) ? 0 : 1);' "$UPD_ROOT/httpd
 [ "$(cat "$UPD_ROOT/httpdocs/theme/icon/collage/subweb_a_addform..gif")" = 'gif-new' ] \
   && ok "upcp allows filenames containing .." || bad "upcp allows filenames containing .."
 ls "$UPD_SNAP"/*/MANIFEST.json >/dev/null 2>&1 && ok "upcp left a snapshot" || bad "upcp left a snapshot"
+# Default snap dir is <root>/var/backups/kloxocp. The panel user must be able to
+# enter var/backups; mkdir -p as root used to leave that parent 0750 root:root.
+DEF="$T/defroot"
+mkdir -p "$DEF/httpdocs/login" "$DEF/bin" "$DEF/var"
+echo '10.1-def' > "$DEF/bin/kloxoversion"
+echo 'login' > "$DEF/httpdocs/login/index.php"
+chmod 0700 "$DEF/var"
+if "${TOOL[@]}" snapshot --root="$DEF" >/dev/null; then
+  ok "snapshot into default var/backups/kloxocp"
+else
+  bad "snapshot into default var/backups/kloxocp"
+fi
+php -r 'exit(((fileperms($argv[1]) & 0777) === 0750) ? 0 : 1);' "$DEF/var/backups" \
+  && ok "snapshot opens var/backups (0750)" || bad "snapshot opens var/backups (0750)"
+php -r 'exit(((fileperms($argv[1]) & 0777) === 0750) ? 0 : 1);' "$DEF/var/backups/kloxocp" \
+  && ok "snapshot directory is 0750" || bad "snapshot directory is 0750"
+defstamp="$(ls -1 "$DEF/var/backups/kloxocp" 2>/dev/null | head -1)"
+if [ -n "$defstamp" ] && [ -f "$DEF/var/backups/kloxocp/$defstamp/MANIFEST.json" ]; then
+  php -r 'exit(((fileperms($argv[1]) & 0777) === 0750) ? 0 : 1);' "$DEF/var/backups/kloxocp/$defstamp" \
+    && ok "kept snapshot stamp is 0750" || bad "kept snapshot stamp is 0750"
+  php -r 'exit(((fileperms($argv[1]) & 0777) === 0640) ? 0 : 1);' "$DEF/var/backups/kloxocp/$defstamp/MANIFEST.json" \
+    && ok "snapshot MANIFEST is 0640" || bad "snapshot MANIFEST is 0640"
+else
+  bad "kept snapshot stamp is 0750" "missing stamp"
+  bad "snapshot MANIFEST is 0640" "missing stamp"
+fi
 ls "$UPD_SNAP"/*/httpdocs/theme/icon/collage/subweb_a_addform..gif >/dev/null 2>&1 \
   && ok "snapshot keeps filenames containing .." || bad "snapshot keeps filenames containing .."
 

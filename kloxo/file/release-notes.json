@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122125",
+        "date": "2026-12-21",
+        "items": [
+            {
+                "subject": "Fix panel snapshot permissions to allow panel user listing and fallback to kloxo-backend",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122124",
         "date": "2026-12-21",
         "items": [

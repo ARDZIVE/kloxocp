@@ -36,6 +36,32 @@ if (!is_object($login) || !method_exists($login, 'isAdmin') || !$login->isAdmin(
     kloxo_update_status_out(['ok' => false, 'error' => 'forbidden'], 403);
 }
 
+/**
+ * Same list as the Update page. status() reads the snapshot directory as the
+ * panel user, which cannot enter a root-only var/backups tree.
+ *
+ * @return list<array<string,mixed>>
+ */
+function kloxo_update_status_snapshots(array $st): array
+{
+    if (!class_exists('Lxupdate', false)) {
+        $driver = dirname(__DIR__, 2) . '/driver/pserver/lxupdatelib.php';
+        if (is_file($driver)) {
+            include_once $driver;
+        }
+    }
+    if (is_callable(['Lxupdate', 'rollbackSnapshots'])) {
+        $rows = Lxupdate::rollbackSnapshots();
+
+        return is_array($rows) ? $rows : [];
+    }
+    if (isset($st['snapshots']) && is_array($st['snapshots'])) {
+        return $st['snapshots'];
+    }
+
+    return [];
+}
+
 /** The few fields the browser needs. */
 function kloxo_update_status_view(array $st): array
 {
@@ -51,7 +77,7 @@ function kloxo_update_status_view(array $st): array
         'check_error' => (string) ($st['check_error'] ?? ''),
         'major' => !empty($st['major']),
         'auto' => !array_key_exists('auto', $st) || !empty($st['auto']),
-        'snapshots' => isset($st['snapshots']) && is_array($st['snapshots']) ? $st['snapshots'] : [],
+        'snapshots' => kloxo_update_status_snapshots($st),
         'job' => [
             'state' => (string) ($job['state'] ?? 'idle'),
             'from' => (string) ($job['from'] ?? ''),

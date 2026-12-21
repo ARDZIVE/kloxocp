@@ -50,6 +50,11 @@ check(str_contains($js, 'Available rollback versions') && str_contains($js, 'frm
 check(str_contains($js, 'row.created') && str_contains($js, 'Roll the panel back to'), 'each rollback row shows its date and Roll back asks first');
 check(str_contains($css, 'up-rb-list') && str_contains($css, 'up-btn-rb'), 'rollback list is styled on the Update page');
 check(str_contains($ul, "'label' => 'Roll back'") && str_contains($msg, 'update_rollback_started'), 'Roll back is a real form button with a toast');
+check(str_contains($ul, 'is_dir($dir) && is_readable($dir)') && str_contains($ul, "selfUpdateCall('snapshots')") && str_contains($ul, '!is_readable($mf)'), 'an unreadable snapshot directory is listed through the backend');
+$ep = (string) file_get_contents(dirname(__DIR__, 2) . '/kloxo/httpdocs/theme/lbin/update-status.php');
+check(str_contains($ep, 'Lxupdate::rollbackSnapshots') && str_contains($ep, 'kloxo_update_status_snapshots') && str_contains($ep, 'lxupdatelib.php'), 'the Update poll uses the same rollback list as the page');
+$kcp = (string) file_get_contents(dirname(__DIR__, 2) . '/kloxo/bin/kloxocp');
+check(str_contains($kcp, 'publishSnapshotTree') && str_contains($kcp, "root . '/var/backups'") && str_contains($kcp, 'A custom --snap-dir must not chmod /tmp'), 'upcp opens var/backups and every kept snapshot for the panel user');
 
 echo "== easier behaviour\n";
 check(str_contains($ul, "\$__desc_saveauto") && str_contains($ul, "saveauto") && str_contains($ul, "redirectBack('update_autosaved'"), 'Nightly switch can save without checking the repository');

@@ -239,6 +239,7 @@ check(str_contains($toastJs, 'opts.sticky') && str_contains($toastJs, 'kloxo-toa
 	'toast helper can stay until Close is pressed');
 check(str_contains($ep, "\$view['token'] = ") && str_contains($ep, 'getCSRFToken()'), 'endpoint: GET hands the admin the current CSRF token');
 check(str_contains($ep, "'checked_at'") && str_contains($ep, "'check_error'") && str_contains($ep, "'major'") && str_contains($ep, "'auto'"), 'endpoint: Update page poll fields (checked_at, error, major, auto)');
+check(str_contains($ep, 'Lxupdate::rollbackSnapshots') && str_contains($ep, 'lxupdatelib.php'), 'endpoint: poll lists rollback snapshots the same way as the Update page');
 check(str_contains($src, 'clearstatcache(true, $f)') && str_contains($src, 'clearstatcache(true, $lock)'), 'status() drops the PHP stat cache so a Check redirect reads the file the backend just wrote');
 check(str_contains($js, 'freshToken = j.token') && str_contains($js, "res.j.error !== 'refused'") && str_contains($js, 'postAck(freshToken)'), 'JS: ack uses the polled token and retries once on a refused token');
 check(str_contains(file_get_contents($repo . '/kloxo/httpdocs/theme/htmllib.php'), 'kloxo-update-notice.js'), 'JS is printed on panel pages');
