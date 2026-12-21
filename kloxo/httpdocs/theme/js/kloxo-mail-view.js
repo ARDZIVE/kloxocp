@@ -1,9 +1,9 @@
 /*
- * Spam Training: click a message to open it in a modal with three tabs.
+ * Spam Training: click a message to open it in a modal with four tabs.
  * Details (From, To, Date, Return-Path, Message-ID, Mailbox), the header
- * text, and the HTML body. Every mail field is inserted with textContent.
- * HTML is shown only inside a sandboxed iframe. The server already strips
- * scripts, images, remote loads and event handlers.
+ * text, the message in plain text, and the HTML body. Every mail field is
+ * inserted with textContent. HTML is shown only inside a sandboxed iframe.
+ * The server already strips scripts, images, remote loads and event handlers.
  */
 (function (win, doc) {
 	'use strict';
@@ -17,6 +17,7 @@
 	var TABS = [
 		{ id: 'details', label: 'Details' },
 		{ id: 'headers', label: 'Headers' },
+		{ id: 'text', label: 'Text' },
 		{ id: 'html', label: 'HTML' }
 	];
 
@@ -223,6 +224,15 @@
 		headers.appendChild(hp);
 		body.appendChild(headers);
 
+		var textPanel = el('div', 'kmv-panel');
+		textPanel.setAttribute('role', 'tabpanel');
+		textPanel.setAttribute('data-tab', 'text');
+		textPanel.hidden = true;
+		var tp = el('pre', 'kmv-text');
+		tp.textContent = data.text || '(empty message)';
+		textPanel.appendChild(tp);
+		body.appendChild(textPanel);
+
 		var htmlPanel = el('div', 'kmv-panel');
 		htmlPanel.setAttribute('role', 'tabpanel');
 		htmlPanel.setAttribute('data-tab', 'html');
@@ -237,10 +247,6 @@
 				+ '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">'
 				+ '</head><body>' + String(data.html) + '</body></html>';
 			htmlPanel.appendChild(frame);
-		} else if (data.text) {
-			var pre = el('pre', 'kmv-text');
-			pre.textContent = data.text;
-			htmlPanel.appendChild(pre);
 		} else {
 			htmlPanel.appendChild(el('p', 'kmv-note', 'This message has no HTML body.'));
 		}

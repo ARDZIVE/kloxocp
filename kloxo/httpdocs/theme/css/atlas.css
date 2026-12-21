@@ -1485,7 +1485,7 @@ body.atlas .kloxo-mail-modal .kmv-x {
 }
 body.atlas .kloxo-mail-modal .kmv-body { padding: 14px 16px 18px; overflow: auto; }
 body.atlas .kloxo-mail-modal .kmv-tabs {
-	display: flex; gap: 6px; margin: 0 0 14px; padding: 0; border-bottom: 1px solid var(--line);
+	display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; border-bottom: 1px solid var(--line);
 }
 body.atlas .kloxo-mail-modal .kmv-tab {
 	border: 0 !important; background: transparent !important; color: var(--muted) !important; border-radius: 8px 8px 0 0 !important;

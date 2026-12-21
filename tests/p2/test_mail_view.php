@@ -113,13 +113,15 @@ $js = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/js/kloxo-mail-vi
 check(str_contains($js, 'textContent') && str_contains($js, "setAttribute('sandbox', '')")
 	&& str_contains($js, 'X-Kloxo-Token') && !str_contains($js, 'innerHTML'),
 	'modal inserts mail with textContent and a sandboxed iframe');
-check(str_contains($js, "label: 'Details'") && str_contains($js, "label: 'Headers'") && str_contains($js, "label: 'HTML'")
+check(str_contains($js, "label: 'Details'") && str_contains($js, "label: 'Headers'")
+	&& str_contains($js, "label: 'Text'") && str_contains($js, "label: 'HTML'")
 	&& str_contains($js, "['From', data.from]") && str_contains($js, "['To', data.to]")
 	&& str_contains($js, "['Date', data.date]") && str_contains($js, "['Return-Path', data.return_path]")
 	&& str_contains($js, "['Message-ID', data.message_id]") && str_contains($js, "['Mailbox', data.mailbox]")
-	&& str_contains($js, 'header_text') && str_contains($js, "default-src \\'none\\'; style-src \\'unsafe-inline\\'")
+	&& str_contains($js, 'header_text') && str_contains($js, "data-tab', 'text'")
+	&& str_contains($js, 'data.text') && str_contains($js, "default-src \\'none\\'; style-src \\'unsafe-inline\\'")
 	&& !str_contains($js, 'img-src'),
-	'the message modal has Details, Headers and HTML tabs');
+	'the message modal has Details, Headers, Text and HTML tabs');
 $php = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/lbin/mail-view.php');
 check(str_contains($php, 'hash_equals') && str_contains($php, 'KloxoMailView::allows')
 	&& str_contains($php, 'JSON_HEX_TAG') && str_contains($php, "array('Mailcontent', 'readForView')"),

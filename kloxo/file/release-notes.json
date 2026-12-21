@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122110",
+        "date": "2026-12-21",
+        "items": [
+            {
+                "subject": "Add a dedicated Text tab to the Spam Training message view modal and update tests",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122109",
         "date": "2026-12-21",
         "items": [
