@@ -304,12 +304,13 @@
 
 	function toolEl(it, q) {
 		if (it.form) {
-			return '<button type="button" class="tool" data-atform="' + A.esc(it.form) + '">' +
+			return '<button type="button" class="tool" data-atform="' + A.esc(it.form) + '" title="' + A.esc(it.label) + '">' +
 				'<span class="tool-ic">' + toolIcon(it.label, it.glyph) + '</span><span class="tool-l">' + hl(it.label, q) + '</span></button>';
 		}
 		var a = it.a.cloneNode(false);
 		a.removeAttribute('style'); a.removeAttribute('id'); a.removeAttribute('onmouseover'); a.removeAttribute('onmouseout');
 		a.className = 'tool';
+		a.setAttribute('title', it.label);
 		a.innerHTML = '<span class="tool-ic">' + toolIcon(it.label, it.glyph) + '</span><span class="tool-l">' + hl(it.label, q) + '</span>';
 		return a.outerHTML;
 	}
@@ -318,17 +319,17 @@
 		var href = p.a ? A.realHref(p.a) : '';
 		var ico = toolIcon(p.label, '');
 		var inner = '<span class="tool-ic">' + ico + '</span><span class="tool-l">' + A.esc(p.label) + '</span>';
-		return href ? '<a class="tool" href="' + A.esc(href) + '" data-pinkey="' + A.esc(p.key) + '">' + inner + '</a>'
-			: '<button type="button" class="tool" data-pinkey="' + A.esc(p.key) + '">' + inner + '</button>';
+		return href ? '<a class="tool" href="' + A.esc(href) + '" data-pinkey="' + A.esc(p.key) + '" title="' + A.esc(p.label) + '">' + inner + '</a>'
+			: '<button type="button" class="tool" data-pinkey="' + A.esc(p.key) + '" title="' + A.esc(p.label) + '">' + inner + '</button>';
 	}
 
 	function renderPinned() {
 		var box = $('#at-pinned');
 		if (!box) { return; }
 		var list = A.pins.items();
-		box.innerHTML = '<div class="cat tone-amber"><div class="cat-h"><span class="cat-ic">' + icon('star') + '</span><h3 id="at-pin-h">Pinned</h3><span class="muted at-hide-xs">Star an item in a menu to pin it, star it again to unpin</span><span class="cat-n">' + list.length + '</span></div>' +
+		box.innerHTML = '<div class="cat tone-amber"><div class="cat-h"><span class="cat-ic">' + icon('star') + '</span><h3 id="at-pin-h" title="Star an item in a menu to pin it, star it again to unpin">Pinned</h3><span class="cat-n">' + list.length + '</span></div>' +
 			(list.length ? '<div class="tgrid">' + list.map(pinTile).join('') + '</div>'
-				: '<p class="muted at-pin-empty">Nothing is pinned yet. Open a menu in the dock and press the star next to an item.</p>') + '</div>';
+				: '<p class="muted at-pin-empty">Nothing pinned yet. Open a dock menu and star an item.</p>') + '</div>';
 		$$('button[data-pinkey]', box).forEach(function (b) {
 			b.addEventListener('click', function () { var it = A.byKey(b.getAttribute('data-pinkey')); if (it) { A.activate(it.a); } });
 		});
@@ -619,9 +620,10 @@
 			(admin ? '<div id="at-metrics" class="at-metrics"></div>' : '') +
 			'<section class="at-tools-sec"' + (admin ? ' aria-labelledby="at-tools-h"' : ' aria-label="Tools"') + '>' +
 			// Client / domain Home: just the category chips and the tools (no "All tools" heading or filter box).
-			(admin ? '<div class="at-tools-head"><div><h2 id="at-tools-h">All tools</h2><p id="at-count" class="muted"></p></div>' +
-				'<div class="at-filter"><span class="at-filter-ic">' + icon('search') + '</span><input id="at-q" type="search" autocomplete="off" aria-label="Filter tools" placeholder="Filter tools, for example \u201cfirewall\u201d"></div></div>' : '') +
-			'<div class="at-cats-wrap"><div id="at-cats" class="at-cats" role="group" aria-label="Filter tools by category"></div></div>' +
+			(admin ? '<div class="at-tools-bar"><div class="at-tools-head"><div class="at-tools-ttl"><h2 id="at-tools-h">Tools</h2><p id="at-count" class="muted"></p></div>' +
+				'<div class="at-filter"><span class="at-filter-ic">' + icon('search') + '</span><input id="at-q" type="search" autocomplete="off" aria-label="Filter tools" placeholder="Filter tools, for example \u201cfirewall\u201d"></div></div>' +
+				'<div class="at-cats-wrap"><div id="at-cats" class="at-cats" role="group" aria-label="Filter tools by category"></div></div></div>'
+				: '<div class="at-cats-wrap"><div id="at-cats" class="at-cats" role="group" aria-label="Filter tools by category"></div></div>') +
 			'<div id="at-sections" class="at-sections"></div></section>';
 		table.parentNode.insertBefore(wrap, table);
 
