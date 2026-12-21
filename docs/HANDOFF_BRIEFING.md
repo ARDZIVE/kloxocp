@@ -257,7 +257,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122115**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122116**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -877,7 +877,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122115 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122116 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -935,7 +935,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   button in the header; off Home it fetches the Home page, cached 60 s; In use / All switch, grouped
   cards, over-limit/near-limit marks). Home shows: status ribbon (uptime, load, last backup, login IP,
   last login; the first three admin only), **Pinned** card, four live cards (CPU, memory, disk, network)
-  and **Tools** (filter, wrapping category chips, toned category cards). The admin Home is compact: shorter status and metric cards, a tight Pinned row, and a sticky Tools bar with the category chips and filter on one row (no Tools heading or count line) so the filter stays reachable while scrolling. The Pinned header keeps the hint text next to the title. Checked in the sandbox panel at 1440×900 (first tool higher, sticky bar while scrolling, filter and category chips, pinned Services and a tool page) and at 390 px (wrapping chips, two-column tools); light and dark. Live Ubuntu UNVERIFIED. Pins: star beside each flyout item,
+  and **Tools** (filter, wrapping category chips, toned category cards). The admin Home is compact: a 44px top bar, shorter status and metric cards, a tight Pinned row, and a sticky Tools bar with the category chips and filter on one row (no Tools heading or count line) so the filter stays reachable while scrolling. On a phone the chips stay on one scrolling row. The Pinned header keeps the hint text next to the title. Checked in the sandbox panel at 1440×900 (first tool at y=362, sticky bar while scrolling, filter and category chips, pinned UFW Firewall) and at phone width (first tool at y=655, one chip row, two-column tools); light and dark. Other pages keep the 56px top bar. Live Ubuntu UNVERIFIED. Pins: star beside each flyout item,
   dock star ("Pinned", key `9`), `P` on a highlighted item; stored in `localStorage['kloxo-atlas-pins']`
   as `section|group|label`; defaults Webserver Configure, Services, UFW Firewall, Fail2Ban, Mail Server
   Settings. Header: brand, server crumb, command bar, health chip, clock, Message/Ticket icons with counts,
@@ -1496,7 +1496,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122115**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122116**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
