@@ -6369,6 +6369,17 @@ abstract class Lxclass
 			KloxoBackupJob::live('extract', 'Unpacking ' . basename((string) $bfile));
 		}
 
+		if (!class_exists('KloxoCpanel', false) && is_file(dirname(__DIR__) . '/php/kloxo_cpanel.php')) {
+			include_once dirname(__DIR__) . '/php/kloxo_cpanel.php';
+		}
+		if (class_exists('KloxoCpanel', false)) {
+			try {
+				$bfile = KloxoCpanel::prepareRestoreArchive((string) $bfile, $this);
+			} catch (Throwable $e) {
+				throw new lxException($login->getThrow('backup_file_corrupted'), '', $e->getMessage());
+			}
+		}
+
 		$vd = lxbackup::createTmpDirIfitDoesntExist($bfile, true);
 
 		if ($sgbl->isKloxo()) {

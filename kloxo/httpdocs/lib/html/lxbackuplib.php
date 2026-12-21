@@ -214,7 +214,7 @@ class lxbackup extends Lxdb
 		}
 	}
 
-	static function getMetaData($file)
+	static function getMetaData($file, $client = null)
 	{
 		global $sgbl, $login;
 
@@ -224,6 +224,15 @@ class lxbackup extends Lxdb
 
 		if (!lxfile_exists($file)) {
 			throw new lxException($login->getThrow('could_not_find_file'), '', $file);
+		}
+
+		if (!class_exists('KloxoCpanel', false)) {
+			include_once dirname(__DIR__) . '/php/kloxo_cpanel.php';
+		}
+		try {
+			$file = KloxoCpanel::prepareRestoreArchive((string) $file, $client);
+		} catch (Throwable $e) {
+			throw new lxException($login->getThrow('backup_file_corrupted'), '', $e->getMessage());
 		}
 
 		$tmpdir = lxbackup::createTmpDirIfitDoesntExist($file, false);
@@ -283,10 +292,10 @@ class lxbackup extends Lxdb
 
 		try {
 			if ($parent->isClient() || $parent->isLocalhost('syncserver')) {
-				$rem = self::getMetaData($file);
+				$rem = self::getMetaData($file, $parent);
 			} else {
 				$rem = rl_exec_get($parent->__masterserver, $parent->syncserver, 
-					array("lxbackup", "getMetaData"), array($file));
+					array("lxbackup", "getMetaData"), array($file, $parent));
 			}
 
 			print_time("check_cons");
@@ -565,7 +574,8 @@ class lxbackup extends Lxdb
 					}
 				}
 			*/
-				$vlist['prerestore_note_f'] = array('M', KloxoBackup::postRestoreNotes(array()));
+				$vlist['prerestore_note_f'] = array('M', KloxoBackup::postRestoreNotes(array())
+					. " A cPanel account backup (cpmove or backup-*.tar.gz) is detected and converted first.");
 				$vlist['restorestage'] = array('M', null);
 				$vlist['backup_from_file_f'] = array('L', "/");
 				$vlist['__v_next'] = 'restore_confirm';

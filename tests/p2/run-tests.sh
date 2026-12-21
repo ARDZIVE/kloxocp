@@ -556,6 +556,11 @@ if php "$HERE/test_backup.php"; then
 else
   bad "test_backup.php"
 fi
+if php "$HERE/test_cpanel_restore.php"; then
+  ok "test_cpanel_restore.php"
+else
+  bad "test_cpanel_restore.php"
+fi
 if php "$HERE/test_backup_archives.php"; then
   ok "test_backup_archives.php"
 else

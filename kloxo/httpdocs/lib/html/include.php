@@ -40,6 +40,7 @@ include_once "$dir/lib/php/kloxo_apps_jobs.php";
 include_once "$dir/lib/php/kloxo_mailpolicy.php";
 include_once "$dir/lib/php/kloxo_mail.php";
 include_once "$dir/lib/php/kloxo_backup.php";
+include_once "$dir/lib/php/kloxo_cpanel.php";
 include_once "$dir/lib/php/kloxo_mailview.php";
 include_once "$dir/lib/php/kloxo_watchdog.php";
 include_once "$dir/lib/php/kloxo_recovery.php";
