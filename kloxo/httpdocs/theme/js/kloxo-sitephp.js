@@ -445,6 +445,212 @@
 		});
 	}
 
+	var DISCOVER_URL = '/theme/lbin/sitephp-discover.php';
+
+	function csrfToken() {
+		if (typeof win.kloxoCsrfToken === 'string' && win.kloxoCsrfToken !== '') {
+			return win.kloxoCsrfToken;
+		}
+		var inp = doc.querySelector('input[name="frm_token"]');
+		return inp ? String(inp.value || '') : '';
+	}
+
+	function ensureDiscoverStyle() {
+		var s;
+		if ($('kloxo-sitephp-discover-style')) {
+			return;
+		}
+		s = doc.createElement('style');
+		s.id = 'kloxo-sitephp-discover-style';
+		s.appendChild(doc.createTextNode(
+			'.kloxo-sitephp-check{display:inline-flex;align-items:center;justify-content:center;min-height:32px;margin:0 0 10px 0;padding:0 14px;' +
+			'border:1px solid var(--btn-border,#cbd5e1);border-radius:6px;background:var(--btn-primary,#5b5f97);color:var(--btn-primary-ink,#fff);' +
+			'font:500 13px/1 var(--font,system-ui,sans-serif);cursor:pointer}' +
+			'.kloxo-sitephp-check:hover{background:var(--btn-primary-hover,#4a4d7d)}' +
+			'.kloxo-phpnew-back{position:fixed;inset:0;z-index:2147482900;display:flex;align-items:center;justify-content:center;padding:16px;' +
+			'background:rgb(8 12 20 / .5)}' +
+			'.kloxo-phpnew-card{box-sizing:border-box;width:min(28rem,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px 20px;' +
+			'border:1px solid var(--line,rgb(13 22 38 / .09));border-radius:16px;background:var(--surface,#fff);color:var(--ink,#0d1626);' +
+			'box-shadow:0 30px 70px -24px rgb(13 22 38 / .6);font:400 13.5px/1.5 var(--font,system-ui,sans-serif)}' +
+			'.kloxo-phpnew-card h2{margin:0 0 8px;font-size:16px}' +
+			'.kloxo-phpnew-card p{margin:0 0 12px;color:var(--muted,#5b6578)}' +
+			'.kloxo-phpnew-list{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}' +
+			'.kloxo-phpnew-list label{display:flex;align-items:center;gap:8px}' +
+			'.kloxo-phpnew-foot{display:flex;justify-content:flex-end;gap:8px}' +
+			'.kloxo-phpnew-foot button{min-height:32px;padding:0 12px;border-radius:6px;cursor:pointer}' +
+			'.kloxo-phpnew-add{border:1px solid var(--btn-primary,#5b5f97);background:var(--btn-primary,#5b5f97);color:#fff}' +
+			'.kloxo-phpnew-close{border:1px solid var(--btn-border,#cbd5e1);background:transparent;color:var(--btn-text,#334155)}'
+		));
+		(doc.head || doc.documentElement).appendChild(s);
+	}
+
+	function closeDiscover() {
+		var back = $('kloxo-phpnew-back');
+		if (back && back.parentNode) {
+			back.parentNode.removeChild(back);
+		}
+	}
+
+	function addAvailable(ids) {
+		var inst = dual('install');
+		var i;
+		if (!inst || !inst.avail || !Array.isArray(ids)) {
+			return;
+		}
+		for (i = 0; i < ids.length; i++) {
+			if (!ids[i] || selectHas(inst.avail, ids[i]) || (inst.sel && selectHas(inst.sel, ids[i]))) {
+				continue;
+			}
+			inst.avail.add(new Option(ids[i], ids[i]));
+		}
+	}
+
+	function showDiscover(data) {
+		var back;
+		var card;
+		var title;
+		var note;
+		var list;
+		var foot;
+		var closeBtn;
+		var addBtn;
+		var versions;
+		var i;
+		var row;
+		var box;
+		var lab;
+		closeDiscover();
+		ensureDiscoverStyle();
+		back = doc.createElement('div');
+		back.id = 'kloxo-phpnew-back';
+		back.className = 'kloxo-phpnew-back';
+		back.setAttribute('data-kloxo-nobusy', '1');
+		card = doc.createElement('div');
+		card.className = 'kloxo-phpnew-card';
+		card.setAttribute('role', 'dialog');
+		card.setAttribute('aria-modal', 'true');
+		title = doc.createElement('h2');
+		title.textContent = 'New PHP versions';
+		note = doc.createElement('p');
+		list = doc.createElement('div');
+		list.className = 'kloxo-phpnew-list';
+		foot = doc.createElement('div');
+		foot.className = 'kloxo-phpnew-foot';
+		closeBtn = doc.createElement('button');
+		closeBtn.type = 'button';
+		closeBtn.className = 'kloxo-phpnew-close';
+		closeBtn.textContent = 'Close';
+		closeBtn.addEventListener('click', closeDiscover);
+		addBtn = doc.createElement('button');
+		addBtn.type = 'button';
+		addBtn.className = 'kloxo-phpnew-add';
+		addBtn.textContent = 'Add to available';
+		versions = data && Array.isArray(data.versions) ? data.versions : [];
+		if (data && data.checking) {
+			note.textContent = 'Checking the PHP package list…';
+			addBtn.disabled = true;
+		} else if (!data || data.ok === false) {
+			note.textContent = (data && data.error) ? String(data.error) : 'Could not check for new PHP versions.';
+			addBtn.disabled = true;
+		} else if (versions.length === 0) {
+			note.textContent = 'No new PHP versions were found. The Available list already has every version this server can install.';
+			addBtn.disabled = true;
+		} else {
+			note.textContent = 'Select versions to add to Available. They are not installed until you choose them and press Update.';
+			for (i = 0; i < versions.length; i++) {
+				if (!versions[i] || typeof versions[i].id !== 'string') {
+					continue;
+				}
+				row = doc.createElement('label');
+				box = doc.createElement('input');
+				box.type = 'checkbox';
+				box.value = versions[i].id;
+				box.name = 'kloxo-phpnew';
+				lab = doc.createElement('span');
+				lab.textContent = versions[i].id;
+				row.appendChild(box);
+				row.appendChild(lab);
+				list.appendChild(row);
+			}
+		}
+		addBtn.addEventListener('click', function () {
+			var picked = [];
+			var boxes = list.querySelectorAll('input[name="kloxo-phpnew"]:checked');
+			var j;
+			var body;
+			for (j = 0; j < boxes.length; j++) {
+				picked.push(boxes[j].value);
+			}
+			if (picked.length === 0) {
+				note.textContent = 'Select at least one PHP version.';
+				return;
+			}
+			addBtn.disabled = true;
+			body = 'frm_token=' + encodeURIComponent(csrfToken()) + '&ids=' + encodeURIComponent(picked.join(','));
+			win.fetch(DISCOVER_URL, {
+				method: 'POST',
+				credentials: 'same-origin',
+				cache: 'no-store',
+				headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+				body: body
+			}).then(function (r) { return r.json(); }).then(function (got) {
+				if (!got || got.ok === false) {
+					note.textContent = (got && got.error) ? String(got.error) : 'Could not add those PHP versions.';
+					addBtn.disabled = false;
+					return;
+				}
+				addAvailable(got.available || picked);
+				closeDiscover();
+			}).catch(function () {
+				note.textContent = 'Could not add those PHP versions.';
+				addBtn.disabled = false;
+			});
+		});
+		foot.appendChild(closeBtn);
+		foot.appendChild(addBtn);
+		card.appendChild(title);
+		card.appendChild(note);
+		card.appendChild(list);
+		card.appendChild(foot);
+		back.appendChild(card);
+		back.addEventListener('click', function (ev) {
+			if (ev.target === back) {
+				closeDiscover();
+			}
+		});
+		doc.body.appendChild(back);
+		doc.addEventListener('keydown', function esc(ev) {
+			if (ev.key === 'Escape') {
+				closeDiscover();
+				doc.removeEventListener('keydown', esc);
+			}
+		});
+	}
+
+	function checkNewPhp() {
+		showDiscover({ok: true, checking: true, versions: [], error: ''});
+		win.fetch(DISCOVER_URL + '?t=' + Date.now(), {credentials: 'same-origin', cache: 'no-store'})
+			.then(function (r) { return r.json(); })
+			.then(function (data) { showDiscover(data); })
+			.catch(function () { showDiscover({ok: false, error: 'Could not check for new PHP versions.'}); });
+	}
+
+	function wireDiscover(form) {
+		var btn;
+		if (!form || !form.parentNode || $('kloxo-sitephp-check')) {
+			return;
+		}
+		ensureDiscoverStyle();
+		btn = doc.createElement('button');
+		btn.type = 'button';
+		btn.id = 'kloxo-sitephp-check';
+		btn.className = 'kloxo-sitephp-check';
+		btn.textContent = 'Check for new PHP versions';
+		btn.setAttribute('data-kloxo-nobusy', '1');
+		btn.addEventListener('click', checkNewPhp);
+		form.parentNode.insertBefore(btn, form);
+	}
+
 	function boot() {
 		var installForm = findForm('multiple_php_install');
 		var removeForm = findForm('multiple_php_remove');
@@ -457,6 +663,7 @@
 		wired = true;
 		wireForm(installForm, 'install');
 		wireForm(removeForm, 'remove');
+		wireDiscover(installForm);
 		poll();
 	}
 

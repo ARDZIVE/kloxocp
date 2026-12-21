@@ -22,6 +22,11 @@
 /kloxo/etc/conf/kloxo.pass
 /kloxo/var/lib/kloxo/
 
+# Runtime PHP series caches written by Webserver Configure
+/kloxo/etc/conf/sitephp-sury.json
+/kloxo/etc/conf/sitephp-discovered.json
+/kloxo/etc/conf/sitephp-offer.json
+
 # TLS material generated per install (never commit private keys)
 /kloxo/init/backend.key
 /kloxo/init/backend.crt

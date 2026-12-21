@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122126",
+        "date": "2026-12-21",
+        "items": [
+            {
+                "subject": "Add 'Check for new PHP versions' modal to Multiple PHP Install with Sury repository discovery and dynamic list expansion",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122125",
         "date": "2026-12-21",
         "items": [

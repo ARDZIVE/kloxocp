@@ -176,6 +176,77 @@ if (in_array('php5.6', $a, true) && in_array('php7.4', $a, true) && in_array('ph
 } else {
     $bad('Sury publishes for this release: catalog versions are offered');
 }
+
+$pkg = "Package: php8.7\nPackage: php8.7-fpm\nPackage: php8.4-fpm\nPackage: php-common\nPackage: php9.0-cli\n";
+$parsed = KloxoPhpver::parsePackagesSeries($pkg);
+if ($parsed === ['8.7', '8.4']) {
+    $ok('Packages index yields phpX.Y and phpX.Y-fpm series only');
+} else {
+    $bad('Packages index yields phpX.Y and phpX.Y-fpm series only', implode(',', $parsed));
+}
+$offerRoot = sys_get_temp_dir() . '/kloxo-phpver-offer-' . getmypid();
+@mkdir($offerRoot . '/etc/conf', 0750, true);
+KloxoPhpver::$programRootProbe = $offerRoot;
+KloxoPhpver::$discoverProbe = static fn(): array => ['8.7', '8.4', '8.1', '5.6'];
+KloxoPhpver::$suryProbe = static fn(): bool => true;
+$fresh = KloxoPhpver::newVersionsForOffer(true);
+$freshIds = array_map(static fn(array $r): string => $r['id'], $fresh['versions']);
+if (!empty($fresh['ok']) && in_array('php8.7', $freshIds, true) && !in_array('php8.4', $freshIds, true)
+    && !in_array('php8.1', $freshIds, true) && !in_array('php5.6', $freshIds, true)) {
+    $ok('check lists a discovered series that is not already Available');
+} else {
+    $bad('check lists a discovered series that is not already Available', implode(',', $freshIds));
+}
+$badOffer = KloxoPhpver::offerSeries(['php8.0', 'php52m', '../x']);
+if (empty($badOffer['ok'])) {
+    $ok('offer refuses a series that was not discovered');
+} else {
+    $bad('offer refuses a series that was not discovered');
+}
+$gotOffer = KloxoPhpver::offerSeries(['php8.7']);
+KloxoPhpver::$suryProbe = static fn(): bool => false;
+KloxoPhpver::$aptProbe = static fn(string $v): bool => false;
+$availAfter = KloxoPhpver::availableToInstall();
+if (!empty($gotOffer['ok']) && in_array('8.7', KloxoPhpver::offeredSeries(), true)
+    && in_array('php8.7', $availAfter, true) && in_array('8.7', KloxoPhpver::installableSeries(), true)
+    && !in_array('php8.4', $availAfter, true)) {
+    $ok('selected discovered series is added to Available and can be installed later');
+} else {
+    $bad('selected discovered series is added to Available and can be installed later', implode(',', $availAfter));
+}
+KloxoPhpver::$suryProbe = static fn(): bool => true;
+$again = KloxoPhpver::newVersionsForOffer(false);
+$againIds = array_map(static fn(array $r): string => $r['id'], $again['versions']);
+if (!in_array('php8.7', $againIds, true)) {
+    $ok('an offered series leaves the new-version list');
+} else {
+    $bad('an offered series leaves the new-version list');
+}
+file_put_contents($offerRoot . '/etc/conf/sitephp-discovered.json', json_encode([
+    'codename' => KloxoPhpver::codename(),
+    'ok' => true,
+    'series' => ['8.7', '8.4'],
+    'error' => '',
+    'at' => time(),
+]) . "\n");
+KloxoPhpver::$discoverProbe = null;
+KloxoPhpver::$packagesTextProbe = '';
+$cachedNew = KloxoPhpver::newVersionsForOffer(true);
+$cachedIds = array_map(static fn(array $r): string => $r['id'], $cachedNew['versions']);
+if (!empty($cachedNew['ok']) && !in_array('php8.7', $cachedIds, true)) {
+    $ok('a failed live check keeps the last good package list, and offered series stay off it');
+} else {
+    $bad('a failed live check keeps the last good package list, and offered series stay off it', implode(',', $cachedIds));
+}
+KloxoPhpver::$packagesTextProbe = null;
+KloxoPhpver::$programRootProbe = null;
+KloxoPhpver::$discoverProbe = null;
+KloxoPhpver::$aptProbe = null;
+@unlink($offerRoot . '/etc/conf/sitephp-offer.json');
+@unlink($offerRoot . '/etc/conf/sitephp-discovered.json');
+@rmdir($offerRoot . '/etc/conf');
+@rmdir($offerRoot . '/etc');
+@rmdir($offerRoot);
 KloxoPhpver::$suryProbe = static fn(): bool => false;
 $tmpStatus = sys_get_temp_dir() . '/kloxo-phpver-status-' . getmypid();
 file_put_contents($tmpStatus, "1794031272|failed|php8.4 not installed: <b>no</b> packages\n");

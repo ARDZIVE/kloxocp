@@ -300,6 +300,13 @@ set_cli_default() {
   done
 }
 
+offer_has() {
+  local v="$1" f="${ROOT}/etc/conf/sitephp-offer.json"
+  [[ "$v" =~ ^[0-9]+\.[0-9]+$ ]] || return 1
+  [[ -f "$f" ]] || return 1
+  grep -Eq "\"${v}\"" "$f"
+}
+
 vers_ok() {
   local v a
   for v in "$@"; do
@@ -308,6 +315,9 @@ vers_ok() {
         continue 2
       fi
     done
+    if offer_has "$v"; then
+      continue
+    fi
     die "unsupported PHP series: $v (registry: ${ALLOW_VERS[*]})"
   done
 }

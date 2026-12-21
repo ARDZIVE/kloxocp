@@ -633,6 +633,7 @@ $__information['webserver_config'] =
 	"<ul>".
 		"<li>PHP for 'Multiple PHP' already installed will show in 'Multiple PHP Already Installed'</li>".
 		"<li>List of 'Available' meaning all available for 'Multiple PHP'</li>".
+		"<li>Check for new PHP versions lists series that are not in Available yet; add the ones you want, then install them later</li>".
 		"<li>List of 'Selected' meaning PHP that want to install</li>".
 		"<li>Choose the same name with 'Multiple PHP Already Installed' for need reinstall</li>".
 		"<li><b>Note</b>:".

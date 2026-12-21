@@ -76,7 +76,7 @@ declare(strict_types=1);
 	}
 })();
 
-const KCP_VERSION = '10.1-2026122125';
+const KCP_VERSION = '10.1-2026122126';
 
 /**
  * Panel codebase copied by snapshot / rollback, relative to the program root.

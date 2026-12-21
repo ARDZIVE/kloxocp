@@ -81,6 +81,39 @@ final class KloxoPhpver
                 'kind' => 'distro',
             ];
         }
+        foreach (glob('/usr/bin/php[0-9]*.[0-9]*') ?: [] as $cli) {
+            if (!is_string($cli) || preg_match('#/php(\d+\.\d+)$#', $cli, $m) !== 1) {
+                continue;
+            }
+            $id = 'php' . $m[1];
+            if (isset($seen[$id]) || !self::isExec($cli)) {
+                continue;
+            }
+            $fpm = '/usr/sbin/php-fpm' . $m[1];
+            $seen[$id] = true;
+            $out[] = [
+                'id' => $id,
+                'bin' => $cli,
+                'fpm' => self::isExec($fpm) ? $fpm : '',
+                'kind' => 'distro',
+            ];
+        }
+        foreach (glob('/usr/sbin/php-fpm[0-9]*.[0-9]*') ?: [] as $fpm) {
+            if (!is_string($fpm) || preg_match('#/php-fpm(\d+\.\d+)$#', $fpm, $m) !== 1) {
+                continue;
+            }
+            $id = 'php' . $m[1];
+            if (isset($seen[$id]) || !self::isExec($fpm)) {
+                continue;
+            }
+            $seen[$id] = true;
+            $out[] = [
+                'id' => $id,
+                'bin' => '',
+                'fpm' => $fpm,
+                'kind' => 'distro',
+            ];
+        }
         if (self::isExec('/usr/bin/php')) {
             $ver = self::cliMajorMinor('/usr/bin/php');
             $id = $ver !== '' ? 'php' . $ver : 'php';
@@ -112,6 +145,21 @@ final class KloxoPhpver
                 ];
             }
         }
+        usort($out, static function (array $a, array $b): int {
+            $sa = self::idToSeries((string) ($a['id'] ?? ''));
+            $sb = self::idToSeries((string) ($b['id'] ?? ''));
+            if ($sa === '' && $sb === '') {
+                return 0;
+            }
+            if ($sa === '') {
+                return 1;
+            }
+            if ($sb === '') {
+                return -1;
+            }
+
+            return version_compare($sb, $sa);
+        });
 
         return $out;
     }
@@ -127,10 +175,307 @@ final class KloxoPhpver
         return $out;
     }
 
-    /** @return list<string> X.Y series install-site-php accepts */
+    /** @return list<string> X.Y series install-site-php accepts (catalog plus offered extras) */
     public static function installableSeries(): array
     {
-        return self::INSTALLABLE_SERIES;
+        $seen = [];
+        $out = [];
+        foreach (array_merge(self::INSTALLABLE_SERIES, self::offeredSeries()) as $ver) {
+            if (!self::seriesOk($ver) || isset($seen[$ver])) {
+                continue;
+            }
+            $seen[$ver] = true;
+            $out[] = $ver;
+        }
+        usort($out, static fn(string $a, string $b): int => version_compare($b, $a));
+
+        return $out;
+    }
+
+    public static function seriesOk(string $series): bool
+    {
+        return preg_match('/^(?:[5-9]|[1-9][0-9])\.[0-9]{1,2}$/', $series) === 1;
+    }
+
+    public static function offerPath(): string
+    {
+        return self::programRoot() . '/etc/conf/sitephp-offer.json';
+    }
+
+    public static function discoverCachePath(): string
+    {
+        return self::programRoot() . '/etc/conf/sitephp-discovered.json';
+    }
+
+    /** @return list<string> extra X.Y series the admin added to Available */
+    public static function offeredSeries(): array
+    {
+        $f = self::offerPath();
+        if (!is_file($f) || !is_readable($f)) {
+            return [];
+        }
+        $j = json_decode((string) @file_get_contents($f), true);
+        if (!is_array($j) || !isset($j['series']) || !is_array($j['series'])) {
+            return [];
+        }
+        $out = [];
+        foreach ($j['series'] as $ver) {
+            $ver = (string) $ver;
+            if (self::seriesOk($ver) && !in_array($ver, $out, true)) {
+                $out[] = $ver;
+            }
+        }
+        usort($out, static fn(string $a, string $b): int => version_compare($b, $a));
+
+        return $out;
+    }
+
+    /**
+     * Series named in a Debian Packages index: phpX.Y or phpX.Y-fpm.
+     *
+     * @return list<string>
+     */
+    public static function parsePackagesSeries(string $text): array
+    {
+        $found = [];
+        foreach (preg_split("/\r\n|\n|\r/", $text) ?: [] as $line) {
+            if (preg_match('/^Package:\s*php(\d+\.\d+)(?:-fpm)?\s*$/', $line, $m) !== 1) {
+                continue;
+            }
+            if (self::seriesOk($m[1])) {
+                $found[$m[1]] = true;
+            }
+        }
+        $out = array_keys($found);
+        usort($out, static fn(string $a, string $b): int => version_compare($b, $a));
+
+        return $out;
+    }
+
+    /**
+     * PHP series published by Sury for this Ubuntu release, plus any apt already knows.
+     *
+     * @return array{ok:bool,series:list<string>,error:string,codename:string}
+     */
+    public static function discoverSeries(bool $refresh = true): array
+    {
+        if (self::$discoverProbe !== null) {
+            $series = [];
+            foreach ((array) (self::$discoverProbe)() as $ver) {
+                $ver = (string) $ver;
+                if (self::seriesOk($ver) && !in_array($ver, $series, true)) {
+                    $series[] = $ver;
+                }
+            }
+            usort($series, static fn(string $a, string $b): int => version_compare($b, $a));
+
+            return ['ok' => true, 'series' => $series, 'error' => '', 'codename' => self::codename()];
+        }
+        $c = self::codename();
+        $cache = self::discoverCachePath();
+        $cached = self::readDiscoverCache($c);
+        if (!$refresh && $cached !== null) {
+            return $cached;
+        }
+        $series = [];
+        $error = '';
+        $text = self::fetchSuryPackages($c);
+        if ($text !== '') {
+            $series = self::parsePackagesSeries($text);
+        } elseif ($c === '') {
+            $error = 'This host is not Ubuntu, so the PHP package list cannot be read.';
+        } else {
+            $error = 'Could not read the PHP package list from packages.sury.org.';
+        }
+        foreach (self::aptSeries() as $ver) {
+            if (!in_array($ver, $series, true)) {
+                $series[] = $ver;
+            }
+        }
+        usort($series, static fn(string $a, string $b): int => version_compare($b, $a));
+        $ok = $series !== [] || $error === '';
+        if (!$ok && $cached !== null && !empty($cached['ok']) && $cached['series'] !== []) {
+            return $cached;
+        }
+        $dir = dirname($cache);
+        if (is_dir($dir) && is_writable($dir)) {
+            @file_put_contents($cache, json_encode([
+                'codename' => $c,
+                'ok' => $ok,
+                'series' => $series,
+                'error' => $error,
+                'at' => time(),
+            ], JSON_UNESCAPED_SLASHES) . "\n", LOCK_EX);
+        }
+
+        return ['ok' => $ok, 'series' => $series, 'error' => $ok ? '' : $error, 'codename' => $c];
+    }
+
+    /**
+     * @return array{ok:bool,series:list<string>,error:string,codename:string}|null
+     */
+    private static function readDiscoverCache(string $codename): ?array
+    {
+        $cache = self::discoverCachePath();
+        if (!is_file($cache) || !is_readable($cache)) {
+            return null;
+        }
+        $j = json_decode((string) @file_get_contents($cache), true);
+        if (!is_array($j) || ($j['codename'] ?? '') !== $codename || !isset($j['series'], $j['at'])
+            || time() - (int) $j['at'] >= 86400 || !is_array($j['series'])) {
+            return null;
+        }
+
+        return [
+            'ok' => !empty($j['ok']),
+            'series' => self::parsePackagesSeries(implode("\n", array_map(
+                static fn($v): string => 'Package: php' . (string) $v,
+                $j['series']
+            ))),
+            'error' => (string) ($j['error'] ?? ''),
+            'codename' => $codename,
+        ];
+    }
+
+    /**
+     * Versions the Check modal may add: discovered, not installed, not already Available.
+     *
+     * @return array{ok:bool,versions:list<array{id:string,series:string}>,available:list<string>,error:string}
+     */
+    public static function newVersionsForOffer(bool $refresh = true): array
+    {
+        $got = self::discoverSeries($refresh);
+        $have = array_fill_keys(self::installedIds(), true);
+        $avail = array_fill_keys(self::availableToInstall(), true);
+        $catalog = array_fill_keys(self::INSTALLABLE_SERIES, true);
+        $offered = array_fill_keys(self::offeredSeries(), true);
+        $versions = [];
+        foreach ($got['series'] as $ver) {
+            $id = 'php' . $ver;
+            if (isset($have[$id]) || isset($avail[$id]) || isset($catalog[$ver]) || isset($offered[$ver])) {
+                continue;
+            }
+            $versions[] = ['id' => $id, 'series' => $ver];
+        }
+
+        return [
+            'ok' => $got['ok'] || $versions !== [],
+            'versions' => $versions,
+            'available' => self::availableToInstall(),
+            'error' => ($got['ok'] || $versions !== []) ? '' : $got['error'],
+        ];
+    }
+
+    /**
+     * Add selected discovered series to the Available list. Does not install them.
+     *
+     * @param mixed $ids phpX.Y or X.Y
+     * @return array{ok:bool,error?:string,available?:list<string>,offered?:list<string>}
+     */
+    public static function offerSeries($ids): array
+    {
+        $want = [];
+        $raw = is_array($ids) ? $ids : (is_string($ids) ? explode(',', $ids) : []);
+        foreach ($raw as $one) {
+            $id = self::normalizePhpId(trim((string) $one));
+            $ver = self::idToSeries($id);
+            if ($ver !== '' && self::seriesOk($ver)) {
+                $want[$ver] = true;
+            }
+        }
+        if ($want === []) {
+            return ['ok' => false, 'error' => 'no versions'];
+        }
+        $known = array_fill_keys(self::discoverSeries(false)['series'], true);
+        if ($known === []) {
+            $known = array_fill_keys(self::discoverSeries(true)['series'], true);
+        }
+        $catalog = array_fill_keys(self::INSTALLABLE_SERIES, true);
+        $have = array_fill_keys(self::installedIds(), true);
+        $add = [];
+        foreach (array_keys($want) as $ver) {
+            $id = 'php' . $ver;
+            if (isset($have[$id])) {
+                continue;
+            }
+            if (!isset($known[$ver]) && !isset($catalog[$ver])) {
+                return ['ok' => false, 'error' => 'That PHP version is not in the package list.'];
+            }
+            $add[] = $ver;
+        }
+        if ($add === []) {
+            return ['ok' => true, 'available' => self::availableToInstall(), 'offered' => self::offeredSeries()];
+        }
+        $merged = self::offeredSeries();
+        foreach ($add as $ver) {
+            if (!in_array($ver, $merged, true) && !isset($catalog[$ver])) {
+                $merged[] = $ver;
+            }
+        }
+        usort($merged, static fn(string $a, string $b): int => version_compare($b, $a));
+        $path = self::offerPath();
+        $dir = dirname($path);
+        if (!is_dir($dir) && !@mkdir($dir, 0750, true) && !is_dir($dir)) {
+            return ['ok' => false, 'error' => 'could not write the offered PHP list'];
+        }
+        $json = json_encode(['series' => $merged, 'at' => time()], JSON_UNESCAPED_SLASHES) . "\n";
+        if (@file_put_contents($path, $json, LOCK_EX) === false) {
+            return ['ok' => false, 'error' => 'could not write the offered PHP list'];
+        }
+        @chmod($path, 0640);
+
+        return ['ok' => true, 'available' => self::availableToInstall(), 'offered' => self::offeredSeries()];
+    }
+
+    private static function fetchSuryPackages(string $codename): string
+    {
+        if (is_string(self::$packagesTextProbe)) {
+            return self::$packagesTextProbe;
+        }
+        if ($codename === '' || preg_match('/^[a-z]+$/', $codename) !== 1) {
+            return '';
+        }
+        $machine = php_uname('m');
+        $arch = ($machine === 'aarch64' || $machine === 'arm64') ? 'arm64' : 'amd64';
+        $base = self::SURY_URI . 'dists/' . rawurlencode($codename) . '/main/binary-' . $arch . '/';
+        $ctx = stream_context_create(['http' => ['method' => 'GET', 'timeout' => 15, 'ignore_errors' => true]]);
+        $gz = @file_get_contents($base . 'Packages.gz', false, $ctx);
+        if (is_string($gz) && $gz !== '') {
+            $plain = @gzdecode($gz);
+            if (is_string($plain) && $plain !== '') {
+                return $plain;
+            }
+        }
+        $plain = @file_get_contents($base . 'Packages', false, $ctx);
+
+        return is_string($plain) ? $plain : '';
+    }
+
+    /** @return list<string> */
+    private static function aptSeries(): array
+    {
+        $bin = '/usr/bin/apt-cache';
+        if (!is_executable($bin)) {
+            return [];
+        }
+        $p = @proc_open([$bin, 'pkgnames'],
+            [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+        if (!is_resource($p)) {
+            return [];
+        }
+        $out = (string) stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        proc_close($p);
+        $found = [];
+        foreach (preg_split("/\r\n|\n|\r/", $out) ?: [] as $name) {
+            if (preg_match('/^php(\d+\.\d+)-fpm$/', trim($name), $m) === 1 && self::seriesOk($m[1])) {
+                $found[$m[1]] = true;
+            }
+        }
+        $series = array_keys($found);
+        usort($series, static fn(string $a, string $b): int => version_compare($b, $a));
+
+        return $series;
     }
 
     /**
@@ -151,6 +496,10 @@ final class KloxoPhpver
     public static $programRootProbe = null;
     /** @var callable|null fn(list<string> $argv): int for systemd-run */
     public static $runCmd = null;
+    /** @var callable|null fn(): list<string> discovered X.Y series (tests) */
+    public static $discoverProbe = null;
+    /** @var string|null Packages text override (tests) */
+    public static $packagesTextProbe = null;
     /** @var array<string,bool> */
     private static array $aptMemo = [];
 
@@ -284,11 +633,12 @@ final class KloxoPhpver
     {
         $have = array_fill_keys(self::installedIds(), true);
         $out = [];
-        foreach (self::catalogIds() as $id) {
+        foreach (self::installableSeries() as $ver) {
+            $id = 'php' . $ver;
             if (isset($have[$id])) {
                 continue;
             }
-            if (self::installable(self::idToSeries($id))) {
+            if (self::installable($ver) || in_array($ver, self::offeredSeries(), true)) {
                 $out[] = $id;
             }
         }

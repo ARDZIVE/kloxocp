@@ -3556,6 +3556,20 @@ if (str_contains($htmlSrc, '$v2 = array();')
 } else {
 	bad('Multiple PHP dual-listbox submits selected phpX.Y ids');
 }
+$discoverJs = (string) file_get_contents($doc . '/theme/js/kloxo-sitephp.js');
+$discoverEp = (string) file_get_contents($doc . '/theme/lbin/sitephp-discover.php');
+if (str_contains($discoverJs, 'Check for new PHP versions')
+	&& str_contains($discoverJs, 'sitephp-discover.php')
+	&& str_contains($discoverJs, 'Add to available')
+	&& str_contains($discoverJs, 'textContent')
+	&& str_contains($discoverEp, 'isAdmin()')
+	&& str_contains($discoverEp, 'isCSRFTokenMatch()')
+	&& str_contains($discoverEp, "['KloxoPhpver', 'offerSeries']")
+	&& str_contains($discoverEp, ', false)')) {
+	ok('Multiple PHP Install can check new versions in a modal and add them to Available');
+} else {
+	bad('Multiple PHP Install can check new versions in a modal and add them to Available');
+}
 
 try {
 	global $login;
