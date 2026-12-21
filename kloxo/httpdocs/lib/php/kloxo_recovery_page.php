@@ -400,10 +400,15 @@ CSS;
                 $db = $s;
             }
         }
-        $h = '<div class="toolbar"><h2>Server applications</h2></div>';
+        $h = '';
         if ($flash !== '') {
             $h .= '<div class="flash">' . self::h($flash) . '</div>';
         }
+        $sys = self::system();
+        if ($sys !== '') {
+            $h .= '<h2>System</h2>' . $sys;
+        }
+        $h .= '<div class="toolbar"><h2>Server applications</h2></div>';
         if ($db !== null && $db['installed'] && $db['active'] !== 'active') {
             $h .= '<div class="alert"><strong>MariaDB is ' . self::h($db['active']) . '.</strong> '
                 . 'Customer databases, phpMyAdmin and mail lookups will not work until it is started. '
@@ -451,7 +456,7 @@ CSS;
                 . '<td>' . self::watchdogCell($s, $wd, $root) . '</td>'
                 . '<td><a class="btn-log" href="/recovery/?journal=' . rawurlencode($s['name']) . '">log</a></td></tr>';
         }
-        $h .= '</tbody></table></div><h2>System</h2>' . self::system()
+        $h .= '</tbody></table></div>'
             . '<p class="foot">Panel units cannot be stopped or restarted here because that would end this page. '
             . 'Back to the <a href="/">panel</a>.</p>';
 

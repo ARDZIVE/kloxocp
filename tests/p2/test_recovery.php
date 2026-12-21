@@ -302,6 +302,9 @@ $csrf = (string) $sess['csrf'];
 $res = KloxoRecoveryPage::handle($https, [], [], $sess, $ip, $now + 5);
 check($res['status'] === 200 && str_contains($res['body'], 'mariadb') && str_contains($res['body'], 'not installed')
 	&& str_contains($res['body'], 'name="csrf" value="' . $csrf . '"'), 'logged in: unit list with CSRF-protected buttons');
+$sysAt = strpos($res['body'], '<h2>System</h2>');
+$appsAt = strpos($res['body'], '<h2>Server applications</h2>');
+check($sysAt !== false && $appsAt !== false && $sysAt < $appsAt, 'overview puts the System block above Server applications');
 check(str_contains($res['body'], '<th>Application</th><th>State</th><th>Actions</th><th>At boot</th><th>Watchdog</th><th>Log</th>'),
 	'overview puts Actions next to State so the buttons stay on screen');
 check(str_contains($res['body'], '>active (x)</') && str_contains($res['body'], '>inactive (x)</'),

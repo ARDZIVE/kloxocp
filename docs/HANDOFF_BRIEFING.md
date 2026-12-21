@@ -261,7 +261,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122129**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122130**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -808,8 +808,9 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   (76 checks, fake systemctl/journalctl, including the bind9→named alias);
   a real backend was also run in a temp tree with the DB unreachable and a non-root client
   call round-tripped through it. The login, overview and journal pages use the panel
-  red/beige/green (inline CSS; CSP still `style-src 'unsafe-inline'`). Overview columns
-  are Application, State, Actions, At boot, Watchdog, Log so Start/Stop stay on screen;
+  red/beige/green (inline CSS; CSP still `style-src 'unsafe-inline'`). The System
+  block (disk, memory, load) is at the top of the overview, above Server applications.
+  Overview columns are Application, State, Actions, At boot, Watchdog, Log so Start/Stop stay on screen;
   State is `ActiveState (SubState)`; installed rows come first. Checked against HTML dumps
   in a local browser. **UNVERIFIED:** real systemd as root, Hiawatha/FPM serving
   the page, a reboot with MariaDB failing, `/recovery` without trailing slash, live bind9
@@ -881,7 +882,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122129 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122130 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1524,7 +1525,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122129**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122130**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
