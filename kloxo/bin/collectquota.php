@@ -143,6 +143,10 @@ function getTotalUsage($class, $list)
 
 		//$userlist = get_namelist_from_objectlist($d, 'nname', 'username');
 		$driver = $gbl->getSyncClass(null, $k, $class);
+		if ($class === 'mailaccount' && (!is_string($driver) || $driver === '')) {
+			$smtp = $gbl->getSyncClass(null, $k, 'smtp');
+			$driver = (is_string($smtp) && $smtp !== '') ? $smtp : 'exim';
+		}
 		try {
 			$tvar  = rl_exec_get(null, $k, array($class, 'findTotalUsage'), array($driver, $needlist)); 
 			if ($class === 'client') {

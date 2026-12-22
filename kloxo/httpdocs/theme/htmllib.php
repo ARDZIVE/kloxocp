@@ -3611,6 +3611,17 @@ class HtmlLib
 
 					$priv = (isset($obj->priv) && is_object($obj->priv) && isset($obj->priv->$qrname)) ? $obj->priv->$qrname : 0;
 					$used = (isset($obj->used) && is_object($obj->used) && isset($obj->used->$qrname)) ? $obj->used->$qrname : 0;
+					if ($qrname === 'maildisk_usage' && is_object($obj) && isset($obj->nname)
+						&& str_contains((string) $obj->nname, '@')
+						&& is_callable(array('Mailaccount', 'applyLiveDiskUsage'))) {
+						try {
+							Mailaccount::applyLiveDiskUsage($obj);
+							if (isset($obj->used) && is_object($obj->used) && isset($obj->used->maildisk_usage)) {
+								$used = $obj->used->maildisk_usage;
+							}
+						} catch (Throwable $e) {
+						}
+					}
 
 					$pname = array($priv, $used, null);
 				} else {
@@ -4537,6 +4548,17 @@ class HtmlLib
 		}
 
 		$obj_list = $parent->getVirtualList($class, $total_num, $sortby, $sortdir);
+
+		if (is_string($class) && ($class === 'mailaccount' || $class === 'all_mailaccount')
+			&& is_callable(array('Mailaccount', 'applyLiveDiskUsage'))) {
+			try {
+				Mailaccount::applyLiveDiskUsage($obj_list);
+			} catch (Throwable $e) {
+				if (function_exists('log_log')) {
+					log_log('error', 'mail disk usage: ' . $e->getMessage());
+				}
+			}
+		}
 
 		if (exec_class_method($rclass, "isdefaultHardRefresh")) {
 			exec_class_method($rclass, "getExtraParameters", $parent, $obj_list);
@@ -7706,7 +7728,8 @@ class HtmlLib
 			}
 		} else {
 			if ($val) {
-				$val_view = number_format((int)$val, 2, '.', ',');
+				// Keep fractional MB (1.50, 0.25). An int cast turned 1.5 into 1.00.
+				$val_view = number_format((float) $val, 2, '.', ',');
 			} else {
 				$val_view = '0.00';
 			}

@@ -120,21 +120,114 @@ class Mailaccount extends Lxclient
 
 	static function findTotalUsage($driver, $list)
 	{
-		$class = kloxo_driver_class('mailaccount', $driver);
-		if ($class === null || !is_array($list)) {
+		if (!class_exists('KloxoMailUsage', false)) {
+			include_once dirname(__DIR__, 2) . '/lib/php/kloxo_mailusage.php';
+		}
+		if (!is_array($list)) {
 			return array();
 		}
 
-		$mdiskusage = array();
-		foreach ($list as $k => $d) {
-			$nname = is_array($d) && isset($d['nname']) ? $d['nname'] : null;
-			if ($nname === null) {
-				continue;
-			}
-			$mdiskusage[$k] = exec_class_method($class, "Mailaccdisk_usage", $nname);
+		return KloxoMailUsage::usageMap($list);
+	}
+
+	static function Mailaccdisk_usage($nname)
+	{
+		if (!class_exists('KloxoMailUsage', false)) {
+			include_once dirname(__DIR__, 2) . '/lib/php/kloxo_mailusage.php';
 		}
 
-		return $mdiskusage;
+		return KloxoMailUsage::mailboxMb((string) $nname);
+	}
+
+	/**
+	 * Overlay live Maildir sizes onto list/show objects. Does not write the DB.
+	 *
+	 * @param array<int|string,object>|object|null $list
+	 */
+	static function applyLiveDiskUsage($list)
+	{
+		if (!class_exists('KloxoMailUsage', false)) {
+			include_once dirname(__DIR__, 2) . '/lib/php/kloxo_mailusage.php';
+		}
+		if (is_object($list)) {
+			$list = array($list);
+		}
+		if (!is_array($list) || $list === array()) {
+			return;
+		}
+
+		$needlist = array();
+		$allCached = true;
+		foreach ($list as $obj) {
+			if (!is_object($obj) || !isset($obj->nname) || !KloxoMailUsage::validEmail((string) $obj->nname)) {
+				continue;
+			}
+			$key = method_exists($obj, 'getClName') ? (string) $obj->getClName() : (string) $obj->nname;
+			$needlist[$key] = array('nname' => (string) $obj->nname);
+			if (KloxoMailUsage::cachedMb((string) $obj->nname) === null) {
+				$allCached = false;
+			}
+		}
+		if ($needlist === array()) {
+			return;
+		}
+		if ($allCached) {
+			foreach ($list as $obj) {
+				if (!is_object($obj) || !isset($obj->nname) || !KloxoMailUsage::validEmail((string) $obj->nname)) {
+					continue;
+				}
+				$mb = KloxoMailUsage::cachedMb((string) $obj->nname);
+				if ($mb === null) {
+					continue;
+				}
+				if (!isset($obj->used) || !is_object($obj->used)) {
+					$obj->used = new stdClass();
+				}
+				$obj->used->maildisk_usage = $mb;
+			}
+
+			return;
+		}
+
+		$map = null;
+		// Root / a readable store can walk Maildirs here. The panel FPM user cannot
+		// read /var/vmail, so that request goes to kloxo-backend.
+		if (KloxoMailUsage::canReadRoot()) {
+			$map = self::findTotalUsage('exim', $needlist);
+		} elseif (function_exists('rl_exec_get')) {
+			try {
+				$got = rl_exec_get(null, 'localhost', array('Mailaccount', 'findTotalUsage'), array('exim', $needlist), false);
+				if (is_array($got) && $got !== array()) {
+					$map = $got;
+				}
+			} catch (Throwable $e) {
+				$map = null;
+			}
+		}
+		if (!is_array($map)) {
+			return;
+		}
+
+		foreach ($list as $obj) {
+			if (!is_object($obj) || !isset($obj->nname) || !KloxoMailUsage::validEmail((string) $obj->nname)) {
+				continue;
+			}
+			$key = method_exists($obj, 'getClName') ? (string) $obj->getClName() : (string) $obj->nname;
+			$mb = null;
+			if (isset($map[$key]) && is_numeric($map[$key])) {
+				$mb = (float) $map[$key];
+			} elseif (isset($map[$obj->nname]) && is_numeric($map[$obj->nname])) {
+				$mb = (float) $map[$obj->nname];
+			}
+			if ($mb === null) {
+				continue;
+			}
+			KloxoMailUsage::rememberMb((string) $obj->nname, $mb);
+			if (!isset($obj->used) || !is_object($obj->used)) {
+				$obj->used = new stdClass();
+			}
+			$obj->used->maildisk_usage = $mb;
+		}
 	}
 
 	function isRealQuotaVariable($k)
@@ -148,11 +241,24 @@ class Mailaccount extends Lxclient
 	{
 		global $gbl, $sgbl, $login, $ghtml;
 
-		if (isset($sgbl->__var_mdiskusage)) {
-			return $sgbl->__var_mdiskusage[$this->nname];
-		} else {
-			return $this->used->maildisk_usage;
+		if (!class_exists('KloxoMailUsage', false)) {
+			include_once dirname(__DIR__, 2) . '/lib/php/kloxo_mailusage.php';
 		}
+		$live = KloxoMailUsage::liveMb((string) $this->nname);
+		if ($live !== null) {
+			return $live;
+		}
+		if (isset($sgbl->__var_maildisk_usage) && is_array($sgbl->__var_maildisk_usage)) {
+			$cl = method_exists($this, 'getClName') ? $this->getClName() : $this->nname;
+			if (isset($sgbl->__var_maildisk_usage[$cl])) {
+				return $sgbl->__var_maildisk_usage[$cl];
+			}
+			if (isset($sgbl->__var_maildisk_usage[$this->nname])) {
+				return $sgbl->__var_maildisk_usage[$this->nname];
+			}
+		}
+
+		return $this->used->maildisk_usage;
 	}
 
 	function isSelect()
@@ -301,8 +407,11 @@ class Mailaccount extends Lxclient
 	static function vmailDomainDir($domain)
 	{
 		$domain = preg_match('/^[A-Za-z0-9.-]+$/', (string) $domain) === 1 ? strtolower((string) $domain) : 'invalid';
+		if (!class_exists('KloxoMailUsage', false)) {
+			include_once dirname(__DIR__, 2) . '/lib/php/kloxo_mailusage.php';
+		}
 
-		return '/var/vmail/' . $domain;
+		return KloxoMailUsage::vmailRoot() . '/' . $domain;
 	}
 
 	function getFfileFromVirtualList($name)
