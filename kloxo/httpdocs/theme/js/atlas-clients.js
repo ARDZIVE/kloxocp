@@ -48,6 +48,9 @@
 		shield: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/>',
 		alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.5"/>',
 		x: '<path d="M6 6l12 12M18 6 6 18"/>',
+		refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/>',
+		chart: '<path d="M4 19V5M4 19h16"/><path d="M8 15v-4M12 15V8M16 15v-7"/>',
+		list: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
 		mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
 		layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'
 	};
@@ -134,6 +137,10 @@
 		}
 		var msgLink = formLink('formclient_update_clientsendmessage');
 		var delLink = formLink('formclient_delete');
+		var refreshLink = null;
+		Array.prototype.forEach.call(content.querySelectorAll('a[href*="frm_list_refresh"]'), function (a) {
+			if (!refreshLink) { refreshLink = a; }
+		});
 		var searchForm = content.querySelector('form[name="lpform_search"]');
 		var searchInput = searchForm ? searchForm.querySelector('input[type="text"]') : null;
 		var legend = content.querySelector('.div_showhide legend');
@@ -201,6 +208,46 @@
 			if (sw.firstChild) { hero.querySelector('.bk-hero-txt').appendChild(sw); }
 		}
 		sec.appendChild(hero);
+
+		var view = 'normal';
+		try {
+			if (win.localStorage && win.localStorage.getItem('kloxo-cl-view') === 'quota') { view = 'quota'; }
+		} catch (eView) {}
+		sec.classList.add(view === 'quota' ? 'cl-view-quota' : 'cl-view-normal');
+
+		var actbar = el('div', 'cl-actbar');
+		function actBtn(label, icon, cls) {
+			var b = el('button', 'cl-tool' + (cls ? ' ' + cls : ''), svg(icon) + '<span></span>');
+			b.type = 'button';
+			b.querySelector('span').textContent = label;
+			b.setAttribute('data-kloxo-nobusy', '');
+			actbar.appendChild(b);
+			return b;
+		}
+		function anySelected() {
+			var n = 0;
+			Object.keys(rowsById).forEach(function (id) { if (rowsById[id].cb.checked) { n++; } });
+			return n;
+		}
+		if (msgLink) {
+			actBtn('Message', 'send').addEventListener('click', function () {
+				if (!anySelected()) { win.alert('Select a client first.'); return; }
+				msgLink.click();
+			});
+		}
+		if (delLink) {
+			actBtn('Delete', 'trash', 'cl-danger').addEventListener('click', function () {
+				if (!anySelected()) { win.alert('Select a client first.'); return; }
+				delLink.click();
+			});
+		}
+		var bQuota = actBtn('Quota View', 'chart');
+		var bNormal = actBtn('Normal View', 'list');
+		actBtn('Refresh', 'refresh').addEventListener('click', function () {
+			if (refreshLink) { refreshLink.click(); return; }
+			win.location.reload();
+		});
+		sec.appendChild(actbar);
 
 		/* ---------- toolbar ---------- */
 		var shown = order.filter(function (id) { return byId[id]; });
@@ -278,18 +325,6 @@
 		selbar.hidden = true;
 		var selN = txt('span', 'cl-sel-n', '');
 		selbar.appendChild(selN);
-		if (msgLink) {
-			var bm = el('button', 'cl-tool', svg('send') + '<span>Message</span>');
-			bm.type = 'button';
-			bm.addEventListener('click', function () { msgLink.click(); });
-			selbar.appendChild(bm);
-		}
-		if (delLink) {
-			var bd = el('button', 'cl-tool cl-danger', svg('trash') + '<span>Delete</span>');
-			bd.type = 'button';
-			bd.addEventListener('click', function () { delLink.click(); });
-			selbar.appendChild(bd);
-		}
 		var ba = el('button', 'cl-tool', svg('check') + '<span>Select all</span>');
 		ba.type = 'button';
 		selbar.appendChild(ba);
@@ -308,20 +343,54 @@
 		if (showClients) { meterCols.push('Clients'); }
 		meterCols.push('Traffic', 'Disk', 'Mailboxes', 'Mail space', 'Databases');
 		var rows = el('div', 'cl-rows');
-		if (shown.length) {
-			var cols = el('div', 'cl-cols');
-			cols.setAttribute('aria-hidden', 'true');
+		var cols = null;
+		function fillCols() {
+			if (!cols) { return; }
+			cols.textContent = '';
 			cols.appendChild(txt('span', 'cl-cols-id', 'Client'));
-			cols.appendChild(txt('span', 'cl-col cl-col-email', 'Email'));
-			cols.appendChild(txt('span', 'cl-col cl-col-plan', 'Plan'));
-			if (data.all) { cols.appendChild(txt('span', 'cl-col cl-col-parent', 'Parent')); }
-			cols.appendChild(txt('span', 'cl-col cl-col-date', 'Date'));
+			if (view === 'quota') {
+				var qh = el('span', 'cl-cols-ms');
+				if (showClients) { qh.appendChild(txt('span', 'cl-col', 'Clients')); }
+				qh.appendChild(txt('span', 'cl-col', 'Domains'));
+				qh.appendChild(txt('span', 'cl-col', 'Traffic'));
+				qh.appendChild(txt('span', 'cl-col', 'Disk'));
+				qh.appendChild(txt('span', 'cl-col', 'Inodes'));
+				qh.appendChild(txt('span', 'cl-col', 'MySQL'));
+				qh.appendChild(txt('span', 'cl-col', 'Mailboxes'));
+				qh.appendChild(txt('span', 'cl-col', 'Mail MB'));
+				cols.appendChild(qh);
+			} else {
+				cols.appendChild(txt('span', 'cl-col cl-col-email', 'Email'));
+				cols.appendChild(txt('span', 'cl-col cl-col-plan', 'Plan'));
+				if (data.all) { cols.appendChild(txt('span', 'cl-col cl-col-parent', 'Parent')); }
+				if (showClients) { cols.appendChild(txt('span', 'cl-col', 'Clients')); }
+				cols.appendChild(txt('span', 'cl-col', 'Domains'));
+				cols.appendChild(txt('span', 'cl-col cl-col-date', 'Date'));
+				cols.appendChild(txt('span', 'cl-col', 'Traffic'));
+			}
 			var swHead = txt('span', 'cl-cols-sw', 'On');
 			swHead.title = 'Account and panel login';
 			cols.appendChild(swHead);
 			cols.appendChild(el('span', 'cl-cols-acts'));
+		}
+		function setView(next) {
+			view = next === 'quota' ? 'quota' : 'normal';
+			sec.classList.toggle('cl-view-quota', view === 'quota');
+			sec.classList.toggle('cl-view-normal', view !== 'quota');
+			bQuota.classList.toggle('cl-tool-on', view === 'quota');
+			bNormal.classList.toggle('cl-tool-on', view !== 'quota');
+			try { if (win.localStorage) { win.localStorage.setItem('kloxo-cl-view', view); } } catch (eSet) {}
+			fillCols();
+		}
+		bQuota.addEventListener('click', function () { setView('quota'); });
+		bNormal.addEventListener('click', function () { setView('normal'); });
+		if (shown.length) {
+			cols = el('div', 'cl-cols');
+			cols.setAttribute('aria-hidden', 'true');
+			fillCols();
 			rows.appendChild(cols);
 		}
+		setView(view);
 		var grid = el('div', 'cl-grid');
 		rows.appendChild(grid);
 		sec.appendChild(rows);
@@ -480,21 +549,31 @@
 			el0.appendChild(scanCell('cl-plan', 'Plan', c.plan || ''));
 			if (data.all) { el0.appendChild(scanCell('cl-parent', 'Parent', c.parent || '')); }
 
+			function usedText(q, fmt) {
+				return qty(q && q.used, fmt);
+			}
+			if (showClients) {
+				el0.appendChild(scanCell('cl-n-clients', 'Clients', c.type === 'customer' ? '' : usedText(c.clients)));
+			}
+			el0.appendChild(scanCell('cl-n-domains', 'Domains', usedText(c.domains)));
+			el0.appendChild(scanCell('cl-date', 'Date', c.created ? fmtDate(c.created) : ''));
+			el0.appendChild(scanCell('cl-n-traffic', 'Traffic', usedText(c.traffic, fmtMb)));
+
 			var ms = el('div', 'cl-ms');
-			ms.appendChild(meter('Domains', 'globe', c.domains));
 			if (showClients) {
 				if (c.type !== 'customer') { ms.appendChild(meter('Clients', 'users', c.clients)); }
 				else { ms.appendChild(meterBlank('Clients', 'users')); }
 			}
+			ms.appendChild(meter('Domains', 'globe', c.domains));
 			ms.appendChild(meter('Traffic', 'clock', c.traffic, fmtMb));
 			ms.appendChild(meter('Disk', 'layers', c.disk, fmtMb));
+			ms.appendChild(meter('Inodes', 'layers', c.inode));
+			ms.appendChild(meter('MySQL', 'layers', c.mysql));
 			var acc = (c.mails && c.mails.accounts) ? c.mails.accounts : { used: 0, limit: null };
 			var sp = (c.mails && c.mails.space) ? c.mails.space : { used: 0, limit: null };
 			ms.appendChild(meter('Mailboxes', 'mail', acc));
 			ms.appendChild(meter('Mail space', 'mail', sp, fmtMb));
-			ms.appendChild(meter('Databases', 'layers', c.mysql));
 			el0.appendChild(ms);
-			el0.appendChild(scanCell('cl-date', 'Date', c.created ? fmtDate(c.created) : ''));
 
 			var foot = el('div', 'cl-foot');
 			var sws = el('div', 'cl-sws');

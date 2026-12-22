@@ -729,6 +729,7 @@ class Client extends ClientBase
 					'clients' => self::boardClientQuota($o, $childCounts),
 					'traffic' => self::boardQuota($o, 'traffic_usage'),
 					'disk' => self::boardQuota($o, 'totaldisk_usage'),
+					'inode' => self::boardQuota($o, 'totalinode_usage'),
 					'mysql' => self::boardQuota($o, 'mysqldb_num'),
 					'mails' => self::boardMails($o, $emails, $spaceMap),
 				);

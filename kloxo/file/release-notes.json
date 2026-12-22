@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122222",
+        "date": "2026-12-22",
+        "items": [
+            {
+                "subject": "Add Quota View and Normal View modes, action bar, and inode usage tracking to Atlas clients board",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122221",
         "date": "2026-12-22",
         "items": [

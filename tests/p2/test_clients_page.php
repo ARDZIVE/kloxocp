@@ -29,7 +29,7 @@ check(strpos($cl, $flags) !== false, 'island is JSON_HEX_* encoded');
 check(strpos($cl, "(string) \$o->nname === 'admin'") !== false, 'the admin account is never a card');
 check(strpos($cl, 'kloxo_quota_num(') !== false, 'quotas go through kloxo_quota_num (strings and Unlimited)');
 check(strpos($cl, "'mails' => self::boardMails") !== false && strpos($js, "meter('Mailboxes'") !== false && strpos($js, "meter('Mail space'") !== false, 'each client card carries mail account count and mail space');
-check(strpos($js, "meter('Databases'") !== false && strpos($js, 'cl-cols') !== false, 'every card shows Databases and the wide list has a column header');
+check(strpos($js, "meter('MySQL'") !== false && strpos($js, 'cl-cols') !== false, 'every card shows MySQL and the wide list has a column header');
 check(strpos($js, "q.limit === null || q.limit === undefined) { return used; }") !== false, 'an unlimited quota shows the used amount, so the value stays on one line');
 check(preg_match('/\$cname === \'client\' \|\| \$cname === \'all_client\'.*?Client::printListExtra/s', $core) === 1, 'do_list_class prints it for client and all_client only');
 check(strpos($core, 'Client::printListExtra($object, $cname)') !== false && strpos($core, 'catch (Throwable $e)') !== false, 'the hook cannot break the legacy list');
@@ -48,8 +48,9 @@ check(strpos($js, 'if (win.AtlasClients) { return; }') !== false, 'the script ha
 
 /* ---- CSS ---- */
 check(substr_count($css, 'body.atlas') > 40 && strpos($css, 'prefers-color-scheme: dark') !== false && strpos($css, '@media (max-width: 760px)') !== false, 'CSS is scoped to body.atlas, has dark and phone rules');
-check(strpos($css, '@container (min-width: 860px)') !== false && strpos($css, 'container-type: inline-size') !== false && strpos($css, '"head email plan date sws acts"') !== false && strpos($css, '"head email plan parent date sws acts"') !== false, 'a wide client row shows client, email, plan, parent and date, with usage on the line under them');
-check(substr_count($css, 'body.atlas .cl-ms {') >= 2 && strpos($css, 'background: var(--bg)') !== false && strpos($css, 'margin: 2px -8px 0 -10px') !== false, 'the usage meters sit on a grey band');
+check(strpos($css, '@container (min-width: 860px)') !== false && strpos($css, 'container-type: inline-size') !== false && strpos($css, '"head email plan parent ndomains date ntraffic sws acts"') !== false, 'Normal View shows client, email, plan, parent, domains, date and traffic on one row');
+check(strpos($js, "actBtn('Quota View'") !== false && strpos($js, "actBtn('Normal View'") !== false && strpos($js, "actBtn('Refresh'") !== false && strpos($js, "actBtn('Message'") !== false && strpos($js, "actBtn('Delete'") !== false && strpos($cl, "'inode' =>") !== false, 'the Clients toolbar has Message, Delete, Quota View, Normal View and Refresh');
+check(strpos($css, 'cl-view-quota') !== false && strpos($js, "setView('quota')") !== false && strpos($js, "meter('Inodes'") !== false && strpos($js, "'Mail MB'") !== false, 'Quota View shows the usage columns, including inodes');
 check(strpos($css, 'body.atlas .cl-cols') !== false && strpos($css, "txt('span', 'cl-cols-id', 'Client')") === false && strpos($js, "txt('span', 'cl-cols-id', 'Client')") !== false && strpos($js, '--cl-acts') !== false, 'wide rows use a labeled header and size the action column to the icons');
 check(strpos($js, "scanCell('cl-plan', 'Plan'") !== false && strpos($js, "scanCell('cl-date', 'Date'") !== false && strpos($js, "scanCell('cl-parent', 'Parent'") !== false && strpos($cl, 'function boardParentName') !== false && strpos($cl, "'parent' =>") !== false, 'each row shows plan and date, and All Clients shows the parent login');
 check(strpos($css, '.cl-hide') !== false, 'legacy parts are hidden with .cl-hide, not removed');
@@ -59,6 +60,7 @@ check(strpos($js, "el0.addEventListener('click'") !== false && strpos($js, 'func
 	&& strpos($js, "closest('a, button, input, select, textarea, label, [role=\"switch\"]')") !== false, 'a click on empty row space toggles the selection; links, buttons and switches keep their own job');
 check(strpos($js, 'ev.shiftKey') !== false && strpos($js, 'lastPick') !== false, 'Shift+click selects the visible rows between two picks');
 check(strpos($js, "'<span>Select all</span>'") !== false && strpos($js, 'setChecked(cd, true)') !== false, 'the selection bar has Select all (visible rows) and Clear');
+check(strpos($js, "win.alert('Select a client first.')") !== false, 'Message and Delete ask for a selection first');
 check(strpos($js, "el('div', 'cl-slot')") !== false && strpos($js, "classList.toggle('cl-picking'") !== false && strpos($css, 'body.atlas .cl-selbar {') !== false && strpos($css, 'position: absolute; left: 0; right: 0; top: 0') !== false && strpos($css, 'body.atlas .cl-picking .cl-bar { visibility: hidden; }') !== false, 'selecting a client covers the filter row and leaves the list in place');
 check(strpos($css, 'flex-wrap: nowrap') !== false && strpos($js, "sin.placeholder = 'Search clients'") !== false, 'the filter row stays compact, with Filters on the same line');
 check(strpos($js, 'rowsById[cd._id].cb.checked = on;') !== false, 'every selection change is mirrored to the legacy checkbox that Delete and Message submit');
