@@ -261,7 +261,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122212**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122213**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -277,6 +277,9 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     / `phpiniPropertyTabsForParent`; parent fallback skipped for phpini URLs).
     `kloxo_menu_title` must not assign `$ghtml->frm_o_o` (that shadowed
     `__http_vars` and made the first tab read **Home** with a bare `a=show`).
+    On Mail Server Settings, SMTP Protection and Whitelist IPs, menu titles
+    stay the item names; the mail tab helper only renames a URL that is
+    itself a mail page, or a bare Home URL (`tests/p2/test_menu_title.php`).
     extraedit no longer dies in
     `getSelfList`, a missing parent, or a missing panel DB password; nested
     `phpini_flag_b-*` field descriptions no longer TypeError; heading uses the
@@ -882,7 +885,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122212 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122213 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1308,8 +1311,9 @@ Work in this order. Keep every change small, tested and committed separately. Do
    tabs; first tab stays **Mail Server Settings**; `mail_graylist_wlist_a::createListAlist`
    returns `servermailPropertyTabs()` with no `goback=1`, which would drop
    servermail and send the first tab to pserver). Add/list of
-   `mail_graylist_wlist_a` (Whitelist IP field/column). Live Mail Server
-   Settings after re-install is **UNVERIFIED**.
+   `mail_graylist_wlist_a` (Whitelist IP field/column). Left-menu titles on
+   those three pages stay distinct (they are not all "Mail Server Settings").
+   Live Mail Server Settings after re-install is **UNVERIFIED**.
    SMTP Protection replaces Spamdyke (the Mail Server Settings tab that was called Spamdyke; Spamdyke itself is
    not installed or used). The settings are saved as `/etc/kloxo/mail-policy.json` (`KloxoMailPolicy`,
    `lib/php/kloxo_mailpolicy.php`) and installed by `kloxo-mail policy:apply --mta=exim|postfix`
@@ -1525,7 +1529,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122212**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122213**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

@@ -6341,7 +6341,16 @@ function kloxo_servermail_page_tab_label($str, $url)
 			$cur = '';
 		}
 	}
-	$onMail = $isMail || $cur === 'servermail' || $cur === 'mail_graylist_wlist_a';
+	// Current object only fills a bare page URL (no class). Menu titles are
+	// resolved with frm_o_o cleared, so their own URLs must keep their labels
+	// while the open page is Mail Server Settings / SMTP Protection / Whitelist.
+	$urlNamesClass = $url !== '' && preg_match(
+		'/(?:frm_o_o\[\d+\]\[class\]|l\[class\]|frm_o_cname|\[class\]|\bo=|\bc=)/i',
+		$url
+	) === 1;
+	$bareMailPage = !$urlNamesClass && ($act === 'show' || $act === '') && $sa === ''
+		&& ($cur === 'servermail' || $cur === 'mail_graylist_wlist_a');
+	$onMail = $isMail || $bareMailPage;
 	static $mailStr = array(
 		'server_mail_settings' => true,
 		'Mail Server Settings' => true,

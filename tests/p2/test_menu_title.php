@@ -133,6 +133,95 @@ try {
 		$e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
 }
 
+// While viewing Mail Server Settings, SMTP Protection or Whitelist IPs, left-menu
+// titles must stay the item names. The page label helper used to treat every
+// title as a mail tab because the current object was servermail.
+try {
+	global $ghtml, $gbl, $login;
+	$prevHtml = $ghtml;
+	$prevGbl = $gbl ?? null;
+	$ghtml = new HtmlLib();
+	$ghtml->__http_vars = array(
+		'frm_action' => 'updateform',
+		'frm_subaction' => 'spamdyke',
+		'frm_o_o' => array(
+			array('class' => 'pserver', 'nname' => 'localhost'),
+			array('class' => 'servermail'),
+		),
+	);
+	if (!isset($gbl) || !is_object($gbl)) {
+		$gbl = new stdClass();
+	}
+	$prevLogin = $login ?? null;
+	if (!function_exists('get_plural')) {
+		include_once $doc . '/lang/en-us/langfunctionlib.php';
+	}
+	$login = new Client(null, 'localhost', 'admin');
+	$login->nname = 'admin';
+	$login->cttype = 'admin';
+	$GLOBALS['login'] = $login;
+	$gbl->__c_object = new class {
+		function getClass()
+		{
+			return 'servermail';
+		}
+	};
+	$cliTitle = kloxo_menu_title('a=list&c=all_client');
+	$svcTitle = kloxo_menu_title('a=list&c=service');
+	$mailTitle = kloxo_menu_title('a=updateform&sa=update&o=servermail');
+	$spamTitle = kloxo_menu_title('a=updateform&sa=spamdyke&o=servermail');
+	$whiteTitle = kloxo_menu_title('a=list&c=mail_graylist_wlist_a&o=servermail');
+	$bareHome = kloxo_content_tab_label('Home', 'display.php?frm_action=show');
+	$gbl->__c_object = new class {
+		function getClass()
+		{
+			return 'mail_graylist_wlist_a';
+		}
+	};
+	$ghtml->__http_vars['frm_action'] = 'list';
+	$ghtml->__http_vars['frm_o_cname'] = 'mail_graylist_wlist_a';
+	unset($ghtml->__http_vars['frm_subaction']);
+	$cliLabel = kloxo_content_tab_label('All Clients',
+		'display.php?frm_action=list&frm_o_cname=all_client');
+	$whiteCli = kloxo_menu_title('a=list&c=all_client');
+	$whiteOwn = kloxo_content_tab_label('whitelist_ip',
+		'display.php?frm_action=list&frm_o_cname=mail_graylist_wlist_a'
+		. '&frm_o_o[0][class]=pserver&frm_o_o[0][nname]=localhost&frm_o_o[1][class]=servermail');
+	$login = $prevLogin;
+	$GLOBALS['login'] = $login;
+	$gbl = $prevGbl;
+	$ghtml = $prevHtml;
+	$cliNamed = static function ($t): bool {
+		return is_string($t) && $t !== '' && stripos($t, 'display.php') === false
+			&& stripos($t, 'Mail Server Settings') === false
+			&& (stripos($t, 'All Clients') !== false || stripos($t, 'All_clients') !== false
+				|| stripos($t, 'all_client') !== false);
+	};
+	$mailMenuOk = $cliNamed($cliTitle)
+		&& is_string($svcTitle) && stripos($svcTitle, 'Mail Server Settings') === false
+		&& stripos($svcTitle, 'Services') !== false
+		&& is_string($mailTitle) && $mailTitle === 'Mail Server Settings'
+		&& is_string($spamTitle) && $spamTitle === 'SMTP Protection'
+		&& is_string($whiteTitle) && $whiteTitle === 'Whitelist IPs'
+		&& $bareHome === 'Mail Server Settings'
+		&& $cliLabel === 'All Clients'
+		&& $cliNamed($whiteCli)
+		&& $whiteOwn === 'Whitelist IPs';
+	if ($mailMenuOk) {
+		ok('menu titles on Mail Server Settings pages stay distinct');
+	} else {
+		bad('menu titles on Mail Server Settings pages stay distinct',
+			'cli=' . (string) $cliTitle . ' svc=' . (string) $svcTitle
+				. ' mail=' . (string) $mailTitle . ' spam=' . (string) $spamTitle
+				. ' white=' . (string) $whiteTitle . ' bare=' . (string) $bareHome
+				. ' cliLabel=' . (string) $cliLabel
+				. ' whiteCli=' . (string) $whiteCli . ' whiteOwn=' . (string) $whiteOwn);
+	}
+} catch (Throwable $e) {
+	bad('menu titles on Mail Server Settings pages stay distinct',
+		$e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
+}
+
 // Menu titles must not assign $ghtml->frm_o_o (real property shadows __http_vars
 // and content tabs then lose the object path → "Home" instead of "PHP Configure").
 try {

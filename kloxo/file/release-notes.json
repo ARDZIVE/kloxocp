@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122213",
+        "date": "2026-12-22",
+        "items": [
+            {
+                "subject": "Fix menu title resolution on Mail Server Settings and whitelist pages with tests",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122212",
         "date": "2026-12-22",
         "items": [
