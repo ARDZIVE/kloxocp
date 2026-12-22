@@ -11949,6 +11949,13 @@ function uploadAbort(e) { // upload abort
 
 	<div id="content_wrapper" class="div_content">
 <?php
+		$clVars = (isset($this->__http_vars) && is_array($this->__http_vars)) ? $this->__http_vars : array();
+		$clAction = isset($clVars['frm_action']) ? strtolower((string) $clVars['frm_action']) : '';
+		$clCname = isset($clVars['frm_o_cname']) ? strtolower((string) $clVars['frm_o_cname']) : '';
+		if ($clAction === 'list' && ($clCname === 'client' || $clCname === 'all_client')) {
+			echo '<div class="cl-wait" role="status">Loading clients…</div>';
+			echo '<script>setTimeout(function(){var h=document.documentElement;if(!h.classList.contains("at-clk")){h.setAttribute("data-at-error-cl","timeout");}},8000);</script>';
+		}
 		if ($skin_name === 'simplicity') {
 ?>
 		<div class="verb4">

@@ -48,7 +48,7 @@ check(strpos($js, 'if (win.AtlasClients) { return; }') !== false, 'the script ha
 
 /* ---- CSS ---- */
 check(substr_count($css, 'body.atlas') > 40 && strpos($css, 'prefers-color-scheme: dark') !== false && strpos($css, '@media (max-width: 760px)') !== false, 'CSS is scoped to body.atlas, has dark and phone rules');
-check(strpos($css, '@container (min-width: 860px)') !== false && strpos($css, 'container-type: inline-size') !== false && strpos($css, 'grid-template-areas: "head meta sws acts" "ms ms ms ms"') !== false, 'a wide client row keeps identity and actions on the first line and the meters on the next');
+check(strpos($css, '@container (min-width: 860px)') !== false && strpos($css, 'container-type: inline-size') !== false && strpos($css, 'grid-template-areas: "head sws acts" "ms ms ms"') !== false, 'a wide client row keeps identity and actions on the first line and the meters on the next');
 check(strpos($css, 'body.atlas .cl-cols') !== false && strpos($css, '.cl-card .cl-m-k') !== false, 'wide rows hide the repeated meter labels and use the column header');
 check(strpos($css, '.cl-hide') !== false, 'legacy parts are hidden with .cl-hide, not removed');
 
@@ -60,6 +60,12 @@ check(strpos($js, "'<span>Select all</span>'") !== false && strpos($js, 'setChec
 check(strpos($js, 'rowsById[cd._id].cb.checked = on;') !== false, 'every selection change is mirrored to the legacy checkbox that Delete and Message submit');
 check(preg_match('/\.cl-sel \{[^}]*width: 32px; min-height: 36px/', $css) === 1 && strpos($css, 'body.atlas .cl-card { cursor: pointer; }') !== false, 'the tick has a 32x36 hit area and the row shows a pointer');
 check(strpos($js, "Since ' + fmtDate(c.created)") !== false && strpos($css, 'width: 32px; height: 32px') !== false, 'the date sits on the email line and the avatar is compact');
+check(strpos($cl, "'domain' =>") !== false && strpos($cl, "'owner' =>") !== false && strpos($js, 'c.domain') !== false && strpos($js, "'Customer of ' + c.owner") !== false, 'each client shows the site it hosts, and All Clients names the reseller');
+check(strpos($js, "cl-state-on") !== false && strpos($js, 'Login blocked') !== false && strpos($js, 'cl-name-row') !== false, 'each row states Active, Disabled, or Login blocked beside the name');
+check(strpos($js, "c.on && c.cp") !== false && strpos($js, "['lock', 'Login blocked'") !== false, 'Active means the account is on and the panel login is allowed');
+check(strpos($js, "fill.style.width = '0%'") !== false && strpos($css, 'body.atlas .cl-m-free { display: none; }') !== false, 'an unlimited quota shows the amount and no fake usage bar');
+check(strpos($core, 'at-cl-page') !== false && strpos($html, 'cl-wait') !== false && strpos($css, 'html.at-js.at-cl-page:not(.at-clk)') !== false && strpos($css, '.tbl_content_content') !== false, 'the old Clients table stays hidden until the Atlas board is ready');
+check(strpos($cl, 'function boardChildCounts') !== false && strpos($cl, 'boardClientQuota') !== false, 'a reseller row counts the clients that belong to it');
 
 $node = trim((string) shell_exec('command -v node 2>/dev/null'));
 if ($node !== '') {

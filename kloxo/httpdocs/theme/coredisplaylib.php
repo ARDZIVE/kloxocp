@@ -3640,9 +3640,16 @@ function kloxo_print_display_chrome(): void
 ?>
 <!DOCTYPE html>
 	<html<?php
-		$fmPage = class_exists('Ffile') && is_callable(array('Ffile', 'isPanelFileManagerRequest'))
-			&& Ffile::isPanelFileManagerRequest();
-		echo $fmPage ? ' class="at-fm-page"' : '';
+		$htmlClass = array();
+		if (class_exists('Ffile') && is_callable(array('Ffile', 'isPanelFileManagerRequest'))
+			&& Ffile::isPanelFileManagerRequest()) {
+			$htmlClass[] = 'at-fm-page';
+		}
+		if (class_exists('Client') && is_callable(array('Client', 'isBoardListRequest'))
+			&& Client::isBoardListRequest()) {
+			$htmlClass[] = 'at-cl-page';
+		}
+		echo $htmlClass ? ' class="' . implode(' ', $htmlClass) . '"' : '';
 	?>>
 	<head>
 		<meta charset="utf-8">

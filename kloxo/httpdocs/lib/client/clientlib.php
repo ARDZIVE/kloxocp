@@ -504,6 +504,157 @@ class Client extends ClientBase
 		return array_values(array_unique($emails));
 	}
 
+	/** True on the Clients / All Clients list, so the old table can stay hidden until the Atlas board is ready. */
+	static function isBoardListRequest($html = null): bool
+	{
+		global $ghtml;
+
+		$h = is_object($html) ? $html : (is_object($ghtml) ? $ghtml : null);
+		if (!is_object($h)) {
+			return false;
+		}
+		$v = (isset($h->__http_vars) && is_array($h->__http_vars)) ? $h->__http_vars : array();
+		$action = isset($v['frm_action']) ? strtolower((string) $v['frm_action']) : '';
+		$cname = isset($v['frm_o_cname']) ? strtolower((string) $v['frm_o_cname']) : '';
+
+		return $action === 'list' && ($cname === 'client' || $cname === 'all_client');
+	}
+
+	static function boardHostName($name): string
+	{
+		$name = strtolower(trim((string) $name));
+		if ($name === '' || strlen($name) > 253 || str_contains($name, '..') || str_contains($name, '/')
+			|| !preg_match('/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/', $name)) {
+			return '';
+		}
+
+		return $name;
+	}
+
+	static function boardOwnerName($parentClname): string
+	{
+		$parent = (string) $parentClname;
+		if (!preg_match('/^client-([A-Za-z0-9._-]{1,64})$/', $parent, $m)) {
+			return '';
+		}
+		$owner = $m[1];
+
+		return ($owner === 'admin') ? '' : $owner;
+	}
+
+	/** @return array<string,int> */
+	static function boardChildCounts(): array
+	{
+		$out = array();
+		if (!class_exists('KloxoStore', false)) {
+			include_once dirname(__DIR__) . '/php/storage/KloxoStore.php';
+		}
+		try {
+			$pdo = KloxoStore::panel(false);
+			$st = $pdo->query("SELECT parent_clname, COUNT(*) AS n FROM client WHERE nname != 'admin' GROUP BY parent_clname");
+		} catch (Throwable $e) {
+			return $out;
+		}
+		if ($st === false) {
+			return $out;
+		}
+		foreach ($st as $row) {
+			$parent = (string) ($row['parent_clname'] ?? '');
+			if (!preg_match('/^client-([A-Za-z0-9._-]{1,64})$/', $parent, $m)) {
+				continue;
+			}
+			$out[$m[1]] = (int) ($row['n'] ?? 0);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * @param array<string,int> $childCounts
+	 * @return array{used: float, limit: float|null}
+	 */
+	static function boardClientQuota($o, array $childCounts): array
+	{
+		$q = self::boardQuota($o, 'client_num');
+		$id = (string) ($o->nname ?? '');
+		if ($id !== '' && isset($childCounts[$id])) {
+			$q['used'] = (float) $childCounts[$id];
+		} elseif ((string) ($o->cttype ?? '') !== 'customer') {
+			$q['used'] = 0.0;
+		}
+
+		return $q;
+	}
+
+	/**
+	 * Primary site per client: the stored default domain, otherwise the first domain they own.
+	 *
+	 * @param list<string> $names
+	 * @return array<string,string>
+	 */
+	static function boardSites(array $names): array
+	{
+		$want = array();
+		foreach ($names as $name) {
+			$name = (string) $name;
+			if ($name !== '' && $name !== 'admin' && strlen($name) <= 64 && !str_contains($name, '/') && !str_contains($name, '..')) {
+				$want[$name] = '';
+			}
+		}
+		if ($want === array()) {
+			return $want;
+		}
+		if (!class_exists('KloxoStore', false)) {
+			include_once dirname(__DIR__) . '/php/storage/KloxoStore.php';
+		}
+		try {
+			$pdo = KloxoStore::panel(false);
+		} catch (Throwable $e) {
+			return $want;
+		}
+		try {
+			$st = $pdo->query('SELECT nname, default_domain FROM client');
+			if ($st !== false) {
+				foreach ($st as $row) {
+					$id = (string) ($row['nname'] ?? '');
+					if (!isset($want[$id])) {
+						continue;
+					}
+					$site = self::boardHostName($row['default_domain'] ?? '');
+					if ($site !== '') {
+						$want[$id] = $site;
+					}
+				}
+			}
+		} catch (Throwable $e) {
+			return $want;
+		}
+		try {
+			$st = $pdo->query('SELECT nname, parent_clname FROM domain ORDER BY nname');
+		} catch (Throwable $e) {
+			return $want;
+		}
+		if ($st === false) {
+			return $want;
+		}
+		foreach ($st as $row) {
+			$parent = (string) ($row['parent_clname'] ?? '');
+			if (!preg_match('/^client-([A-Za-z0-9._-]{1,64})$/', $parent, $m)) {
+				continue;
+			}
+			$id = $m[1];
+			if (!isset($want[$id]) || $want[$id] !== '') {
+				continue;
+			}
+			$site = self::boardHostName($row['nname'] ?? '');
+			if ($site !== '') {
+				$want[$id] = $site;
+			}
+		}
+
+		return $want;
+	}
+
 	/** Rows for the Atlas Clients board (plain data; the legacy table stays in the page). */
 	static function boardData($parent, $cname = 'client', $max = 500)
 	{
@@ -526,6 +677,8 @@ class Client extends ClientBase
 			$kept[] = $o;
 			$names[] = (string) $o->nname;
 		}
+		$sites = self::boardSites($names);
+		$childCounts = self::boardChildCounts();
 		$boxes = self::boardMailboxes($names);
 		if (!is_array($boxes)) {
 			$boxes = array();
@@ -545,16 +698,23 @@ class Client extends ClientBase
 				}
 				$id = (string) $o->nname;
 				$emails = (isset($boxes[$id]) && is_array($boxes[$id])) ? $boxes[$id] : array();
+				$real = trim((string) ($o->realname ?? ''));
+				if (strlen($real) > 80) {
+					$real = substr($real, 0, 80);
+				}
 				$out[] = array(
 					'id' => $id,
 					'type' => (string) $o->cttype,
+					'realname' => $real,
 					'email' => trim((string) $o->contactemail),
+					'domain' => (isset($sites[$id]) && is_string($sites[$id])) ? $sites[$id] : '',
+					'owner' => self::boardOwnerName($o->parent_clname ?? ''),
 					'plan' => $plan,
 					'on' => ((string) $o->status !== 'off'),
 					'cp' => ((string) $o->cpstatus !== 'off'),
 					'created' => (int) $o->ddate,
 					'domains' => self::boardQuota($o, 'maindomain_num'),
-					'clients' => self::boardQuota($o, 'client_num'),
+					'clients' => self::boardClientQuota($o, $childCounts),
 					'traffic' => self::boardQuota($o, 'traffic_usage'),
 					'disk' => self::boardQuota($o, 'totaldisk_usage'),
 					'mysql' => self::boardQuota($o, 'mysqldb_num'),

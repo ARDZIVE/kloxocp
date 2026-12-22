@@ -114,7 +114,7 @@
 			order.push(cb.value);
 		});
 		if (!order.length && all.length) { return; }   // nothing the legacy page lists: leave it alone
-		var tabs = content.querySelector(':scope > .div_tab_block');
+		var tabs = content.querySelector('.div_tab_block') || doc.querySelector('.div_tab_block');
 		function tabLink(re) {
 			var f = null;
 			if (tabs) {
@@ -142,7 +142,8 @@
 		var sec = el('section', 'cl');
 
 		/* ---------- hero ---------- */
-		var nOn = all.filter(function (c) { return c.on; }).length;
+		var nOn = all.filter(function (c) { return c.on && c.cp; }).length;
+		var nLock = all.filter(function (c) { return c.on && !c.cp; }).length;
 		var nRes = all.filter(function (c) { return c.type !== 'customer'; }).length;
 		var nDom = all.reduce(function (s, c) { return s + (c.domains.used || 0); }, 0);
 		var nMail = all.reduce(function (s, c) { return s + ((c.mails && c.mails.accounts && c.mails.accounts.used) || 0); }, 0);
@@ -167,7 +168,8 @@
 			? 'Every client under your account, resellers\u2019 customers included.'
 			: 'The customers and resellers you host. Open one to manage their sites, or act right from the card.';
 		var chips = hero.querySelector('.bk-chips');
-		[['Clients', total, total > 0], ['Active', nOn, nOn > 0], ['Disabled', all.length - nOn, false], ['Resellers', nRes, false], ['Domains', nDom, false], ['Mails', nMail, nMail > 0], ['Near limit', nOver, nOver > 0]].forEach(function (c) {
+		[['Clients', total, total > 0], ['Active', nOn, nOn > 0], ['Login blocked', nLock, false], ['Disabled', all.filter(function (c) { return !c.on; }).length, false], ['Resellers', nRes, false], ['Domains', nDom, false], ['Mails', nMail, nMail > 0], ['Near limit', nOver, nOver > 0]].forEach(function (c) {
+			if (c[0] === 'Login blocked' && !nLock) { return; }
 			if (c[0] === 'Resellers' && !nRes) { return; }
 			var d = el('div', 'bk-chip' + (c[2] ? ' bk-on' : ''));
 			d.appendChild(txt('em', null, c[0]));
@@ -209,11 +211,13 @@
 			var cs = shown.map(function (id) { return byId[id]; });
 			segCnt = {
 				all: cs.length,
-				on: cs.filter(function (c) { return c.on; }).length,
+				on: cs.filter(function (c) { return c.on && c.cp; }).length,
+				lock: cs.filter(function (c) { return c.on && !c.cp; }).length,
 				off: cs.filter(function (c) { return !c.on; }).length,
 				near: cs.filter(function (c) { return worst(c) >= 90; }).length
 			};
 			var list = [['all', 'All', segCnt.all], ['on', 'Active', segCnt.on], ['off', 'Disabled', segCnt.off]];
+			if (segCnt.lock) { list.push(['lock', 'Login blocked', segCnt.lock]); }
 			if (nRes) {
 				list.push(['res', 'Resellers', cs.filter(function (c) { return c.type !== 'customer'; }).length]);
 				list.push(['cust', 'Customers', cs.filter(function (c) { return c.type === 'customer'; }).length]);
@@ -343,8 +347,9 @@
 			var fill = el('b');
 			var p = pct(q);
 			if (p === null) {
+				m.classList.add('cl-m-open');
 				bar.classList.add('cl-m-free');
-				fill.style.width = q.used > 0 ? '6%' : '0%';
+				fill.style.width = '0%';
 			} else {
 				fill.style.width = Math.min(100, Math.max(p > 0 ? 3 : 0, p)) + '%';
 				if (p >= 100) { m.classList.add('cl-m-bad'); }
@@ -363,7 +368,7 @@
 			v.textContent = '\u2014';
 			top.appendChild(v);
 			m.appendChild(top);
-			m.appendChild(el('div', 'cl-m-bar'));
+			m.appendChild(el('div', 'cl-m-bar cl-m-free'));
 			m.title = label + ': not used by this account';
 			return m;
 		}
@@ -398,7 +403,7 @@
 			var L = row.links;
 			var t = TYPE[c.type] || [c.type || 'Client', 'user', 'cl-t-cust'];
 			var w = worst(c);
-			var el0 = el('article', 'cl-card' + (c.on ? '' : ' cl-off') + (w >= 100 ? ' cl-over' : (w >= 90 ? ' cl-near' : '')));
+			var el0 = el('article', 'cl-card' + (c.on ? '' : ' cl-off') + (c.on && !c.cp ? ' cl-lock' : '') + (w >= 100 ? ' cl-over' : (w >= 90 ? ' cl-near' : '')));
 			el0.setAttribute('data-id', id);
 
 			var head = el('div', 'cl-head');
@@ -420,7 +425,28 @@
 				nm.setAttribute('href', L.home.getAttribute('href'));
 			} else { nm = el('span', 'cl-name'); }
 			nm.textContent = id;
-			who.appendChild(nm);
+			var nameRow = el('div', 'cl-name-row');
+			nameRow.appendChild(nm);
+			var state = !c.on ? 'Disabled' : (!c.cp ? 'Login blocked' : 'Active');
+			var st = el('span', 'cl-state ' + (!c.on ? 'cl-state-off' : (!c.cp ? 'cl-state-lock' : 'cl-state-on')));
+			st.appendChild(doc.createTextNode(state));
+			nameRow.appendChild(st);
+			if (w >= 100) { var o = el('span', 'cl-chip cl-chip-bad', svg('alert')); o.appendChild(doc.createTextNode('Over limit')); nameRow.appendChild(o); }
+			else if (w >= 90) { var n = el('span', 'cl-chip cl-chip-warn', svg('alert')); n.appendChild(doc.createTextNode('Near limit')); nameRow.appendChild(n); }
+			who.appendChild(nameRow);
+			if (c.domain) {
+				var site = txt('span', 'cl-site', c.domain);
+				site.title = 'Hosts ' + c.domain;
+				who.appendChild(site);
+			}
+			var facts = [];
+			if (c.realname && c.realname !== id) { facts.push(c.realname); }
+			facts.push(t[0]);
+			if (data.all && c.owner) { facts.push('Customer of ' + c.owner); }
+			if (c.plan) { facts.push(c.plan); }
+			var fact = txt('span', 'cl-facts', facts.join(' \u00b7 '));
+			fact.title = facts.join(' \u00b7 ');
+			who.appendChild(fact);
 			var mailLine = c.email || 'No email address';
 			if (c.created) { mailLine += ' \u00b7 Since ' + fmtDate(c.created); }
 			var em = txt('span', 'cl-mail', mailLine);
@@ -429,16 +455,6 @@
 			who.appendChild(em);
 			head.appendChild(who);
 			el0.appendChild(head);
-
-			var meta = el('div', 'cl-meta');
-			var tp = el('span', 'cl-type ' + t[2], svg(t[1]));
-			tp.appendChild(doc.createTextNode(t[0]));
-			meta.appendChild(tp);
-			if (c.plan) { meta.appendChild(el('span', 'cl-chip', svg('layers'))).appendChild(doc.createTextNode(c.plan)); }
-			if (!c.on) { var d = el('span', 'cl-chip cl-chip-bad', svg('power')); d.appendChild(doc.createTextNode('Disabled')); meta.appendChild(d); }
-			if (w >= 100) { var o = el('span', 'cl-chip cl-chip-bad', svg('alert')); o.appendChild(doc.createTextNode('Over limit')); meta.appendChild(o); }
-			else if (w >= 90) { var n = el('span', 'cl-chip cl-chip-warn', svg('alert')); n.appendChild(doc.createTextNode('Near limit')); meta.appendChild(n); }
-			el0.appendChild(meta);
 
 			var ms = el('div', 'cl-ms');
 			ms.appendChild(meter('Domains', 'globe', c.domains));
@@ -500,14 +516,15 @@
 
 			el0._id = id;
 			el0._cb = cb;
-			el0._hay = [id, c.email, c.plan, c.type].join(' ').toLowerCase();
+			el0._hay = [id, c.realname, c.domain, c.owner, c.email, c.plan, c.type].join(' ').toLowerCase();
 			return el0;
 		}
 		shown.forEach(function (id) { var cd = card(id); cardEls.push(cd); grid.appendChild(cd); });
 
 		function visible(cd) {
 			var c = byId[cd._id];
-			if (cur === 'on' && !c.on) { return false; }
+			if (cur === 'on' && !(c.on && c.cp)) { return false; }
+			if (cur === 'lock' && !(c.on && !c.cp)) { return false; }
 			if (cur === 'off' && c.on) { return false; }
 			if (cur === 'res' && c.type === 'customer') { return false; }
 			if (cur === 'cust' && c.type !== 'customer') { return false; }
@@ -604,6 +621,9 @@
 	function run() {
 		if (!doc.body || !doc.body.classList.contains('atlas')) { return; }
 		try { build(); } catch (e) { doc.documentElement.setAttribute('data-at-error-cl', String(e && e.message)); }
+		var wait = doc.querySelector('.cl-wait');
+		if (wait && wait.parentNode) { wait.parentNode.removeChild(wait); }
+		doc.documentElement.classList.add('at-clk');
 	}
 	if (doc.readyState === 'loading') { doc.addEventListener('DOMContentLoaded', function () { win.setTimeout(run, 0); }); }
 	else { win.setTimeout(run, 0); }
