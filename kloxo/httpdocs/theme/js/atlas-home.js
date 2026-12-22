@@ -406,16 +406,19 @@
 	}
 
 	function toolEl(it, q) {
+		var hit;
 		if (it.form) {
-			return '<button type="button" class="tool" data-atform="' + A.esc(it.form) + '" title="' + A.esc(it.label) + '">' +
+			hit = '<button type="button" class="tool" data-atform="' + A.esc(it.form) + '" title="' + A.esc(it.label) + '">' +
 				'<span class="tool-ic">' + toolIcon(it.label, it.glyph) + '</span><span class="tool-l">' + hl(it.label, q) + '</span></button>';
+		} else {
+			var a = it.a.cloneNode(false);
+			a.removeAttribute('style'); a.removeAttribute('id'); a.removeAttribute('onmouseover'); a.removeAttribute('onmouseout');
+			a.className = 'tool';
+			a.setAttribute('title', it.label);
+			a.innerHTML = '<span class="tool-ic">' + toolIcon(it.label, it.glyph) + '</span><span class="tool-l">' + hl(it.label, q) + '</span>';
+			hit = a.outerHTML;
 		}
-		var a = it.a.cloneNode(false);
-		a.removeAttribute('style'); a.removeAttribute('id'); a.removeAttribute('onmouseover'); a.removeAttribute('onmouseout');
-		a.className = 'tool';
-		a.setAttribute('title', it.label);
-		a.innerHTML = '<span class="tool-ic">' + toolIcon(it.label, it.glyph) + '</span><span class="tool-l">' + hl(it.label, q) + '</span>';
-		return a.outerHTML;
+		return '<div class="tool-cell">' + hit + pinBtn(it.label) + '</div>';
 	}
 
 	function pinKeyFor(label) {

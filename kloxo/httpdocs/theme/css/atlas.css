@@ -748,8 +748,8 @@ body.atlas .kloxo-llog-label { color: var(--ink); }
 .at-dk { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 17px; color: var(--muted); transition: background .12s, color .12s, transform .12s; }
 .at-dk:hover { background: var(--btn-primary-tint); color: var(--btn-primary); transform: translateY(-2px); }
 .at-dk:focus-visible { outline: 2px solid var(--btn-primary); outline-offset: 1px; }
-.at-dk[aria-expanded="true"], .at-dk[data-active="true"] { background: var(--btn-primary); color: var(--btn-primary-ink); box-shadow: 0 6px 14px -6px rgb(62 65 105 / .55), inset 0 1px 0 rgb(255 255 255 / .14); }
-.at-dk[aria-expanded="true"]:hover, .at-dk[data-active="true"]:hover { background: var(--btn-primary-hover); color: var(--btn-primary-ink); }
+.at-dk[aria-expanded="true"], .at-dk[data-active="true"] { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+.at-dk[aria-expanded="true"]:hover, .at-dk[data-active="true"]:hover { background: var(--accent-soft); color: var(--accent); }
 .at-dk::after { content: attr(data-label); position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translate(-50%, 4px); padding: 5px 9px; border-radius: 9px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s, transform .12s; }
 .at-dk:hover::after, .at-dk:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
 .at-dk[aria-expanded="true"]::after { display: none; }
@@ -791,7 +791,7 @@ body.atlas .kloxo-llog-label { color: var(--ink); }
 @media (max-width: 1023px) { .at-bnav { display: flex; } }
 .at-bn { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 54px; border-radius: 18px; color: var(--muted); font-size: 10.5px; font-weight: 600; }
 .at-bn svg { width: 21px; height: 21px; }
-.at-bn:hover, .at-bn[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); }
+.at-bn:hover, .at-bn[aria-expanded="true"], .at-bn[data-active="true"] { color: var(--accent); background: var(--accent-soft); }
 /* command palette + dialogs */
 .at-modal { position: fixed; inset: 0; z-index: 1100; display: none; align-items: flex-start; justify-content: center; padding: 12vh 12px 12px; background: rgb(8 12 20 / .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .at-modal.on { display: flex; }

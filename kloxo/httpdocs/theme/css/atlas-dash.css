@@ -470,10 +470,15 @@ body.atlas .at-dash .at-cat-focus .cat-mark {
 body.atlas .at-dash .at-cat-focus .cat-mark svg { width: 92px; height: 92px; }
 body.atlas .at-dash .at-cat-focus .tgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px 14px 16px; }
 body.atlas .at-dash .tool-cell { position: relative; min-width: 0; }
-body.atlas .at-dash .at-cat-focus .tool {
+body.atlas .at-dash .tgrid > .tool-cell > .tool { width: 100%; padding-right: 28px !important; }
+body.atlas .at-dash .tgrid > .tool-cell > .tool-pin { top: 50%; right: 3px; width: 24px; height: 24px; margin-top: -12px; }
+body.atlas .at-dash .tgrid > .tool-cell > .tool-pin svg { width: 14px; height: 14px; }
+body.atlas .at-dash .at-cat-focus .tgrid > .tool-cell > .tool {
 	align-items: flex-start; gap: 12px; min-height: 74px; padding: 12px 36px 12px 12px !important;
 	border-radius: 16px !important; background: var(--surface) !important;
 }
+body.atlas .at-dash .at-cat-focus .tgrid > .tool-cell > .tool-pin { top: 10px; right: 8px; width: 28px; height: 28px; margin-top: 0; }
+body.atlas .at-dash .at-cat-focus .tgrid > .tool-cell > .tool-pin svg { width: 16px; height: 16px; }
 body.atlas .at-dash .at-cat-focus .tool:hover { transform: translateY(-1px); }
 body.atlas .at-dash .at-cat-focus .tool-ic { width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--t) 10%, var(--surface)); }
 body.atlas .at-dash .at-cat-focus .tool-svg { width: 20px; height: 20px; color: var(--t); }
