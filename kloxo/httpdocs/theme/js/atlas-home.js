@@ -6,7 +6,7 @@
  *    and Resource tables are re-presented in a right-hand "Resource usage" panel that opens from the
  *    pie-chart button in the top bar (from any page; off Home the Home page is fetched on demand);
  *  - the right column tiles are regrouped into category cards with a filter box and category chips;
- *  - an admin overview (greeting, health pill, CPU / memory / disk rings, network sparkline,
+ *  - an admin overview (CPU / memory / disk rings, network sparkline,
  *    uptime, last backup) and a Pinned chip row (admin metrics from theme/lbin/atlas-metrics.php).
  * If anything throws, html.at-home-on is never set and the legacy Home stays visible.
  *
@@ -602,12 +602,6 @@
 	function serverScope() { return A.isAdmin() && ownHome(); }
 
 	var last = null;       // latest metrics sample
-	function greetWord() {
-		var h = new Date().getHours();
-		if (h < 12) { return 'Good morning'; }
-		if (h < 17) { return 'Good afternoon'; }
-		return 'Good evening';
-	}
 	function ringHtml(id, tone) {
 		return '<span class="at-ring tone-' + tone + '" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="at-ring-bg" cx="18" cy="18" r="15.5"/><circle class="at-ring-fg" id="' + id + '-r" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="0 100"/></svg><b id="' + id + '-p">\u2026</b></span>';
 	}
@@ -634,8 +628,6 @@
 	function renderStatus() {
 		var box = $('#at-hello');
 		if (!box) { return; }
-		var h = $('#at-hello-h');
-		if (h) { h.textContent = greetWord(); }
 		var m = last;
 		var up = $('#up-v'), since = $('#up-s');
 		if (up) { up.textContent = m && m.uptime != null ? fmtUptime(m.uptime) : '\u2026'; }
@@ -707,7 +699,7 @@
 		var box = $('#at-hello');
 		if (!box) { return; }
 		box.innerHTML =
-			'<div class="at-hello-id"><h2 id="at-hello-h">' + greetWord() + '</h2><span class="at-hello-ok" id="at-hello-ok" data-level="ok"><i></i><span>Checking\u2026</span></span></div>' +
+			'<span class="at-hello-ok" id="at-hello-ok" data-level="ok"><i></i><span>Checking\u2026</span></span>' +
 			'<div class="at-hm at-hm-cpu">' + ringHtml('cpu', 'cpu') + '<div class="at-hm-b"><p class="lbl">CPU</p><p class="stt" id="cpu-s">\u2026</p><p class="sub" id="cpu-x"></p></div></div>' +
 			'<div class="at-hm at-hm-mem">' + ringHtml('mem', 'mem') + '<div class="at-hm-b"><p class="lbl">Memory</p><p class="stt" id="mem-s">\u2026</p><p class="sub" id="mem-v">\u2026</p></div></div>' +
 			'<div class="at-hm at-hm-disk">' + ringHtml('dsk', 'disk') + '<div class="at-hm-b"><p class="lbl">Disk</p><p class="stt" id="dsk-s">\u2026</p><p class="sub" id="dsk-v">\u2026</p></div></div>' +

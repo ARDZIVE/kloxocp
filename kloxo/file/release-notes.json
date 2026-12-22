@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122208",
+        "date": "2026-12-22",
+        "items": [
+            {
+                "subject": "Remove time-of-day greeting from Atlas admin Home overview and make health pill responsive",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122207",
         "date": "2026-12-22",
         "items": [
