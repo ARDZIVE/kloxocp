@@ -390,6 +390,120 @@ class Client extends ClientBase
 		return array('used' => round((float) kloxo_quota_num($used), 2), 'limit' => $limit);
 	}
 
+	/**
+	 * Mailboxes per client for the Atlas board. Null when the panel database cannot be read.
+	 *
+	 * @param list<string> $names
+	 * @return array<string,list<string>>|null
+	 */
+	static function boardMailboxes(array $names)
+	{
+		if (!class_exists('KloxoMailUsage', false)) {
+			include_once dirname(__DIR__) . '/php/kloxo_mailusage.php';
+		}
+		if (!class_exists('KloxoStore', false)) {
+			include_once dirname(__DIR__) . '/php/storage/KloxoStore.php';
+		}
+		try {
+			return KloxoMailUsage::clientMailboxes(KloxoStore::panel(false), $names);
+		} catch (Throwable $e) {
+			return null;
+		}
+	}
+
+	/**
+	 * Live mailbox sizes keyed by address, or null when this process cannot measure them.
+	 *
+	 * @param array<string,list<string>> $byClient
+	 * @return array<string,float>|null
+	 */
+	static function boardMailSpace(array $byClient)
+	{
+		if (!class_exists('KloxoMailUsage', false)) {
+			include_once dirname(__DIR__) . '/php/kloxo_mailusage.php';
+		}
+		$need = array();
+		foreach ($byClient as $emails) {
+			if (!is_array($emails)) {
+				continue;
+			}
+			foreach ($emails as $email) {
+				$email = strtolower(trim((string) $email));
+				if ($email !== '' && KloxoMailUsage::validEmail($email)) {
+					$need[$email] = array('nname' => $email);
+				}
+			}
+		}
+		if ($need === array()) {
+			return array();
+		}
+		if (KloxoMailUsage::canReadRoot()) {
+			return KloxoMailUsage::usageMap($need);
+		}
+		if (function_exists('rl_exec_get')) {
+			try {
+				$got = rl_exec_get(null, 'localhost', array('Mailaccount', 'findTotalUsage'), array('exim', $need), false);
+				if (is_array($got)) {
+					return $got;
+				}
+			} catch (Throwable $e) {
+				return null;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param object $o
+	 * @param list<string> $emails
+	 * @param array<string,float>|null $spaceMap
+	 * @return array{accounts: array{used: float, limit: float|null}, space: array{used: float, limit: float|null}}
+	 */
+	static function boardMails($o, array $emails, $spaceMap)
+	{
+		$accounts = self::boardQuota($o, 'mailaccount_num');
+		$accounts['used'] = (float) count($emails);
+		$space = self::boardQuota($o, 'maildisk_usage');
+		if (is_array($spaceMap)) {
+			$sum = 0.0;
+			foreach ($emails as $email) {
+				if (isset($spaceMap[$email]) && is_numeric($spaceMap[$email])) {
+					$sum += (float) $spaceMap[$email];
+				}
+			}
+			$space['used'] = round($sum, 2);
+		}
+
+		return array('accounts' => $accounts, 'space' => $space);
+	}
+
+	/** @return list<string> */
+	static function boardMailEmailsFromList($o)
+	{
+		$emails = array();
+		try {
+			$list = $o->getList('mailaccount');
+		} catch (Throwable $e) {
+			return $emails;
+		}
+		if (!is_array($list)) {
+			return $emails;
+		}
+		if (!class_exists('KloxoMailUsage', false)) {
+			include_once dirname(__DIR__) . '/php/kloxo_mailusage.php';
+		}
+		foreach ($list as $m) {
+			$name = is_object($m) && isset($m->nname) ? (string) $m->nname : (string) $m;
+			$name = strtolower(trim($name));
+			if (KloxoMailUsage::validEmail($name)) {
+				$emails[] = $name;
+			}
+		}
+
+		return array_values(array_unique($emails));
+	}
+
 	/** Rows for the Atlas Clients board (plain data; the legacy table stays in the page). */
 	static function boardData($parent, $cname = 'client', $max = 500)
 	{
@@ -403,19 +517,36 @@ class Client extends ClientBase
 			$rows = array();
 		}
 
-		$out = array();
+		$kept = array();
+		$names = array();
 		foreach ($rows as $o) {
 			if (!is_object($o) || (string) $o->nname === 'admin') {
 				continue;
 			}
+			$kept[] = $o;
+			$names[] = (string) $o->nname;
+		}
+		$boxes = self::boardMailboxes($names);
+		if (!is_array($boxes)) {
+			$boxes = array();
+			foreach ($kept as $o) {
+				$boxes[(string) $o->nname] = self::boardMailEmailsFromList($o);
+			}
+		}
+		$spaceMap = self::boardMailSpace($boxes);
+
+		$out = array();
+		foreach ($kept as $o) {
 			try {
 				$plan = (string) $o->resourceplan_used;
 				$pos = strpos($plan, '___');
 				if ($pos !== false) {
 					$plan = substr($plan, 0, $pos);
 				}
+				$id = (string) $o->nname;
+				$emails = (isset($boxes[$id]) && is_array($boxes[$id])) ? $boxes[$id] : array();
 				$out[] = array(
-					'id' => (string) $o->nname,
+					'id' => $id,
 					'type' => (string) $o->cttype,
 					'email' => trim((string) $o->contactemail),
 					'plan' => $plan,
@@ -427,6 +558,7 @@ class Client extends ClientBase
 					'traffic' => self::boardQuota($o, 'traffic_usage'),
 					'disk' => self::boardQuota($o, 'totaldisk_usage'),
 					'mysql' => self::boardQuota($o, 'mysqldb_num'),
+					'mails' => self::boardMails($o, $emails, $spaceMap),
 				);
 			} catch (Throwable $e) {
 				continue;

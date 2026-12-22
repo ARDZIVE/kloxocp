@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122212",
+        "date": "2026-12-22",
+        "items": [
+            {
+                "subject": "Add mail account count and mailbox storage quota meters to Atlas clients board",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122211",
         "date": "2026-12-22",
         "items": [

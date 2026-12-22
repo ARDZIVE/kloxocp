@@ -28,6 +28,7 @@ check(strpos($cl, 'static function printListExtra') !== false && strpos($cl, 'id
 check(strpos($cl, $flags) !== false, 'island is JSON_HEX_* encoded');
 check(strpos($cl, "(string) \$o->nname === 'admin'") !== false, 'the admin account is never a card');
 check(strpos($cl, 'kloxo_quota_num(') !== false, 'quotas go through kloxo_quota_num (strings and Unlimited)');
+check(strpos($cl, "'mails' => self::boardMails") !== false && strpos($js, 'function mailMeter') !== false, 'each client card carries mail account count and mail space');
 check(preg_match('/\$cname === \'client\' \|\| \$cname === \'all_client\'.*?Client::printListExtra/s', $core) === 1, 'do_list_class prints it for client and all_client only');
 check(strpos($core, 'Client::printListExtra($object, $cname)') !== false && strpos($core, 'catch (Throwable $e)') !== false, 'the hook cannot break the legacy list');
 check(strpos($html, 'atlas-clients.css') !== false && strpos($html, 'atlas-clients.js') !== false, 'assets are loaded in the Atlas block');

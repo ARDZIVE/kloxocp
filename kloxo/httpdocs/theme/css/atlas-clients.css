@@ -113,6 +113,8 @@ body.atlas .cl-m-k { display: inline-flex; min-width: 0; align-items: center; ga
 body.atlas .cl-m-k em { font-style: normal; }
 body.atlas .cl-m-k .cl-ic { width: 12px; height: 12px; }
 body.atlas .cl-m-v { font: 600 12px var(--mono, ui-monospace, monospace); color: var(--ink); white-space: nowrap; }
+body.atlas .cl-m-vals { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; min-width: 0; }
+body.atlas .cl-m-sub { font: 600 11px var(--mono, ui-monospace, monospace); color: var(--muted); white-space: nowrap; }
 body.atlas .cl-m-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
 body.atlas .cl-m-bar b { display: block; height: 100%; border-radius: inherit; background: var(--mc); transition: width .4s ease; }
 body.atlas .cl-m-free b { background: color-mix(in srgb, var(--muted) 55%, transparent); }
@@ -145,10 +147,11 @@ html body.atlas .cl a.cl-act:focus-visible { outline: 2px solid var(--accent); o
 	body.atlas .cl-card { grid-template-columns: minmax(180px, 1.1fr) 124px minmax(0, 2.2fr) 120px 112px; grid-template-areas: "head meta ms sws acts"; gap: 12px 14px; }
 	body.atlas .cl-meta { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
 	body.atlas .cl-since { display: none; }
-	body.atlas .cl-ms { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 10px; }
+	body.atlas .cl-ms { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px 10px; }
 	body.atlas .cl-m-top { flex-direction: column; align-items: flex-start; gap: 1px; margin-bottom: 4px; }
 	body.atlas .cl-m-k .cl-ic { display: none; }
-	body.atlas .cl-m-v { white-space: normal; overflow-wrap: anywhere; }
+	body.atlas .cl-m-v, body.atlas .cl-m-sub { white-space: normal; overflow-wrap: anywhere; }
+	body.atlas .cl-m-vals { align-items: flex-start; }
 	body.atlas .cl-foot { display: contents; }
 	html body.atlas .cl button.cl-sw, html body.atlas .cl button.cl-sw span { white-space: nowrap; }
 	body.atlas .cl-sws { grid-area: sws; flex-direction: column; flex-wrap: nowrap; gap: 8px; }

@@ -154,6 +154,107 @@ final class KloxoMailUsage
 	}
 
 	/**
+	 * Mailboxes owned by each client, keyed by client name.
+	 * Ownership follows domain / addon domain → mmail → mailaccount.
+	 *
+	 * @param list<string> $clients
+	 * @return array<string,list<string>>
+	 */
+	public static function clientMailboxes(\PDO $pdo, array $clients): array
+	{
+		$want = [];
+		foreach ($clients as $client) {
+			if (!is_string($client) && !is_int($client)) {
+				continue;
+			}
+			$name = (string) $client;
+			if ($name === '' || $name === 'admin' || strlen($name) > 64
+				|| str_contains($name, "\0") || str_contains($name, '/') || str_contains($name, '..')) {
+				continue;
+			}
+			$want[$name] = [];
+		}
+		if ($want === []) {
+			return [];
+		}
+
+		$domainOwner = [];
+		foreach (['domain', 'addondomain'] as $table) {
+			try {
+				$st = $pdo->query('SELECT nname, parent_clname FROM ' . $table);
+			} catch (\Throwable $e) {
+				continue;
+			}
+			if ($st === false) {
+				continue;
+			}
+			foreach ($st as $row) {
+				if (!is_array($row)) {
+					continue;
+				}
+				$domain = strtolower(trim((string) ($row['nname'] ?? '')));
+				$owner = self::clientFromParent((string) ($row['parent_clname'] ?? ''));
+				if ($domain === '' || $owner === '' || !isset($want[$owner])) {
+					continue;
+				}
+				$domainOwner[$domain] = $owner;
+			}
+		}
+
+		try {
+			$st = $pdo->query('SELECT nname, parent_clname FROM mailaccount');
+		} catch (\Throwable $e) {
+			return $want;
+		}
+		if ($st === false) {
+			return $want;
+		}
+		foreach ($st as $row) {
+			if (!is_array($row)) {
+				continue;
+			}
+			$email = strtolower(trim((string) ($row['nname'] ?? '')));
+			if (!self::validEmail($email)) {
+				continue;
+			}
+			$domain = self::mailDomain((string) ($row['parent_clname'] ?? ''), $email);
+			if ($domain === '' || !isset($domainOwner[$domain])) {
+				continue;
+			}
+			$want[$domainOwner[$domain]][] = $email;
+		}
+		foreach ($want as $client => $emails) {
+			$want[$client] = array_values(array_unique($emails));
+		}
+
+		return $want;
+	}
+
+	private static function clientFromParent(string $parent): string
+	{
+		$parent = trim($parent);
+		if (!str_starts_with($parent, 'client-')) {
+			return '';
+		}
+
+		return substr($parent, 7);
+	}
+
+	private static function mailDomain(string $parent, string $email): string
+	{
+		$parent = strtolower(trim($parent));
+		if (str_starts_with($parent, 'mmail-')) {
+			$domain = substr($parent, 6);
+			if ($domain !== '') {
+				return $domain;
+			}
+		}
+		$at = strrpos($email, '@');
+
+		return $at === false ? '' : substr($email, $at + 1);
+	}
+
+	/**
 	 * @param array<string,mixed> $needlist  clname => ['nname' => email] or email string
 	 * @return array<string,float>
 	 */

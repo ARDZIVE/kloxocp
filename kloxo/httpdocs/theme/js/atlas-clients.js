@@ -145,10 +145,16 @@
 		var nOn = all.filter(function (c) { return c.on; }).length;
 		var nRes = all.filter(function (c) { return c.type !== 'customer'; }).length;
 		var nDom = all.reduce(function (s, c) { return s + (c.domains.used || 0); }, 0);
-		function pct(q) { return (q.limit && q.limit > 0) ? (q.used / q.limit) * 100 : null; }
+		var nMail = all.reduce(function (s, c) { return s + ((c.mails && c.mails.accounts && c.mails.accounts.used) || 0); }, 0);
+		function pct(q) { return (q && q.limit && q.limit > 0) ? (q.used / q.limit) * 100 : null; }
 		function worst(c) {
 			var w = 0;
 			['domains', 'traffic', 'disk', 'mysql', 'clients'].forEach(function (k) { var p = pct(c[k]); if (p !== null && p > w) { w = p; } });
+			if (c.mails) {
+				var pa = pct(c.mails.accounts), ps = pct(c.mails.space);
+				if (pa !== null && pa > w) { w = pa; }
+				if (ps !== null && ps > w) { w = ps; }
+			}
 			return w;
 		}
 		var nOver = all.filter(function (c) { return worst(c) >= 90; }).length;
@@ -161,7 +167,7 @@
 			? 'Every client under your account, resellers\u2019 customers included.'
 			: 'The customers and resellers you host. Open one to manage their sites, or act right from the card.';
 		var chips = hero.querySelector('.bk-chips');
-		[['Clients', total, total > 0], ['Active', nOn, nOn > 0], ['Disabled', all.length - nOn, false], ['Resellers', nRes, false], ['Domains', nDom, false], ['Near limit', nOver, nOver > 0]].forEach(function (c) {
+		[['Clients', total, total > 0], ['Active', nOn, nOn > 0], ['Disabled', all.length - nOn, false], ['Resellers', nRes, false], ['Domains', nDom, false], ['Mails', nMail, nMail > 0], ['Near limit', nOver, nOver > 0]].forEach(function (c) {
 			if (c[0] === 'Resellers' && !nRes) { return; }
 			var d = el('div', 'bk-chip' + (c[2] ? ' bk-on' : ''));
 			d.appendChild(txt('em', null, c[0]));
@@ -318,6 +324,43 @@
 			return m;
 		}
 
+		function mailMeter(c) {
+			var acc = (c.mails && c.mails.accounts) ? c.mails.accounts : { used: 0, limit: null };
+			var sp = (c.mails && c.mails.space) ? c.mails.space : { used: 0, limit: null };
+			var m = el('div', 'cl-m cl-m-mail');
+			var top = el('div', 'cl-m-top');
+			top.appendChild(el('span', 'cl-m-k', svg('mail') + '<em></em>'));
+			top.querySelector('em').textContent = 'Mails';
+			var vals = el('span', 'cl-m-vals');
+			var v = el('span', 'cl-m-v');
+			var n = Math.round(acc.used || 0);
+			v.textContent = n + (acc.limit === null ? ' / \u221E' : ' / ' + Math.round(acc.limit));
+			var sub = el('span', 'cl-m-sub');
+			sub.textContent = fmtMb(sp.used || 0) + (sp.limit === null ? ' / \u221E' : ' / ' + fmtMb(sp.limit));
+			vals.appendChild(v);
+			vals.appendChild(sub);
+			top.appendChild(vals);
+			m.appendChild(top);
+			var bar = el('div', 'cl-m-bar');
+			var fill = el('b');
+			var pAcc = pct(acc), pSp = pct(sp);
+			var p = null;
+			if (pAcc !== null || pSp !== null) {
+				p = Math.max(pAcc === null ? 0 : pAcc, pSp === null ? 0 : pSp);
+			}
+			if (p === null) {
+				bar.classList.add('cl-m-free');
+				fill.style.width = ((acc.used || 0) > 0 || (sp.used || 0) > 0) ? '6%' : '0%';
+			} else {
+				fill.style.width = Math.min(100, Math.max(p > 0 ? 3 : 0, p)) + '%';
+				if (p >= 100) { m.classList.add('cl-m-bad'); }
+				else if (p >= 90) { m.classList.add('cl-m-warn'); }
+			}
+			bar.appendChild(fill);
+			m.appendChild(bar);
+			return m;
+		}
+
 		function switchBtn(label, on, link, confirmText, icon) {
 			var b = el('button', 'cl-sw' + (on ? ' cl-sw-on' : ''), '<i></i>' + svg(icon));
 			b.type = 'button';
@@ -393,6 +436,7 @@
 			if (c.type !== 'customer') { ms.appendChild(meter('Clients', 'users', c.clients)); }
 			ms.appendChild(meter('Traffic', 'clock', c.traffic, fmtMb));
 			ms.appendChild(meter('Disk', 'layers', c.disk, fmtMb));
+			ms.appendChild(mailMeter(c));
 			if (c.mysql.limit !== null || c.mysql.used > 0) { ms.appendChild(meter('Databases', 'layers', c.mysql)); }
 			el0.appendChild(ms);
 
