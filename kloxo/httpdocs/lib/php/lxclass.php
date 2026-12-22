@@ -1858,10 +1858,21 @@ abstract class Lxclass
 					$tot = $pagesize + $skiprows;
 					$query = "select * from (select top {$pagesize} * from ( select top {$tot} * from {$table} {$countquery} order by {$sortby} {$sortdir} ) as t_{$table} order by {$sortby} {$revsortdir}) as t2_{$table} order by {$sortby} {$sortdir}";
 				} else {
+					// Panel lists run on SQLite. Quota and display headers are not real columns.
+					if (function_exists('kloxo_sqlite_order_expr')) {
+						$sortby = kloxo_sqlite_order_expr($class, (string) $sortby);
+					}
 					$query = "select * from {$table} {$countquery} order by {$sortby} {$sortdir} limit {$skiprows}, {$pagesize}";
 				}
 
 				$res = $db->rawQuery($query);
+				// A bad ORDER BY makes SQLite return no rows while the count still says the clients exist.
+				if ($sgbl->__var_database_type !== 'mysql' && $sgbl->__var_database_type !== 'mssql'
+					&& (!is_array($res) || $res === array()) && (int) $countres > 0
+					&& $sortby !== 'nname') {
+					$query = "select * from {$table} {$countquery} order by nname {$sortdir} limit {$skiprows}, {$pagesize}";
+					$res = $db->rawQuery($query);
+				}
 			}
 		//	$db->rawquery("commit;");
 		//	print_time('getdb', 'GetResult');

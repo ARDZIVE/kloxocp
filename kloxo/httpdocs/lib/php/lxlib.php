@@ -2601,6 +2601,64 @@ function kloxo_sql_ident($name): bool
 }
 
 /**
+ * SQLite ORDER BY expression for a list sort key.
+ * Quota columns live in used_q_*; list headers such as Plan and Parent are display fields.
+ * Sorting by the header name itself makes SQLite fail and the list comes back empty.
+ */
+function kloxo_sqlite_order_expr($class, $sortby): string
+{
+	$sortby = is_string($sortby) ? $sortby : '';
+	if (!kloxo_sql_ident($sortby)) {
+		return 'nname';
+	}
+
+	$quota = false;
+	if (function_exists('get_classvar_description') && is_string($class) && $class !== '') {
+		$desc = get_classvar_description($class, $sortby);
+		if (is_array($desc) && isset($desc[0]) && is_string($desc[0]) && strpos($desc[0], 'q') !== false) {
+			$quota = true;
+		}
+	}
+	$knownQuota = array(
+		'client_num' => true,
+		'maindomain_num' => true,
+		'domain_num' => true,
+		'traffic_usage' => true,
+		'totaldisk_usage' => true,
+		'maildisk_usage' => true,
+		'mailaccount_num' => true,
+		'mysqldb_num' => true,
+		'ftpuser_num' => true,
+		'subdomain_num' => true,
+	);
+	if ($quota || isset($knownQuota[$sortby])) {
+		$col = 'used_q_' . $sortby;
+		if (kloxo_sql_ident($col)) {
+			return '(' . $col . ' + 0)';
+		}
+	}
+
+	$map = array(
+		'resourceplan_used_f' => 'resourceplan_used',
+		'parent_name_f' => 'parent_clname',
+		'parent_name' => 'parent_clname',
+	);
+	if (isset($map[$sortby]) && kloxo_sql_ident($map[$sortby])) {
+		return $map[$sortby];
+	}
+
+	if (substr($sortby, -6) === '_per_f') {
+		$base = substr($sortby, 0, -6);
+		$col = 'used_q_' . $base;
+		if (kloxo_sql_ident($base) && kloxo_sql_ident($col)) {
+			return '(' . $col . ' + 0)';
+		}
+	}
+
+	return $sortby;
+}
+
+/**
  * Build col = 'quoted' for legacy getRowsWhere (security RR2).
  * Prefer Sqlite::getRows($field, $value) for simple equality.
  */
