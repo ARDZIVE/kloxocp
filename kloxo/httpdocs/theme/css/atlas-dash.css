@@ -446,6 +446,12 @@ body.atlas .at-home .at-pinchip-wrap { position: relative; flex: none; }
 body.atlas .at-home .at-pinchip {
 	display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 34px 0 8px;
 	border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; font: inherit; cursor: pointer;
+	transition: background .16s, border-color .16s;
+}
+body.atlas .at-home .at-pinchip:hover, body.atlas .at-home .at-pinchip:focus-visible {
+	text-decoration: none; color: var(--ink);
+	border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+	background: var(--accent-soft);
 }
 body.atlas .at-home .at-pinchip .tool-ic { width: 26px; height: 26px; border-radius: 8px; }
 body.atlas .at-home .at-pinchip .tool-l { font-size: 13px; font-weight: 700; white-space: nowrap; }
