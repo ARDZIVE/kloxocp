@@ -55,6 +55,24 @@ $dirty = [
 check(KloxoPins::write($pdo, 'admin', $dirty), 'a dirty list is still stored');
 check(KloxoPins::read($pdo, 'admin')['pins'] === ['server|Configure|Services', 'basic||SQL Manager'], 'duplicates, controls, tags and over-long keys are dropped');
 
+$home = [
+	'server|Configure|Services',
+	['k' => 'home|Basic|SQL Manager', 'label' => 'SQL Manager', 'href' => '/thirdparty/phpMyAdmin/kloxo-signon.php', 'form' => '', 'target' => '_blank'],
+	['k' => 'home|Administration|Login As', 'label' => 'Login As', 'href' => '', 'form' => 'dologin'],
+	['k' => 'home|Basic|Bad', 'label' => 'Bad', 'href' => 'https://evil.example/', 'form' => ''],
+	['k' => 'home|Basic|Slash', 'label' => 'Slash', 'href' => '//evil.example/', 'form' => ''],
+	['k' => 'not-home|Basic|SQL Manager', 'label' => 'SQL Manager', 'href' => '/x', 'form' => ''],
+	['k' => 'home|Basic|Empty', 'label' => 'Empty', 'href' => '', 'form' => ''],
+	['k' => 'home|Basic|Top', 'label' => 'Top', 'href' => '/display.php', 'form' => '', 'target' => '_top'],
+];
+check(KloxoPins::write($pdo, 'admin', $home), 'a Home-only pin is stored with the menu pins');
+check(KloxoPins::read($pdo, 'admin')['pins'] === [
+	'server|Configure|Services',
+	['k' => 'home|Basic|SQL Manager', 'label' => 'SQL Manager', 'href' => '/thirdparty/phpMyAdmin/kloxo-signon.php', 'form' => '', 'target' => '_blank'],
+	['k' => 'home|Administration|Login As', 'label' => 'Login As', 'href' => '', 'form' => 'dologin', 'target' => ''],
+	['k' => 'home|Basic|Top', 'label' => 'Top', 'href' => '/display.php', 'form' => '', 'target' => ''],
+], 'Home-only pins keep a same-origin path or form name; off-site and incomplete objects are dropped');
+
 check(KloxoPins::account('../admin') === '' && KloxoPins::write($pdo, '../admin', ['x']) === false, 'an account name cannot leave its row');
 
 $js = (string) file_get_contents($doc . '/theme/js/atlas.js');

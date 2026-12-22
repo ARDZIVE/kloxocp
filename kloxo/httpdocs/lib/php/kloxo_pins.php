@@ -15,6 +15,9 @@ final class KloxoPins
 {
     public const MAX_PINS = 40;
     public const MAX_KEY = 180;
+    public const MAX_HREF = 500;
+    public const MAX_LABEL = 80;
+    public const MAX_FORM = 80;
 
     public static function account(string $name): string
     {
@@ -27,26 +30,27 @@ final class KloxoPins
     }
 
     /**
+     * Menu pins stay strings (`section|group|label`). A Home tile that is not
+     * in the menu is stored as `{k,label,href,form,target}` so the chip can open later.
+     *
      * @param array<mixed> $pins
-     * @return list<string>
+     * @return list<string|array{k:string,label:string,href:string,form:string,target:string}>
      */
     public static function clean(array $pins): array
     {
         $out = [];
+        $seen = [];
         foreach ($pins as $pin) {
-            if (!is_string($pin)) {
+            $row = self::cleanOne($pin);
+            if ($row === null) {
                 continue;
             }
-            if ($pin === '' || strlen($pin) > self::MAX_KEY) {
+            $key = is_string($row) ? $row : $row['k'];
+            if (isset($seen[$key])) {
                 continue;
             }
-            if (preg_match('/[\x00-\x1F\x7F<>]/', $pin) === 1) {
-                continue;
-            }
-            if (in_array($pin, $out, true)) {
-                continue;
-            }
-            $out[] = $pin;
+            $seen[$key] = true;
+            $out[] = $row;
             if (count($out) >= self::MAX_PINS) {
                 break;
             }
@@ -56,7 +60,72 @@ final class KloxoPins
     }
 
     /**
-     * @return array{saved:bool,pins:list<string>}
+     * @return string|array{k:string,label:string,href:string,form:string,target:string}|null
+     */
+    private static function cleanOne(mixed $pin): string|array|null
+    {
+        if (is_string($pin)) {
+            return self::cleanKey($pin);
+        }
+        if (!is_array($pin)) {
+            return null;
+        }
+        $key = isset($pin['k']) && is_string($pin['k']) ? self::cleanKey($pin['k']) : null;
+        $label = isset($pin['label']) && is_string($pin['label']) ? trim($pin['label']) : '';
+        $href = isset($pin['href']) && is_string($pin['href']) ? $pin['href'] : '';
+        $form = isset($pin['form']) && is_string($pin['form']) ? $pin['form'] : '';
+        $target = isset($pin['target']) && is_string($pin['target']) ? $pin['target'] : '';
+        if ($key === null || !str_starts_with($key, 'home|')) {
+            return null;
+        }
+        if ($label === '' || strlen($label) > self::MAX_LABEL || preg_match('/[\x00-\x1F\x7F<>]/', $label) === 1) {
+            return null;
+        }
+        if ($href !== '' && !self::hrefOk($href)) {
+            return null;
+        }
+        if ($form !== '' && preg_match('/^[A-Za-z0-9_.:-]{1,' . self::MAX_FORM . '}$/', $form) !== 1) {
+            return null;
+        }
+        if ($href === '' && $form === '') {
+            return null;
+        }
+        if ($target !== '_blank') {
+            $target = '';
+        }
+
+        return ['k' => $key, 'label' => $label, 'href' => $href, 'form' => $form, 'target' => $target];
+    }
+
+    private static function cleanKey(string $pin): ?string
+    {
+        if ($pin === '' || strlen($pin) > self::MAX_KEY) {
+            return null;
+        }
+        if (preg_match('/[\x00-\x1F\x7F<>]/', $pin) === 1) {
+            return null;
+        }
+
+        return $pin;
+    }
+
+    private static function hrefOk(string $href): bool
+    {
+        if ($href === '' || strlen($href) > self::MAX_HREF) {
+            return false;
+        }
+        if ($href[0] !== '/' || str_starts_with($href, '//')) {
+            return false;
+        }
+        if (preg_match('/[\x00-\x1F\x7F<>]/', $href) === 1) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * @return array{saved:bool,pins:list<string|array{k:string,label:string,href:string,form:string,target:string}>}
      */
     public static function read(?PDO $pdo, string $account): array
     {

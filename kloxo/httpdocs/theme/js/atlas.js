@@ -279,6 +279,8 @@
 	var DEFAULT_PINS = ['Webserver Configure', 'Services', 'UFW Firewall', 'Fail2Ban', 'Mail Server Settings'];
 	var PINS_URL = '/theme/lbin/atlas-pins.php';
 	var pins = [];
+	var pinMeta = {};     // home|<section>|<label> -> {key, label, href, form, _item}
+	var homeCatalog = {}; // live Home tiles that are not in the menu
 	var pinListeners = [];
 	var pinChain = (win.Promise && win.Promise.resolve) ? win.Promise.resolve() : null;
 	function pinIsland() {
@@ -308,11 +310,81 @@
 				}
 			});
 		}
-		pins = raw.filter(function (k) { return typeof k === 'string' && byKey[k]; });
+		pins = [];
+		pinMeta = {};
+		raw.forEach(function (p) {
+			var k = pinKeyOf(p);
+			if (!k || pins.indexOf(k) >= 0) { return; }
+			if (byKey[k]) { pins.push(k); return; }
+			var meta = homeMetaOf(p);
+			if (!meta) { return; }
+			pinMeta[k] = meta;
+			pins.push(k);
+		});
 		// A list left in this browser from before pins were stored on the account.
 		if (fromBrowser && island && pinTokenOk(island.token)) {
-			postPins(pins.slice(), island.token, true);
+			postPins(serializePins(), island.token, true);
 		}
+	}
+	function pinKeyOf(p) {
+		if (typeof p === 'string') { return p; }
+		if (p && typeof p === 'object' && typeof p.k === 'string') { return p.k; }
+		return '';
+	}
+	function homeMetaOf(p) {
+		if (!p || typeof p !== 'object' || typeof p.k !== 'string' || p.k.indexOf('home|') !== 0) { return null; }
+		if (typeof p.label !== 'string' || !p.label) { return null; }
+		var href = typeof p.href === 'string' ? p.href : '';
+		var form = typeof p.form === 'string' ? p.form : '';
+		var target = p.target === '_blank' ? '_blank' : '';
+		if (!href && !form) { return null; }
+		return { key: p.k, label: p.label, href: href, form: form, target: target };
+	}
+	function serializePins() {
+		return pins.map(function (k) {
+			if (byKey[k]) { return k; }
+			var m = pinMeta[k] || homeCatalog[k];
+			return m ? { k: k, label: m.label, href: m.href || '', form: m.form || '', target: m.target === '_blank' ? '_blank' : '' } : null;
+		}).filter(Boolean);
+	}
+	function homeItem(key) {
+		var m = pinMeta[key] || homeCatalog[key];
+		if (!m) { return null; }
+		if (m._item) { return m._item; }
+		var node;
+		if (m.form) {
+			node = el('button', '');
+			node.type = 'button';
+			node.addEventListener('click', function () {
+				var fm = doc.forms[m.form];
+				if (fm) { fm.submit(); return; }
+				win.location.href = '/display.php?frm_action=show';
+			});
+		} else {
+			node = el('a', '');
+			node.href = m.href || '#';
+			if (m.target === '_blank') {
+				node.target = '_blank';
+				node.rel = 'noopener noreferrer';
+			}
+		}
+		m._item = { key: key, label: m.label, a: node, href: m.href || '', form: m.form || '', target: m.target === '_blank' ? '_blank' : '' };
+		return m._item;
+	}
+	function pinItem(key) { return byKey[key] || homeItem(key); }
+	function registerHome(list) {
+		if (!Array.isArray(list)) { return; }
+		list.forEach(function (m) {
+			if (!m || typeof m.key !== 'string' || m.key.indexOf('home|') !== 0 || !m.label) { return; }
+			homeCatalog[m.key] = { key: m.key, label: m.label, href: m.href || '', form: m.form || '', target: m.target === '_blank' ? '_blank' : '' };
+			if (pinMeta[m.key]) {
+				pinMeta[m.key].label = m.label;
+				pinMeta[m.key].href = m.href || pinMeta[m.key].href;
+				pinMeta[m.key].form = m.form || pinMeta[m.key].form;
+				pinMeta[m.key].target = m.target === '_blank' ? '_blank' : (pinMeta[m.key].target || '');
+				pinMeta[m.key]._item = null;
+			}
+		});
 	}
 	function postPins(list, token, migrate) {
 		if (!win.fetch || !pinTokenOk(token)) { return; }
@@ -348,15 +420,20 @@
 	function savePins() {
 		var island = pinIsland();
 		if (!island || !pinTokenOk(island.token)) { return; }
-		postPins(pins.slice(), island.token, false);
+		postPins(serializePins(), island.token, false);
 	}
 	function pinned(key) { return pins.indexOf(key) >= 0; }
-	function pinItems() { return pins.map(function (k) { return byKey[k]; }).filter(Boolean); }
+	function pinItems() { return pins.map(pinItem).filter(Boolean); }
 	function togglePin(key) {
-		var it = byKey[key];
+		var it = pinItem(key);
 		if (!it) { return; }
 		var on = !pinned(key);
 		pins = on ? pins.concat([key]) : pins.filter(function (k) { return k !== key; });
+		if (on && !byKey[key]) {
+			var m = homeCatalog[key] || pinMeta[key];
+			if (m) { pinMeta[key] = { key: key, label: m.label, href: m.href || '', form: m.form || '', target: m.target === '_blank' ? '_blank' : '' }; }
+		}
+		if (!on) { delete pinMeta[key]; }
 		savePins();
 		refreshStars();
 		if (openSec === 'pins') { renderFly('pins'); }
@@ -366,7 +443,7 @@
 	function refreshStars() {
 		Array.prototype.forEach.call(doc.querySelectorAll('.at-pin'), function (b) {
 			var key = b.getAttribute('data-pin');
-			var it = byKey[key];
+			var it = pinItem(key);
 			var on = pinned(key);
 			b.setAttribute('aria-pressed', String(on));
 			b.setAttribute('aria-label', (on ? 'Unpin ' : 'Pin ') + (it ? it.label : ''));
@@ -562,8 +639,12 @@
 		if (!terms.length) {
 			rows = [];
 			pinItems().forEach(function (p) {
+				var found = false;
 				for (var i = 0; i < palIndex.length; i++) {
-					if (palIndex[i].key === p.key) { rows.push(palIndex[i]); break; }
+					if (palIndex[i].key === p.key) { rows.push(palIndex[i]); found = true; break; }
+				}
+				if (!found) {
+					rows.push({ title: p.label, sub: 'Pinned', icon: 'star', a: p.a, hay: String(p.label).toLowerCase(), key: p.key });
 				}
 			});
 			head = rows.length ? 'Pinned' : 'Suggestions';
@@ -2262,7 +2343,7 @@
 			doc: doc, win: win, layer: function () { return layer; }, model: function () { return model; },
 			items: function () { return items; }, byKey: function (k) { return byKey[k]; },
 			el: el, esc: esc, ic: ic, clean: clean, toast: toast, isAdmin: isAdmin, bodyAttr: bodyAttr,
-			pins: { items: pinItems, has: pinned, toggle: togglePin, onChange: function (fn) { pinListeners.push(fn); } },
+			pins: { items: pinItems, has: pinned, toggle: togglePin, get: pinItem, registerHome: registerHome, onChange: function (fn) { pinListeners.push(fn); } },
 			activate: activate, realHref: realHref, health: function () { return health; },
 			openPalette: openPalette, openHelp: openHelp, closeAll: closeAll, refreshStars: refreshStars,
 			isHome: isHomePage, pageTitle: pageTitle, addIcon: function (name, svg) { P[name] = svg; }

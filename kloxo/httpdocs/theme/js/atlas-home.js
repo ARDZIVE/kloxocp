@@ -438,7 +438,7 @@
 			a.innerHTML = '<span class="tool-ic">' + toolIcon(it.label, it.glyph) + '</span><span class="tool-l">' + hl(it.label, q) + '</span>';
 			hit = a.outerHTML;
 		}
-		return '<div class="tool-cell">' + hit + pinBtn(it.label) + '</div>';
+		return '<div class="tool-cell">' + hit + pinBtn(it) + '</div>';
 	}
 
 	function pinKeyFor(label) {
@@ -448,17 +448,46 @@
 		}
 		return '';
 	}
+	function pinHref(a) {
+		var h = A.realHref(a);
+		if (!h) { return ''; }
+		try {
+			var u = new URL(h, win.location.href);
+			if (u.origin !== win.location.origin) { return ''; }
+			return u.pathname + u.search + u.hash;
+		} catch (e) { return ''; }
+	}
+	function assignPinKeys() {
+		var home = [];
+		tools.forEach(function (sec) {
+			sec.items.forEach(function (it) {
+				var menu = pinKeyFor(it.label);
+				it.pinKey = menu || ('home|' + sec.title + '|' + it.label);
+				if (!menu) {
+					var href = it.a ? pinHref(it.a) : '';
+					var form = it.form || '';
+					var target = (it.a && it.a.getAttribute('target') === '_blank') ? '_blank' : '';
+					if (href || form) {
+						home.push({ key: it.pinKey, label: it.label, href: href, form: form, target: target });
+					} else {
+						it.pinKey = '';
+					}
+				}
+			});
+		});
+		if (A.pins.registerHome) { A.pins.registerHome(home); }
+	}
 	function toolDesc(label) {
 		return TOOL_DESC[label] || '';
 	}
 	function careTool(label) {
 		return !!CARE_TOOL[String(label).toLowerCase()];
 	}
-	function pinBtn(label) {
-		var key = pinKeyFor(label);
+	function pinBtn(it) {
+		var key = it.pinKey || pinKeyFor(it.label);
 		if (!key) { return ''; }
 		var on = A.pins.has(key);
-		return '<button type="button" class="tool-pin' + (on ? ' on' : '') + '" data-pin-tool="' + A.esc(key) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + (on ? 'Unpin ' : 'Pin ') + A.esc(label) + '">' + icon('star') + '</button>';
+		return '<button type="button" class="tool-pin' + (on ? ' on' : '') + '" data-pin-tool="' + A.esc(key) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + (on ? 'Unpin ' : 'Pin ') + A.esc(it.label) + '">' + icon('star') + '</button>';
 	}
 	function toolCard(it, q) {
 		var care = careTool(it.label);
@@ -477,7 +506,7 @@
 			a.innerHTML = inner;
 			hit = a.outerHTML;
 		}
-		return '<div class="tool-cell">' + hit + pinBtn(it.label) + '</div>';
+		return '<div class="tool-cell">' + hit + pinBtn(it) + '</div>';
 	}
 	function catHero(title, count, iconName, sub) {
 		return '<div class="cat-hero"><span class="cat-ic">' + icon(iconName) + '</span><div class="cat-hero-t"><div class="cat-hero-row"><h3>' + A.esc(title) + '</h3><span class="cat-n">' + count + ' tools</span></div>' +
@@ -485,9 +514,10 @@
 	}
 
 	function pinChip(p) {
-		var href = p.a ? A.realHref(p.a) : '';
+		var href = p.href || (p.a ? A.realHref(p.a) : '');
+		var target = p.target === '_blank' || (p.a && p.a.getAttribute && p.a.getAttribute('target') === '_blank') ? '_blank' : '';
 		var inner = '<span class="tool-ic">' + toolIcon(p.label, '') + '</span><span class="tool-l">' + A.esc(p.label) + '</span>';
-		var hit = href ? '<a class="at-pinchip" href="' + A.esc(href) + '" data-pinkey="' + A.esc(p.key) + '" title="' + A.esc(p.label) + '">' + inner + '</a>'
+		var hit = href ? '<a class="at-pinchip" href="' + A.esc(href) + '"' + (target ? ' target="_blank" rel="noopener noreferrer"' : '') + ' data-pinkey="' + A.esc(p.key) + '" title="' + A.esc(p.label) + '">' + inner + '</a>'
 			: '<button type="button" class="at-pinchip" data-pinkey="' + A.esc(p.key) + '" title="' + A.esc(p.label) + '">' + inner + '</button>';
 		return '<div class="at-pinchip-wrap">' + hit +
 			'<button type="button" class="tool-pin on" data-pin-tool="' + A.esc(p.key) + '" aria-pressed="true" aria-label="Unpin ' + A.esc(p.label) + '">' + icon('star') + '</button></div>';
@@ -534,9 +564,13 @@
 		var list = A.pins.items();
 		box.innerHTML = '<div class="at-pinbar"><div class="at-pinbar-h"><span class="at-pinbar-ic">' + icon('star') + '</span><h3 id="at-pin-h">Pinned</h3><span class="at-pinbar-n">' + list.length + '</span></div>' +
 			(list.length ? pinNavBtn(-1, 'Show previous pinned items') + '<div class="at-pinbar-list">' + list.map(pinChip).join('') + '</div>' + pinNavBtn(1, 'Show next pinned items')
-				: '<p class="muted at-pin-empty">Nothing pinned yet. Open a dock menu and star an item.</p>') + '</div>';
+				: '<p class="muted at-pin-empty">Nothing pinned yet. Star an item on Home or in a dock menu.</p>') + '</div>';
 		$$('button[data-pinkey]', box).forEach(function (b) {
-			b.addEventListener('click', function () { var it = A.byKey(b.getAttribute('data-pinkey')); if (it) { A.activate(it.a); } });
+			b.addEventListener('click', function () {
+				var key = b.getAttribute('data-pinkey');
+				var it = (A.pins.get && A.pins.get(key)) || A.byKey(key);
+				if (it) { A.activate(it.a); }
+			});
 		});
 		bindPinNav(box);
 	}
@@ -840,6 +874,7 @@
 		info = parseInfo(doc);
 		homeCopy = { info: info, res: parseResource(doc) };
 		if (!tools.length) { return; }
+		assignPinKeys();
 
 		var admin = serverScope();
 		var own = ownHome();
