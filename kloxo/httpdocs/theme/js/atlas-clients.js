@@ -184,7 +184,6 @@
 		}
 		heroLink(addCust, 'Add customer', 'cl-btn-hero', 'plus');
 		heroLink(addRes, 'Add reseller', 'cl-btn-ghost', 'brief');
-		sec.appendChild(hero);
 		if (allTab || listTab) {
 			var sw = el('div', 'cl-switch');
 			if (allTab && !data.all) {
@@ -196,8 +195,9 @@
 				a2.setAttribute('href', listTab.getAttribute('href'));
 				sw.appendChild(a2);
 			}
-			if (sw.firstChild) { sec.appendChild(sw); }
+			if (sw.firstChild) { hero.querySelector('.bk-hero-txt').appendChild(sw); }
 		}
+		sec.appendChild(hero);
 
 		/* ---------- toolbar ---------- */
 		var shown = order.filter(function (id) { return byId[id]; });
@@ -292,20 +292,51 @@
 		if (shown.length) { sec.appendChild(selbar); }
 
 		/* ---------- cards ---------- */
+		var showClients = shown.some(function (id) { return byId[id].type !== 'customer'; });
+		if (showClients) { sec.classList.add('cl-has-clients'); }
+		var meterCols = ['Domains'];
+		if (showClients) { meterCols.push('Clients'); }
+		meterCols.push('Traffic', 'Disk', 'Mailboxes', 'Mail space', 'Databases');
+		var rows = el('div', 'cl-rows');
+		if (shown.length) {
+			var cols = el('div', 'cl-cols');
+			cols.setAttribute('aria-hidden', 'true');
+			cols.appendChild(el('span', 'cl-cols-id'));
+			cols.appendChild(el('span', 'cl-cols-meta'));
+			var cms = el('div', 'cl-ms');
+			meterCols.forEach(function (label) { cms.appendChild(txt('span', 'cl-col', label)); });
+			cols.appendChild(cms);
+			cols.appendChild(el('span', 'cl-cols-sw'));
+			cols.appendChild(el('span', 'cl-cols-acts'));
+			rows.appendChild(cols);
+		}
 		var grid = el('div', 'cl-grid');
-		sec.appendChild(grid);
+		rows.appendChild(grid);
+		sec.appendChild(rows);
 		var empty = el('div', 'cl-empty');
 		empty.hidden = true;
 		sec.appendChild(empty);
 
+		function qty(n, fmt) {
+			var f = fmt || function (x) { return String(Math.round(x * 100) / 100).replace(/\.0+$/, ''); };
+			return f(n || 0);
+		}
+		function quotaText(q, fmt) {
+			var used = qty(q && q.used, fmt);
+			if (!q || q.limit === null || q.limit === undefined) { return used; }
+			return used + ' / ' + qty(q.limit, fmt);
+		}
 		function meter(label, icon, q, fmt) {
+			q = q || { used: 0, limit: null };
 			var m = el('div', 'cl-m');
 			var top = el('div', 'cl-m-top');
 			top.appendChild(el('span', 'cl-m-k', svg(icon) + '<em></em>'));
 			top.querySelector('em').textContent = label;
 			var v = el('span', 'cl-m-v');
-			var f = fmt || function (n) { return String(Math.round(n * 100) / 100).replace(/\.0+$/, ''); };
-			v.textContent = f(q.used) + (q.limit === null ? ' / \u221E' : ' / ' + f(q.limit));
+			v.textContent = quotaText(q, fmt);
+			var full = label + ': ' + qty(q.used, fmt) + (q.limit === null || q.limit === undefined ? ' (unlimited)' : ' of ' + qty(q.limit, fmt));
+			m.title = full;
+			v.title = full;
 			top.appendChild(v);
 			m.appendChild(top);
 			var bar = el('div', 'cl-m-bar');
@@ -323,41 +354,17 @@
 			m.appendChild(bar);
 			return m;
 		}
-
-		function mailMeter(c) {
-			var acc = (c.mails && c.mails.accounts) ? c.mails.accounts : { used: 0, limit: null };
-			var sp = (c.mails && c.mails.space) ? c.mails.space : { used: 0, limit: null };
-			var m = el('div', 'cl-m cl-m-mail');
+		function meterBlank(label, icon) {
+			var m = el('div', 'cl-m cl-m-na');
 			var top = el('div', 'cl-m-top');
-			top.appendChild(el('span', 'cl-m-k', svg('mail') + '<em></em>'));
-			top.querySelector('em').textContent = 'Mails';
-			var vals = el('span', 'cl-m-vals');
+			top.appendChild(el('span', 'cl-m-k', svg(icon) + '<em></em>'));
+			top.querySelector('em').textContent = label;
 			var v = el('span', 'cl-m-v');
-			var n = Math.round(acc.used || 0);
-			v.textContent = n + (acc.limit === null ? ' / \u221E' : ' / ' + Math.round(acc.limit));
-			var sub = el('span', 'cl-m-sub');
-			sub.textContent = fmtMb(sp.used || 0) + (sp.limit === null ? ' / \u221E' : ' / ' + fmtMb(sp.limit));
-			vals.appendChild(v);
-			vals.appendChild(sub);
-			top.appendChild(vals);
+			v.textContent = '\u2014';
+			top.appendChild(v);
 			m.appendChild(top);
-			var bar = el('div', 'cl-m-bar');
-			var fill = el('b');
-			var pAcc = pct(acc), pSp = pct(sp);
-			var p = null;
-			if (pAcc !== null || pSp !== null) {
-				p = Math.max(pAcc === null ? 0 : pAcc, pSp === null ? 0 : pSp);
-			}
-			if (p === null) {
-				bar.classList.add('cl-m-free');
-				fill.style.width = ((acc.used || 0) > 0 || (sp.used || 0) > 0) ? '6%' : '0%';
-			} else {
-				fill.style.width = Math.min(100, Math.max(p > 0 ? 3 : 0, p)) + '%';
-				if (p >= 100) { m.classList.add('cl-m-bad'); }
-				else if (p >= 90) { m.classList.add('cl-m-warn'); }
-			}
-			bar.appendChild(fill);
-			m.appendChild(bar);
+			m.appendChild(el('div', 'cl-m-bar'));
+			m.title = label + ': not used by this account';
 			return m;
 		}
 
@@ -416,7 +423,9 @@
 			who.appendChild(nm);
 			var em = txt('span', 'cl-mail', c.email || 'No email address');
 			if (!c.email) { em.classList.add('cl-dim'); }
+			else { em.title = c.email; }
 			who.appendChild(em);
+			if (c.created) { who.appendChild(txt('span', 'cl-since', 'Since ' + fmtDate(c.created))); }
 			head.appendChild(who);
 			el0.appendChild(head);
 
@@ -428,16 +437,21 @@
 			if (!c.on) { var d = el('span', 'cl-chip cl-chip-bad', svg('power')); d.appendChild(doc.createTextNode('Disabled')); meta.appendChild(d); }
 			if (w >= 100) { var o = el('span', 'cl-chip cl-chip-bad', svg('alert')); o.appendChild(doc.createTextNode('Over limit')); meta.appendChild(o); }
 			else if (w >= 90) { var n = el('span', 'cl-chip cl-chip-warn', svg('alert')); n.appendChild(doc.createTextNode('Near limit')); meta.appendChild(n); }
-			if (c.created) { meta.appendChild(txt('span', 'cl-since', 'Since ' + fmtDate(c.created))); }
 			el0.appendChild(meta);
 
 			var ms = el('div', 'cl-ms');
 			ms.appendChild(meter('Domains', 'globe', c.domains));
-			if (c.type !== 'customer') { ms.appendChild(meter('Clients', 'users', c.clients)); }
+			if (showClients) {
+				if (c.type !== 'customer') { ms.appendChild(meter('Clients', 'users', c.clients)); }
+				else { ms.appendChild(meterBlank('Clients', 'users')); }
+			}
 			ms.appendChild(meter('Traffic', 'clock', c.traffic, fmtMb));
 			ms.appendChild(meter('Disk', 'layers', c.disk, fmtMb));
-			ms.appendChild(mailMeter(c));
-			if (c.mysql.limit !== null || c.mysql.used > 0) { ms.appendChild(meter('Databases', 'layers', c.mysql)); }
+			var acc = (c.mails && c.mails.accounts) ? c.mails.accounts : { used: 0, limit: null };
+			var sp = (c.mails && c.mails.space) ? c.mails.space : { used: 0, limit: null };
+			ms.appendChild(meter('Mailboxes', 'mail', acc));
+			ms.appendChild(meter('Mail space', 'mail', sp, fmtMb));
+			ms.appendChild(meter('Databases', 'layers', c.mysql));
 			el0.appendChild(ms);
 
 			var foot = el('div', 'cl-foot');

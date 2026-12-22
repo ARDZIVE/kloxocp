@@ -97,11 +97,12 @@ $js = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/js/atlas-clients
 $css = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/css/atlas-clients.css');
 check(str_contains($cl, "'mails' => self::boardMails"), 'board data includes mails');
 check(str_contains($cl, 'boardMailSpace'), 'board measures live mail space');
-check(str_contains($js, 'function mailMeter'), 'the Clients card draws a Mails meter');
-check(str_contains($js, "textContent = 'Mails'"), 'the meter label is Mails');
-check(str_contains($js, 'cl-m-sub'), 'the meter shows mail space under the account count');
+check(str_contains($js, "meter('Mailboxes', 'mail', acc)"), 'the Clients card draws a Mailboxes meter');
+check(str_contains($js, "meter('Mail space', 'mail', sp, fmtMb)"), 'the Clients card draws a Mail space meter');
+check(str_contains($js, "ms.appendChild(meter('Databases'"), 'every card keeps a Databases meter so the columns line up');
 check(str_contains($js, "['Mails', nMail"), 'the hero counts mail accounts');
-check(str_contains($css, '.cl-m-sub'), 'mail space has its own line style');
+check(str_contains($css, 'repeat(6, minmax(0, 1fr))'), 'wide rows use the same six meter columns');
+check(str_contains($css, '"head meta sws acts" "ms ms ms ms"'), 'meter columns span the row so the values stay readable');
 
 printf("%d passed, %d failed\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);

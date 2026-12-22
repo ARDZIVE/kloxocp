@@ -28,7 +28,9 @@ check(strpos($cl, 'static function printListExtra') !== false && strpos($cl, 'id
 check(strpos($cl, $flags) !== false, 'island is JSON_HEX_* encoded');
 check(strpos($cl, "(string) \$o->nname === 'admin'") !== false, 'the admin account is never a card');
 check(strpos($cl, 'kloxo_quota_num(') !== false, 'quotas go through kloxo_quota_num (strings and Unlimited)');
-check(strpos($cl, "'mails' => self::boardMails") !== false && strpos($js, 'function mailMeter') !== false, 'each client card carries mail account count and mail space');
+check(strpos($cl, "'mails' => self::boardMails") !== false && strpos($js, "meter('Mailboxes'") !== false && strpos($js, "meter('Mail space'") !== false, 'each client card carries mail account count and mail space');
+check(strpos($js, "meter('Databases'") !== false && strpos($js, 'cl-cols') !== false, 'every card shows Databases and the wide list has a column header');
+check(strpos($js, "q.limit === null || q.limit === undefined) { return used; }") !== false, 'an unlimited quota shows the used amount, so the value stays on one line');
 check(preg_match('/\$cname === \'client\' \|\| \$cname === \'all_client\'.*?Client::printListExtra/s', $core) === 1, 'do_list_class prints it for client and all_client only');
 check(strpos($core, 'Client::printListExtra($object, $cname)') !== false && strpos($core, 'catch (Throwable $e)') !== false, 'the hook cannot break the legacy list');
 check(strpos($html, 'atlas-clients.css') !== false && strpos($html, 'atlas-clients.js') !== false, 'assets are loaded in the Atlas block');
@@ -46,7 +48,8 @@ check(strpos($js, 'if (win.AtlasClients) { return; }') !== false, 'the script ha
 
 /* ---- CSS ---- */
 check(substr_count($css, 'body.atlas') > 40 && strpos($css, 'prefers-color-scheme: dark') !== false && strpos($css, '@media (max-width: 760px)') !== false, 'CSS is scoped to body.atlas, has dark and phone rules');
-check(strpos($css, '@container (min-width: 940px)') !== false && strpos($css, 'container-type: inline-size') !== false && strpos($css, 'grid-template-areas: "head meta ms sws acts"') !== false, 'each client is one horizontal row when wide (container query), two lines when narrow');
+check(strpos($css, '@container (min-width: 860px)') !== false && strpos($css, 'container-type: inline-size') !== false && strpos($css, 'grid-template-areas: "head meta sws acts" "ms ms ms ms"') !== false, 'a wide client row keeps identity and actions on the first line and the meters on the next');
+check(strpos($css, 'body.atlas .cl-cols') !== false && strpos($css, '.cl-card .cl-m-k') !== false, 'wide rows hide the repeated meter labels and use the column header');
 check(strpos($css, '.cl-hide') !== false, 'legacy parts are hidden with .cl-hide, not removed');
 
 /* ---- syntax ---- */
