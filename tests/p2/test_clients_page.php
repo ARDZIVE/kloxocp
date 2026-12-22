@@ -58,7 +58,8 @@ check(strpos($js, "el0.addEventListener('click'") !== false && strpos($js, 'func
 check(strpos($js, 'ev.shiftKey') !== false && strpos($js, 'lastPick') !== false, 'Shift+click selects the visible rows between two picks');
 check(strpos($js, "'<span>Select all</span>'") !== false && strpos($js, 'setChecked(cd, true)') !== false, 'the selection bar has Select all (visible rows) and Clear');
 check(strpos($js, 'rowsById[cd._id].cb.checked = on;') !== false, 'every selection change is mirrored to the legacy checkbox that Delete and Message submit');
-check(preg_match('/\.cl-sel \{[^}]*width: 40px; min-height: 48px/', $css) === 1 && strpos($css, 'body.atlas .cl-card { cursor: pointer; }') !== false, 'the tick has a 40x48 hit area and the row shows a pointer');
+check(preg_match('/\.cl-sel \{[^}]*width: 32px; min-height: 36px/', $css) === 1 && strpos($css, 'body.atlas .cl-card { cursor: pointer; }') !== false, 'the tick has a 32x36 hit area and the row shows a pointer');
+check(strpos($js, "Since ' + fmtDate(c.created)") !== false && strpos($css, 'width: 32px; height: 32px') !== false, 'the date sits on the email line and the avatar is compact');
 
 $node = trim((string) shell_exec('command -v node 2>/dev/null'));
 if ($node !== '') {

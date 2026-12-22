@@ -421,11 +421,12 @@
 			} else { nm = el('span', 'cl-name'); }
 			nm.textContent = id;
 			who.appendChild(nm);
-			var em = txt('span', 'cl-mail', c.email || 'No email address');
+			var mailLine = c.email || 'No email address';
+			if (c.created) { mailLine += ' \u00b7 Since ' + fmtDate(c.created); }
+			var em = txt('span', 'cl-mail', mailLine);
 			if (!c.email) { em.classList.add('cl-dim'); }
-			else { em.title = c.email; }
+			em.title = (c.email || 'No email address') + (c.created ? ' \u00b7 Since ' + fmtDate(c.created) : '');
 			who.appendChild(em);
-			if (c.created) { who.appendChild(txt('span', 'cl-since', 'Since ' + fmtDate(c.created))); }
 			head.appendChild(who);
 			el0.appendChild(head);
 
