@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122202",
+        "date": "2026-12-22",
+        "items": [
+            {
+                "subject": "Suppress leftover 'Updating...' progress toast and clean up URL message parameters when self-update finishes",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122201",
         "date": "2026-12-22",
         "items": [

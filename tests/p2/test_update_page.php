@@ -70,7 +70,7 @@ $core = (string) file_get_contents($root . 'theme/coredisplaylib.php');
 check(str_contains($core, 'function kloxo_csrf_mismatch_redirect') && str_contains($core, 'kloxo_csrf_mismatch_redirect()') && !str_contains($core, "display_die('Post token not match"), 'a stale token reloads the page instead of a blank error');
 check(str_contains($msg, "page_token_expired"), 'toast for a page that was open too long');
 check(str_contains($js, "job.state === 'running'") && str_contains($js, 'pageshow'), 'running jobs and bfcache pageshow re-fetch status');
-check(str_contains($js, 'reloadWhenSettled') && str_contains($js, 'sawRunning'), 'the page reloads once the running job has finished');
+check(str_contains($js, 'reloadWhenSettled') && str_contains($js, 'sawRunning') && str_contains($js, "searchParams.delete('frm_smessage')"), 'the page reloads once the running job has finished, without the leftover Updating toast');
 check(str_contains($ul, 'http-equiv="refresh"') && str_contains($ul, "\$data['running']"), 'a running job also meta-refreshes the show page');
 check(str_contains($js, 'ui.h2.textContent = v.title') && str_contains($js, 'ui.p.textContent = v.sub'), 'status text uses textContent');
 

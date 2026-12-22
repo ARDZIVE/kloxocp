@@ -249,7 +249,16 @@
 	}
 
 	function reloadWhenSettled() {
-		try { win.location.reload(); } catch (e) { win.location.href = win.location.href; }
+		try {
+			var u = new URL(win.location.href);
+			u.searchParams.delete('frm_smessage');
+			u.searchParams.delete('frm_emessage');
+			u.searchParams.delete('frm_m_smessage_data');
+			u.searchParams.delete('frm_m_emessage_data');
+			win.location.replace(u.pathname + u.search + u.hash);
+		} catch (e) {
+			try { win.location.reload(); } catch (e2) { win.location.href = win.location.href; }
+		}
 	}
 
 	function schedule(ms) {

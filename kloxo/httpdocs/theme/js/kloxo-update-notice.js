@@ -62,6 +62,7 @@
 	}
 
 	function showBanner(job) {
+		hideProgressStatus();
 		css();
 		var text = (job.trigger === 'rollback' ? 'Rolling Kloxo CP back' : 'Updating Kloxo CP')
 			+ (job.from ? ' from ' + job.from : '') + (job.to ? ' to ' + job.to : '')
@@ -78,6 +79,24 @@
 
 	function toastEl() {
 		return doc.getElementById(TOAST_ID);
+	}
+
+	// The Update Now redirect prints "Updating..." on #div_cfstatus. The banner
+	// and the Close toast already say that, so hide the leftover status toast.
+	function hideProgressStatus() {
+		var t = doc.getElementById('div_cfstatus');
+		if (!t) {
+			return;
+		}
+		var text = String(t.textContent || '').replace(/\s+/g, ' ').trim();
+		if (!/^(Updating Kloxo CP|Rolling the panel back|Rolling Kloxo CP back)\b/.test(text)) {
+			return;
+		}
+		if (win.KloxoToast && typeof win.KloxoToast.hide === 'function') {
+			win.KloxoToast.hide(t);
+		} else {
+			t.style.display = 'none';
+		}
 	}
 
 	function closeToast() {
@@ -187,6 +206,7 @@
 	}
 
 	function showResult(job) {
+		hideProgressStatus();
 		var key = [job.state, job.from, job.to, job.finished_at, job.ok, job.rolled_back].join('|');
 		if (toastEl() && key === lastKey) {
 			return;

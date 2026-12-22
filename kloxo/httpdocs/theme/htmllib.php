@@ -10461,6 +10461,21 @@ function uploadAbort(e) { // upload abort
 		$this->checkForScript($cgi_message);
 
 		$cgi_frm_smessage = $this->frm_smessage;
+		// Update Now leaves frm_smessage=update_started on the URL. After the job
+		// finishes, a reload of that URL used to print "Updating..." under the
+		// result toast that stays until Close.
+		if (($cgi_frm_smessage === 'update_started' || $cgi_frm_smessage === 'update_rollback_started')
+			&& class_exists('KloxoSelfUpdate')) {
+			try {
+				$ust = KloxoSelfUpdate::status();
+				$running = isset($ust['job']['state']) && $ust['job']['state'] === 'running';
+				if (!$running) {
+					$cgi_frm_smessage = '';
+				}
+			} catch (Throwable $e) {
+				// Keep the progress toast if the state file cannot be read.
+			}
+		}
 
 		if ($cgi_frm_smessage) {
 			$value = $this->frm_m_smessage_data;

@@ -234,6 +234,11 @@ $js = file_get_contents($repo . '/kloxo/httpdocs/theme/js/kloxo-update-notice.js
 check(!str_contains($js, 'innerHTML') && str_contains($js, 'KloxoToast.show') && str_contains($js, 'sticky: true')
 	&& str_contains($js, "closeLabel: 'Close'") && !str_contains($js, 'Acknowledge') && !str_contains($js, 'kloxo-un-back'),
 	'JS: result is a sticky toast with Close, no acknowledge modal');
+check(str_contains($js, 'function hideProgressStatus') && str_contains($js, 'hideProgressStatus();'),
+	'JS: the Close toast hides the leftover Updating status toast');
+check(str_contains(file_get_contents($repo . '/kloxo/httpdocs/theme/htmllib.php'), "\$cgi_frm_smessage === 'update_started'")
+	&& str_contains(file_get_contents($repo . '/kloxo/httpdocs/theme/htmllib.php'), "\$ust['job']['state'] === 'running'"),
+	'a finished update does not reprint the Updating status toast from the leftover URL');
 $toastJs = file_get_contents($repo . '/kloxo/httpdocs/theme/js/kloxo-toast.js');
 check(str_contains($toastJs, 'opts.sticky') && str_contains($toastJs, 'kloxo-toast-close') && str_contains($toastJs, 'if (!sticky)'),
 	'toast helper can stay until Close is pressed');
