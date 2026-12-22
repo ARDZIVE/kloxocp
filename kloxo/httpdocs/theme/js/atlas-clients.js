@@ -205,6 +205,8 @@
 		/* ---------- toolbar ---------- */
 		var shown = order.filter(function (id) { return byId[id]; });
 		var cur = 'all', sortBy = 'recent';
+		var tools = el('div', 'cl-tools');
+		var slot = el('div', 'cl-slot');
 		var bar = el('div', 'cl-bar');
 		var seg = el('div', 'cl-seg');
 		var segCnt = {};
@@ -247,7 +249,8 @@
 		var sbox = el('label', 'cl-search', svg('search'));
 		var sin = el('input');
 		sin.type = 'search';
-		sin.placeholder = searchInput ? 'Search clients \u2014 Enter searches them all' : 'Search clients\u2026';
+		sin.placeholder = 'Search clients';
+		sin.title = searchInput ? 'Enter searches every client' : 'Search clients';
 		sin.setAttribute('aria-label', 'Search clients');
 		sbox.appendChild(sin);
 		bar.appendChild(sbox);
@@ -268,8 +271,7 @@
 				advBtn.classList.toggle('cl-tool-on', !advPanel.hidden);
 			});
 		}
-		if (shown.length || advForm) { sec.appendChild(bar); }
-		if (advPanel) { sec.appendChild(advPanel); }
+		if (shown.length || advForm) { slot.appendChild(bar); tools.appendChild(slot); }
 
 		/* selection bar */
 		var selbar = el('div', 'cl-selbar');
@@ -294,7 +296,9 @@
 		var bc = el('button', 'cl-tool', svg('x') + '<span>Clear</span>');
 		bc.type = 'button';
 		selbar.appendChild(bc);
-		if (shown.length) { sec.appendChild(selbar); }
+		if (shown.length) { slot.appendChild(selbar); }
+		if (advPanel) { tools.appendChild(advPanel); }
+		if (tools.childNodes.length) { sec.appendChild(tools); }
 
 		/* ---------- cards ---------- */
 		var showClients = shown.some(function (id) { return byId[id].type !== 'customer'; });
@@ -599,6 +603,7 @@
 		function updateSel() {
 			var n = cardEls.filter(function (cd) { return cd._cb.checked; }).length;
 			selbar.hidden = n === 0;
+			sec.classList.toggle('cl-picking', n > 0);
 			selN.textContent = plural(n, 'client', 'clients') + ' selected';
 		}
 		bc.addEventListener('click', function () {

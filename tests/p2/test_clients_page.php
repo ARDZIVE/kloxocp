@@ -59,6 +59,8 @@ check(strpos($js, "el0.addEventListener('click'") !== false && strpos($js, 'func
 	&& strpos($js, "closest('a, button, input, select, textarea, label, [role=\"switch\"]')") !== false, 'a click on empty row space toggles the selection; links, buttons and switches keep their own job');
 check(strpos($js, 'ev.shiftKey') !== false && strpos($js, 'lastPick') !== false, 'Shift+click selects the visible rows between two picks');
 check(strpos($js, "'<span>Select all</span>'") !== false && strpos($js, 'setChecked(cd, true)') !== false, 'the selection bar has Select all (visible rows) and Clear');
+check(strpos($js, "el('div', 'cl-slot')") !== false && strpos($js, "classList.toggle('cl-picking'") !== false && strpos($css, 'body.atlas .cl-selbar {') !== false && strpos($css, 'position: absolute; left: 0; right: 0; top: 0') !== false && strpos($css, 'body.atlas .cl-picking .cl-bar { visibility: hidden; }') !== false, 'selecting a client covers the filter row and leaves the list in place');
+check(strpos($css, 'flex-wrap: nowrap') !== false && strpos($js, "sin.placeholder = 'Search clients'") !== false, 'the filter row stays compact, with Filters on the same line');
 check(strpos($js, 'rowsById[cd._id].cb.checked = on;') !== false, 'every selection change is mirrored to the legacy checkbox that Delete and Message submit');
 check(preg_match('/\.cl-sel \{[^}]*width: 28px; min-height: 28px/', $css) === 1 && strpos($css, 'body.atlas .cl-card { cursor: pointer; }') !== false, 'the tick has a 28px hit area and the row shows a pointer');
 check(strpos($js, "scanCell('cl-date', 'Date'") !== false && strpos($js, "p(d.getHours())") !== false && strpos($css, 'width: 28px; height: 28px') !== false, 'the date column shows the day and time, and the avatar is compact');

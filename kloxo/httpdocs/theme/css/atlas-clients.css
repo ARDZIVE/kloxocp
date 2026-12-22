@@ -39,33 +39,37 @@ html body.atlas .cl .cl-switch a { display: inline-flex; align-items: center; ga
 html body.atlas .cl .cl-switch a:hover { color: var(--accent); }
 
 /* ---- toolbar ---- */
-body.atlas .cl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
-body.atlas .cl-seg { display: inline-flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+body.atlas .cl-tools { margin: 0 0 8px; }
+body.atlas .cl-slot { position: relative; }
+body.atlas .cl-bar { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin: 0; }
+body.atlas .cl-seg { display: inline-flex; flex: 1 1 auto; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 2px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
 html body.atlas .cl button.cl-seg-b.cl-seg-b {
-	display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px !important; border: 0 !important; border-radius: 9px !important; cursor: pointer; flex: none; white-space: nowrap;
-	background: transparent !important; color: var(--muted) !important; font: 600 13px/1 var(--font) !important; box-shadow: none;
+	display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 8px !important; border: 0 !important; border-radius: 9px !important; cursor: pointer; flex: none; white-space: nowrap;
+	background: transparent !important; color: var(--muted) !important; font: 600 12.5px/1 var(--font) !important; box-shadow: none;
 }
 html body.atlas .cl button.cl-seg-b.cl-seg-b:hover { color: var(--ink) !important; background: var(--btn-ghost-hover) !important; }
 html body.atlas .cl button.cl-seg-b.cl-seg-on.cl-seg-on { background: var(--surface) !important; color: var(--ink) !important; box-shadow: 0 1px 2px rgb(13 22 38 / .12), 0 0 0 1px var(--line); }
 body.atlas .cl-seg-b i { font-style: normal; min-width: 20px; padding: 2px 6px; border-radius: 999px; font-size: 11px; line-height: 1; text-align: center; background: var(--line); color: var(--muted); }
 html body.atlas .cl button.cl-seg-on i { background: var(--btn-primary-tint); color: var(--btn-primary); }
-html body.atlas .cl select.cl-sort { min-height: 36px; width: auto; border-radius: 999px !important; padding: 0 30px 0 14px !important; margin: 0 !important; font-size: 13px; }
-body.atlas .cl-search { position: relative; flex: 1 1 200px; min-width: 180px; max-width: 360px; margin: 0 0 0 auto; display: block; }
+html body.atlas .cl select.cl-sort { flex: none; min-height: 32px; width: auto; border-radius: 999px !important; padding: 0 28px 0 12px !important; margin: 0 !important; font-size: 12.5px; }
+body.atlas .cl-search { position: relative; flex: 1 1 140px; min-width: 120px; max-width: 220px; margin: 0; display: block; }
 body.atlas .cl-search .cl-ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-html body.atlas .cl .cl-search input[type="search"] { width: 100%; min-height: 38px; padding-left: 34px !important; border-radius: 999px !important; margin: 0 !important; }
+html body.atlas .cl .cl-search input[type="search"] { width: 100%; min-height: 32px; padding-left: 34px !important; border-radius: 999px !important; margin: 0 !important; }
 html body.atlas .cl button.cl-tool {
-	display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 12px !important; border-radius: 999px !important; cursor: pointer;
-	background: transparent !important; color: var(--btn-text) !important; border: 1px solid var(--btn-border) !important; font: 550 13px/1 var(--font) !important;
+	display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 32px; padding: 0 10px !important; border-radius: 999px !important; cursor: pointer;
+	background: transparent !important; color: var(--btn-text) !important; border: 1px solid var(--btn-border) !important; font: 550 12.5px/1 var(--font) !important;
 }
 html body.atlas .cl button.cl-tool:hover { background: var(--btn-ghost-hover) !important; }
 html body.atlas .cl button.cl-tool.cl-tool-on { background: var(--btn-primary-tint) !important; color: var(--btn-primary) !important; border-color: color-mix(in srgb, var(--btn-primary) 40%, var(--line)) !important; }
 html body.atlas .cl button.cl-tool.cl-danger { color: var(--bad) !important; border-color: color-mix(in srgb, var(--bad) 45%, var(--btn-border)) !important; }
 html body.atlas .cl button.cl-tool.cl-danger:hover { background: var(--bad-soft) !important; }
-body.atlas .cl-adv { margin: 0 0 14px; padding: 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; }
+body.atlas .cl-adv { margin: 8px 0 0; padding: 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; }
 body.atlas .cl-selbar {
-	position: sticky; top: calc(var(--at-top, 40px) + 8px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px;
-	border-radius: 14px; background: var(--btn-primary-tint); border: 1px solid color-mix(in srgb, var(--btn-primary) 30%, var(--line)); box-shadow: var(--shadow);
+	position: absolute; left: 0; right: 0; top: 0; z-index: 5; display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 0; padding: 0 10px; height: 100%; box-sizing: border-box; overflow: hidden;
+	border-radius: 12px; background: var(--btn-primary-tint); border: 1px solid color-mix(in srgb, var(--btn-primary) 30%, var(--line)); box-shadow: var(--shadow);
 }
+body.atlas .cl-picking .cl-bar { visibility: hidden; }
+body.atlas .cl-picking .cl-tools { position: sticky; top: calc(var(--at-top, 40px) + 8px); z-index: 6; }
 body.atlas .cl-sel-n { margin-right: auto; font-size: 13px; font-weight: 650; color: var(--btn-primary); }
 
 /* ---- client rows: labeled scan columns, Atlas surfaces ---- */
@@ -254,7 +258,9 @@ body.atlas .cl-empty-ico .cl-ic { width: 24px; height: 24px; }
 	html body.atlas .cl a.cl-btn { flex: 1 1 0; justify-content: center; }
 	body.atlas .cl-card { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "email" "plan" "ms" "date" "foot"; gap: 4px; padding: 6px 8px 6px 10px; }
 	body.atlas .cl-all .cl-card { grid-template-areas: "head" "email" "plan" "parent" "ms" "date" "foot"; }
-	body.atlas .cl-search { max-width: none; flex-basis: 100%; margin: 0; }
+	body.atlas .cl-bar { flex-wrap: wrap; }
+	body.atlas .cl-search { max-width: none; flex: 1 1 100%; margin: 0; }
+	body.atlas .cl-selbar { flex-wrap: wrap; }
 	body.atlas .cl-ms { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 2px -8px 0 -10px; padding: 6px 8px 6px 10px; border-top: 1px solid var(--line); background: var(--bg); }
 	body.atlas .cl-date, body.atlas .cl-foot { padding-bottom: 2px; }
 	body.atlas .cl-foot { padding-top: 2px; }
