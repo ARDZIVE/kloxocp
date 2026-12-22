@@ -6,8 +6,8 @@
  *    and Resource tables are re-presented in a right-hand "Resource usage" panel that opens from the
  *    pie-chart button in the top bar (from any page; off Home the Home page is fetched on demand);
  *  - the right column tiles are regrouped into category cards with a filter box and category chips;
- *  - a status ribbon (uptime, load, last backup, login IP, last login), the Pinned strip and
- *    live CPU / memory / disk / network cards (admin only, from theme/lbin/atlas-metrics.php).
+ *  - an admin overview (greeting, health pill, CPU / memory / disk rings, network sparkline,
+ *    uptime, last backup) and a Pinned chip row (admin metrics from theme/lbin/atlas-metrics.php).
  * If anything throws, html.at-home-on is never set and the legacy Home stays visible.
  *
  * Copyright (C) 2026 Kloxo CP contributors
@@ -461,20 +461,21 @@
 			(sub ? '<p class="cat-sub">' + A.esc(sub) + '</p>' : '') + '</div><p class="cat-care">A <b>red</b> icon means: use with care.</p><span class="cat-mark" aria-hidden="true">' + icon(iconName) + '</span></div>';
 	}
 
-	function pinTile(p) {
+	function pinChip(p) {
 		var href = p.a ? A.realHref(p.a) : '';
-		var ico = toolIcon(p.label, '');
-		var inner = '<span class="tool-ic">' + ico + '</span><span class="tool-l">' + A.esc(p.label) + '</span>';
-		return href ? '<a class="tool" href="' + A.esc(href) + '" data-pinkey="' + A.esc(p.key) + '" title="' + A.esc(p.label) + '">' + inner + '</a>'
-			: '<button type="button" class="tool" data-pinkey="' + A.esc(p.key) + '" title="' + A.esc(p.label) + '">' + inner + '</button>';
+		var inner = '<span class="tool-ic">' + toolIcon(p.label, '') + '</span><span class="tool-l">' + A.esc(p.label) + '</span>';
+		var hit = href ? '<a class="at-pinchip" href="' + A.esc(href) + '" data-pinkey="' + A.esc(p.key) + '" title="' + A.esc(p.label) + '">' + inner + '</a>'
+			: '<button type="button" class="at-pinchip" data-pinkey="' + A.esc(p.key) + '" title="' + A.esc(p.label) + '">' + inner + '</button>';
+		return '<div class="at-pinchip-wrap">' + hit +
+			'<button type="button" class="tool-pin on" data-pin-tool="' + A.esc(p.key) + '" aria-pressed="true" aria-label="Unpin ' + A.esc(p.label) + '">' + icon('star') + '</button></div>';
 	}
 
 	function renderPinned() {
 		var box = $('#at-pinned');
 		if (!box) { return; }
 		var list = A.pins.items();
-		box.innerHTML = '<div class="cat tone-amber"><div class="cat-h"><span class="cat-ic">' + icon('star') + '</span><h3 id="at-pin-h">Pinned</h3><span class="muted at-hide-xs">Star an item in a menu to pin it, star it again to unpin</span><span class="cat-n">' + list.length + '</span></div>' +
-			(list.length ? '<div class="tgrid">' + list.map(pinTile).join('') + '</div>'
+		box.innerHTML = '<div class="at-pinbar"><div class="at-pinbar-h"><span class="at-pinbar-ic">' + icon('star') + '</span><h3 id="at-pin-h">Pinned</h3><span class="at-pinbar-n">' + list.length + '</span></div>' +
+			(list.length ? '<div class="at-pinbar-list">' + list.map(pinChip).join('') + '</div>'
 				: '<p class="muted at-pin-empty">Nothing pinned yet. Open a dock menu and star an item.</p>') + '</div>';
 		$$('button[data-pinkey]', box).forEach(function (b) {
 			b.addEventListener('click', function () { var it = A.byKey(b.getAttribute('data-pinkey')); if (it) { A.activate(it.a); } });
@@ -542,40 +543,69 @@
 	function serverScope() { return A.isAdmin() && ownHome(); }
 
 	var last = null;       // latest metrics sample
+	function greetWord() {
+		var h = new Date().getHours();
+		if (h < 12) { return 'Good morning'; }
+		if (h < 17) { return 'Good afternoon'; }
+		return 'Good evening';
+	}
+	function ringHtml(id, tone) {
+		return '<span class="at-ring tone-' + tone + '" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="at-ring-bg" cx="18" cy="18" r="15.5"/><circle class="at-ring-fg" id="' + id + '-r" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="0 100"/></svg><b id="' + id + '-p">\u2026</b></span>';
+	}
+	function setRing(id, pct) {
+		var r = $('#' + id + '-r'), p = $('#' + id + '-p');
+		var n = pct == null || !isFinite(pct) ? null : Math.max(0, Math.min(100, pct));
+		if (r) { r.setAttribute('stroke-dasharray', (n == null ? 0 : n).toFixed(1) + ' 100'); }
+		if (p) { p.textContent = n == null ? '\u2026' : Math.round(n) + '%'; }
+	}
+	function loadWord(load, cores) {
+		if (load == null || !cores) { return ''; }
+		var r = load / cores;
+		if (r < 0.7) { return 'Low load'; }
+		if (r < 1.2) { return 'Normal'; }
+		return 'High load';
+	}
+	function useWord(pct) {
+		if (pct == null) { return ''; }
+		if (pct >= 90) { return 'Almost full'; }
+		if (pct >= 70) { return 'Getting full'; }
+		return 'Normal';
+	}
+
 	function renderStatus() {
-		var box = $('#at-status');
+		var box = $('#at-hello');
 		if (!box) { return; }
-		var html = '';
-		if (serverScope()) {
-			var m = last;
-			var upv = m && m.uptime != null ? fmtUptime(m.uptime) : '\u2026';
-			var since = m && m.boot ? 'Since ' + new Date(m.boot * 1000).getDate() + ' ' + MONTHS[new Date(m.boot * 1000).getMonth()] : '';
-			html += stCell('clock', 'Uptime', upv, since ? '<p class="sub">' + A.esc(since) + '</p>' : '');
-			var load = m && m.load ? m.load[0] : null;
-			var cores = m && m.cores ? m.cores : null;
-			var w = load != null && cores ? Math.min(100, load / cores * 100) : 0;
-			html += stCell('cpu', 'Server load', load != null ? load.toFixed(2) : '\u2026',
-				'<div class="st-bar" role="img" aria-label="Load ' + (load != null ? load.toFixed(2) : 'unknown') + (cores ? ' on ' + cores + ' cores' : '') + '"><i style="width:' + w.toFixed(0) + '%"></i></div>');
-			var bk = m && m.backup;
-			var bkLink = null;
-			A.items().forEach(function (it) { if (!bkLink && it.label === 'Backup / Restore') { bkLink = it; } });
-			html += stCell('archive', 'Last backup', m ? (bk ? fmtWhen(new Date(bk.ts * 1000)) : 'None yet') : '\u2026',
-				m ? '<p class="sub">' + (bk ? A.esc(bk.name) : (bkLink ? '<a href="' + A.esc(A.realHref(bkLink.a) || '#') + '">Back up now</a>' : 'No backup found')) + '</p>' : '');
+		var h = $('#at-hello-h');
+		if (h) { h.textContent = greetWord(); }
+		var m = last;
+		var up = $('#up-v'), since = $('#up-s');
+		if (up) { up.textContent = m && m.uptime != null ? fmtUptime(m.uptime) : '\u2026'; }
+		if (since) {
+			since.textContent = m && m.boot ? 'Since ' + new Date(m.boot * 1000).getDate() + ' ' + MONTHS[new Date(m.boot * 1000).getMonth()].slice(0, 3) : '';
 		}
-		var cur = infoVal(['current login ip', 'login ip']);
-		var lt = infoVal(['last login time']);
-		var li = infoVal(['last login ip']);
-		if (cur && cur.v) {
-			html += stCell('key', 'Login IP', '<span class="mono">' + A.esc(cur.v) + '</span>', '<p class="sub">Your current session</p>', copyBtn(cur.v, 'Copy login IP'));
+		var bk = m && m.backup;
+		var bv = $('#bk-v'), bs = $('#bk-s');
+		if (bv) { bv.textContent = m ? (bk ? fmtWhen(new Date(bk.ts * 1000)) : 'None yet') : '\u2026'; }
+		if (bs) {
+			if (bk) { bs.textContent = 'Most recent'; }
+			else {
+				var bkLink = null;
+				A.items().forEach(function (it) { if (!bkLink && it.label === 'Backup / Restore') { bkLink = it; } });
+				bs.innerHTML = bkLink ? '<a href="' + A.esc(A.realHref(bkLink.a) || '#') + '">Back up now</a>' : 'No backup found';
+			}
 		}
-		if (lt && lt.v) {
-			var d = parseLegacyTime(lt.v);
-			html += stCell('history', 'Last login', d ? fmtWhen(d) : A.esc(lt.v), li && li.v ? '<p class="sub">from <span class="mono">' + A.esc(li.v) + '</span></p>' : '',
-				li && li.v ? copyBtn(li.v, 'Copy last login IP') : '');
-		}
-		box.innerHTML = html;
-		box.style.setProperty('--n', String(Math.max(1, box.children.length)));
-		box.hidden = !html;
+		paintHelloHealth();
+	}
+	function paintHelloHealth() {
+		var pill = $('#at-hello-ok');
+		if (!pill) { return; }
+		var chip = A.health();
+		var level = chip && chip.getAttribute('data-level') ? chip.getAttribute('data-level') : 'ok';
+		var text = chip && $('.at-hchip-t', chip) ? $('.at-hchip-t', chip).textContent : 'All systems normal';
+		if (!last) { text = 'Checking\u2026'; level = 'ok'; }
+		pill.setAttribute('data-level', level);
+		var t = $('span', pill);
+		if (t) { t.textContent = text || 'All systems normal'; }
 	}
 
 	/* ------------------------------------------------------------ live metrics */
@@ -615,15 +645,18 @@
 	}
 
 	function buildMetrics() {
-		var box = $('#at-metrics');
+		var box = $('#at-hello');
 		if (!box) { return; }
 		box.innerHTML =
-			'<div class="mt"><p class="lbl"><span>CPU</span><span class="tnum" id="cpu-x"></span></p><p class="val" id="cpu-v">\u2026</p>' + sparkSvg('cpu') + '</div>' +
-			'<div class="mt"><p class="lbl"><span>Memory</span><span class="tnum" id="mem-x"></span></p><p class="val" id="mem-v">\u2026</p>' + sparkSvg('mem') + '</div>' +
-			'<div class="mt mt-disk"><p class="lbl"><span>Disk</span><span class="tnum" id="dsk-x"></span></p><p class="val" id="dsk-v">\u2026</p>' +
-			'<div class="dbar" role="img" aria-label="Disk use"><i id="dsk-u"></i><i id="dsk-f"></i></div><dl class="dleg" id="dsk-l"></dl></div>' +
-			'<div class="mt"><p class="lbl"><span>Network</span><span class="tnum" id="net-x"></span></p><p class="val" id="net-v">\u2026</p>' + sparkSvg('net', true) + '</div>';
+			'<div class="at-hello-id"><h2 id="at-hello-h">' + greetWord() + '</h2><span class="at-hello-ok" id="at-hello-ok" data-level="ok"><i></i><span>Checking\u2026</span></span></div>' +
+			'<div class="at-hm at-hm-cpu">' + ringHtml('cpu', 'cpu') + '<div class="at-hm-b"><p class="lbl">CPU</p><p class="stt" id="cpu-s">\u2026</p><p class="sub" id="cpu-x"></p></div></div>' +
+			'<div class="at-hm at-hm-mem">' + ringHtml('mem', 'mem') + '<div class="at-hm-b"><p class="lbl">Memory</p><p class="stt" id="mem-s">\u2026</p><p class="sub" id="mem-v">\u2026</p></div></div>' +
+			'<div class="at-hm at-hm-disk">' + ringHtml('dsk', 'disk') + '<div class="at-hm-b"><p class="lbl">Disk</p><p class="stt" id="dsk-s">\u2026</p><p class="sub" id="dsk-v">\u2026</p></div></div>' +
+			'<div class="at-hm at-hm-net"><p class="lbl">Network</p>' + sparkSvg('net', true) + '<p class="stt" id="net-v">\u2026</p></div>' +
+			'<div class="at-hm at-hm-up"><p class="lbl">Uptime</p><p class="stt" id="up-v">\u2026</p><p class="sub" id="up-s"></p></div>' +
+			'<div class="at-hm at-hm-bk"><p class="lbl">Last backup</p><p class="stt" id="bk-v">\u2026</p><p class="sub" id="bk-s"></p></div>';
 		paintMetrics();
+		renderStatus();
 	}
 
 	function setSpark(id, arr, lo, hi) {
@@ -638,36 +671,33 @@
 
 	function paintMetrics() {
 		var m = last;
-		if (!$('#cpu-v')) { return; }
+		if (!$('#cpu-s')) { return; }
 		var lastOf = function (a) { return a.length ? a[a.length - 1] : null; };
 		var cpu = lastOf(hist.cpu);
-		$('#cpu-v').innerHTML = cpu != null ? cpu.toFixed(0) + '<small>%</small>' : '\u2026';
-		$('#cpu-x').textContent = m && m.load ? 'load ' + m.load[0].toFixed(2) : '';
-		var r = range(hist.cpu.length ? hist.cpu : [0, 1], 0, 100, 10, .3);
-		setSpark('cpu', hist.cpu, r[0], r[1]);
+		setRing('cpu', cpu);
+		$('#cpu-s').textContent = m && m.load ? loadWord(m.load[0], m.cores) || 'CPU' : '\u2026';
+		$('#cpu-x').textContent = m && m.load ? 'Load ' + m.load[0].toFixed(2) : '';
 
 		var memp = lastOf(hist.mem);
-		if (m && m.mem) {
+		if (m && m.mem && m.mem.total > 0) {
 			var used = m.mem.total - m.mem.avail;
-			$('#mem-v').innerHTML = fmtBytes(used) + ' <small>of ' + fmtBytes(m.mem.total, 1) + ' ' + unitFor(m.mem.total) + '</small>';
-			$('#mem-x').textContent = (memp != null ? memp.toFixed(0) : (used / m.mem.total * 100).toFixed(0)) + '%';
-		} else { $('#mem-v').textContent = 'n/a'; $('#mem-x').textContent = ''; }
-		r = range(hist.mem.length ? hist.mem : [0, 1], 0, 100, 6, .6);
-		setSpark('mem', hist.mem, r[0], r[1]);
+			var mp = memp != null ? memp : used / m.mem.total * 100;
+			setRing('mem', mp);
+			$('#mem-s').textContent = useWord(mp);
+			$('#mem-v').textContent = fmtBytes(used, used / 1073741824 >= 1 ? 1 : 0) + ' ' + unitFor(used) + ' of ' + fmtBytes(m.mem.total, 1) + ' ' + unitFor(m.mem.total);
+		} else { setRing('mem', null); $('#mem-s').textContent = 'n/a'; $('#mem-v').textContent = ''; }
 
-		if (m && m.disk) {
+		if (m && m.disk && m.disk.total > 0) {
 			var du = m.disk.total - m.disk.free;
 			var pct = du / m.disk.total * 100;
-			$('#dsk-v').innerHTML = fmtBytes(du) + ' <small>of ' + fmtBytes(m.disk.total, 0) + ' ' + unitFor(m.disk.total) + '</small>';
-			$('#dsk-x').textContent = pct.toFixed(0) + '% used';
-			$('#dsk-u').style.flex = String(Math.max(0.001, du));
-			$('#dsk-f').style.flex = String(Math.max(0.001, m.disk.free));
-			$('#dsk-l').innerHTML = '<div><span class="sw sw-u"></span><dt>Used</dt><dd>' + fmtBytes(du) + '</dd></div><div><span class="sw sw-f"></span><dt>Free</dt><dd>' + fmtBytes(m.disk.free) + '</dd></div>';
-		} else { $('#dsk-v').textContent = 'n/a'; $('#dsk-x').textContent = ''; }
+			setRing('dsk', pct);
+			$('#dsk-s').textContent = useWord(pct);
+			$('#dsk-s').classList.toggle('warn', pct >= 70);
+			$('#dsk-v').textContent = fmtBytes(du, 1) + ' of ' + fmtBytes(m.disk.total, 0) + ' ' + unitFor(m.disk.total);
+		} else { setRing('dsk', null); $('#dsk-s').textContent = 'n/a'; $('#dsk-v').textContent = ''; }
 
 		var rx = lastOf(hist.rx), tx = lastOf(hist.tx);
-		$('#net-v').innerHTML = rx != null ? fmtRate(rx).replace(/ (.*)$/, ' <small>$1 in</small>') : '\u2026';
-		$('#net-x').textContent = tx != null ? fmtRate(tx) + ' out' : '';
+		$('#net-v').textContent = rx != null ? fmtRate(rx) + ' in \u00b7 ' + fmtRate(tx) + ' out' : '\u2026';
 		var mxr = Math.max.apply(null, hist.rx.concat(hist.tx).concat([1024]));
 		setSpark('net', hist.rx, 0, mxr * 1.25);
 		var l2 = $('#net-l2');
@@ -694,6 +724,7 @@
 		chip.setAttribute('data-level', level);
 		$('.at-hchip-t', chip).textContent = msgs.length ? msgs.join(', ') : 'All systems normal';
 		chip.title = msgs.length ? 'Check the server resources' : 'Disk, memory and load are within normal range';
+		paintHelloHealth();
 	}
 
 	function ingest(m) {
@@ -763,9 +794,8 @@
 		var own = ownHome();
 		var wrap = A.el('div', 'at-home at-dash');
 		wrap.innerHTML =
-			(admin ? '<dl id="at-status" class="at-bento at-st-grid" aria-label="Status"></dl>' : '') +
+			(admin ? '<section id="at-hello" class="at-hello" aria-label="Server overview"></section>' : '') +
 			(own ? '<section id="at-pinned" class="at-mt4" aria-labelledby="at-pin-h"></section>' : '') +
-			(admin ? '<div id="at-metrics" class="at-metrics"></div>' : '') +
 			'<section class="at-tools-sec" aria-label="Tools">' +
 			// Client / domain Home: just the category chips and the tools (no filter box).
 			(admin ? '<div class="at-tools-bar"><div class="at-tools-head">' +
@@ -775,9 +805,8 @@
 			'<div id="at-sections" class="at-sections"></div></section>';
 		table.parentNode.insertBefore(wrap, table);
 
-		renderStatus();
-		renderPinned();
 		buildMetrics();
+		renderPinned();
 		renderTools();
 
 		var qBox = $('#at-q');
