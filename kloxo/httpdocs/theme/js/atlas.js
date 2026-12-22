@@ -97,7 +97,9 @@
 		key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/>',
 		history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 8v4l3 2"/>',
 		restart: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
-		chev: '<path d="m6 9 6 6 6-6"/>'
+		chev: '<path d="m6 9 6 6 6-6"/>',
+		'chev-l': '<path d="m15 6-6 6 6 6"/>',
+		'chev-r': '<path d="m9 6 6 6-6 6"/>'
 	};
 	function ic(name, cls) {
 		return '<svg viewBox="0 0 24 24" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '>' + (P[name] || P.link) + '</svg>';

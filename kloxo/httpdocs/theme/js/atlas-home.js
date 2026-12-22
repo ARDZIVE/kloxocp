@@ -387,6 +387,7 @@
 	var tools = [];              // [{id, title, tone, items: [{label, a}]}]
 	var homeQ = '', homeCat = 'all';
 	var info = [];
+	var pinNavObs = null;
 
 	function parseSections() {
 		var out = [];
@@ -492,16 +493,52 @@
 			'<button type="button" class="tool-pin on" data-pin-tool="' + A.esc(p.key) + '" aria-pressed="true" aria-label="Unpin ' + A.esc(p.label) + '">' + icon('star') + '</button></div>';
 	}
 
+	function pinNavBtn(dir, label) {
+		return '<button type="button" class="at-pin-nav" data-pin-scroll="' + dir + '" hidden aria-label="' + label + '">' +
+			icon(dir < 0 ? 'chev-l' : 'chev-r') + '</button>';
+	}
+	function syncPinNav() {
+		var box = $('#at-pinned');
+		if (!box) { return; }
+		var list = $('.at-pinbar-list', box);
+		var prev = $('[data-pin-scroll="-1"]', box);
+		var next = $('[data-pin-scroll="1"]', box);
+		if (!list || !prev || !next) { return; }
+		var overflow = list.scrollWidth > list.clientWidth + 2;
+		prev.hidden = !overflow;
+		next.hidden = !overflow;
+		prev.disabled = list.scrollLeft <= 1;
+		next.disabled = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1;
+	}
+	function bindPinNav(box) {
+		var list = $('.at-pinbar-list', box);
+		if (!list) { return; }
+		$$('[data-pin-scroll]', box).forEach(function (b) {
+			b.addEventListener('click', function () {
+				var dir = parseInt(b.getAttribute('data-pin-scroll'), 10) || 0;
+				list.scrollBy({ left: dir * Math.max(160, Math.round(list.clientWidth * 0.75)), behavior: 'smooth' });
+			});
+		});
+		list.addEventListener('scroll', syncPinNav);
+		if (pinNavObs) { pinNavObs.disconnect(); }
+		if (win.ResizeObserver) {
+			pinNavObs = new win.ResizeObserver(syncPinNav);
+			pinNavObs.observe(list);
+		}
+		syncPinNav();
+		win.requestAnimationFrame(syncPinNav);
+	}
 	function renderPinned() {
 		var box = $('#at-pinned');
 		if (!box) { return; }
 		var list = A.pins.items();
 		box.innerHTML = '<div class="at-pinbar"><div class="at-pinbar-h"><span class="at-pinbar-ic">' + icon('star') + '</span><h3 id="at-pin-h">Pinned</h3><span class="at-pinbar-n">' + list.length + '</span></div>' +
-			(list.length ? '<div class="at-pinbar-list">' + list.map(pinChip).join('') + '</div>'
+			(list.length ? pinNavBtn(-1, 'Show previous pinned items') + '<div class="at-pinbar-list">' + list.map(pinChip).join('') + '</div>' + pinNavBtn(1, 'Show next pinned items')
 				: '<p class="muted at-pin-empty">Nothing pinned yet. Open a dock menu and star an item.</p>') + '</div>';
 		$$('button[data-pinkey]', box).forEach(function (b) {
 			b.addEventListener('click', function () { var it = A.byKey(b.getAttribute('data-pinkey')); if (it) { A.activate(it.a); } });
 		});
+		bindPinNav(box);
 	}
 
 	function renderTools() {
@@ -862,6 +899,7 @@
 			if (c) { copyToClipboard(c.getAttribute('data-copy')); }
 		});
 		A.pins.onChange(function () { renderPinned(); renderTools(); });
+		win.addEventListener('resize', syncPinNav);
 		if (!serverScope()) {
 			root.classList.add('at-home-nav');
 			// On the dashboard itself the Home tab is the current one, even when the server's

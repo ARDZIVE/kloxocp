@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122207",
+        "date": "2026-12-22",
+        "items": [
+            {
+                "subject": "Add scroll navigation arrows to Atlas pinned chips bar on overflow with tests and docs",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122206",
         "date": "2026-12-22",
         "items": [

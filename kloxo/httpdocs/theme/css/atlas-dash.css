@@ -433,6 +433,15 @@ body.atlas .at-home .at-pinbar-h h3 { margin: 0; font-size: 14px; font-weight: 8
 body.atlas .at-home .at-pinbar-n { min-width: 20px; padding: 1px 7px; border-radius: 99px; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 700; text-align: center; }
 body.atlas .at-home .at-pinbar-list { display: flex; flex: 1 1 auto; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 body.atlas .at-home .at-pinbar-list::-webkit-scrollbar { display: none; }
+body.atlas .at-home .at-pin-nav {
+	display: grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 0;
+	border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--ink); cursor: pointer;
+}
+body.atlas .at-home .at-pin-nav[hidden] { display: none; }
+body.atlas .at-home .at-pin-nav:hover { background: var(--accent-soft); color: var(--accent); }
+body.atlas .at-home .at-pin-nav:disabled { opacity: .35; cursor: default; }
+body.atlas .at-home .at-pin-nav:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+body.atlas .at-home .at-pin-nav svg { width: 16px; height: 16px; }
 body.atlas .at-home .at-pinchip-wrap { position: relative; flex: none; }
 body.atlas .at-home .at-pinchip {
 	display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 34px 0 8px;
