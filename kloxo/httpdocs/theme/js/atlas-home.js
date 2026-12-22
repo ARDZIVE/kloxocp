@@ -29,7 +29,110 @@
 
 	var TONES = ['indigo', 'sky', 'emerald', 'violet', 'rose', 'amber', 'slate', 'fuchsia'];
 	var TONE_BY_TITLE = { administration: 'indigo', resource: 'sky', domain: 'emerald', server: 'violet', security: 'rose', basic: 'fuchsia', advanced: 'slate' };
-	var CAT_ICON = { administration: 'users', resource: 'layers', domain: 'globe', server: 'server', security: 'shield', basic: 'mail', advanced: 'gear' };
+	var CAT_ICON = { administration: 'users', resource: 'layers', domain: 'globe', server: 'server', security: 'shield', basic: 'grid', advanced: 'gear' };
+	var CAT_SUB = {
+		administration: 'Manage clients, plans and support.',
+		resource: 'Backups, SSL certificates and who can get in.',
+		domain: 'Manage your websites, their files and databases.',
+		server: 'Check on services, restart things, tweak the system.',
+		security: 'Keep your server safe from attacks and intruders.',
+		basic: 'The tools most people use every day.',
+		advanced: 'Expert settings. Change these only if you know why.',
+		mail: 'Mailboxes, forwards and spam for this account.',
+		other: 'Tools in this category.'
+	};
+	var TOOL_DESC = {
+		'All': 'Everything in one list',
+		'Action Logs': 'History of actions taken in the panel',
+		'Servers': 'Manage connected servers',
+		'Clients': 'Create and manage client accounts',
+		'Resource Plans': 'Limits and quotas for client plans',
+		'HelpDesk': 'Support tickets from clients',
+		'Messages': 'Messages to and from clients',
+		'Password': 'Change your panel password',
+		'Recovery Console': 'Fix problems when something breaks',
+		'Custom Buttons': 'Add your own shortcut buttons',
+		'Information': 'Details about your panel and server',
+		'Update': 'Update the panel software',
+		'Advanced PHP Configure': 'Fine-tune PHP settings',
+		'Client Processing Logs': 'Logs of background jobs for clients',
+		'Auxiliary Logins': 'Extra logins with limited access',
+		'Login History': 'Who logged in, and when',
+		'Shell Access': 'Allow or restrict command-line access',
+		'DNS Templates': 'Reusable DNS records for new domains',
+		'Backup / Restore': 'Save your data, or bring it back',
+		'IP Addresses': 'Manage the server\'s IP addresses',
+		'SSL Certificates': 'Secure your sites with HTTPS',
+		'FTP Users': 'Create and manage FTP accounts',
+		'MySQL Databases': 'Create and manage MySQL databases',
+		'File Manager': 'Browse, upload and edit website files',
+		'Default Domain': 'Set the domain used by default',
+		'Cron Tasks': 'Schedule tasks to run automatically',
+		'Traceroute': 'Trace the network path to a host',
+		'Services': 'Start, stop or restart services',
+		'Processes': 'See what is running right now',
+		'Component Info': 'Versions of installed components',
+		'Command Center': 'Run common commands from the browser',
+		'Switch Program': 'Switch between web, mail or DNS programs',
+		'Timezone': 'Set the server\'s time zone',
+		'Hostname': 'Set the server\'s name',
+		'SSH Terminal': 'Open a command line in your browser',
+		'Log Manager': 'Read and manage server logs',
+		'Driver Configuration': 'Choose drivers for web, mail and DNS',
+		'Reboot': 'Restart the whole server',
+		'Poweroff': 'Shut the server down',
+		'SSH Configure': 'Settings for secure remote access',
+		'Watchdog': 'Restart services if they stop',
+		'LxGuard': 'Blocks repeated failed logins',
+		'UFW Firewall': 'Allow or block network connections',
+		'Fail2Ban': 'Auto-ban IPs that attack your server',
+		'LogWatch': 'Daily summary of server activity',
+		'Blocked IP Addresses': 'IPs currently banned from the server',
+		'SSH Authorized Keys': 'Keys allowed to log in over SSH',
+		'Mail Server Settings': 'Choose and tune your mail server',
+		'Mail Queue': 'See and clear emails waiting to be sent',
+		'Mails Per Client': 'How many emails each client sends',
+		'FTP Sessions': 'Who is connected over FTP right now',
+		'Webserver Configure': 'Choose and tune your web server',
+		'FTP Configure': 'Settings for the FTP service',
+		'PHP Module Status': 'Which PHP modules are installed',
+		'SQL Manager': 'Manage the SQL database server',
+		'MySQL Password Reset': 'Reset a MySQL password',
+		'Database Admins': 'Accounts that can manage databases',
+		'Scavenge Time': 'When automatic cleanup runs',
+		'Under Maintenance': 'Show a maintenance notice',
+		'Self Backup Configure': 'Back up the panel\'s own data',
+		'Download Configure': 'Settings for file downloads',
+		'Force Delete Server': 'Remove a server record by force',
+		'Directory Indexes': 'Choose default index pages',
+		'Upload Logo': 'Brand the panel with your logo',
+		'Control Panel Configure': 'Core settings for the panel',
+		'Skeleton And Disable': 'Default site files and disabled page',
+		'Blocked Logins': 'Accounts blocked from logging in',
+		'Notification': 'Choose which alerts you receive',
+		'Disable Policy': 'What happens to disabled accounts',
+		'Login Options': 'How people sign in to the panel',
+		'Secondary/Slave DNS Configures': 'Set up a backup DNS server',
+		'Sendmail to bans': 'Email alerts when an IP is banned',
+		'Domains': 'Create and manage this account\'s websites',
+		'Subdomains': 'Create and manage subdomains',
+		'Pointer Domains': 'Point extra names at a site',
+		'Mail Accounts': 'Create and manage mailboxes',
+		'Mail Forwards': 'Forward mail to another address',
+		'Mailing Lists': 'Create and manage mailing lists',
+		'PHP Configure': 'Tune PHP settings for this site',
+		'PHPinfo': 'See the PHP settings this site uses',
+		'Webmail': 'Open webmail for a mailbox',
+		'Limit': 'See and change this account\'s quotas',
+		'Change Plan': 'Move this account to another plan',
+		'Change Owner': 'Move this account to another parent',
+		'Login As': 'Open this account in a new tab',
+		'Disable It': 'Stop this account from working',
+		'Enable It': 'Turn this account back on',
+		'CP Disable': 'Block this account from the panel',
+		'CP Enable': 'Allow this account into the panel again'
+	};
+	var CARE_TOOL = { reboot: 1, poweroff: 1, 'force delete server': 1 };
 
 	/* ------------------------------------------------------------ small helpers */
 	function $(s, r) { return (r || doc).querySelector(s); }
@@ -315,6 +418,49 @@
 		return a.outerHTML;
 	}
 
+	function pinKeyFor(label) {
+		var list = A.items(), i;
+		for (i = 0; i < list.length; i++) {
+			if (list[i].label === label) { return list[i].key; }
+		}
+		return '';
+	}
+	function toolDesc(label) {
+		return TOOL_DESC[label] || '';
+	}
+	function careTool(label) {
+		return !!CARE_TOOL[String(label).toLowerCase()];
+	}
+	function pinBtn(label) {
+		var key = pinKeyFor(label);
+		if (!key) { return ''; }
+		var on = A.pins.has(key);
+		return '<button type="button" class="tool-pin' + (on ? ' on' : '') + '" data-pin-tool="' + A.esc(key) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + (on ? 'Unpin ' : 'Pin ') + A.esc(label) + '">' + icon('star') + '</button>';
+	}
+	function toolCard(it, q) {
+		var care = careTool(it.label);
+		var desc = toolDesc(it.label);
+		var inner = '<span class="tool-ic">' + toolIcon(it.label, it.glyph) + '</span><span class="tool-b"><span class="tool-l">' + hl(it.label, q) + '</span>' +
+			(desc ? '<span class="tool-d">' + A.esc(desc) + '</span>' : '') + '</span>';
+		var cls = 'tool' + (care ? ' tool-care' : '');
+		var hit;
+		if (it.form) {
+			hit = '<button type="button" class="' + cls + '" data-atform="' + A.esc(it.form) + '" title="' + A.esc(it.label) + '">' + inner + '</button>';
+		} else {
+			var a = it.a.cloneNode(false);
+			a.removeAttribute('style'); a.removeAttribute('id'); a.removeAttribute('onmouseover'); a.removeAttribute('onmouseout');
+			a.className = cls;
+			a.setAttribute('title', it.label);
+			a.innerHTML = inner;
+			hit = a.outerHTML;
+		}
+		return '<div class="tool-cell">' + hit + pinBtn(it.label) + '</div>';
+	}
+	function catHero(title, count, iconName, sub) {
+		return '<div class="cat-hero"><span class="cat-ic">' + icon(iconName) + '</span><div class="cat-hero-t"><div class="cat-hero-row"><h3>' + A.esc(title) + '</h3><span class="cat-n">' + count + ' tools</span></div>' +
+			(sub ? '<p class="cat-sub">' + A.esc(sub) + '</p>' : '') + '</div><p class="cat-care">A <b>red</b> icon means: use with care.</p><span class="cat-mark" aria-hidden="true">' + icon(iconName) + '</span></div>';
+	}
+
 	function pinTile(p) {
 		var href = p.a ? A.realHref(p.a) : '';
 		var ico = toolIcon(p.label, '');
@@ -345,10 +491,16 @@
 		cats.innerHTML = [['all', 'All tools', all, '']].concat(tools.map(function (s) { return [s.id, s.title, s.items.length, s.tone]; })).map(function (c) {
 			return '<button type="button" class="at-cpill' + (c[3] ? ' tone-' + c[3] : '') + '" data-cat="' + A.esc(c[0]) + '" aria-pressed="' + (c[0] === homeCat) + '">' + (c[3] ? '<i></i>' : '') + A.esc(c[1]) + '<b>' + c[2] + '</b></button>';
 		}).join('');
+		var focus = !q && homeCat !== 'all';
 		var html = tools.filter(function (s) { return q || homeCat === 'all' || s.id === homeCat; }).map(function (s) {
 			var list = s.items.filter(function (it) { return !q || it.label.toLowerCase().indexOf(q) >= 0 || s.title.toLowerCase().indexOf(q) >= 0; });
 			if (!list.length) { return ''; }
 			var ci = CAT_ICON[s.title.toLowerCase()] || 'grid';
+			if (focus) {
+				var sub = CAT_SUB[s.title.toLowerCase()] || CAT_SUB.other;
+				return '<section class="cat tone-' + s.tone + ' at-cat-focus" aria-label="' + A.esc(s.title) + '">' + catHero(s.title, list.length, ci, sub) +
+					'<div class="tgrid">' + list.map(function (it) { return toolCard(it, q); }).join('') + '</div></section>';
+			}
 			return '<section class="cat tone-' + s.tone + '" aria-label="' + A.esc(s.title) + '"><div class="cat-h"><span class="cat-ic">' + icon(ci) + '</span><h3>' + A.esc(s.title) + '</h3><span class="cat-n">' + list.length + '</span></div><div class="tgrid">' +
 				list.map(function (it) { return toolEl(it, q); }).join('') + '</div></section>';
 		}).join('');
@@ -637,6 +789,13 @@
 			renderTools();
 		});
 		wrap.addEventListener('click', function (e) {
+			var pin = e.target.closest ? e.target.closest('[data-pin-tool]') : null;
+			if (pin) {
+				e.preventDefault();
+				e.stopPropagation();
+				A.pins.toggle(pin.getAttribute('data-pin-tool'));
+				return;
+			}
 			var fb = e.target.closest ? e.target.closest('[data-atform]') : null;
 			if (fb) {
 				var fm = doc.forms[fb.getAttribute('data-atform')];
@@ -651,7 +810,7 @@
 			var c = e.target.closest ? e.target.closest('[data-copy]') : null;
 			if (c) { copyToClipboard(c.getAttribute('data-copy')); }
 		});
-		A.pins.onChange(renderPinned);
+		A.pins.onChange(function () { renderPinned(); renderTools(); });
 		if (!serverScope()) {
 			root.classList.add('at-home-nav');
 			// On the dashboard itself the Home tab is the current one, even when the server's

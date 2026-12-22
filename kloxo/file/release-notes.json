@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122203",
+        "date": "2026-12-22",
+        "items": [
+            {
+                "subject": "Enhance Atlas admin Home category chip focus view with tinted headers, descriptions, pin stars, and care warnings",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122202",
         "date": "2026-12-22",
         "items": [
