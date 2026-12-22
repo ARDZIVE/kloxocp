@@ -68,16 +68,26 @@ body.atlas .cl-selbar {
 }
 body.atlas .cl-sel-n { margin-right: auto; font-size: 13px; font-weight: 650; color: var(--btn-primary); }
 
-/* ---- client rows: identity on the first line, the same meter columns under it ---- */
+/* ---- client rows: labeled scan columns, Atlas surfaces ---- */
 body.atlas .cl-rows { container-type: inline-size; }
 body.atlas .cl-grid { display: flex; flex-direction: column; gap: 4px; }
 body.atlas .cl-cols { display: none; }
 body.atlas .cl-col { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 650; letter-spacing: 0; color: var(--muted); }
 body.atlas .cl-card {
-	--rail: var(--ok); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head meta" "ms ms" "foot foot"; align-items: center; gap: 6px 12px;
-	padding: 5px 8px 5px 10px; background: var(--surface); border: 1px solid var(--line);
+	--rail: var(--ok); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "email" "plan" "ms" "date" "foot"; align-items: center; gap: 4px 10px;
+	padding: 6px 8px 6px 10px; background: var(--surface); border: 1px solid var(--line);
 	border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(13 22 38 / .04); transition: border-color .15s, box-shadow .15s, transform .15s;
 }
+body.atlas .cl-all .cl-card { grid-template-areas: "head" "email" "plan" "parent" "ms" "date" "foot"; }
+body.atlas .cl-email { grid-area: email; }
+body.atlas .cl-plan { grid-area: plan; }
+body.atlas .cl-parent { grid-area: parent; }
+body.atlas .cl-date { grid-area: date; }
+body.atlas .cl-email, body.atlas .cl-plan, body.atlas .cl-parent, body.atlas .cl-date { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+body.atlas .cl-k { display: none; flex: none; font-size: 11px; font-weight: 650; color: var(--muted); }
+body.atlas .cl-v { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--ink); }
+body.atlas .cl-email, body.atlas .cl-plan, body.atlas .cl-parent, body.atlas .cl-date { overflow: hidden; }
+body.atlas .cl-cols-id, body.atlas .cl-col-email, body.atlas .cl-col-plan, body.atlas .cl-col-parent, body.atlas .cl-col-date { display: none; }
 body.atlas .cl-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--rail); }
 body.atlas .cl-card.cl-near { --rail: var(--warn); }
 body.atlas .cl-card.cl-over { --rail: var(--bad); }
@@ -105,7 +115,8 @@ body.atlas .cl-av {
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.atlas .cl-av { color: hsl(var(--av-h) 85% 86%); background: hsl(var(--av-h) 45% 26%); } }
 :root[data-theme="dark"] body.atlas .cl-av { color: hsl(var(--av-h) 85% 86%); background: hsl(var(--av-h) 45% 26%); }
 body.atlas .cl-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0; }
-body.atlas .cl-name-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; }
+body.atlas .cl-name-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; }
+body.atlas .cl-site { flex: 1 0 100%; }
 html body.atlas .cl .cl-name { flex: none; font: 700 13.5px/1.15 var(--font); color: var(--ink); text-decoration: none; }
 html body.atlas .cl a.cl-name:hover { color: var(--accent); }
 body.atlas .cl-site { min-width: 0; font-size: 12.5px; line-height: 1.15; font-weight: 650; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -140,7 +151,7 @@ body.atlas .cl-m-warn { --mc: var(--warn); }
 body.atlas .cl-m-bad { --mc: var(--bad); }
 body.atlas .cl-m-na .cl-m-v { color: var(--muted); font-weight: 550; }
 body.atlas .cl-m-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; margin-bottom: 3px; }
-body.atlas .cl-m-k { display: inline-flex; min-width: 0; align-items: center; gap: 5px; font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+body.atlas .cl-m-k { display: inline-flex; min-width: 0; align-items: center; gap: 5px; font-size: 11px; font-weight: 650; letter-spacing: 0; color: var(--muted); }
 body.atlas .cl-m-k em { font-style: normal; }
 body.atlas .cl-m-k .cl-ic { width: 12px; height: 12px; }
 body.atlas .cl-m-v { font: 600 12px var(--mono, ui-monospace, monospace); color: var(--ink); white-space: nowrap; }
@@ -172,28 +183,43 @@ html body.atlas .cl a.cl-act {
 html body.atlas .cl a.cl-act:hover { background: var(--btn-ghost-hover); color: var(--accent); }
 html body.atlas .cl a.cl-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* wide enough: one band — identity, meters, switches, actions */
+/* wide enough: one labeled band, like the old list, in the Atlas row */
 @container (min-width: 860px) {
 	body.atlas .cl-cols {
-		display: grid; grid-template-columns: minmax(280px, 1.35fr) minmax(0, 2.15fr) 64px var(--cl-acts, 176px);
+		display: grid; grid-template-columns: minmax(220px, 1.45fr) minmax(150px, 1.05fr) minmax(96px, .72fr) 128px 78px var(--cl-acts, 176px);
 		gap: 8px; align-items: end; padding: 0 8px 2px 10px; box-sizing: border-box;
 	}
-	body.atlas .cl-cols-id { display: block; }
+	body.atlas .cl-all .cl-cols {
+		grid-template-columns: minmax(210px, 1.4fr) minmax(148px, 1fr) minmax(92px, .7fr) 72px 128px 78px var(--cl-acts, 176px);
+	}
+	body.atlas .cl-cols-id, body.atlas .cl-col-email, body.atlas .cl-col-plan, body.atlas .cl-col-date { display: block; }
+	body.atlas .cl-all .cl-col-parent { display: block; }
 	body.atlas .cl-cols-meta { display: none; }
 	body.atlas .cl-cols-sw, body.atlas .cl-cols-acts { display: block; }
-	body.atlas .cl-cols .cl-ms { grid-area: auto; width: 100%; padding: 0; border-top: 0; }
 	body.atlas .cl-card {
-		grid-template-columns: minmax(280px, 1.35fr) minmax(0, 2.15fr) 64px var(--cl-acts, 176px);
-		grid-template-areas: "head ms sws acts";
-		gap: 8px;
-		padding: 4px 8px 4px 10px;
+		grid-template-columns: minmax(220px, 1.45fr) minmax(150px, 1.05fr) minmax(96px, .72fr) 128px 78px var(--cl-acts, 176px);
+		grid-template-areas: "head email plan date sws acts" "ms ms ms ms ms ms";
+		gap: 4px 8px;
+		padding: 6px 8px 6px 10px;
 		align-items: center;
 	}
-	body.atlas .cl-ms { grid-template-columns: 0.85fr 1.15fr 1.25fr 0.7fr 1.2fr 0.7fr; gap: 2px 6px; padding-top: 0; border-top: 0; }
-	body.atlas .cl-has-clients .cl-ms { grid-template-columns: 0.8fr 0.7fr 1.1fr 1.2fr 0.65fr 1.15fr 0.65fr; }
-	body.atlas .cl-card .cl-m-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+	body.atlas .cl-all .cl-card {
+		grid-template-columns: minmax(210px, 1.4fr) minmax(148px, 1fr) minmax(92px, .7fr) 72px 128px 78px var(--cl-acts, 176px);
+		grid-template-areas: "head email plan parent date sws acts" "ms ms ms ms ms ms ms";
+	}
+	body.atlas .cl-name-row { flex-wrap: nowrap; }
+	body.atlas .cl-site { flex: 0 1 auto; }
+	body.atlas .cl-date .cl-v { font-variant-numeric: tabular-nums; font-size: 12px; }
+	body.atlas .cl-cols-sw { text-align: center; }
+	body.atlas .cl-email, body.atlas .cl-plan, body.atlas .cl-parent, body.atlas .cl-date { display: block; }
+	body.atlas .cl-k { display: none; }
+	body.atlas .cl-ms { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px 10px; padding-top: 4px; border-top: 1px solid var(--line); }
+	body.atlas .cl-has-clients .cl-ms { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+	body.atlas .cl-card .cl-m-k { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 	body.atlas .cl-m { position: relative; }
-	body.atlas .cl-m-top { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 0; margin-bottom: 2px; }
+	body.atlas .cl-m-top { flex-wrap: nowrap; align-items: baseline; justify-content: space-between; gap: 4px; margin-bottom: 2px; }
+	body.atlas .cl-m-k { letter-spacing: 0; }
+	body.atlas .cl-m-k em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	body.atlas .cl-m-v { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; }
 	body.atlas .cl-foot { display: contents; }
 	html body.atlas .cl button.cl-sw span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -217,6 +243,8 @@ body.atlas .cl-empty-ico .cl-ic { width: 24px; height: 24px; }
 	body.atlas .cl-name-row { flex-wrap: wrap; }
 	body.atlas .cl-facts { flex-wrap: wrap; }
 	body.atlas .cl-facts-rest { white-space: normal; overflow-wrap: anywhere; }
+	body.atlas .cl-k { display: inline; }
+	body.atlas .cl-v { white-space: normal; overflow-wrap: anywhere; }
 }
 
 @media (max-width: 760px) {
@@ -224,7 +252,8 @@ body.atlas .cl-empty-ico .cl-ic { width: 24px; height: 24px; }
 	body.atlas .cl-hero .bk-chip { min-width: 0; }
 	body.atlas .cl-hero-act { margin-left: 0; width: 100%; }
 	html body.atlas .cl a.cl-btn { flex: 1 1 0; justify-content: center; }
-	body.atlas .cl-card { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "ms" "foot"; gap: 4px; padding: 6px 8px 6px 10px; }
+	body.atlas .cl-card { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "email" "plan" "ms" "date" "foot"; gap: 4px; padding: 6px 8px 6px 10px; }
+	body.atlas .cl-all .cl-card { grid-template-areas: "head" "email" "plan" "parent" "ms" "date" "foot"; }
 	body.atlas .cl-search { max-width: none; flex-basis: 100%; margin: 0; }
 	body.atlas .cl-ms { grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 0; padding-top: 2px; }
 	body.atlas .cl-foot { padding-top: 2px; }

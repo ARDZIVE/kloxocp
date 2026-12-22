@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122218",
+        "date": "2026-12-22",
+        "items": [
+            {
+                "subject": "Refine Atlas clients board layout to match legacy scan columns with explicit Email, Plan, Parent, and Date fields",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122217",
         "date": "2026-12-22",
         "items": [

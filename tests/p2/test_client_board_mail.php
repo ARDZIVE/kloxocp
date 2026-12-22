@@ -101,8 +101,8 @@ check(str_contains($js, "meter('Mailboxes', 'mail', acc)"), 'the Clients card dr
 check(str_contains($js, "meter('Mail space', 'mail', sp, fmtMb)"), 'the Clients card draws a Mail space meter');
 check(str_contains($js, "ms.appendChild(meter('Databases'"), 'every card keeps a Databases meter so the columns line up');
 check(str_contains($js, "['Mails', nMail"), 'the hero counts mail accounts');
-check(str_contains($css, '0.85fr 1.15fr 1.25fr 0.7fr 1.2fr 0.7fr'), 'wide rows use the same six meter columns, with extra room for sizes');
-check(str_contains($css, '"head ms sws acts"'), 'a wide row keeps the meters on the same band as the client');
+check(str_contains($css, 'repeat(6, minmax(0, 1fr))'), 'wide rows use the same six meter columns');
+check(str_contains($css, '"ms ms ms ms ms ms"'), 'a wide row keeps the meters on the line under the client');
 check(str_contains($js, 'cl-site') && str_contains($cl, 'function boardSites'), 'the row names the site the client hosts');
 
 printf("%d passed, %d failed\n", $pass, $fail);

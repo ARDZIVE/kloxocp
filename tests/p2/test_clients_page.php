@@ -38,7 +38,7 @@ check(strpos($html, 'atlas-clients.css') !== false && strpos($html, 'atlas-clien
 /* ---- JS safety and behaviour contracts ---- */
 check(substr_count($js, 'innerHTML') === 1 && strpos($js, 'n.innerHTML = html;') !== false, 'innerHTML is only the static-markup helper (plus a comment)');
 check(preg_match('/el\([^)]*\+\s*c\.(id|email|plan)\b/', $js) !== 1, 'client fields are not concatenated into markup');
-check(strpos($js, 'nm.textContent = id;') !== false && strpos($js, 'bits.push(c.email)') !== false && strpos($js, "txt('span', 'cl-facts-rest'") !== false, 'name and email reach the page via textContent');
+check(strpos($js, 'nm.textContent = id;') !== false && strpos($js, "scanCell('cl-email', 'Email', c.email") !== false && strpos($js, "txt('span', 'cl-facts-rest'") !== false, 'name and email reach the page via textContent');
 check(strpos($js, "getAttribute('href')") !== false && strpos($js, 'insidelist') !== false, 'row links are the legacy hrefs');
 check(strpos($js, 'link.click()') !== false && strpos($js, 'win.confirm(') !== false, 'switches click the legacy toggle link after a confirm');
 check(strpos($js, "'data-at-error-cl'") !== false, 'failures are recorded on <html>');
@@ -48,8 +48,9 @@ check(strpos($js, 'if (win.AtlasClients) { return; }') !== false, 'the script ha
 
 /* ---- CSS ---- */
 check(substr_count($css, 'body.atlas') > 40 && strpos($css, 'prefers-color-scheme: dark') !== false && strpos($css, '@media (max-width: 760px)') !== false, 'CSS is scoped to body.atlas, has dark and phone rules');
-check(strpos($css, '@container (min-width: 860px)') !== false && strpos($css, 'container-type: inline-size') !== false && strpos($css, 'grid-template-areas: "head ms sws acts"') !== false, 'a wide client row is one band: identity, meters, switches and actions');
-check(strpos($css, 'body.atlas .cl-cols') !== false && strpos($css, '.cl-card .cl-m-k') !== false && strpos($js, "Mailboxes: 'Mail'") !== false && strpos($js, '--cl-acts') !== false, 'wide rows hide the repeated meter labels and size the action column to the icons');
+check(strpos($css, '@container (min-width: 860px)') !== false && strpos($css, 'container-type: inline-size') !== false && strpos($css, '"head email plan date sws acts"') !== false && strpos($css, '"head email plan parent date sws acts"') !== false, 'a wide client row shows client, email, plan, parent and date, with usage on the line under them');
+check(strpos($css, 'body.atlas .cl-cols') !== false && strpos($css, "txt('span', 'cl-cols-id', 'Client')") === false && strpos($js, "txt('span', 'cl-cols-id', 'Client')") !== false && strpos($js, '--cl-acts') !== false, 'wide rows use a labeled header and size the action column to the icons');
+check(strpos($js, "scanCell('cl-plan', 'Plan'") !== false && strpos($js, "scanCell('cl-date', 'Date'") !== false && strpos($js, "scanCell('cl-parent', 'Parent'") !== false && strpos($cl, 'function boardParentName') !== false && strpos($cl, "'parent' =>") !== false, 'each row shows plan and date, and All Clients shows the parent login');
 check(strpos($css, '.cl-hide') !== false, 'legacy parts are hidden with .cl-hide, not removed');
 
 /* ---- syntax ---- */
@@ -59,9 +60,10 @@ check(strpos($js, 'ev.shiftKey') !== false && strpos($js, 'lastPick') !== false,
 check(strpos($js, "'<span>Select all</span>'") !== false && strpos($js, 'setChecked(cd, true)') !== false, 'the selection bar has Select all (visible rows) and Clear');
 check(strpos($js, 'rowsById[cd._id].cb.checked = on;') !== false, 'every selection change is mirrored to the legacy checkbox that Delete and Message submit');
 check(preg_match('/\.cl-sel \{[^}]*width: 28px; min-height: 28px/', $css) === 1 && strpos($css, 'body.atlas .cl-card { cursor: pointer; }') !== false, 'the tick has a 28px hit area and the row shows a pointer');
-check(strpos($js, "Since ' + fmtDate(c.created)") !== false && strpos($css, 'width: 28px; height: 28px') !== false, 'the date stays on the row title and the avatar is compact');
-check(strpos($cl, "'domain' =>") !== false && strpos($cl, "'owner' =>") !== false && strpos($js, 'c.domain') !== false && strpos($js, "'Customer of ' + c.owner") !== false && strpos($js, "bits.push('Customer of ' + c.owner)") !== false, 'each client shows the site it hosts, and All Clients names the reseller');
-check(strpos($js, 'Login blocked') !== false && strpos($js, 'cl-name-row') !== false && strpos($js, "txt('span', 'cl-flag', state)") !== false && strpos($js, '!(c.on && c.cp)') !== false, 'a blocked or disabled row states that on the second line');
+check(strpos($js, "scanCell('cl-date', 'Date'") !== false && strpos($js, "p(d.getHours())") !== false && strpos($css, 'width: 28px; height: 28px') !== false, 'the date column shows the day and time, and the avatar is compact');
+check(strpos($js, "cl-cols-sw', 'On'") !== false && strpos($css, 'body.atlas .cl-site { flex: 0 1 auto; }') !== false, 'the switch column is labeled and a wide row keeps the site beside the client name');
+check(strpos($cl, "'domain' =>") !== false && strpos($cl, "'parent' =>") !== false && strpos($js, 'c.domain') !== false && strpos($js, "scanCell('cl-parent', 'Parent', c.parent") !== false, 'each client shows the site it hosts, and All Clients shows the parent');
+check(strpos($js, 'Login blocked') !== false && strpos($js, 'cl-name-row') !== false && strpos($js, "txt('span', 'cl-flag', state)") !== false && strpos($js, '!(c.on && c.cp)') !== false, 'a blocked or disabled row states that under the client name');
 check(strpos($js, "um[1] + ' / ' + lm[1]") !== false, 'a limited size reads as 18 / 20 GB so the meter value stays short');
 check(strpos($js, "c.on && c.cp") !== false && strpos($js, "['lock', 'Login blocked'") !== false, 'Active means the account is on and the panel login is allowed');
 check(strpos($js, "fill.style.width = '0%'") !== false && strpos($css, 'body.atlas .cl-m-free { display: none; }') !== false, 'an unlimited quota shows the amount and no fake usage bar');

@@ -542,6 +542,17 @@ class Client extends ClientBase
 		return ($owner === 'admin') ? '' : $owner;
 	}
 
+	/** Parent login for the All Clients Parent column. admin stays visible, unlike boardOwnerName. */
+	static function boardParentName($parentClname): string
+	{
+		$parent = (string) $parentClname;
+		if (!preg_match('/^client-([A-Za-z0-9._-]{1,64})$/', $parent, $m)) {
+			return '';
+		}
+
+		return $m[1];
+	}
+
 	/** @return array<string,int> */
 	static function boardChildCounts(): array
 	{
@@ -709,6 +720,7 @@ class Client extends ClientBase
 					'email' => trim((string) $o->contactemail),
 					'domain' => (isset($sites[$id]) && is_string($sites[$id])) ? $sites[$id] : '',
 					'owner' => self::boardOwnerName($o->parent_clname ?? ''),
+					'parent' => self::boardParentName($o->parent_clname ?? ''),
 					'plan' => $plan,
 					'on' => ((string) $o->status !== 'off'),
 					'cp' => ((string) $o->cpstatus !== 'off'),
