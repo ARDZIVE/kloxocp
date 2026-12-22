@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122220",
+        "date": "2026-12-22",
+        "items": [
+            {
+                "subject": "Add grey background band to usage meters row in Atlas clients board",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122219",
         "date": "2026-12-22",
         "items": [

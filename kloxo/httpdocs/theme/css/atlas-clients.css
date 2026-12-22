@@ -145,7 +145,7 @@ body.atlas .cl-chip-warn { color: var(--warn); background: color-mix(in srgb, va
 body.atlas .cl-since { margin-left: 0; font-size: 12px; color: var(--muted); }
 
 /* ---- meters ---- */
-body.atlas .cl-ms { grid-area: ms; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; padding-top: 4px; border-top: 1px solid var(--line); }
+body.atlas .cl-ms { grid-area: ms; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; margin: 2px -8px 0 -10px; padding: 6px 8px 6px 10px; border-top: 1px solid var(--line); background: var(--bg); }
 body.atlas .cl-m { min-width: 0; --mc: var(--accent); }
 body.atlas .cl-m-warn { --mc: var(--warn); }
 body.atlas .cl-m-bad { --mc: var(--bad); }
@@ -200,7 +200,7 @@ html body.atlas .cl a.cl-act:focus-visible { outline: 2px solid var(--accent); o
 		grid-template-columns: minmax(220px, 1.45fr) minmax(150px, 1.05fr) minmax(96px, .72fr) 128px 78px var(--cl-acts, 176px);
 		grid-template-areas: "head email plan date sws acts" "ms ms ms ms ms ms";
 		gap: 4px 8px;
-		padding: 6px 8px 6px 10px;
+		padding: 6px 8px 0 10px;
 		align-items: center;
 	}
 	body.atlas .cl-all .cl-card {
@@ -213,7 +213,7 @@ html body.atlas .cl a.cl-act:focus-visible { outline: 2px solid var(--accent); o
 	body.atlas .cl-cols-sw { text-align: center; }
 	body.atlas .cl-email, body.atlas .cl-plan, body.atlas .cl-parent, body.atlas .cl-date { display: block; }
 	body.atlas .cl-k { display: none; }
-	body.atlas .cl-ms { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px 10px; padding-top: 4px; border-top: 1px solid var(--line); }
+	body.atlas .cl-ms { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px 10px; margin: 2px -8px 0 -10px; padding: 6px 8px 6px 10px; border-top: 1px solid var(--line); background: var(--bg); }
 	body.atlas .cl-has-clients .cl-ms { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 	body.atlas .cl-card .cl-m-k { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 	body.atlas .cl-m { position: relative; }
@@ -255,6 +255,7 @@ body.atlas .cl-empty-ico .cl-ic { width: 24px; height: 24px; }
 	body.atlas .cl-card { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "email" "plan" "ms" "date" "foot"; gap: 4px; padding: 6px 8px 6px 10px; }
 	body.atlas .cl-all .cl-card { grid-template-areas: "head" "email" "plan" "parent" "ms" "date" "foot"; }
 	body.atlas .cl-search { max-width: none; flex-basis: 100%; margin: 0; }
-	body.atlas .cl-ms { grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 0; padding-top: 2px; }
+	body.atlas .cl-ms { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 2px -8px 0 -10px; padding: 6px 8px 6px 10px; border-top: 1px solid var(--line); background: var(--bg); }
+	body.atlas .cl-date, body.atlas .cl-foot { padding-bottom: 2px; }
 	body.atlas .cl-foot { padding-top: 2px; }
 }
