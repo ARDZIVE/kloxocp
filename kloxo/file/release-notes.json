@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122217",
+        "date": "2026-12-22",
+        "items": [
+            {
+                "subject": "Refine Atlas clients board layout for a more compact single-band design and streamlined meter columns",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122216",
         "date": "2026-12-22",
         "items": [

@@ -308,7 +308,12 @@
 			cols.appendChild(el('span', 'cl-cols-id'));
 			cols.appendChild(el('span', 'cl-cols-meta'));
 			var cms = el('div', 'cl-ms');
-			meterCols.forEach(function (label) { cms.appendChild(txt('span', 'cl-col', label)); });
+			var shortCol = { Domains: 'Domains', Clients: 'Clients', Traffic: 'Traffic', Disk: 'Disk', Mailboxes: 'Mail', 'Mail space': 'Space', Databases: 'DBs' };
+			meterCols.forEach(function (label) {
+				var col = txt('span', 'cl-col', shortCol[label] || label);
+				col.title = label;
+				cms.appendChild(col);
+			});
 			cols.appendChild(cms);
 			cols.appendChild(el('span', 'cl-cols-sw'));
 			cols.appendChild(el('span', 'cl-cols-acts'));
@@ -328,7 +333,11 @@
 		function quotaText(q, fmt) {
 			var used = qty(q && q.used, fmt);
 			if (!q || q.limit === null || q.limit === undefined) { return used; }
-			return used + ' / ' + qty(q.limit, fmt);
+			var lim = qty(q.limit, fmt);
+			var um = /^(.*)\s(TB|GB|MB)$/.exec(used);
+			var lm = /^(.*)\s(TB|GB|MB)$/.exec(lim);
+			if (um && lm && um[2] === lm[2]) { return um[1] + ' / ' + lm[1] + ' ' + um[2]; }
+			return used + ' / ' + lim;
 		}
 		function meter(label, icon, q, fmt) {
 			q = q || { used: 0, limit: null };
@@ -378,6 +387,7 @@
 			b.type = 'button';
 			b.setAttribute('role', 'switch');
 			b.setAttribute('aria-checked', on ? 'true' : 'false');
+			b.title = label;
 			b.appendChild(txt('span', null, label));
 			if (!link) { b.disabled = true; return b; }
 			b.addEventListener('click', function () {
@@ -427,32 +437,31 @@
 			nm.textContent = id;
 			var nameRow = el('div', 'cl-name-row');
 			nameRow.appendChild(nm);
-			var state = !c.on ? 'Disabled' : (!c.cp ? 'Login blocked' : 'Active');
-			var st = el('span', 'cl-state ' + (!c.on ? 'cl-state-off' : (!c.cp ? 'cl-state-lock' : 'cl-state-on')));
-			st.appendChild(doc.createTextNode(state));
-			nameRow.appendChild(st);
-			if (w >= 100) { var o = el('span', 'cl-chip cl-chip-bad', svg('alert')); o.appendChild(doc.createTextNode('Over limit')); nameRow.appendChild(o); }
-			else if (w >= 90) { var n = el('span', 'cl-chip cl-chip-warn', svg('alert')); n.appendChild(doc.createTextNode('Near limit')); nameRow.appendChild(n); }
-			who.appendChild(nameRow);
 			if (c.domain) {
 				var site = txt('span', 'cl-site', c.domain);
 				site.title = 'Hosts ' + c.domain;
-				who.appendChild(site);
+				nameRow.appendChild(site);
 			}
-			var facts = [];
-			if (c.realname && c.realname !== id) { facts.push(c.realname); }
-			facts.push(t[0]);
-			if (data.all && c.owner) { facts.push('Customer of ' + c.owner); }
-			if (c.plan) { facts.push(c.plan); }
-			var fact = txt('span', 'cl-facts', facts.join(' \u00b7 '));
-			fact.title = facts.join(' \u00b7 ');
+			who.appendChild(nameRow);
+			var state = !c.on ? 'Disabled' : (!c.cp ? 'Login blocked' : 'Active');
+			var bits = [];
+			if (data.all && c.owner) { bits.push('Customer of ' + c.owner); }
+			else { bits.push(t[0]); }
+			if (c.realname && c.realname !== id) { bits.push(c.realname); }
+			if (c.email) { bits.push(c.email); }
+			var fact = el('span', 'cl-facts' + (!c.on ? ' cl-facts-off' : (!c.cp ? ' cl-facts-lock' : '')));
+			if (!(c.on && c.cp)) { fact.appendChild(txt('span', 'cl-flag', state)); }
+			if (w >= 100) { fact.appendChild(txt('span', 'cl-flag cl-flag-bad', 'Over limit')); }
+			else if (w >= 90) { fact.appendChild(txt('span', 'cl-flag cl-flag-warn', 'Near limit')); }
+			var rest = txt('span', 'cl-facts-rest', bits.join(' \u00b7 '));
+			if (!c.email) { rest.classList.add('cl-dim'); }
+			fact.appendChild(rest);
+			var tip = [state].concat(w >= 100 ? ['Over limit'] : (w >= 90 ? ['Near limit'] : []), bits);
+			if (c.plan) { tip.push(c.plan); }
+			if (c.created) { tip.push('Since ' + fmtDate(c.created)); }
+			fact.title = tip.join(' \u00b7 ');
 			who.appendChild(fact);
-			var mailLine = c.email || 'No email address';
-			if (c.created) { mailLine += ' \u00b7 Since ' + fmtDate(c.created); }
-			var em = txt('span', 'cl-mail', mailLine);
-			if (!c.email) { em.classList.add('cl-dim'); }
-			em.title = (c.email || 'No email address') + (c.created ? ' \u00b7 Since ' + fmtDate(c.created) : '');
-			who.appendChild(em);
+			el0.title = tip.join(' \u00b7 ');
 			head.appendChild(who);
 			el0.appendChild(head);
 
@@ -520,6 +529,9 @@
 			return el0;
 		}
 		shown.forEach(function (id) { var cd = card(id); cardEls.push(cd); grid.appendChild(cd); });
+		var maxActs = 1;
+		cardEls.forEach(function (cd) { maxActs = Math.max(maxActs, cd.querySelectorAll('.cl-act').length); });
+		rows.style.setProperty('--cl-acts', (maxActs * 24 + 8) + 'px');
 
 		function visible(cd) {
 			var c = byId[cd._id];
