@@ -29,6 +29,25 @@
 
 	var TONES = ['indigo', 'sky', 'emerald', 'violet', 'rose', 'amber', 'slate', 'fuchsia'];
 	var TONE_BY_TITLE = { administration: 'indigo', resource: 'sky', domain: 'emerald', server: 'violet', security: 'rose', basic: 'fuchsia', advanced: 'slate' };
+	var CAT_ORDER = ['basic', 'domain', 'resource', 'security', 'server', 'administration', 'advanced'];
+	function catRank(title) {
+		var t = String(title || '').toLowerCase().replace(/\s+/g, ' ').trim();
+		var i, name;
+		for (i = 0; i < CAT_ORDER.length; i++) {
+			name = CAT_ORDER[i];
+			if (t === name || t.indexOf(name + ' ') === 0 || t.indexOf(name + ' \u00bb') === 0) { return i; }
+		}
+		if (t === 'task' || t.indexOf('task ') === 0) { return 1; }
+		return 1000;
+	}
+	function sortCats(list) {
+		return list.map(function (s, i) { return { s: s, i: i }; }).sort(function (a, b) {
+			var ra = catRank(a.s.title), rb = catRank(b.s.title);
+			if (ra === 1000) { ra += a.i; }
+			if (rb === 1000) { rb += b.i; }
+			return ra - rb;
+		}).map(function (x) { return x.s; });
+	}
 	var CAT_ICON = { administration: 'users', resource: 'layers', domain: 'globe', server: 'server', security: 'shield', basic: 'grid', advanced: 'gear' };
 	var CAT_SUB = {
 		administration: 'Manage clients, plans and support.',
@@ -394,7 +413,7 @@
 			});
 			if (list.length) { out.push({ id: s.id || ('sec' + i), title: title, tone: toneFor(title, out.length), items: list }); }
 		});
-		return out;
+		return sortCats(out);
 	}
 
 	function toolIcon(label, glyph) {

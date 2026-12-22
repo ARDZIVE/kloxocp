@@ -106,6 +106,17 @@
 		home: 'home', administration: 'users', resource: 'layers', advanced: 'sliders',
 		server: 'server', security: 'shield', basic: 'db', task: 'tasks'
 	};
+	// Home stays first. The rest follow the owner's section order; unknown keys keep their place at the end.
+	var SECTION_ORDER = ['home', 'basic', 'task', 'resource', 'security', 'server', 'administration', 'advanced'];
+	function sortSections(list) {
+		var rank = {};
+		SECTION_ORDER.forEach(function (k, i) { rank[k] = i; });
+		return list.map(function (sec, i) { return { sec: sec, i: i }; }).sort(function (a, b) {
+			var ra = Object.prototype.hasOwnProperty.call(rank, a.sec.key) ? rank[a.sec.key] : 1000 + a.i;
+			var rb = Object.prototype.hasOwnProperty.call(rank, b.sec.key) ? rank[b.sec.key] : 1000 + b.i;
+			return ra - rb;
+		}).map(function (x) { return x.sec; });
+	}
 
 	/* ------------------------------------------------------------ small dom helpers */
 	function el(tag, cls, html) {
@@ -232,6 +243,7 @@
 				sec.groups = sec.groups.filter(function (g) { return g.items.length; });
 				m.sections.push(sec);
 			});
+			m.sections = sortSections(m.sections);
 		}
 		var right = doc.querySelectorAll('#menu_div .div_menu_right a');
 		if (right.length) {

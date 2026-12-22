@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122206",
+        "date": "2026-12-22",
+        "items": [
+            {
+                "subject": "Sort Atlas home chips and dock sections consistently by category order with tests and documentation",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122205",
         "date": "2026-12-22",
         "items": [
