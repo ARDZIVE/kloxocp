@@ -29,7 +29,7 @@
 
 	var TONES = ['indigo', 'sky', 'emerald', 'violet', 'rose', 'amber', 'slate', 'fuchsia'];
 	var TONE_BY_TITLE = { administration: 'indigo', resource: 'sky', domain: 'emerald', server: 'violet', security: 'rose', basic: 'fuchsia', advanced: 'slate' };
-	var CAT_ORDER = ['basic', 'domain', 'resource', 'security', 'server', 'administration', 'advanced'];
+	var CAT_ORDER = ['administration', 'basic', 'domain', 'resource', 'security', 'server', 'advanced'];
 	function catRank(title) {
 		var t = String(title || '').toLowerCase().replace(/\s+/g, ' ').trim();
 		var i, name;
@@ -37,7 +37,7 @@
 			name = CAT_ORDER[i];
 			if (t === name || t.indexOf(name + ' ') === 0 || t.indexOf(name + ' \u00bb') === 0) { return i; }
 		}
-		if (t === 'task' || t.indexOf('task ') === 0) { return 1; }
+		if (t === 'task' || t.indexOf('task ') === 0) { return 2; }
 		return 1000;
 	}
 	function sortCats(list) {

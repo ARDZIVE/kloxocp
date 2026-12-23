@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122301",
+        "date": "2026-12-23",
+        "items": [
+            {
+                "subject": "Update Atlas category order to place Administration first on Home",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122222",
         "date": "2026-12-22",
         "items": [
