@@ -183,6 +183,8 @@ body.atlas .fm-badge-folder .fm-ic { fill: #f59e0b; stroke: #9a3412; }
 	:root:not([data-theme="light"]) body.atlas .fm-badge-folder .fm-ic { fill: #f59e0b; stroke: #fdba74; }
 }
 body.atlas .fm-k-zip .fm-type { color: var(--warn); }
+body.atlas .fm-k-gz .fm-type { color: var(--btn-primary); background: var(--btn-primary-tint); }
+body.atlas .fm-k-gz .fm-type .fm-ic { width: 18px; height: 18px; }
 body.atlas .fm-k-image .fm-type { color: var(--ok); }
 body.atlas .fm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; color: var(--ink) !important; text-decoration: none !important; }
 html body.atlas .fm a.fm-name:hover { color: var(--btn-primary) !important; }

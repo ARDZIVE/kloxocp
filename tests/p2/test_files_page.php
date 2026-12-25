@@ -77,6 +77,7 @@ check(str_contains($js, 'function openFmModal') && str_contains($js, 'DOMParser'
 check(str_contains($css, '.fm-modal') && str_contains($js, 'function bindFileModal') && str_contains($js, 'function ensureSendChmod'), 'the modal keeps the real chmod and rename forms');
 check(str_contains($js, "tbtn('dot', 'eye', 'Hidden')") && str_contains($js, 'fill="currentColor" stroke="none"') && !str_contains($js, 's4-7 10-7'), 'the Hidden button uses an eye, not the mark that looked like @');
 check(str_contains($js, 'function parentUp') && str_contains($js, "upA.textContent = '..'") && str_contains($js, 'list.insertBefore(upRow, list.firstChild)') && str_contains($css, '.fm-k-up'), 'the first list line goes up when the folder has a parent');
+check(str_contains($js, "return 'gz'") && str_contains($js, 'gz:') && str_contains($css, '.fm-k-gz') && str_contains($css, 'btn-primary-tint'), 'files ending in .gz use the gzip icon');
 
 echo "\n$ok passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

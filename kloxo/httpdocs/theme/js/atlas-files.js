@@ -27,6 +27,7 @@
 		folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
 		file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
 		zip: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 8v.01M10 11v.01M10 14v.01M12 17h-4"/>',
+		gz: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><rect x="8" y="12" width="8" height="6" rx="1"/><path d="M10 15h4"/>',
 		image: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 15-5-5-9 9"/>',
 		link: '<path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7.1-7.1l-1.2 1.2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7.1 7.1l1.2-1.2"/>',
 		up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
@@ -155,7 +156,8 @@
 		if (/trash/.test(t) || n === '.trash') { return 'trash'; }
 		if (/dir|folder/.test(t)) { return 'folder'; }
 		if (/link/.test(t)) { return 'link'; }
-		if (/zip|tgz|tbz|tar|gz|bz2|xz|7z|rar/.test(t) || /\.(zip|tgz|tar|gz|bz2|xz|7z|rar)$/.test(n)) { return 'zip'; }
+		if (/\.gz$/.test(n) || t === 'gz') { return 'gz'; }
+		if (/zip|tgz|tbz|tar|bz2|xz|7z|rar/.test(t) || /\.(zip|tgz|tar|bz2|xz|7z|rar)$/.test(n)) { return 'zip'; }
 		if (/image|html/.test(t) || /\.(png|jpe?g|gif|webp|svg|ico)$/.test(n)) { return 'image'; }
 		return 'file';
 	}
@@ -567,11 +569,12 @@
 				acts.appendChild(rn);
 			}
 			if (r.downloadHref) {
-				var dn = el('a', r.kind === 'zip' ? 'fm-act fm-dl' : 'fm-act', svg('download'));
+				var packed = r.kind === 'zip' || r.kind === 'gz';
+				var dn = el('a', packed ? 'fm-act fm-dl' : 'fm-act', svg('download'));
 				dn.href = r.downloadHref;
 				dn.title = 'Download';
 				dn.setAttribute('data-kloxo-nobusy', '');
-				if (r.kind === 'zip') { dn.appendChild(txt('span', null, 'Download')); }
+				if (packed) { dn.appendChild(txt('span', null, 'Download')); }
 				acts.appendChild(dn);
 			}
 			if (r.permHref) {
