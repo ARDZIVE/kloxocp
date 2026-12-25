@@ -78,6 +78,40 @@ check(str_contains($css, '.fm-modal') && str_contains($js, 'function bindFileMod
 check(str_contains($js, "tbtn('dot', 'eye', 'Hidden')") && str_contains($js, 'fill="currentColor" stroke="none"') && !str_contains($js, 's4-7 10-7'), 'the Hidden button uses an eye, not the mark that looked like @');
 check(str_contains($js, 'function parentUp') && str_contains($js, "upA.textContent = '..'") && str_contains($js, 'list.insertBefore(upRow, list.firstChild)') && str_contains($css, '.fm-k-up'), 'the first list line goes up when the folder has a parent');
 check(str_contains($js, "return 'gz'") && str_contains($js, 'gz:') && str_contains($css, '.fm-k-gz') && str_contains($css, 'btn-primary-tint'), 'files ending in .gz use the gzip icon');
+check(str_contains($js, 'function typeWord') && !str_contains($js, '/previous|up|back/'), 'the up icon uses the type word, not a path that contains up or back');
+if ($node !== '') {
+	$kindJs = <<<'JS'
+const fs = require('fs');
+const src = fs.readFileSync(process.argv[2], 'utf8');
+const start = src.indexOf('function typeWord');
+const end = src.indexOf('function scrapeRows');
+if (start < 0 || end < 0) { console.error('missing fileKind'); process.exit(2); }
+eval(src.slice(start, end));
+const cases = [
+  ['previous ->  ..', '..', 'up'],
+  ['directory ->  dbbackup', 'dbbackup', 'folder'],
+  ['directory ->  Styles', 'Styles', 'folder'],
+  ['gz ->  backup_2012-08-16_09-53-15.sql.gz', 'backup_2012-08-16_09-53-15.sql.gz', 'gz'],
+  ['file ->  /dbbackup/index.html', 'index.html', 'file'],
+  ['file_(html) ->  /dbbackup/index.html', 'index.html', 'image'],
+  ['gz ->  dump.sql.gz', 'dump.sql.gz', 'gz'],
+  ['zip ->  archive.zip', 'archive.zip', 'zip'],
+  ['trash ->  .trash', '.trash', 'trash'],
+  ['file_link ->  readme.txt', 'readme.txt', 'link']
+];
+let bad = 0;
+for (const [title, name, want] of cases) {
+  const got = fileKind(title, name);
+  if (got !== want) { console.error(title + ' / ' + name + ' => ' + got + ' want ' + want); bad++; }
+}
+process.exit(bad ? 1 : 0);
+JS;
+	$kindFile = sys_get_temp_dir() . '/kloxo-fm-kind.js';
+	file_put_contents($kindFile, $kindJs);
+	exec(escapeshellarg($node) . ' ' . escapeshellarg($kindFile) . ' ' . escapeshellarg($root . 'theme/js/atlas-files.js') . ' 2>&1', $kindOut, $kindRc);
+	@unlink($kindFile);
+	check($kindRc === 0, 'dbbackup and backup .gz names keep folder and gzip icons' . ($kindRc === 0 ? '' : ': ' . implode(' ', $kindOut)));
+}
 
 echo "\n$ok passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

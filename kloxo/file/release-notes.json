@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122508",
+        "date": "2026-12-25",
+        "items": [
+            {
+                "subject": "Fix file kind detection in Atlas File Manager to correctly handle folders and files with \"up\" or \"back\" in their names",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122507",
         "date": "2026-12-25",
         "items": [

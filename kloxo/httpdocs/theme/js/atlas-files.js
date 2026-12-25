@@ -149,11 +149,19 @@
 		if (!prev || !prev.href) { return null; }
 		return prev;
 	}
+	/* Icon help is "directory ->  dbbackup". The path after the arrow is the
+	   file name, so "dbbackup" and "backup.sql.gz" must not match "up"/"back". */
+	function typeWord(title) {
+		var t = String(title || '').toLowerCase().replace(/\s+/g, ' ').trim();
+		var arrow = t.indexOf('->');
+		if (arrow >= 0) { t = t.slice(0, arrow).trim(); }
+		return t;
+	}
 	function fileKind(title, name) {
-		var t = (title || '').toLowerCase();
+		var t = typeWord(title);
 		var n = (name || '').toLowerCase();
-		if (/previous|up|back/.test(t) || name === '..') { return 'up'; }
-		if (/trash/.test(t) || n === '.trash') { return 'trash'; }
+		if (t === 'previous' || t === 'back' || n === '..') { return 'up'; }
+		if (t === 'trash' || n === '.trash') { return 'trash'; }
 		if (/dir|folder/.test(t)) { return 'folder'; }
 		if (/link/.test(t)) { return 'link'; }
 		if (/\.gz$/.test(n) || t === 'gz') { return 'gz'; }
@@ -177,7 +185,7 @@
 				else if (lab && !nameA) { nameA = a; }
 			});
 			var title = '';
-			var ico = tr.querySelector('[title]');
+			var ico = tr.querySelector('.kloxo-ri[title]') || tr.querySelector('[title]');
 			if (ico) { title = ico.getAttribute('title') || ''; }
 			var size = '', mtime = '', owner = '', mode = '', pct = '';
 			var cells = Array.prototype.slice.call(tds);
