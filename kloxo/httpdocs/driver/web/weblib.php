@@ -826,7 +826,159 @@ class Web extends Lxdb
 		$path = "{$sgbl->__path_customer_root}/{$this->customer_name}/{$this->docroot}";
 		$path = expand_real_root($path);
 
+		$related = $this->subdomainRelatedDocRoot($path);
+		if ($related !== '') {
+			return $related;
+		}
+
 		return $path;
+	}
+
+	/**
+	 * Subdomain folders often sit inside the parent domain document root
+	 * (the main-domain File Manager lists them). The stored docroot is the
+	 * default sibling name, so the subdomain File Manager opened an empty
+	 * or missing directory. Prefer the folder that already exists under
+	 * the parent domain when the stored docroot is that default name.
+	 */
+	function subdomainRelatedDocRoot($storedPath)
+	{
+		global $sgbl;
+
+		$storedPath = (string) $storedPath;
+		$name = isset($this->nname) ? (string) $this->nname : '';
+		$cust = isset($this->customer_name) ? (string) $this->customer_name : '';
+		$doc = isset($this->docroot) ? trim((string) $this->docroot, '/') : '';
+		if ($name === '' || $cust === '' || strpos($name, '.') === false) {
+			return '';
+		}
+		if (preg_match('/^[A-Za-z_][A-Za-z0-9_-]{0,31}$/', $cust) !== 1
+			|| preg_match('/^[A-Za-z0-9.-]+$/', $name) !== 1) {
+			return '';
+		}
+
+		$parentName = '';
+		$dtype = '';
+		if (function_exists('db_get_value')) {
+			try {
+				$row = db_get_value('domain', $name, array('dtype', 'subdomain_parent'));
+				if (is_array($row)) {
+					$dtype = isset($row['dtype']) ? (string) $row['dtype'] : '';
+					$parentName = isset($row['subdomain_parent']) ? (string) $row['subdomain_parent'] : '';
+				}
+			} catch (Throwable $e) {
+				$dtype = '';
+			}
+		}
+		if ($dtype !== '' && $dtype !== 'subdomain') {
+			return '';
+		}
+		if ($parentName === '' || preg_match('/^[A-Za-z0-9.-]+$/', $parentName) !== 1) {
+			$parentName = substr($name, strpos($name, '.') + 1);
+		}
+		if ($parentName === '' || $parentName === $name
+			|| preg_match('/^[A-Za-z0-9.-]+$/', $parentName) !== 1) {
+			return '';
+		}
+		if ($dtype !== 'subdomain') {
+			$parentExists = false;
+			if (function_exists('db_get_value')) {
+				try {
+					$parentDtype = db_get_value('domain', $parentName, 'dtype');
+					$parentExists = is_string($parentDtype) && $parentDtype !== '';
+				} catch (Throwable $e) {
+					$parentExists = false;
+				}
+			}
+			if (!$parentExists) {
+				return '';
+			}
+		}
+
+		$parentDoc = $parentName;
+		if (function_exists('db_get_value')) {
+			try {
+				$got = db_get_value('web', $parentName, 'docroot');
+				if (is_string($got) && $got !== '') {
+					$parentDoc = trim($got, '/');
+				}
+			} catch (Throwable $e) {
+				$parentDoc = $parentName;
+			}
+		}
+		if ($parentDoc === '' || strpos($parentDoc, '..') !== false
+			|| preg_match('#^[A-Za-z0-9._/-]+$#', $parentDoc) !== 1) {
+			return '';
+		}
+
+		$home = '';
+		if (is_object($sgbl) && isset($sgbl->__path_customer_root)) {
+			$home = rtrim((string) $sgbl->__path_customer_root, '/') . '/' . $cust;
+		}
+		if ($home === '' || !is_dir($home)) {
+			return '';
+		}
+
+		$label = $name;
+		$dot = strpos($name, '.');
+		if ($dot !== false) {
+			$label = substr($name, 0, $dot);
+		}
+		$candidates = array($name);
+		if ($label !== '' && $label !== $name) {
+			$candidates[] = $label;
+		}
+
+		foreach ($candidates as $folder) {
+			if (preg_match('/^[A-Za-z0-9.-]+$/', $folder) !== 1) {
+				continue;
+			}
+			$nested = $home . '/' . $parentDoc . '/' . $folder;
+			$picked = self::chooseSubdomainDocRoot($storedPath, $doc, $name, $nested, $home);
+			if ($picked !== $storedPath) {
+				return $picked;
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Use the nested folder when it exists and the stored docroot is the
+	 * default subdomain name. A custom stored docroot stays in use.
+	 */
+	static function chooseSubdomainDocRoot($storedPath, $storedDocroot, $subName, $nestedPath, $customerHome)
+	{
+		$storedPath = (string) $storedPath;
+		$storedDocroot = trim((string) $storedDocroot, '/');
+		$subName = (string) $subName;
+		$nestedPath = (string) $nestedPath;
+		$customerHome = rtrim((string) $customerHome, '/');
+		if ($nestedPath === '' || $customerHome === '' || !is_dir($nestedPath)) {
+			return $storedPath;
+		}
+
+		$label = $subName;
+		$dot = strpos($subName, '.');
+		if ($dot !== false) {
+			$label = substr($subName, 0, $dot);
+		}
+		$defaultish = ($storedDocroot === '' || $storedDocroot === $subName || $storedDocroot === $label);
+		if (!$defaultish) {
+			return $storedPath;
+		}
+
+		$realHome = realpath($customerHome);
+		$realNested = realpath($nestedPath);
+		if (!is_string($realHome) || !is_string($realNested)) {
+			return $storedPath;
+		}
+		$prefix = $realHome . '/';
+		if ($realNested !== $realHome && strpos($realNested, $prefix) !== 0) {
+			return $storedPath;
+		}
+
+		return $nestedPath;
 	}
 
 	function getParentFullDocRoot()

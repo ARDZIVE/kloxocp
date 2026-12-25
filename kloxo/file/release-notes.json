@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122503",
+        "date": "2026-12-25",
+        "items": [
+            {
+                "subject": "Fix subdomain File Manager path to use parent domain folder when docroot is default",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122502",
         "date": "2026-12-25",
         "items": [
