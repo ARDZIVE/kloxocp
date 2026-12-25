@@ -863,6 +863,9 @@ class ClientBase extends ClientCore
 	function getFfileFromVirtualList($name)
 	{
 		$name = coreFfile::getRealpath($name);
+		if (class_exists('Web') && method_exists('Web', 'rewriteClientFilePath')) {
+			$name = Web::rewriteClientFilePath($this->getPathFromName(), $name);
+		}
 		$name = '/' . $name;
 		$ffile = new Ffile($this->__masterserver, $this->websyncserver, "__path_customer_root/{$this->getPathFromName()}", $name, "$this->username");
 		$ffile->__parent_o = $this;

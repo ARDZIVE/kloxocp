@@ -108,6 +108,21 @@ if ($panel !== '' && is_file($var . '/panel.sqlite')) {
 	$main->customer_name = 'siteuser';
 	$mainGot = $main->getFullDocRoot();
 	check($mainGot === $cust . '/example.com', 'main domain document root stays the parent folder', $mainGot);
+
+	$rewritten = Web::rewriteClientFilePath('siteuser', 'blog.example.com');
+	check($rewritten === 'example.com/blog.example.com', 'client File Manager opens the related subdomain folder', $rewritten);
+	$rewrittenChild = Web::rewriteClientFilePath('siteuser', 'blog.example.com/css');
+	check($rewrittenChild === 'example.com/blog.example.com/css', 'a path inside the subdomain folder stays inside the related folder', $rewrittenChild);
+	$mainPath = Web::rewriteClientFilePath('siteuser', 'example.com');
+	check($mainPath === 'example.com', 'the main domain folder is not rewritten', $mainPath);
+
+	$db->exec("UPDATE web SET docroot='custom-blog' WHERE nname='blog.example.com'");
+	$customPath = Web::rewriteClientFilePath('siteuser', 'blog.example.com');
+	check($customPath === 'blog.example.com', 'a custom subdomain docroot stays the client folder', $customPath);
+	$db->exec("UPDATE web SET docroot='blog.example.com' WHERE nname='blog.example.com'");
+
+	$folders = Web::subdomainFoldersForClient('siteuser');
+	check(in_array('blog.example.com', $folders, true), 'client File Manager can list the related subdomain folder', implode(',', $folders));
 } else {
 	check(false, 'panel database available for the subdomain lookup');
 }

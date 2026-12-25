@@ -2312,6 +2312,8 @@ class Ffile extends Lxclass
 			$parent->ffile_l = array();
 		}
 
+		self::addMissingSubdomainFolders($parent);
+
 		$total = 0.0;
 		if (isset($parent->size) && is_numeric($parent->size) && (float) $parent->size > 0) {
 			$total = (float) $parent->size;
@@ -2404,6 +2406,69 @@ class Ffile extends Lxclass
 		}
 
 		$this->setFileType();
+	}
+
+	/**
+	 * Client File Manager root: show a subdomain folder when its files sit
+	 * inside the parent domain and the sibling directory was never created.
+	 */
+	static function addMissingSubdomainFolders($parent)
+	{
+		global $sgbl;
+
+		if (!is_object($parent) || !isset($parent->nname) || (string) $parent->nname !== '/') {
+			return;
+		}
+		if (!class_exists('Web') || !method_exists('Web', 'subdomainFoldersForClient')) {
+			return;
+		}
+		$root = isset($parent->root) ? rtrim((string) $parent->root, '/') : '';
+		$customerRoot = (is_object($sgbl) && isset($sgbl->__path_customer_root))
+			? rtrim((string) $sgbl->__path_customer_root, '/') : '';
+		if ($root === '' || $customerRoot === '' || strpos($root, $customerRoot . '/') !== 0) {
+			return;
+		}
+		$customer = basename($root);
+		if ($customer === '' || $root !== $customerRoot . '/' . $customer) {
+			return;
+		}
+
+		foreach (Web::subdomainFoldersForClient($customer) as $name) {
+			$key = '/' . $name;
+			if (isset($parent->ffile_l[$key])) {
+				continue;
+			}
+			$related = Web::relatedRelativeForSubdomain($customer, $name);
+			if ($related === '') {
+				continue;
+			}
+			$path = $root . '/' . $related;
+			$stat = null;
+			try {
+				$stat = rl_exec_get($parent->__masterserver, $parent->__readserver,
+					array('coreFfile', 'getLxStat'),
+					array($parent->__username_o, $parent->root, $path, null, false));
+			} catch (Throwable $e) {
+				$stat = null;
+			}
+			if (!is_array($stat)) {
+				try {
+					$stat = coreFfile::getLxStat($parent->__username_o, $root, $path, null, false);
+				} catch (Throwable $e) {
+					$stat = array('name' => $path, 'size' => 0, 'ttype' => 'directory');
+				}
+			}
+			if (!is_array($stat)) {
+				$stat = array('name' => $path, 'size' => 0, 'ttype' => 'directory');
+			}
+			$stat['name'] = $path;
+			$stat['ttype'] = 'directory';
+			$parent->ffile_l[$key] = new Ffile($parent->__masterserver, $parent->__readserver,
+				$parent->root, $key, $parent->__username_o);
+			$parent->ffile_l[$key]->setFromArray($stat);
+			$parent->ffile_l[$key]->__parent_o = $parent->getParentO();
+			$parent->ffile_l[$key]->setFileType();
+		}
 	}
 
 	static function createListBlist($parent, $class)

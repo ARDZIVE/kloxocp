@@ -915,7 +915,7 @@ class Web extends Lxdb
 		if (is_object($sgbl) && isset($sgbl->__path_customer_root)) {
 			$home = rtrim((string) $sgbl->__path_customer_root, '/') . '/' . $cust;
 		}
-		if ($home === '' || !is_dir($home)) {
+		if ($home === '' || !self::pathIsDir($home)) {
 			return '';
 		}
 
@@ -954,7 +954,7 @@ class Web extends Lxdb
 		$subName = (string) $subName;
 		$nestedPath = (string) $nestedPath;
 		$customerHome = rtrim((string) $customerHome, '/');
-		if ($nestedPath === '' || $customerHome === '' || !is_dir($nestedPath)) {
+		if ($nestedPath === '' || $customerHome === '' || !self::pathIsDir($nestedPath)) {
 			return $storedPath;
 		}
 
@@ -970,15 +970,187 @@ class Web extends Lxdb
 
 		$realHome = realpath($customerHome);
 		$realNested = realpath($nestedPath);
-		if (!is_string($realHome) || !is_string($realNested)) {
-			return $storedPath;
-		}
-		$prefix = $realHome . '/';
-		if ($realNested !== $realHome && strpos($realNested, $prefix) !== 0) {
-			return $storedPath;
+		if (is_string($realHome) && is_string($realNested)) {
+			$prefix = $realHome . '/';
+			if ($realNested !== $realHome && strpos($realNested, $prefix) !== 0) {
+				return $storedPath;
+			}
+		} else {
+			// The panel user may be unable to resolve a 750 home. The nested
+			// path is built from validated names, so a prefix check is enough.
+			if (strpos($nestedPath, '..') !== false || strpos($customerHome, '..') !== false) {
+				return $storedPath;
+			}
+			$prefix = rtrim($customerHome, '/') . '/';
+			if (strpos($nestedPath, $prefix) !== 0) {
+				return $storedPath;
+			}
 		}
 
 		return $nestedPath;
+	}
+
+	/**
+	 * True when the directory exists for the panel process or for kloxo-backend.
+	 * File Manager listing already goes through the backend as root.
+	 */
+	static function pathIsDir($path)
+	{
+		$path = (string) $path;
+		if ($path === '' || strpos($path, '..') !== false) {
+			return false;
+		}
+		if (@is_dir($path)) {
+			return true;
+		}
+		if (!function_exists('rl_exec_get')) {
+			return false;
+		}
+		try {
+			$stat = rl_exec_get(null, 'localhost', array('coreFfile', 'getLxStat'),
+				array('', $path, $path, null, false));
+			if (!is_array($stat)) {
+				return false;
+			}
+			$type = isset($stat['ttype']) ? (string) $stat['ttype'] : '';
+			return $type === 'directory' || $type === 'dirlink';
+		} catch (Throwable $e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Client-relative folder of a subdomain when its files live inside the
+	 * parent domain document root. Empty when the stored docroot should stay.
+	 */
+	static function relatedRelativeForSubdomain($customer, $subName)
+	{
+		global $sgbl;
+
+		$customer = (string) $customer;
+		$subName = (string) $subName;
+		if ($customer === '' || $subName === '' || strpos($subName, '.') === false) {
+			return '';
+		}
+		if (preg_match('/^[A-Za-z_][A-Za-z0-9_-]{0,31}$/', $customer) !== 1
+			|| preg_match('/^[A-Za-z0-9.-]+$/', $subName) !== 1) {
+			return '';
+		}
+
+		$doc = $subName;
+		$owner = '';
+		if (function_exists('db_get_value')) {
+			try {
+				$row = db_get_value('web', $subName, array('docroot', 'customer_name'));
+				if (is_array($row)) {
+					if (isset($row['docroot']) && is_string($row['docroot']) && $row['docroot'] !== '') {
+						$doc = trim($row['docroot'], '/');
+					}
+					$owner = isset($row['customer_name']) ? (string) $row['customer_name'] : '';
+				}
+			} catch (Throwable $e) {
+				return '';
+			}
+		}
+		if ($owner !== '' && $owner !== $customer) {
+			return '';
+		}
+
+		$home = '';
+		if (is_object($sgbl) && isset($sgbl->__path_customer_root)) {
+			$home = rtrim((string) $sgbl->__path_customer_root, '/') . '/' . $customer;
+		}
+		if ($home === '') {
+			return '';
+		}
+
+		$web = new Web(null, 'localhost', $subName);
+		$web->nname = $subName;
+		$web->docroot = $doc;
+		$web->customer_name = $customer;
+		$stored = $home . '/' . $doc;
+		$related = $web->subdomainRelatedDocRoot($stored);
+		if ($related === '' || strpos($related, $home . '/') !== 0) {
+			return '';
+		}
+
+		return substr($related, strlen($home) + 1);
+	}
+
+	/**
+	 * Client File Manager path. A subdomain folder beside the account home
+	 * opens the related folder inside the parent domain when that is where
+	 * the files are.
+	 */
+	static function rewriteClientFilePath($customer, $name)
+	{
+		$name = trim((string) $name, '/');
+		if ($name === '') {
+			return '';
+		}
+		$parts = explode('/', $name);
+		$first = $parts[0];
+		$related = self::relatedRelativeForSubdomain($customer, $first);
+		if ($related === '' || $related === $first) {
+			return $name;
+		}
+		array_shift($parts);
+		if ($parts === array()) {
+			return $related;
+		}
+
+		return $related . '/' . implode('/', $parts);
+	}
+
+	/**
+	 * Subdomain folder names that belong in the client File Manager root
+	 * because the related folder exists inside the parent domain.
+	 *
+	 * @return list<string>
+	 */
+	static function subdomainFoldersForClient($customer)
+	{
+		$customer = (string) $customer;
+		$out = array();
+		if ($customer === '' || preg_match('/^[A-Za-z_][A-Za-z0-9_-]{0,31}$/', $customer) !== 1) {
+			return $out;
+		}
+		if (!class_exists('Sqlite')) {
+			return $out;
+		}
+		try {
+			$sql = new Sqlite(null, 'domain');
+			$rows = $sql->getRowsWhere("dtype = 'subdomain'", array('nname', 'parent_clname', 'subdomain_parent'));
+		} catch (Throwable $e) {
+			return $out;
+		}
+		if (!is_array($rows)) {
+			return $out;
+		}
+		foreach ($rows as $row) {
+			if (!is_array($row) || empty($row['nname'])) {
+				continue;
+			}
+			$name = (string) $row['nname'];
+			$parent = isset($row['parent_clname']) ? (string) $row['parent_clname'] : '';
+			$owned = ($parent === 'client-' . $customer);
+			if (!$owned && function_exists('db_get_value')) {
+				try {
+					$owner = db_get_value('web', $name, 'customer_name');
+					$owned = is_string($owner) && $owner === $customer;
+				} catch (Throwable $e) {
+					$owned = false;
+				}
+			}
+			if (!$owned) {
+				continue;
+			}
+			if (self::relatedRelativeForSubdomain($customer, $name) !== '') {
+				$out[] = $name;
+			}
+		}
+
+		return $out;
 	}
 
 	function getParentFullDocRoot()
