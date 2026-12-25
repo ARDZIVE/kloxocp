@@ -109,7 +109,7 @@
 		server: 'server', security: 'shield', basic: 'db', task: 'tasks'
 	};
 	// Home stays first. The rest follow the owner's section order; unknown keys keep their place at the end.
-	var SECTION_ORDER = ['home', 'basic', 'task', 'resource', 'security', 'server', 'administration', 'advanced'];
+	var SECTION_ORDER = ['home', 'administration', 'resource', 'task', 'server', 'security', 'basic', 'advanced'];
 	function sortSections(list) {
 		var rank = {};
 		SECTION_ORDER.forEach(function (k, i) { rank[k] = i; });

@@ -29,7 +29,7 @@
 
 	var TONES = ['indigo', 'sky', 'emerald', 'violet', 'rose', 'amber', 'slate', 'fuchsia'];
 	var TONE_BY_TITLE = { administration: 'indigo', resource: 'sky', domain: 'emerald', server: 'violet', security: 'rose', basic: 'fuchsia', advanced: 'slate' };
-	var CAT_ORDER = ['administration', 'basic', 'domain', 'resource', 'security', 'server', 'advanced'];
+	var CAT_ORDER = ['administration', 'resource', 'domain', 'server', 'security', 'basic', 'advanced'];
 	function catRank(title) {
 		var t = String(title || '').toLowerCase().replace(/\s+/g, ' ').trim();
 		var i, name;
