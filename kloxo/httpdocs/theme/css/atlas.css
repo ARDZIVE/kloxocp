@@ -138,18 +138,25 @@ body.atlas .div_fixed_top {
 html:not(.at-js) body.atlas .div_fixed_top { height: auto; min-height: var(--at-top); flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
 html:not(.at-js) body.atlas .div_mmm_simplicity { margin-top: 140px; }
 html.at-js body.atlas .div_menu, html.at-js body.atlas .div_fixed_top .div_menu { display: none !important; }
-body.atlas .at-brand { order: 0; display: inline-flex; align-items: center; gap: 10px; flex: none; color: var(--ink); font-weight: 700; letter-spacing: -.02em; font-size: 15px; text-decoration: none !important; }
-/* name height = 80% of the 32px logo */
-body.atlas .at-brand .at-brand-name { font-size: 25.6px !important; line-height: 1 !important; font-weight: 800 !important; letter-spacing: -.025em; }
-body.atlas .at-brand-mark { display: grid; place-items: center; width: 32px; height: 32px; }
-body.atlas .at-brand-mark img { display: block; width: 32px; height: 32px; filter: drop-shadow(0 4px 8px rgb(37 99 235 / .28)); }
+/* three equal side tracks keep the search bar on the horizontal centre at every width */
+html.at-js body.atlas .div_fixed_top {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, var(--at-cmd-w, 34rem)) minmax(0, 1fr);
+	column-gap: 10px;
+}
+body.atlas .at-brand { order: 0; display: inline-flex; align-items: center; gap: 10px; flex: none; min-width: 0; max-width: 100%; color: var(--ink); font-weight: 700; letter-spacing: -.02em; font-size: 15px; text-decoration: none !important; }
+html.at-js body.atlas .div_fixed_top > .at-brand { grid-column: 1; justify-self: start; }
+body.atlas .at-brand-mark { display: block; line-height: 0; max-width: 100%; }
+body.atlas .at-brand-mark img { display: block; width: auto; height: auto; max-height: 34px; max-width: 100%; object-fit: contain; object-position: left center; }
 body.atlas .at-brand svg, body.atlas .at-cmd svg, body.atlas .at-ib svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 body.atlas .at-cmd {
 	order: 1; display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; max-width: 32rem; height: 32px;
-	margin: 0 auto 0 8px; padding: 0 8px 0 14px; border: 1px solid var(--line); border-radius: 11px;
+	margin: 0 auto; padding: 0 8px 0 14px; border: 1px solid var(--line); border-radius: 11px;
 	background: var(--surface); color: var(--muted); font-size: 13px; text-align: left; cursor: pointer;
 	box-shadow: 0 1px 2px rgb(13 22 38 / .04); transition: box-shadow .15s, border-color .15s;
 }
+html.at-js body.atlas .div_fixed_top > .at-cmd { grid-column: 2; justify-self: stretch; width: 100%; max-width: none; margin: 0; }
+html.at-js body.atlas .div_fixed_top > .at-tools { grid-column: 3; justify-self: end; }
 body.atlas .at-cmd:hover { border-color: color-mix(in srgb, var(--btn-primary) 45%, var(--line)); box-shadow: 0 0 0 4px var(--btn-primary-tint); }
 body.atlas .at-cmd > span:not(.at-kbd) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px !important; font-weight: 500 !important; color: var(--muted) !important; }
 body.atlas .at-cmd:hover > span:not(.at-kbd) { color: var(--ink) !important; }
@@ -835,23 +842,21 @@ body.atlas .at-layer .at-pal-in input { flex: 1 1 auto; min-width: 0; height: 10
 	body.atlas .div_mmm_simplicity { padding-bottom: 110px; }
 	body.atlas .div_home_page > tbody > tr { grid-template-columns: minmax(0, 1fr); }
 	body.atlas .div_home_left { order: 2; }
-	body.atlas .at-brand-name { display: none; }
+	body.atlas .at-brand-mark img { max-height: 28px; }
 }
 @media (max-width: 1100px) {
 	body.atlas .at-cmd .at-kbd { display: none; }
-	body.atlas .at-cmd { min-width: 44px; }
-}
-@media (max-width: 860px) {
-	body.atlas .at-cmd { flex: 0 0 44px; padding: 0 14px; }
-	body.atlas .at-cmd span { display: none; }
+	body.atlas .at-cmd { min-width: 0; }
 }
 @media (max-width: 767px) {
 	body.atlas { font-size: 14px !important; }
 	:root { --at-shell: calc(100% - 20px); }
 	body.atlas .div_mmm_simplicity { width: var(--at-shell); margin-top: calc(var(--at-top) + 8px); }
-	body.atlas .div_fixed_top { padding: 0 max(10px, calc((100% - var(--at-shell)) / 2)); gap: 6px; }
-	body.atlas .at-cmd { margin-left: 0; }
+	body.atlas .div_fixed_top { padding: 0 max(10px, calc((100% - var(--at-shell)) / 2)); gap: 6px; column-gap: 6px; }
+	html.at-js body.atlas .div_fixed_top { grid-template-columns: minmax(0, 1fr) minmax(6.5rem, 1fr) minmax(0, 1fr); }
+	body.atlas .at-brand-mark img { max-height: 22px; }
 	body.atlas .at-cmd .at-kbd, body.atlas .at-tools .at-hide-sm { display: none; }
+	body.atlas .at-cmd { padding: 0 8px 0 10px; }
 	body.atlas .div_fixed_left, body.atlas #clock_div { display: none !important; }
 	body.atlas .td_top_align { padding: 4px 12px 12px !important; }
 	body.atlas .verb4 .tbl_navigation td { padding: 8px 12px !important; }

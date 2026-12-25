@@ -809,7 +809,7 @@
 		var home = model.sections.length ? model.sections[0] : null;
 		var homeHref = (home && home.href) || '/display.php?frm_action=show';
 
-		var brand = el('a', 'at-brand', '<span class="at-brand-mark"><img src="/theme/img/vahanak.svg" width="32" height="32" alt="" decoding="async"></span><span class="at-brand-name">Vahanak</span>');
+		var brand = el('a', 'at-brand', '<span class="at-brand-mark"><img src="/theme/img/vahanak-logo.png" width="145" height="34" alt="Vahanak Secure Hosting Panel" decoding="async"></span>');
 		brand.href = homeHref;
 		brand.setAttribute('aria-label', 'Vahanak home');
 		top.insertBefore(brand, top.firstChild);
@@ -875,6 +875,25 @@
 			tools.appendChild(lb);
 		}
 		top.appendChild(tools);
+		fitHeader();
+		var mark = brand.querySelector('img');
+		if (mark && !mark.complete) { mark.addEventListener('load', fitHeader); }
+	}
+
+	/* Keep the centred search clear of the logo and the tool cluster. */
+	function fitHeader() {
+		var top = doc.querySelector('.div_fixed_top');
+		var brand = top && top.querySelector('.at-brand');
+		var cmd = top && top.querySelector('.at-cmd');
+		var tools = top && top.querySelector('.at-tools');
+		if (!top || !brand || !cmd || !tools) { return; }
+		var cs = win.getComputedStyle(top);
+		var pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+		var gap = parseFloat(cs.columnGap || cs.gap) || 10;
+		var side = Math.max(brand.getBoundingClientRect().width, tools.getBoundingClientRect().width);
+		var avail = top.clientWidth - pad - (side * 2) - (gap * 2);
+		var width = Math.max(104, Math.min(544, Math.floor(avail)));
+		top.style.setProperty('--at-cmd-w', width + 'px');
 	}
 
 	function syncThemeIcons() {
@@ -2442,6 +2461,7 @@
 		doc.addEventListener('click', tipHide, true);
 		doc.addEventListener('scroll', tipHide, true);
 		win.addEventListener('resize', tipHide);
+		win.addEventListener('resize', fitHeader);
 	}
 
 	function enhance() {

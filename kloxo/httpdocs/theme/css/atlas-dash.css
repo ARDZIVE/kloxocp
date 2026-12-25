@@ -28,6 +28,7 @@
 html.at-js body.atlas .div_fixed_left, html.at-js body.atlas .div_fixed_right { display: none !important; }
 body.atlas .at-brand { order: 0; }
 body.atlas .at-cmd { order: 2; margin: 0 auto; max-width: 34rem; }
+html.at-js body.atlas .div_fixed_top > .at-cmd { max-width: none; }
 body.atlas .at-tools { order: 4; }
 body.atlas .at-hchip { display: inline-flex; height: 26px; align-items: center; gap: 7px; padding: 0 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; font-weight: 600; white-space: nowrap; }
 body.atlas .at-hchip[hidden] { display: none; }
@@ -277,7 +278,6 @@ body.atlas .at-home .at-nomatch { padding: 40px 12px; text-align: center; color:
 
 /* ------------------------------------------------------------------ responsive extras */
 @media (max-width: 1023px) {
-	body.atlas .at-cmd { margin-left: 8px; margin-right: auto; }
 	body.atlas .at-hchip .at-hchip-t { display: none; }
 	body.atlas .at-hchip { padding: 0 9px; }
 }

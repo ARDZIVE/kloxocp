@@ -125,15 +125,17 @@ check(str_contains($lxa, 'kloxoPickerHost()') && str_contains($selHtml, 'cancelS
 check(str_contains($js, 'at-embed') && str_contains($js, 'frm_action=selectshow') && str_contains($css, 'html.at-embed body.atlas'), 'chooser list in the modal iframe drops the Atlas chrome');
 
 $brandJs = $js;
-check(str_contains($brandJs, '>Vahanak</span>') && str_contains($brandJs, '/theme/img/vahanak.svg') && !str_contains($brandJs, '>Kloxo CP</span>'), 'top-left brand is the Vahanak logo + name');
-check(is_file($doc . '/theme/img/vahanak.svg') && is_file($doc . '/favicon.svg') && is_file($doc . '/favicon.ico') && is_file($doc . '/apple-touch-icon.png'), 'logo SVG, favicon.svg/.ico and apple-touch-icon ship in httpdocs');
+check(str_contains($brandJs, '/theme/img/vahanak-logo.png') && str_contains($brandJs, 'Vahanak Secure Hosting Panel') && !str_contains($brandJs, '>Kloxo CP</span>'), 'top-left brand is the Vahanak lockup');
+check(is_file($doc . '/theme/img/vahanak-logo.png') && is_file($doc . '/theme/img/vahanak.svg') && is_file($doc . '/favicon.svg') && is_file($doc . '/favicon.ico') && is_file($doc . '/apple-touch-icon.png'), 'lockup PNG, logo SVG, favicon.svg/.ico and apple-touch-icon ship in httpdocs');
 check(!str_contains((string) file_get_contents($doc . '/theme/img/vahanak.svg'), 'c2pa'), 'logo SVG carries no embedded C2PA manifest');
+check(str_contains($css, 'grid-template-columns: minmax(0, 1fr) minmax(0, var(--at-cmd-w, 34rem)) minmax(0, 1fr)') && str_contains($js, 'function fitHeader()') && str_contains($css, 'body.atlas .at-brand-mark img { max-height: 28px; }') && str_contains($css, 'body.atlas .at-brand-mark img { max-height: 22px; }') && !str_contains($css, 'body.atlas .at-cmd { flex: 0 0 44px'), 'search stays centred; the lockup scales down on medium and small screens');
+check(str_contains($login, '/theme/img/vahanak-logo.png') && str_contains($login, 'width: min(220px, 100%)'), 'sign-in card uses the lockup and scales it on a narrow screen');
 check(str_contains($html, 'href="/favicon.svg"') && str_contains((string) file_get_contents($doc . '/login/index.php'), 'href="/favicon.svg"'), 'panel and sign-in heads link the favicon');
 check(str_contains($rec, "img-src data:") && str_contains($rec, 'Vahanak recovery console') && str_contains($rec, 'rel="icon"'), 'recovery console: Vahanak brand, inline favicon, CSP allows data: images only');
 
 check(str_contains($js, "'at-badge at-badge-dot', ''") && !str_contains($js, 'String(c.a)'), 'Message/Ticket icons show a red dot only (unread), never a count number');
 
-check(str_contains($js, "doc.title = 'Vahanak'") && !str_contains($js, "' \\u2014 Vahanak'") && str_contains($css, '.at-brand .at-brand-name { font-size: 25.6px !important'), 'tab title is always just "Vahanak"; brand name is bold');
+check(str_contains($js, "doc.title = 'Vahanak'") && !str_contains($js, "' \\u2014 Vahanak'") && str_contains($css, 'max-height: 34px'), 'tab title is always just "Vahanak"; header lockup fits the 40px bar');
 
 $allHtml = (string) file_get_contents($doc . '/theme/htmllib.php');
 check(str_contains($allHtml, 'class="kloxo-adv-grid"') && str_contains($allHtml, 'class="kloxo-adv-field"') && str_contains($allHtml, 'class="kloxo-adv-actions"') && !str_contains($allHtml, 'lpfform_rsearch" method="get" action="<?= $urlEsc ?>" onsubmit="return true;" accept-charset="utf-8">\n\t\t\t\t<table'), 'Advanced Search is a labelled field grid + actions row, not a table');
