@@ -127,6 +127,23 @@ else
 fi
 check "get bash -n" bash -n "$ROOT/get"
 check "install.sh bash -n" bash -n "$ROOT/install.sh"
+if grep -q 'Dpkg::Progress-Fancy "1"' "$ROOT/install.sh" \
+  && grep -q 'progress_begin' "$ROOT/install.sh" \
+  && grep -q 'progress_stop' "$ROOT/install.sh"; then
+  ok "install.sh draws a bottom progress percentage on a terminal"
+else
+  bad "install.sh draws a bottom progress percentage on a terminal"
+fi
+barfn="$(mktemp)"
+awk '/^progress_bar\(\) \{/{f=1} f{print} f&&/^\}/{exit}' "$ROOT/install.sh" > "$barfn"
+bar3="$(bash -c 'source "$1"; progress_bar 3 80' _ "$barfn")"
+bar100="$(bash -c 'source "$1"; progress_bar 100 80' _ "$barfn")"
+rm -f "$barfn"
+if [[ "$bar3" == 'Progress: [  3%] ['*']' && "$bar3" == *'#'* && "$bar100" == 'Progress: [100%] ['*'#'*']' ]]; then
+  ok "install progress bar shows the apt-style percentage and hashes"
+else
+  bad "install progress bar shows the apt-style percentage and hashes" "$bar3 | $bar100"
+fi
 if grep -q 'mkdir -p /home/kloxo/httpd/cp /home/kloxo/client/admin/__backup /home/kloxo/php-upload' "$ROOT/install.sh"; then
   ok "install.sh seeds admin Backup File Manager __backup"
 else

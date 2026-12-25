@@ -57,7 +57,7 @@ KLOXO_GIT_URL="${KLOXO_GIT_URL:-https://github.com/ARDZIVE/kloxocp.git}"
 KLOXO_GIT_BRANCH="${KLOXO_GIT_BRANCH:-main}"
 KLOXO_SRC_DEFAULT="/usr/local/src/kloxo-cp"
 KLOXO_ROOT_DEFAULT="/opt/kloxo"
-KCP_VERSION="10.1-2026122501"
+KCP_VERSION="10.1-2026122502"
 
 # Default is full (Exim/Dovecot/Rspamd). Use --profile=core for a panel-only host.
 PROFILE="full"
@@ -111,6 +111,135 @@ EOF
 log() { printf '%s\n' "$*" | tee -a "$LOG" ; }
 die() { printf 'error: %s\n' "$*" | tee -a "$LOG" >&2 ; exit 1; }
 
+# Bottom progress line, same shape as apt's fancy bar:
+#   Progress: [  3%] [####................]
+# Shown only on a terminal. Package installs draw apt's own bar; this one
+# covers the rest of the install and comes back when apt finishes.
+KLOXO_PROGRESS_ON=0
+KLOXO_PROGRESS_PCT=0
+KLOXO_PROGRESS_PID=""
+KLOXO_PROGRESS_ROWS=0
+KLOXO_PROGRESS_STATE=""
+
+progress_cols() {
+  local c
+  c="$(tput cols 2>/dev/null || true)"
+  [[ "$c" =~ ^[0-9]+$ && "$c" -ge 40 ]] || c=80
+  printf '%s' "$c"
+}
+
+progress_rows() {
+  local r
+  r="$(tput lines 2>/dev/null || true)"
+  [[ "$r" =~ ^[0-9]+$ && "$r" -ge 5 ]] || r=24
+  printf '%s' "$r"
+}
+
+# progress_bar PCT COLS — the bracket bar only, for tests and the live line.
+progress_bar() {
+  local pct="$1" cols="$2" label size done i bar=""
+  [[ "$pct" =~ ^[0-9]+$ ]] || pct=0
+  if (( pct > 100 )); then pct=100; fi
+  label="$(printf 'Progress: [%3d%%]' "$pct")"
+  size=$((cols - 4 - ${#label}))
+  if (( size < 8 )); then size=8; fi
+  done=$((pct * size / 100))
+  for ((i = 0; i < size; i++)); do
+    if (( i < done )); then bar+="#"; else bar+="."; fi
+  done
+  printf '%s [%s]' "$label" "$bar"
+}
+
+progress_draw() {
+  local rows cols line label
+  [[ "$KLOXO_PROGRESS_ON" -eq 1 && -t 1 ]] || return 0
+  rows="$(progress_rows)"
+  cols="$(progress_cols)"
+  line="$(progress_bar "$KLOXO_PROGRESS_PCT" "$cols")"
+  label="$(printf 'Progress: [%3d%%]' "$KLOXO_PROGRESS_PCT")"
+  # Save cursor, paint the last row, restore. Green label matches apt.
+  printf '\0337\033[%d;1H\033[K\033[42m\033[30m%s\033[0m%s\0338' \
+    "$rows" "$label" "${line#"$label"}"
+}
+
+progress_region() {
+  local rows
+  [[ -t 1 ]] || return 0
+  rows="$(progress_rows)"
+  KLOXO_PROGRESS_ROWS="$rows"
+  printf '\n\0337\033[0;%dr\0338\033[1A' "$((rows - 1))"
+}
+
+progress_apt_busy() {
+  pgrep -x apt-get >/dev/null 2>&1 && return 0
+  pgrep -x apt >/dev/null 2>&1 && return 0
+  pgrep -x dpkg >/dev/null 2>&1 && return 0
+  return 1
+}
+
+progress_watch() {
+  local busy=0 pct
+  # Parent writes the percentage to the state file; this subshell cannot see later variable updates.
+  while [[ -f "$KLOXO_PROGRESS_STATE" ]]; do
+    pct="$(cat "$KLOXO_PROGRESS_STATE" 2>/dev/null || echo 0)"
+    [[ "$pct" =~ ^[0-9]+$ ]] || pct=0
+    KLOXO_PROGRESS_PCT="$pct"
+    if progress_apt_busy; then
+      busy=1
+    else
+      if [[ "$busy" -eq 1 ]]; then
+        busy=0
+        progress_region
+      fi
+      progress_draw
+    fi
+    sleep 1
+  done
+}
+
+progress_begin() {
+  [[ -t 1 && "${TERM:-}" != "dumb" ]] || return 0
+  [[ "$KLOXO_PROGRESS_ON" -eq 0 ]] || return 0
+  KLOXO_PROGRESS_ON=1
+  KLOXO_PROGRESS_PCT=0
+  KLOXO_PROGRESS_STATE="$(mktemp /tmp/kloxo-install-progress.XXXXXX)"
+  printf '0\n' > "$KLOXO_PROGRESS_STATE"
+  progress_region
+  progress_draw
+  progress_watch &
+  KLOXO_PROGRESS_PID=$!
+}
+
+progress_set() {
+  local pct="$1"
+  [[ "$pct" =~ ^[0-9]+$ ]] || return 0
+  if (( pct > 100 )); then pct=100; fi
+  KLOXO_PROGRESS_PCT="$pct"
+  if [[ -n "${KLOXO_PROGRESS_STATE:-}" ]]; then
+    printf '%s\n' "$pct" > "$KLOXO_PROGRESS_STATE" || true
+  fi
+  progress_draw
+}
+
+progress_stop() {
+  local rows
+  [[ "$KLOXO_PROGRESS_ON" -eq 1 ]] || return 0
+  KLOXO_PROGRESS_ON=0
+  if [[ -n "${KLOXO_PROGRESS_STATE:-}" ]]; then
+    rm -f "$KLOXO_PROGRESS_STATE"
+    KLOXO_PROGRESS_STATE=""
+  fi
+  if [[ -n "${KLOXO_PROGRESS_PID:-}" ]]; then
+    kill "$KLOXO_PROGRESS_PID" >/dev/null 2>&1 || true
+    wait "$KLOXO_PROGRESS_PID" 2>/dev/null || true
+    KLOXO_PROGRESS_PID=""
+  fi
+  [[ -t 1 ]] || return 0
+  rows="$(progress_rows)"
+  # Full scroll region again, and clear the reserved last line.
+  printf '\033[r\033[%d;1H\033[K' "$rows"
+}
+
 elapsed_fmt() {
   local s=$(( $(date +%s) - KLOXO_INSTALL_T0 ))
   printf '%dm%02ds' $((s / 60)) $((s % 60))
@@ -119,6 +248,7 @@ elapsed_fmt() {
 step() {
   KLOXO_STEP=$((KLOXO_STEP + 1))
   printf '\n==> [%d/%d] %s  (%s)\n' "$KLOXO_STEP" "$KLOXO_STEPS" "$*" "$(elapsed_fmt)" | tee -a "$LOG"
+  progress_set $(( (KLOXO_STEP - 1) * 100 / KLOXO_STEPS ))
 }
 
 print_banner() {
@@ -454,6 +584,8 @@ if [[ "$mem_kb" -lt 1800000 || "$disk_kb" -lt 10485760 ]]; then
   fi
 fi
 
+trap 'progress_stop' EXIT
+progress_begin
 step "Pre-flight checks"
 log "Kloxo CP ${KCP_VERSION} install starting $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 log "host=$(hostname -f 2>/dev/null || hostname) os=${os_pretty} profile=${PROFILE}"
@@ -477,6 +609,11 @@ write_apt_conf() {
     "// Avoid interactive needrestart / kernel hints during install" \
     "DPkg::Options:: \"--force-confdef\";" \
     "DPkg::Options:: \"--force-confold\";" > "$KLOXO_APT_CONF" || true
+  # apt-get leaves the fancy bar off; apt turns it on. Fresh install uses apt-get,
+  # so ask for the same bottom percentage bar when the output is a terminal.
+  if [[ -t 1 && "${TERM:-}" != "dumb" ]]; then
+    printf '%s\n' 'Dpkg::Progress-Fancy "1";' >> "$KLOXO_APT_CONF" || true
+  fi
   # needrestart reads this when present (Ubuntu cloud images often ship it).
   if [[ -d /etc/needrestart/conf.d ]]; then
     printf '%s\n' \
@@ -661,6 +798,7 @@ EOF
   done
 }
 release_standby_units() {
+  progress_stop
   rm -f "$KLOXO_APT_CONF"
   resume_background_apt
   local u
@@ -681,6 +819,7 @@ release_standby_units() {
 }
 trap release_standby_units EXIT
 hold_standby_units
+progress_begin
 
 # pure-ftpd / rspamd live in universe on Ubuntu cloud images.
 ensure_ubuntu_universe() {
@@ -1413,8 +1552,12 @@ if [[ -n "$ip" && -n "$host" ]]; then
   alt="https://${host}:7777/"
 fi
 if [[ "$keep_admin" -eq 1 ]]; then
+  progress_set 100
+  progress_stop
   print_access_box "$url" "$alt" "admin" "(unchanged: your current admin password)" "$recovery_pw" | tee -a "$LOG"
 else
+  progress_set 100
+  progress_stop
   print_access_box "$url" "$alt" "admin" "$admin_env" "$recovery_pw" | tee -a "$LOG"
 fi
 exit 0
