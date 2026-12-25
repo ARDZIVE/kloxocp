@@ -125,7 +125,7 @@ JS;
 	@unlink($kindFile);
 	check($kindRc === 0, 'dbbackup and backup .gz names keep folder and gzip icons' . ($kindRc === 0 ? '' : ': ' . implode(' ', $kindOut)));
 }
-check(str_contains($js, "pdf: ['pdf', 'PDF']") && str_contains($js, "docx: ['word', 'DOCX']") && str_contains($js, "php: ['php', 'PHP']") && str_contains($js, "sql: ['sql', 'SQL']") && str_contains($css, '.fm-k-pdf') && str_contains($css, '.fm-ext'), 'File Manager icons name PDF, Word, PHP, SQL and the other known types');
+check(str_contains($js, "pdf: '<path") && str_contains($js, "word: '<path") && str_contains($js, "excel: '<path") && str_contains($js, "php: '<path") && str_contains($js, "sql: '<ellipse") && str_contains($js, 'svg(icon)') && !str_contains($js, "mark.appendChild(txt('span', 'fm-ext'") && str_contains($css, '.fm-k-pdf') && str_contains($css, '.fm-type .fm-ic'), 'File Manager draws a type icon for PDF, Word, Excel, PHP, SQL and the other known types');
 
 echo "\n$ok passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

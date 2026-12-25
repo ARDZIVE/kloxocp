@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122510",
+        "date": "2026-12-25",
+        "items": [
+            {
+                "subject": "Replace Atlas File Manager text badges with dedicated SVG type icons",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122509",
         "date": "2026-12-25",
         "items": [

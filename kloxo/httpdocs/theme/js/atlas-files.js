@@ -28,7 +28,31 @@
 		file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
 		zip: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 8v.01M10 11v.01M10 14v.01M12 17h-4"/>',
 		gz: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><rect x="8" y="12" width="8" height="6" rx="1"/><path d="M10 15h4"/>',
+		pdf: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><circle cx="12" cy="15.2" r="3"/>',
+		word: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 12v7M11 13h5M11 16h5"/>',
+		excel: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 12h8v7H8zM8 15.5h8M12 12v7"/>',
+		slide: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><rect x="8" y="12" width="8" height="6" rx="1"/>',
+		text: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 16h6"/>',
+		php: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 13l-2 2 2 2M14 13l2 2-2 2"/>',
+		c: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M14.5 13.2c-2.4-.8-4.2.4-4.2 2.6s1.8 3.4 4.2 2.6"/>',
+		cpp: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12.2 13.2c-1.8-.6-3.1.3-3.1 2s1.3 2.6 3.1 2M14.2 13.4v4.2M12.2 15.5h4"/>',
+		html: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 12.2 7.6 15.2 10 18.2M14 12.2 16.4 15.2 14 18.2"/>',
+		css: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 12.5v6M14 12.5v6M8.5 14.5h7M8.5 16.8h7"/>',
+		js: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 12.5c-1.2 1.2-1.2 3.8 0 5M14 12.5c1.2 1.2 1.2 3.8 0 5"/>',
+		ts: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 13h6M12 13v5"/>',
+		json: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 12.8c-1 .4-1 1.4 0 1.8-.9.4-.9 1.5 0 2M14 12.8c1 .4 1 1.4 0 1.8.9.4.9 1.5 0 2"/>',
+		xml: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9.5 13.5 8 15.5l1.5 2M14.5 13.5 16 15.5l-1.5 2M12.6 13l-1.2 5"/>',
+		sql: '<ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6"/><path d="M5 12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6"/>',
+		py: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><circle cx="10" cy="14" r="1.3"/><circle cx="14" cy="17" r="1.3"/><path d="M11.2 14.6 12.8 16.2"/>',
+		sh: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8.5 13.5 11 16l-2.5 2.5M12.5 18.5H16"/>',
+		code: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 13l-2 2.2 2 2.2M14 13l2 2.2-2 2.2"/>',
+		conf: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 16h8M10.5 13v0M14 16v0"/><circle cx="10.5" cy="13" r="1.2"/><circle cx="13.5" cy="16" r="1.2"/>',
 		image: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 15-5-5-9 9"/>',
+		audio: '<path d="M9 18V7l10-2v11"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="16" r="2.2"/>',
+		video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/>',
+		font: '<path d="M5 19 12 5l7 14M8.2 14h7.6"/>',
+		db: '<ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6"/>',
+		cert: '<path d="M12 3 5 6v6c0 4.2 2.8 7.2 7 9 4.2-1.8 7-4.8 7-9V6z"/><path d="m9 12 2 2 4-4"/>',
 		link: '<path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7.1-7.1l-1.2 1.2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7.1 7.1l1.2-1.2"/>',
 		up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
 		trash: '<path d="M3 6h18M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/>',
@@ -603,15 +627,10 @@
 			lab.appendChild(el('span', 'fm-tick-i', svg('check')));
 			cb.addEventListener('change', function () { r.cb.checked = cb.checked; updateSel(); lastPick = row; });
 			row.appendChild(lab);
-			var lab = fileLabel(r.kind, r.name);
-			var mark;
-			if (lab) {
-				mark = el('span', 'fm-type');
-				mark.appendChild(txt('span', 'fm-ext', lab));
-				mark.title = lab;
-			} else {
-				mark = el('span', 'fm-type', svg(r.kind === 'folder' ? 'folder' : (r.kind === 'up' ? 'up' : (IC[r.kind] ? r.kind : 'file'))));
-			}
+			var icon = r.kind === 'folder' ? 'folder' : (r.kind === 'up' ? 'up' : (IC[r.kind] ? r.kind : 'file'));
+			var mark = el('span', 'fm-type', svg(icon));
+			var tip = fileLabel(r.kind, r.name);
+			if (tip) { mark.title = tip; }
 			row.appendChild(mark);
 			var nm;
 			if (r.href) {
