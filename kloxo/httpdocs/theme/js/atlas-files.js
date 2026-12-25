@@ -27,7 +27,7 @@
 		folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
 		file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
 		zip: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 8v.01M10 11v.01M10 14v.01M12 17h-4"/>',
-		gz: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><rect x="8" y="12" width="8" height="6" rx="1"/><path d="M10 15h4"/>',
+		gz: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 8v.01M10 11v.01M10 14v.01M12 17h-4"/>',
 		pdf: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><circle cx="12" cy="15.2" r="3"/>',
 		word: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 12v7M11 13h5M11 16h5"/>',
 		excel: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 12h8v7H8zM8 15.5h8M12 12v7"/>',
@@ -667,12 +667,11 @@
 				acts.appendChild(rn);
 			}
 			if (r.downloadHref) {
-				var packed = r.kind === 'zip' || r.kind === 'gz';
-				var dn = el('a', packed ? 'fm-act fm-dl' : 'fm-act', svg('download'));
+				var dn = el('a', 'fm-act', svg('download'));
 				dn.href = r.downloadHref;
 				dn.title = 'Download';
+				dn.setAttribute('aria-label', 'Download ' + r.name);
 				dn.setAttribute('data-kloxo-nobusy', '');
-				if (packed) { dn.appendChild(txt('span', null, 'Download')); }
 				acts.appendChild(dn);
 			}
 			if (r.permHref) {

@@ -122,22 +122,16 @@ html body.atlas .fm a.fm-zip-dl {
 	border-radius: 10px !important; background: var(--btn-primary) !important; color: #fff !important;
 	font: 650 13px/1 var(--font) !important; text-decoration: none !important;
 }
-html body.atlas .fm a.fm-dl {
-	display: inline-flex; align-items: center; gap: 4px; width: auto; min-width: 0; height: 30px; padding: 0 10px;
-	border-radius: 8px; background: var(--btn-primary); color: #fff !important; font-size: 12px; font-weight: 650;
-	text-decoration: none !important;
-}
-html body.atlas .fm a.fm-dl .fm-ic { width: 14px; height: 14px; color: #fff; }
 body.atlas .fm-row.fm-new {
 	border-color: var(--ok, #17b26a); background: color-mix(in srgb, var(--ok, #17b26a) 10%, var(--surface));
 }
 
 body.atlas .fm-head, body.atlas .fm-row {
-	display: grid; grid-template-columns: 40px 38px minmax(0, 1.4fr) 72px 150px 110px 72px 72px;
+	display: grid; grid-template-columns: 40px 38px minmax(0, 1.4fr) 72px 150px 110px 72px 98px;
 	align-items: center; gap: 8px; padding: 0 10px;
 }
 body.atlas .fm-head-du, body.atlas .fm-row-du {
-	grid-template-columns: 40px 38px minmax(0, 1.2fr) 72px 90px 140px 110px 72px 72px;
+	grid-template-columns: 40px 38px minmax(0, 1.2fr) 72px 90px 140px 110px 72px 98px;
 }
 body.atlas .fm-head {
 	min-height: 32px; margin-bottom: 4px; font-size: 11px; font-weight: 650; letter-spacing: .04em;

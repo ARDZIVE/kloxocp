@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122511",
+        "date": "2026-12-25",
+        "items": [
+            {
+                "subject": "Use standard download icon for zip and gz files in Atlas File Manager",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122510",
         "date": "2026-12-25",
         "items": [

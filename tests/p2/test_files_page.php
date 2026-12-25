@@ -79,6 +79,8 @@ check(str_contains($js, "tbtn('dot', 'eye', 'Hidden')") && str_contains($js, 'fi
 check(str_contains($js, 'function parentUp') && str_contains($js, "upA.textContent = '..'") && str_contains($js, 'list.insertBefore(upRow, list.firstChild)') && str_contains($css, '.fm-k-up'), 'the first list line goes up when the folder has a parent');
 check(str_contains($js, "return 'gz'") && str_contains($js, 'gz:') && str_contains($css, '.fm-k-gz') && str_contains($css, 'btn-primary-tint'), 'files ending in .gz use the gzip icon');
 check(str_contains($js, 'function typeWord') && !str_contains($js, '/previous|up|back/'), 'the up icon uses the type word, not a path that contains up or back');
+check(str_contains($js, "el('a', 'fm-act', svg('download'))") && !str_contains($js, 'fm-dl') && !str_contains($css, 'a.fm-dl'), 'zip and gz rows use the same download icon as other files');
+check(str_contains($js, "gz: '") && str_contains($js, 'M10 8v.01M10 11v.01M10 14v.01M12 17h-4') && !preg_match("/gz: '[^']*rect x=\"8\" y=\"12\"/", $js), 'the gzip icon is a zipper archive, not a lock');
 if ($node !== '') {
 	$kindJs = <<<'JS'
 const fs = require('fs');
