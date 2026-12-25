@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122509",
+        "date": "2026-12-25",
+        "items": [
+            {
+                "subject": "Add comprehensive file type icon mapping, type badges, and styles to Atlas File Manager",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122508",
         "date": "2026-12-25",
         "items": [

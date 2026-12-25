@@ -88,21 +88,34 @@ const end = src.indexOf('function scrapeRows');
 if (start < 0 || end < 0) { console.error('missing fileKind'); process.exit(2); }
 eval(src.slice(start, end));
 const cases = [
-  ['previous ->  ..', '..', 'up'],
-  ['directory ->  dbbackup', 'dbbackup', 'folder'],
-  ['directory ->  Styles', 'Styles', 'folder'],
-  ['gz ->  backup_2012-08-16_09-53-15.sql.gz', 'backup_2012-08-16_09-53-15.sql.gz', 'gz'],
-  ['file ->  /dbbackup/index.html', 'index.html', 'file'],
-  ['file_(html) ->  /dbbackup/index.html', 'index.html', 'image'],
-  ['gz ->  dump.sql.gz', 'dump.sql.gz', 'gz'],
-  ['zip ->  archive.zip', 'archive.zip', 'zip'],
-  ['trash ->  .trash', '.trash', 'trash'],
-  ['file_link ->  readme.txt', 'readme.txt', 'link']
+  ['previous ->  ..', '..', 'up', ''],
+  ['directory ->  dbbackup', 'dbbackup', 'folder', ''],
+  ['directory ->  Styles', 'Styles', 'folder', ''],
+  ['gz ->  backup_2012-08-16_09-53-15.sql.gz', 'backup_2012-08-16_09-53-15.sql.gz', 'gz', 'GZ'],
+  ['file ->  /dbbackup/index.html', 'index.html', 'html', 'HTML'],
+  ['file_(html) ->  /dbbackup/index.html', 'index.html', 'html', 'HTML'],
+  ['gz ->  dump.sql.gz', 'dump.sql.gz', 'gz', 'GZ'],
+  ['zip ->  archive.zip', 'archive.zip', 'zip', 'ZIP'],
+  ['trash ->  .trash', '.trash', 'trash', ''],
+  ['file_link ->  readme.txt', 'readme.txt', 'link', ''],
+  ['file ->  report.pdf', 'report.pdf', 'pdf', 'PDF'],
+  ['file ->  notes.docx', 'notes.docx', 'word', 'DOCX'],
+  ['file ->  sheet.xlsx', 'sheet.xlsx', 'excel', 'XLSX'],
+  ['file ->  readme.txt', 'readme.txt', 'text', 'TXT'],
+  ['file ->  index.php', 'index.php', 'php', 'PHP'],
+  ['file ->  main.c', 'main.c', 'c', 'C'],
+  ['file ->  main.cpp', 'main.cpp', 'cpp', 'C++'],
+  ['file ->  dump.sql', 'dump.sql', 'sql', 'SQL'],
+  ['file ->  site.tar.gz', 'site.tar.gz', 'gz', 'GZ'],
+  ['file ->  photo.PNG', 'photo.PNG', 'image', 'PNG'],
+  ['file ->  .htaccess', '.htaccess', 'conf', 'CONF'],
+  ['file ->  unknown.xyz', 'unknown.xyz', 'file', 'XYZ']
 ];
 let bad = 0;
-for (const [title, name, want] of cases) {
+for (const [title, name, want, label] of cases) {
   const got = fileKind(title, name);
-  if (got !== want) { console.error(title + ' / ' + name + ' => ' + got + ' want ' + want); bad++; }
+  const gotLab = fileLabel(got, name);
+  if (got !== want || gotLab !== label) { console.error(title + ' / ' + name + ' => ' + got + '/' + gotLab + ' want ' + want + '/' + label); bad++; }
 }
 process.exit(bad ? 1 : 0);
 JS;
@@ -112,6 +125,7 @@ JS;
 	@unlink($kindFile);
 	check($kindRc === 0, 'dbbackup and backup .gz names keep folder and gzip icons' . ($kindRc === 0 ? '' : ': ' . implode(' ', $kindOut)));
 }
+check(str_contains($js, "pdf: ['pdf', 'PDF']") && str_contains($js, "docx: ['word', 'DOCX']") && str_contains($js, "php: ['php', 'PHP']") && str_contains($js, "sql: ['sql', 'SQL']") && str_contains($css, '.fm-k-pdf') && str_contains($css, '.fm-ext'), 'File Manager icons name PDF, Word, PHP, SQL and the other known types');
 
 echo "\n$ok passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

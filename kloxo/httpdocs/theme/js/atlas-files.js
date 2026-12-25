@@ -157,6 +157,65 @@
 		if (arrow >= 0) { t = t.slice(0, arrow).trim(); }
 		return t;
 	}
+	/* extension -> [kind, label]. Labels are the short marks drawn on the icon. */
+	var EXT = {
+		pdf: ['pdf', 'PDF'],
+		doc: ['word', 'DOC'], docx: ['word', 'DOCX'], odt: ['word', 'ODT'], rtf: ['word', 'RTF'],
+		xls: ['excel', 'XLS'], xlsx: ['excel', 'XLSX'], xlsm: ['excel', 'XLSM'], ods: ['excel', 'ODS'], csv: ['excel', 'CSV'],
+		ppt: ['slide', 'PPT'], pptx: ['slide', 'PPTX'], odp: ['slide', 'ODP'],
+		txt: ['text', 'TXT'], text: ['text', 'TXT'], md: ['text', 'MD'], markdown: ['text', 'MD'], log: ['text', 'LOG'],
+		php: ['php', 'PHP'], php3: ['php', 'PHP'], php4: ['php', 'PHP'], php5: ['php', 'PHP'], phtml: ['php', 'PHP'],
+		c: ['c', 'C'], h: ['c', 'H'],
+		cc: ['cpp', 'C++'], cpp: ['cpp', 'C++'], cxx: ['cpp', 'C++'], 'c++': ['cpp', 'C++'], hpp: ['cpp', 'H++'], hh: ['cpp', 'H++'], hxx: ['cpp', 'H++'],
+		html: ['html', 'HTML'], htm: ['html', 'HTM'], xhtml: ['html', 'HTML'],
+		css: ['css', 'CSS'], scss: ['css', 'SCSS'], sass: ['css', 'SASS'], less: ['css', 'LESS'],
+		js: ['js', 'JS'], mjs: ['js', 'JS'], cjs: ['js', 'JS'], jsx: ['js', 'JSX'],
+		ts: ['ts', 'TS'], tsx: ['ts', 'TSX'],
+		json: ['json', 'JSON'],
+		xml: ['xml', 'XML'], xsl: ['xml', 'XSL'], xslt: ['xml', 'XSL'],
+		sql: ['sql', 'SQL'],
+		py: ['py', 'PY'], rb: ['code', 'RB'], pl: ['code', 'PL'], pm: ['code', 'PL'],
+		sh: ['sh', 'SH'], bash: ['sh', 'SH'], zsh: ['sh', 'SH'],
+		java: ['code', 'JAVA'], go: ['code', 'GO'], rs: ['code', 'RS'],
+		yml: ['conf', 'YAML'], yaml: ['conf', 'YAML'], ini: ['conf', 'INI'], conf: ['conf', 'CONF'],
+		cfg: ['conf', 'CFG'], cnf: ['conf', 'CNF'], env: ['conf', 'ENV'], htaccess: ['conf', 'CONF'],
+		zip: ['zip', 'ZIP'], jar: ['zip', 'JAR'],
+		gz: ['gz', 'GZ'],
+		tgz: ['zip', 'TGZ'], tar: ['zip', 'TAR'],
+		bz2: ['zip', 'BZ2'], tbz: ['zip', 'TBZ'], tbz2: ['zip', 'TBZ'],
+		xz: ['zip', 'XZ'], txz: ['zip', 'TXZ'],
+		'7z': ['zip', '7Z'], rar: ['zip', 'RAR'],
+		png: ['image', 'PNG'], jpg: ['image', 'JPG'], jpeg: ['image', 'JPG'], gif: ['image', 'GIF'],
+		webp: ['image', 'WEBP'], svg: ['image', 'SVG'], ico: ['image', 'ICO'], bmp: ['image', 'BMP'],
+		tif: ['image', 'TIF'], tiff: ['image', 'TIF'], avif: ['image', 'AVIF'],
+		mp3: ['audio', 'MP3'], wav: ['audio', 'WAV'], ogg: ['audio', 'OGG'], flac: ['audio', 'FLAC'], m4a: ['audio', 'M4A'], aac: ['audio', 'AAC'],
+		mp4: ['video', 'MP4'], webm: ['video', 'WEBM'], mov: ['video', 'MOV'], avi: ['video', 'AVI'], mkv: ['video', 'MKV'],
+		ttf: ['font', 'TTF'], otf: ['font', 'OTF'], woff: ['font', 'WOFF'], woff2: ['font', 'WOFF2'],
+		sqlite: ['db', 'DB'], sqlite3: ['db', 'DB'], db: ['db', 'DB'],
+		pem: ['cert', 'PEM'], crt: ['cert', 'CRT'], cer: ['cert', 'CER'], key: ['cert', 'KEY'], csr: ['cert', 'CSR']
+	};
+	var BARE = { readme: ['text', 'TXT'], license: ['text', 'TXT'], makefile: ['conf', 'MAKE'], dockerfile: ['conf', 'DOCK'], changelog: ['text', 'TXT'] };
+	function fileExt(name) {
+		var base = String(name || '').toLowerCase().split('/').pop();
+		if (base === '.htaccess' || base === 'htaccess') { return 'htaccess'; }
+		if (base.charAt(0) === '.' && base.indexOf('.', 1) < 0) { return base.slice(1); }
+		var dot = base.lastIndexOf('.');
+		if (dot <= 0 || dot === base.length - 1) { return ''; }
+		return base.slice(dot + 1);
+	}
+	function extInfo(name) {
+		var ext = fileExt(name);
+		if (ext && EXT[ext]) { return EXT[ext]; }
+		var bare = BARE[String(name || '').toLowerCase().split('/').pop()];
+		if (bare) { return bare; }
+		if (ext && /^[a-z0-9]{1,5}$/.test(ext)) { return ['file', ext.toUpperCase()]; }
+		return null;
+	}
+	function fileLabel(kind, name) {
+		if (kind === 'folder' || kind === 'up' || kind === 'trash' || kind === 'link') { return ''; }
+		var info = extInfo(name);
+		return info ? info[1] : '';
+	}
 	function fileKind(title, name) {
 		var t = typeWord(title);
 		var n = (name || '').toLowerCase();
@@ -164,9 +223,12 @@
 		if (t === 'trash' || n === '.trash') { return 'trash'; }
 		if (/dir|folder/.test(t)) { return 'folder'; }
 		if (/link/.test(t)) { return 'link'; }
-		if (/\.gz$/.test(n) || t === 'gz') { return 'gz'; }
-		if (/zip|tgz|tbz|tar|bz2|xz|7z|rar/.test(t) || /\.(zip|tgz|tar|bz2|xz|7z|rar)$/.test(n)) { return 'zip'; }
-		if (/image|html/.test(t) || /\.(png|jpe?g|gif|webp|svg|ico)$/.test(n)) { return 'image'; }
+		var info = extInfo(name);
+		if (info) { return info[0]; }
+		if (t === 'gz' || /\.gz$/.test(n)) { return 'gz'; }
+		if (/^(zip|tgz|tbz2|tbz|tar|bz2|xz|txz|p7z|rar)$/.test(t)) { return 'zip'; }
+		if (t === 'file_(html)' || t.indexOf('html') >= 0) { return 'html'; }
+		if (/image/.test(t)) { return 'image'; }
 		return 'file';
 	}
 	function scrapeRows() {
@@ -541,7 +603,16 @@
 			lab.appendChild(el('span', 'fm-tick-i', svg('check')));
 			cb.addEventListener('change', function () { r.cb.checked = cb.checked; updateSel(); lastPick = row; });
 			row.appendChild(lab);
-			row.appendChild(el('span', 'fm-type', svg(r.kind === 'folder' ? 'folder' : (r.kind === 'up' ? 'up' : r.kind))));
+			var lab = fileLabel(r.kind, r.name);
+			var mark;
+			if (lab) {
+				mark = el('span', 'fm-type');
+				mark.appendChild(txt('span', 'fm-ext', lab));
+				mark.title = lab;
+			} else {
+				mark = el('span', 'fm-type', svg(r.kind === 'folder' ? 'folder' : (r.kind === 'up' ? 'up' : (IC[r.kind] ? r.kind : 'file'))));
+			}
+			row.appendChild(mark);
 			var nm;
 			if (r.href) {
 				nm = el('a', 'fm-name');

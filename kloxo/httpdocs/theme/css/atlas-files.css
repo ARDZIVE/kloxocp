@@ -133,11 +133,11 @@ body.atlas .fm-row.fm-new {
 }
 
 body.atlas .fm-head, body.atlas .fm-row {
-	display: grid; grid-template-columns: 40px 36px minmax(0, 1.4fr) 72px 150px 110px 72px 72px;
+	display: grid; grid-template-columns: 40px 46px minmax(0, 1.4fr) 72px 150px 110px 72px 72px;
 	align-items: center; gap: 8px; padding: 0 10px;
 }
 body.atlas .fm-head-du, body.atlas .fm-row-du {
-	grid-template-columns: 40px 36px minmax(0, 1.2fr) 72px 90px 140px 110px 72px 72px;
+	grid-template-columns: 40px 46px minmax(0, 1.2fr) 72px 90px 140px 110px 72px 72px;
 }
 body.atlas .fm-head {
 	min-height: 32px; margin-bottom: 4px; font-size: 11px; font-weight: 650; letter-spacing: .04em;
@@ -161,7 +161,8 @@ body.atlas .fm-tick-i {
 }
 body.atlas .fm-tick-i .fm-ic { width: 12px; height: 12px; }
 body.atlas .fm-checked .fm-tick-i { background: var(--btn-primary); border-color: var(--btn-primary); color: #fff; }
-body.atlas .fm-type { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--surface-2); color: var(--muted); }
+body.atlas .fm-type { display: grid; place-items: center; width: 42px; height: 32px; border-radius: 9px; background: var(--surface-2); color: var(--muted); }
+body.atlas .fm-ext { font: 750 9px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -.02em; }
 body.atlas .fm-k-folder .fm-type,
 body.atlas .fm-badge-folder {
 	color: #9a3412; background: #ffedd5;
@@ -182,10 +183,93 @@ body.atlas .fm-badge-folder .fm-ic { fill: #f59e0b; stroke: #9a3412; }
 	:root:not([data-theme="light"]) body.atlas .fm-k-folder .fm-type .fm-ic,
 	:root:not([data-theme="light"]) body.atlas .fm-badge-folder .fm-ic { fill: #f59e0b; stroke: #fdba74; }
 }
-body.atlas .fm-k-zip .fm-type { color: var(--warn); }
+body.atlas .fm-k-zip .fm-type { color: #9a3412; background: #ffedd5; }
 body.atlas .fm-k-gz .fm-type { color: var(--btn-primary); background: var(--btn-primary-tint); }
-body.atlas .fm-k-gz .fm-type .fm-ic { width: 18px; height: 18px; }
-body.atlas .fm-k-image .fm-type { color: var(--ok); }
+body.atlas .fm-k-pdf .fm-type { color: #b42318; background: #fee4e2; }
+body.atlas .fm-k-word .fm-type { color: #175cd3; background: #d1e9ff; }
+body.atlas .fm-k-excel .fm-type { color: #067647; background: #d1fadf; }
+body.atlas .fm-k-slide .fm-type { color: #b54708; background: #fef0c7; }
+body.atlas .fm-k-text .fm-type { color: #344054; background: #f2f4f7; }
+body.atlas .fm-k-php .fm-type { color: #3538cd; background: #e0eaff; }
+body.atlas .fm-k-c .fm-type { color: #026aa2; background: #e0f2fe; }
+body.atlas .fm-k-cpp .fm-type { color: #5925dc; background: #ebe9fe; }
+body.atlas .fm-k-html .fm-type { color: #c4320a; background: #ffe6d5; }
+body.atlas .fm-k-css .fm-type { color: #175cd3; background: #eff8ff; }
+body.atlas .fm-k-js .fm-type { color: #854d0e; background: #fef7c3; }
+body.atlas .fm-k-ts .fm-type { color: #1849a9; background: #d1e9ff; }
+body.atlas .fm-k-json .fm-type { color: #3f6212; background: #ecfccb; }
+body.atlas .fm-k-xml .fm-type { color: #0e7090; background: #cff9fe; }
+body.atlas .fm-k-sql .fm-type { color: #0f766e; background: #ccfbf1; }
+body.atlas .fm-k-py .fm-type { color: #1d4ed8; background: #dbeafe; }
+body.atlas .fm-k-sh .fm-type { color: #3f3f46; background: #f4f4f5; }
+body.atlas .fm-k-code .fm-type { color: #4338ca; background: #e0e7ff; }
+body.atlas .fm-k-conf .fm-type { color: #475467; background: #f2f4f7; }
+body.atlas .fm-k-image .fm-type { color: #067647; background: #d1fadf; }
+body.atlas .fm-k-audio .fm-type { color: #6927da; background: #f4ebff; }
+body.atlas .fm-k-video .fm-type { color: #c11574; background: #fce7f6; }
+body.atlas .fm-k-font .fm-type { color: #9f1239; background: #ffe4e8; }
+body.atlas .fm-k-db .fm-type { color: #0e7090; background: #e0f2fe; }
+body.atlas .fm-k-cert .fm-type { color: #854d0e; background: #fef0c7; }
+:root[data-theme="dark"] body.atlas .fm-k-text .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-conf .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-sh .fm-type { color: #d0d5dd; }
+:root[data-theme="dark"] body.atlas .fm-k-zip .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-pdf .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-word .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-excel .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-slide .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-text .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-php .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-c .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-cpp .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-html .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-css .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-js .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-ts .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-json .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-xml .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-sql .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-py .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-sh .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-code .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-conf .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-image .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-audio .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-video .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-font .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-db .fm-type,
+:root[data-theme="dark"] body.atlas .fm-k-cert .fm-type { background: color-mix(in srgb, currentColor 18%, var(--surface)); }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) body.atlas .fm-k-text .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-conf .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-sh .fm-type { color: #d0d5dd; }
+	:root:not([data-theme="light"]) body.atlas .fm-k-zip .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-pdf .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-word .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-excel .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-slide .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-text .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-php .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-c .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-cpp .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-html .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-css .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-js .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-ts .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-json .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-xml .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-sql .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-py .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-sh .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-code .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-conf .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-image .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-audio .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-video .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-font .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-db .fm-type,
+	:root:not([data-theme="light"]) body.atlas .fm-k-cert .fm-type { background: color-mix(in srgb, currentColor 18%, var(--surface)); }
+}
 body.atlas .fm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; color: var(--ink) !important; text-decoration: none !important; }
 html body.atlas .fm a.fm-name:hover { color: var(--btn-primary) !important; }
 body.atlas .fm-size, body.atlas .fm-time, body.atlas .fm-own, body.atlas .fm-mode { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -316,7 +400,7 @@ html body.atlas .fm-modal a.fm-modal-fallback {
 
 @media (max-width: 900px) {
 	body.atlas .fm-head, body.atlas .fm-row, body.atlas .fm-head-du, body.atlas .fm-row-du {
-		grid-template-columns: 36px 32px minmax(0, 1fr) auto;
+		grid-template-columns: 36px 46px minmax(0, 1fr) auto;
 	}
 	body.atlas .fm-head span:nth-child(n+4),
 	body.atlas .fm-row > .fm-size,
