@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122513",
+        "date": "2026-12-25",
+        "items": [
+            {
+                "subject": "Update Atlas clients list interaction: row click opens client page and only checkbox selects rows",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122512",
         "date": "2026-12-25",
         "items": [

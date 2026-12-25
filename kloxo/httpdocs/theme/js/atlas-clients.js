@@ -470,7 +470,6 @@
 		}
 
 		var cardEls = [];
-		var lastPick = null;
 		function interactive(t) {
 			return !!(t && t.closest && t.closest('a, button, input, select, textarea, label, [role="switch"]'));
 		}
@@ -495,7 +494,7 @@
 			cb.setAttribute('aria-label', 'Select ' + id);
 			lab.appendChild(cb);
 			lab.appendChild(el('span', 'cl-tick', svg('check')));
-			cb.addEventListener('change', function () { setChecked(el0, cb.checked); updateSel(); lastPick = el0; });
+			cb.addEventListener('change', function () { setChecked(el0, cb.checked); updateSel(); });
 			head.appendChild(lab);
 			var av = txt('span', 'cl-av', initials(id));
 			av.style.setProperty('--av-h', String(hue(id)));
@@ -593,29 +592,20 @@
 			foot.appendChild(acts);
 			el0.appendChild(foot);
 
-			/* The whole row is the click target: a click on empty space toggles the selection,
-			   Shift+click selects every visible row between this one and the last one picked.
+			/* A click on the row opens the client. Only the checkbox selects it.
 			   Links, buttons, switches and fields keep doing their own job. */
-			el0.addEventListener('mousedown', function (ev) {
-				if (ev.shiftKey && !interactive(ev.target)) { ev.preventDefault(); }
-			});
 			el0.addEventListener('click', function (ev) {
 				if (ev.defaultPrevented || ev.button !== 0 || interactive(ev.target)) { return; }
 				var s = win.getSelection && win.getSelection();
 				if (s && !s.isCollapsed && String(s).length > 0) { return; }
-				var want = !cb.checked;
-				if (ev.shiftKey && lastPick && lastPick !== el0 && !lastPick.hidden) {
-					var vis = Array.prototype.filter.call(grid.children, function (n) { return n._cb && !n.hidden; });
-					var a = vis.indexOf(lastPick), b = vis.indexOf(el0);
-					if (a >= 0 && b >= 0) {
-						vis.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(function (n) { setChecked(n, lastPick._cb.checked); });
-						updateSel();
-						return;
-					}
+				if (!L.home) { return; }
+				var href = L.home.getAttribute('href');
+				if (!href) { return; }
+				if (ev.metaKey || ev.ctrlKey) {
+					win.open(href, '_blank');
+					return;
 				}
-				setChecked(el0, want);
-				lastPick = el0;
-				updateSel();
+				win.location = href;
 			});
 
 			el0._id = id;
@@ -687,7 +677,6 @@
 		}
 		bc.addEventListener('click', function () {
 			cardEls.forEach(function (cd) { setChecked(cd, false); });
-			lastPick = null;
 			updateSel();
 		});
 		ba.addEventListener('click', function () {

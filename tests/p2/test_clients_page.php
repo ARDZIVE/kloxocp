@@ -57,8 +57,9 @@ check(strpos($css, '.cl-hide') !== false, 'legacy parts are hidden with .cl-hide
 
 /* ---- syntax ---- */
 check(strpos($js, "el0.addEventListener('click'") !== false && strpos($js, 'function interactive(') !== false
-	&& strpos($js, "closest('a, button, input, select, textarea, label, [role=\"switch\"]')") !== false, 'a click on empty row space toggles the selection; links, buttons and switches keep their own job');
-check(strpos($js, 'ev.shiftKey') !== false && strpos($js, 'lastPick') !== false, 'Shift+click selects the visible rows between two picks');
+	&& strpos($js, "closest('a, button, input, select, textarea, label, [role=\"switch\"]')") !== false
+	&& strpos($js, 'win.location = href') !== false && strpos($js, 'setChecked(el0, want)') === false, 'a click on the row opens the client; only the checkbox selects it');
+check(strpos($js, 'lastPick') === false && strpos($js, 'ev.shiftKey') === false, 'row clicks do not range-select clients');
 check(strpos($js, "'<span>Select all</span>'") !== false && strpos($js, 'setChecked(cd, true)') !== false, 'the selection bar has Select all (visible rows) and Clear');
 check(strpos($js, "win.alert('Select a client first.')") !== false, 'Message and Delete ask for a selection first');
 check(strpos($js, "el('div', 'cl-slot')") !== false && strpos($js, "classList.toggle('cl-picking'") !== false && strpos($css, 'body.atlas .cl-selbar {') !== false && strpos($css, 'position: absolute; left: 0; right: 0; top: 0') !== false && strpos($css, 'body.atlas .cl-picking .cl-bar { visibility: hidden; }') !== false, 'selecting a client covers the filter row and leaves the list in place');
