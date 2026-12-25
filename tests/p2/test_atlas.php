@@ -111,7 +111,8 @@ check(str_contains($html, "'simplicity'") && str_contains($html, '<body class="a
 check(str_contains($html, 'AtlasChrome.boot()'), 'header boots AtlasChrome right after the menu markup');
 check(str_contains($core, 'name="viewport"') && stripos($core, '<!DOCTYPE html>') !== false, 'panel pages send DOCTYPE + viewport');
 check(substr_count($menu, 'data-at=') >= 8, 'menu.php tags the 8 top-level groups with data-at');
-check(str_contains($js, "classList.add('at-js')") || str_contains($js, 'at-js'), 'atlas.js sets html.at-js and falls back to the legacy menu');
+check(str_contains($js, "classList.add('at-js')") && str_contains($js, 'function bootRecover') && !str_contains($js, 'function bootFallback') && !str_contains($js, "classList.remove('at-js')"), 'atlas.js sets html.at-js and reloads instead of showing the legacy menu');
+check(str_contains($html, 'kloxo-atlas-guard') && str_contains($html, 'print_css_source($atlasCss, true)') && str_contains($html, 'body.atlas #mmm { display: none !important; }') && str_contains($html, 'kloxo-atlas-wait'), 'legacy header and page stay hidden until Atlas is ready, even when atlas.css fails');
 check(str_contains($js, 'kloxo-theme'), 'theme choice persisted in localStorage');
 check(str_contains($idx, 'atlas-login') && str_contains($idx, 'name="viewport"'), 'login page uses the Atlas card + viewport');
 check(str_contains($login, 'body.atlas-login') && !preg_match('/^(?!.*atlas-login)[a-z.#].*\{/m', preg_replace('~/\*.*?\*/~s', '', $login) ?? ''), 'atlas-login.css scoped');

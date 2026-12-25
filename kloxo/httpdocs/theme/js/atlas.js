@@ -15,7 +15,7 @@
  *
  * Loaded in <head> (theme + at-js flag apply before first paint). AtlasChrome.boot() is
  * called right after the header markup; AtlasChrome.enhance() runs at DOMContentLoaded.
- * If anything throws while building, the at-js flag is removed and the legacy menu stays.
+ * The legacy header is never shown again: a failed build keeps at-js and reloads once.
  */
 (function (win, doc) {
 	'use strict';
@@ -1159,18 +1159,14 @@
 			return false;
 		}
 	}
-	function bootFallback() {
-		root.classList.remove('at-js');
-		// undo a half-built header so the legacy bar is not shown next to Atlas leftovers
-		var top = doc.querySelector('.div_fixed_top');
-		if (top) {
-			var clock = doc.getElementById('clock_div');
-			Array.prototype.forEach.call(top.querySelectorAll(':scope > .at-brand, :scope > .at-cmd, :scope > .at-tools'), function (n) {
-				if (clock && n.contains(clock)) { top.appendChild(clock); }
-				n.parentNode.removeChild(n);
-			});
-		}
-		if (layer && layer.parentNode) { layer.parentNode.removeChild(layer); }
+	function bootRecover() {
+		root.classList.add('at-js');
+		root.setAttribute('data-at-error', (root.getAttribute('data-at-error') ? root.getAttribute('data-at-error') + ' | ' : '') + 'header: Atlas chrome did not start');
+		try {
+			if (win.sessionStorage.getItem('kloxo-atlas-reload') === '1') { return; }
+			win.sessionStorage.setItem('kloxo-atlas-reload', '1');
+		} catch (e) { /* private mode: still reload once */ }
+		win.location.reload();
 	}
 	function boot() {
 		if (booted) { return; }
@@ -1179,30 +1175,28 @@
 		if (!bootStep('menu', function () { model = parseMenu(); })) {
 			model = { sections: [], help: null, logout: null, logoutMsg: '' };
 		}
-		if (!model.sections.length) {
-			// mail-account logins have no menu: keep header, skip dock
-			bootFallback();
-			return;
-		}
 		bootStep('index', function () { indexItems(); });
 		bootStep('pins', function () { loadPins(); });
 		bootStep('layer', function () {
 			layer = el('div', 'at-layer');
 			(doc.body || root).appendChild(layer);
 		});
-		if (!layer) { bootFallback(); return; }
 		if (!bootStep('header', buildHeader)) {
-			// no Atlas header: the legacy one is the only usable chrome
-			bootFallback();
+			bootRecover();
 			return;
 		}
-		bootStep('dock', buildDock);
-		bootStep('flyout', buildFly);
-		bootStep('bottom-nav', buildBnav);
-		bootStep('palette', buildPalette);
+		// Mail-account logins have no menu: the Atlas header stays, the dock is skipped.
+		if (model.sections.length && layer) {
+			bootStep('dock', buildDock);
+			bootStep('flyout', buildFly);
+			bootStep('bottom-nav', buildBnav);
+			bootStep('palette', buildPalette);
+			bootStep('stars', refreshStars);
+		}
 		bootStep('dialog', buildDialog);
-		bootStep('stars', refreshStars);
 		root.classList.add('at-ready');
+		try { win.dispatchEvent(new Event('resize')); } catch (e) { /* fit the bar now that it is visible */ }
+		try { win.sessionStorage.removeItem('kloxo-atlas-reload'); } catch (e) { /* private mode */ }
 	}
 
 	/* ------------------------------------------------------------ page enhancements */

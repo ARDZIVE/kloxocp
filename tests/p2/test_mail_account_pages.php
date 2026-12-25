@@ -61,7 +61,7 @@ check(strpos($js, "if (it.cname === '' && it.sub === '') { return 0; }") !== fal
 // Atlas boot: one failing step does not bring the legacy header back
 check(strpos($js, 'function bootStep(') !== false && strpos($js, 'data-at-error') !== false, 'boot: steps are isolated and the failure is recorded');
 check(preg_match("~bootStep\('dock', buildDock\);~", $js) === 1 && preg_match("~bootStep\('palette', buildPalette\);~", $js) === 1, 'boot: dock and palette fail alone');
-check(strpos($js, "if (!bootStep('header', buildHeader))") !== false, 'boot: only a missing header falls back to the legacy bar');
+check(strpos($js, "if (!bootStep('header', buildHeader))") !== false && strpos($js, 'bootRecover()') !== false && strpos($js, 'bootFallback') === false, 'boot: a missing header reloads instead of showing the legacy bar');
 check(strpos($html, "print_jscript_source(\$atlasJs, true)") !== false && strpos($html, "data-retried") !== false, 'atlas.js is requested again once if the first request fails');
 
 exit($fail === 0 ? 0 : 1);

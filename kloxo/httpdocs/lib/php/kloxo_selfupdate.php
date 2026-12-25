@@ -208,9 +208,12 @@ final class KloxoSelfUpdate
         $st['installed'] = self::installedVersion() ?: (string) $st['installed'];
         $st['available'] = $st['latest'] !== '' && self::isNewer((string) $st['latest'], (string) $st['installed']);
         $job = $st['job'];
-        // upcp writes bin/kloxoversion before the job process can save "done" (it often dies
-        // across the panel restart). Treat that as finished so the Update page is not stuck.
-        if ($job['state'] === 'running' && ($job['trigger'] ?? '') !== 'rollback' && $job['to'] !== '' && $st['installed'] === $job['to']) {
+        // upcp writes bin/kloxoversion while the job is still running (health check, then the
+        // panel restart). The Update page must keep waiting until that job releases its lock:
+        // reloading earlier lands on a page whose Atlas files are still being replaced, and the
+        // browser then paints the old header. Once the lock is free and the version matches,
+        // the job finished even if it could not save "done" across the restart.
+        if ($job['state'] === 'running' && ($job['trigger'] ?? '') !== 'rollback' && $job['to'] !== '' && $st['installed'] === $job['to'] && !self::jobAlive($job)) {
             $job['state'] = 'done';
             $job['ok'] = true;
             $job['error'] = '';

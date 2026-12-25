@@ -125,10 +125,13 @@ $s = KloxoSelfUpdate::status();
 check($s['job']['state'] === 'running' && $s['needs_ack'] === false, 'lock held -> still running, nothing to acknowledge');
 file_put_contents($tmp . '/prog/bin/kloxoversion', "10.1-2026121101\n");
 $s = KloxoSelfUpdate::status();
-check($s['job']['state'] === 'done' && $s['job']['ok'] === true && $s['installed'] === '10.1-2026121101', 'installed already at job.to is finished even if the lock is still held');
-file_put_contents($tmp . '/prog/bin/kloxoversion', "10.1-2026121005\n");
+check($s['job']['state'] === 'running' && $s['installed'] === '10.1-2026121101', 'version file written while the lock is held stays running (restart is not finished)');
 flock($h, LOCK_UN);
 fclose($h);
+KloxoSelfUpdate::$now = 1000000 + 200; // lock free, past the spawn grace
+$s = KloxoSelfUpdate::status();
+check($s['job']['state'] === 'done' && $s['job']['ok'] === true && $s['installed'] === '10.1-2026121101', 'lock free and installed at job.to is finished even if the job could not save done');
+file_put_contents($tmp . '/prog/bin/kloxoversion', "10.1-2026121005\n");
 KloxoSelfUpdate::$now = 1000000 + 5000; // lock free and old -> the process died
 $s = KloxoSelfUpdate::status();
 check($s['job']['state'] === 'done' && $s['job']['ok'] === false && $s['needs_ack'] === true, 'dead job (no lock, old) is reported as failed, needs ack');

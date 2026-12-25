@@ -54,6 +54,7 @@ check(str_contains((string) file_get_contents($http . '/theme/frame_bottom.php')
 check(str_contains((string) file_get_contents($http . '/lbin/index.php'), 'Location: /display.php'), 'old frameset landing redirects to the panel');
 check(!str_contains($html, 'Ext.BasicDialog'), 'htmllib no longer builds ExtJS dialogs');
 check(!str_contains($html, 'YAHOO.util.DragDropMgr'), 'htmllib no longer builds YUI drag lists');
+check(!str_contains($html, "skin_name === 'feather'") && !str_contains($html, 'div_mmm_feather'), 'htmllib has no feather skin branch');
 check(!is_file($http . '/theme/css/header.css'), 'feather header.css removed');
 check(!is_file($http . '/theme/js/drag.js'), 'YUI drag.js removed');
 check(!is_file($http . '/theme/js/dragdrop.js'), 'YUI dragdrop.js removed');

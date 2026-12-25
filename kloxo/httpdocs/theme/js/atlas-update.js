@@ -240,15 +240,15 @@
 		data.job_ok = !!job.ok;
 		data.rolled_back = !!job.rolled_back;
 		data.job_error = typeof job.error === 'string' ? job.error : '';
-		if (data.running && data.installed && data.to && data.installed === data.to) {
-			data.running = false;
-			data.available = false;
-			data.job_state = 'done';
-			data.job_ok = true;
-		}
 	}
 
-	function reloadWhenSettled() {
+	function assetOk(path) {
+		return win.fetch(path + '?ready=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+			return !!(r && r.ok);
+		}).catch(function () { return false; });
+	}
+
+	function goReload() {
 		try {
 			var u = new URL(win.location.href);
 			u.searchParams.delete('frm_smessage');
@@ -259,6 +259,21 @@
 		} catch (e) {
 			try { win.location.reload(); } catch (e2) { win.location.href = win.location.href; }
 		}
+	}
+
+	// Do not reload onto a panel that is still restarting: Atlas CSS/JS must answer first,
+	// otherwise the next page paints the old header until a manual refresh.
+	function reloadWhenSettled() {
+		var tries = 0;
+		function attempt() {
+			tries++;
+			Promise.all([assetOk('/theme/css/atlas.css'), assetOk('/theme/js/atlas.js')]).then(function (ok) {
+				if (ok[0] && ok[1]) { goReload(); return; }
+				if (tries < 30) { win.setTimeout(attempt, 1000); return; }
+				goReload();
+			});
+		}
+		attempt();
 	}
 
 	function schedule(ms) {
@@ -297,7 +312,7 @@
 			inflight = false;
 			if (stopped) { return; }
 			if (!j || !j.ok) {
-				if (sawRunning && failN >= 4) { reloadWhenSettled(); return; }
+				// A restart drops these polls. Keep waiting: a reload now would open the old header.
 				schedule(POLL_RUNNING);
 				return;
 			}
@@ -317,7 +332,6 @@
 			if (abortTimer) { win.clearTimeout(abortTimer); }
 			failN++;
 			if (data && data.running) { paint(); }
-			if (sawRunning && failN >= 6) { reloadWhenSettled(); return; }
 			schedule(POLL_RUNNING);
 		});
 	}

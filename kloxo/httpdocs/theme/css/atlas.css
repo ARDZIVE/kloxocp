@@ -135,8 +135,7 @@ body.atlas .div_fixed_top {
 	border-bottom: 1px solid var(--line); box-shadow: none !important; z-index: 1000;
 	display: flex; align-items: center; flex-wrap: nowrap;
 }
-html:not(.at-js) body.atlas .div_fixed_top { height: auto; min-height: var(--at-top); flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
-html:not(.at-js) body.atlas .div_mmm_simplicity { margin-top: 140px; }
+body.atlas .div_menu, body.atlas .div_fixed_top .div_menu { display: none !important; }
 html.at-js body.atlas .div_menu, html.at-js body.atlas .div_fixed_top .div_menu { display: none !important; }
 /* three equal side tracks keep the search bar on the horizontal centre at every width */
 html.at-js body.atlas .div_fixed_top {

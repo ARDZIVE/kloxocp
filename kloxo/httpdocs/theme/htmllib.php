@@ -5198,18 +5198,8 @@ class HtmlLib
 						<form name="perpage_<?= $unique_name ?>" method="get" action="/display.php" accept-charset="utf-8">
 							<table cellpadding="0" cellspacing="0" border="0">
 								<tr>
-<?php
-			if ($skin_name === 'feather') {
-?>
-									<td><img src="<?= $imgbtm1 ?>"></td>
-								<td background="<?= $imgbtm2 ?>">
-<?php
-			} else {
-?>
 									<td style="background: #eee;">
 <?php
-			}
-
 										$rpagesize = exec_class_method($rclass, "perPage");
 
 			if ($rpagesize > 1000) {
@@ -5221,20 +5211,13 @@ class HtmlLib
 
 										<table width="100%" cellpadding="0" cellspacing="0">
 											<tr>
-<?php
+												<td>&nbsp;<b><?php
 			// Escaped show label (security LLL4).
 			$showKwEsc = htmlspecialchars((string) $login->getKeywordUc('show'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-			if ($skin_name === 'feather') {
-?>
-												<td width="40">&nbsp;<b><?= $showKwEsc ?></b>&nbsp;</td>
-												<td width="<?= $width ?>">
-<?php
-			} else {
-?>
-												<td>&nbsp;<b><?= $showKwEsc ?></b>&nbsp;</td>
+			echo $showKwEsc;
+												?></b>&nbsp;</td>
 												<td>
 <?php
-			}
 													$this->print_current_input_var_unset_filter($filtername, array('pagesize', 'pagenum'));
 													$this->print_current_input_vars(array('frm_hpfilter'));
 													$f_page = (int)$login->issetHpFilter($filtername, 'pagesize') ? $login->getHPFilter($filtername, 'pagesize') : $pagesize;
@@ -5268,35 +5251,14 @@ class HtmlLib
 														<input type="text" class="textbox" style="width:25px" name="frm_hpfilter[<?= $filternameEsc ?>][pagesize]" value="<?= (int) $f_page ?>">
 <?php
 			}
-				
-			if ($skin_name === 'feather') {
-?>
-
-												</td>
-												<td><input type="image" src="<?= $imgshow ?>">
-<?php
-			} else {
 ?>
 												</td>
 												<td><input type="submit" value="Go" style="border: 1px solid #ddd; margin: 2px; background-color: #ced;">
-<?php
-			}
-?>
 												</td>
 											</tr>
 										</table>
 									</td>
-<?php
-			if ($skin_name === 'feather') {
-?>
-										<td><img src="<?= $imgbtm3 ?>"></td>
-<?php
-			} else {
-?>
 										<td>&nbsp;</td>
-<?php
-			}
-?>
 								</tr>
 							</table>
 						</form>
@@ -5316,20 +5278,9 @@ class HtmlLib
 											$this->print_current_input_vars(array('frm_hpfilter'));
 ?>
 											<input class="textbox small" style="width:40px; border: 1px solid #888" name="frm_hpfilter[<?= $filternameEsc ?>][pagenum]" type="text" value="<?= (int) $cgi_pagenum ?>"></td>
-<?php
-				if ($skin_name === 'feather') {
-?>
-											<td>
-												<input type="image" src="<?= $imgshow ?>"></td>
-<?php
-				} else {
-?>
 											<td style="background: #eee;">
 												<input type="submit" value="Go" style="border: 1px solid #ddd; margin: 2px; background-color: #ced;">
 											</td>
-<?php
-				}
-?>
 									</tr>
 								</table>
 							</form>
@@ -5585,15 +5536,20 @@ class HtmlLib
 <?php
 	}
 
-	function print_css_source($csource)
+	function print_css_source($csource, $retry = false)
 	{
 		$href = $csource;
 		$file = getcwd() . '/' . ltrim((string) $csource, '/');
 		if (is_file($file)) {
 			$href .= (strpos($href, '?') === false ? '?' : '&') . 'v=' . (string) filemtime($file);
 		}
+		// $retry: one more request when the stylesheet fails (an update can drop the first fetch,
+		// and the page then shows the old header).
+		$retryAttr = $retry
+			? ' onerror="if(!this.getAttribute(\'data-retried\')){var l=document.createElement(\'link\');l.rel=\'stylesheet\';l.type=\'text/css\';l.setAttribute(\'data-retried\',\'1\');l.href=this.href+(this.href.indexOf(\'?\')===-1?\'?\':\'&\')+\'retry=1\';document.head.appendChild(l);}"'
+			: '';
 ?>
-		<link href="<?= $href ?>" rel="stylesheet" type="text/css">
+		<link href="<?= $href ?>" rel="stylesheet" type="text/css"<?= $retryAttr ?>>
 <?php
 	}
 
@@ -5798,7 +5754,7 @@ class HtmlLib
 			$atlasUpJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-update.js"));
 			$atlasFmCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-files.css"));
 			$atlasFmJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-files.js"));
-			$this->print_css_source($atlasCss);
+			$this->print_css_source($atlasCss, true);
 			$this->print_css_source($atlasDashCss);
 			$this->print_css_source($atlasMsgCss);
 			$this->print_css_source($atlasHdCss);
@@ -5821,6 +5777,42 @@ class HtmlLib
 			}
 			echo kloxo_pins_island();
 			$this->print_jscript_source($atlasJs, true);
+			// Independent of atlas.css: the legacy bar stays hidden even when that file fails to load.
+?>
+		<style id="kloxo-atlas-guard">
+body.atlas .div_menu, body.atlas .div_fixed_top .div_menu,
+body.atlas #div_showhide, body.atlas .div_fixed_logo_left, body.atlas .div_fixed_logo_right,
+body.atlas .div_fixed_top > a[href*="div_showhide"] { display: none !important; }
+html:not(.at-ready):not(.at-embed) body.atlas .div_fixed_top,
+html:not(.at-ready):not(.at-embed) body.atlas .div_fixed_top * { visibility: hidden !important; }
+html:not(.at-ready):not(.at-embed) body.atlas #mmm { display: none !important; }
+html:not(.at-ready):not(.at-embed) body.atlas { background: #f4f6fb !important; }
+html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block; }
+#kloxo-atlas-wait { display: none; padding: 24px; font: 15px/1.4 sans-serif; color: #334; }
+		</style>
+		<script>
+		(function () {
+			var key = 'kloxo-atlas-reload';
+			function ready() {
+				var h = document.documentElement;
+				return h.classList.contains('at-ready') || h.classList.contains('at-embed');
+			}
+			function recover(tries) {
+				if (ready()) {
+					try { sessionStorage.removeItem(key); } catch (e) {}
+					return;
+				}
+				if (tries < 4) { setTimeout(function () { recover(tries + 1); }, 700); return; }
+				var n = 0;
+				try { n = parseInt(sessionStorage.getItem(key) || '0', 10) || 0; } catch (e) {}
+				if (n >= 8) { return; }
+				try { sessionStorage.setItem(key, String(n + 1)); } catch (e) {}
+				location.reload();
+			}
+			window.addEventListener('load', function () { recover(0); });
+		})();
+		</script>
+<?php
 		}
 
 		$l = @ getdate();
@@ -11418,11 +11410,7 @@ function uploadAbort(e) { // upload abort
 		$syncserver = $login->syncserver;
 		$userid = $login->getId();
 
-		if ($skin_name === 'feather') {
-			$func = "onLoad=\"lxLoadBody();\"";
-		} else {
-			$func = "";
-		}
+		$func = "";
 
 		if ($sgbl->isBlackBackground()) {
 			$bodycolor = "000";
@@ -11441,6 +11429,7 @@ function uploadAbort(e) { // upload abort
 			$atlasUser = (is_object($login) && isset($login->nname)) ? (string) $login->nname : '';
 ?>
 		<body class="atlas" data-at-admin="<?= $atlasIsAdmin ?>" data-at-user="<?= htmlspecialchars($atlasUser, ENT_QUOTES, 'UTF-8') ?>" <?= $func ?>>
+		<div id="kloxo-atlas-wait">Loading…</div>
 <?php
 		} else {
 ?>
@@ -11503,11 +11492,7 @@ function uploadAbort(e) { // upload abort
 		}
 
 		if (($as_simple_skin) || ($skin_name === 'simplicity')) {
-			if ($skin_name === 'simplicity') {
-				$mmmclass = 'div_mmm_simplicity';
-			} else {
-				$mmmclass = 'div_mmm_feather shadow_all';
-			}
+			$mmmclass = 'div_mmm_simplicity';
 ?>
 
 			<div id="mmm" class="<?= $mmmclass ?>">

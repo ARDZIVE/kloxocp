@@ -161,10 +161,6 @@ class sp_basespecialplay extends LxspecialClass
 				$vlist['specialplay_b-enable_ajax'] = null;
 				$vlist['specialplay_b-simple_skin'] = null;
 
-				if ($this->specialplay_b->skin_name === 'feather') {
-					$vlist['specialplay_b-show_thin_header'] = null;
-				}
-
 				$vlist['specialplay_b-close_add_form'] = null;
 
 				if (!$login->isAdmin()) {
