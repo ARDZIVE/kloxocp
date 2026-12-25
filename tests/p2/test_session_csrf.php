@@ -66,6 +66,15 @@ check($foreign === '/display.php?frm_action=show&frm_smessage=page_token_expired
 $scheme = kloxo_csrf_return_url('javascript:alert(1)', 'panel.example');
 check($scheme === '/display.php?frm_action=show&frm_smessage=page_token_expired', 'a non-path referer falls back to the panel home');
 
+check(kloxo_csrf_allows_get_download('update', 'download'), 'a File Manager download GET is allowed');
+check(kloxo_csrf_allows_get_download('UPDATE', 'Download'), 'the download check ignores case');
+check(!kloxo_csrf_allows_get_download('update', 'rename'), 'a rename GET is still a mutation');
+check(!kloxo_csrf_allows_get_download('update', 'download_config'), 'download_config is not a file download');
+check(!kloxo_csrf_allows_get_download('delete', 'download'), 'delete is never a download');
+check(!kloxo_csrf_allows_get_download('add', 'download'), 'add is never a download');
+$csrf = (string) file_get_contents(dirname(__DIR__, 2) . '/kloxo/httpdocs/lib/html/lib.php');
+check(str_contains($csrf, 'kloxo_csrf_allows_get_download($action, $sub)'), 'CSRF lets the download GET through and still refuses other GET updates');
+
 $ss = (string) file_get_contents(dirname(__DIR__, 2) . '/kloxo/httpdocs/lib/php/ssessionlib.php');
 check(str_contains($ss, 'kloxo_session_keep_csrf') && str_contains($ss, 'lrename') && str_contains($ss, '__kloxo_load_failed'), 'session writes are atomic and skip a failed load');
 

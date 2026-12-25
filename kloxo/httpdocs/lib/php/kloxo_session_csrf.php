@@ -54,6 +54,16 @@ function kloxo_session_keep_csrf(?string $diskRaw, array $memory): ?array
 }
 
 /**
+ * File Manager download is a read. The row link is GET
+ * frm_action=update&frm_subaction=download so the browser can save the
+ * attachment. Every other GET update, add, or delete stays refused.
+ */
+function kloxo_csrf_allows_get_download(string $action, string $subaction): bool
+{
+	return strtolower($action) === 'update' && strtolower($subaction) === 'download';
+}
+
+/**
  * Same-host path to reopen after a stale form post. Falls back to the panel home.
  * The token is never copied into the URL.
  */

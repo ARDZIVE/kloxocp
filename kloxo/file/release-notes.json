@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122514",
+        "date": "2026-12-25",
+        "items": [
+            {
+                "subject": "Allow GET requests for File Manager file downloads while maintaining CSRF protection for other actions",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122513",
         "date": "2026-12-25",
         "items": [

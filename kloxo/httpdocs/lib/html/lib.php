@@ -3167,7 +3167,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2026122513';
+	return '10.1-2026122514';
 }
 
 function getDownloadServer()
@@ -9618,8 +9618,17 @@ function isCSRFTokenMatch()
 	} else {
 		// State-changing actions must not run over GET (CSRF F8 / security X8).
 		// Token in the query leaks via Referer; service icons POST via fetch.
+		// File Manager download stays GET: it only streams a file the session
+		// can already read, and the browser needs that GET to save it.
 		$action = isset($_GET['frm_action']) ? (string) $_GET['frm_action'] : '';
-		if ($action === 'add' || $action === 'update' || $action === 'delete') {
+		$sub = (isset($_GET['frm_subaction']) && is_string($_GET['frm_subaction']))
+			? $_GET['frm_subaction'] : '';
+		if (!function_exists('kloxo_csrf_allows_get_download')) {
+			require_once dirname(__DIR__) . '/php/kloxo_session_csrf.php';
+		}
+		$download = function_exists('kloxo_csrf_allows_get_download')
+			&& kloxo_csrf_allows_get_download($action, $sub);
+		if (!$download && ($action === 'add' || $action === 'update' || $action === 'delete')) {
 			$ret = false;
 		}
 	}
