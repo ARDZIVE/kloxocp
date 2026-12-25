@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122512",
+        "date": "2026-12-25",
+        "items": [
+            {
+                "subject": "Improve file type icons in Atlas File Manager with custom PHP mark and larger SVG rendering",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122511",
         "date": "2026-12-25",
         "items": [

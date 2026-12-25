@@ -80,7 +80,8 @@ check(str_contains($js, 'function parentUp') && str_contains($js, "upA.textConte
 check(str_contains($js, "return 'gz'") && str_contains($js, 'gz:') && str_contains($css, '.fm-k-gz') && str_contains($css, 'btn-primary-tint'), 'files ending in .gz use the gzip icon');
 check(str_contains($js, 'function typeWord') && !str_contains($js, '/previous|up|back/'), 'the up icon uses the type word, not a path that contains up or back');
 check(str_contains($js, "el('a', 'fm-act', svg('download'))") && !str_contains($js, 'fm-dl') && !str_contains($css, 'a.fm-dl'), 'zip and gz rows use the same download icon as other files');
-check(str_contains($js, "gz: '") && str_contains($js, 'M10 8v.01M10 11v.01M10 14v.01M12 17h-4') && !preg_match("/gz: '[^']*rect x=\"8\" y=\"12\"/", $js), 'the gzip icon is a zipper archive, not a lock');
+check(str_contains($js, "gz: '") && str_contains($js, 'rect x="9" y="8.2" width="2.2" height="2.2"') && str_contains($js, 'M8 18.6h8') && !str_contains($js, 'M10 8v.01') && !preg_match("/gz: '[^']*rect x=\"8\" y=\"12\"/", $js), 'the gzip icon is a zipper archive, not a lock');
+check(str_contains($js, 'M8.3 18.6V12.2h2.7a2.1 2.1 0 1 1 0 4.2H8.3') && str_contains($css, 'width: 22px; height: 22px; stroke-width: 2'), 'PHP uses a P mark and type icons are drawn large enough to read');
 if ($node !== '') {
 	$kindJs = <<<'JS'
 const fs = require('fs');
