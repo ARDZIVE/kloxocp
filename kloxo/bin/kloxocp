@@ -76,7 +76,7 @@ declare(strict_types=1);
 	}
 })();
 
-const KCP_VERSION = '10.1-2026122614';
+const KCP_VERSION = '10.1-2026122615';
 
 /**
  * Panel codebase copied by snapshot / rollback, relative to the program root.
@@ -1711,28 +1711,11 @@ TXT;
             return ['ok' => false, 'detail' => 'kloxo_web.php missing'];
         }
         require_once $lib;
-        if (!function_exists('kloxo_nginx_ubuntu_needs_include') || !kloxo_nginx_ubuntu_needs_include()) {
-            return ['ok' => true, 'detail' => 'nginx include already active'];
-        }
-        if (function_exists('kloxo_nginx_ubuntu_prepare')) {
-            kloxo_nginx_ubuntu_prepare($this->root);
-        }
-        $fix = $this->root . '/pscript/fixweb';
-        if (is_file($fix)) {
-            [$rc, $out] = Proc::run(['/bin/sh', $fix, '--target=all', '--nolog']);
-            if ($rc !== 0) {
-                return ['ok' => false, 'detail' => 'fixweb rc=' . $rc . ' ' . trim($out)];
-            }
-        }
-        if (!function_exists('kloxo_nginx_reload_if_ok')) {
-            return ['ok' => false, 'detail' => 'nginx reload helper missing'];
-        }
-        $got = kloxo_nginx_reload_if_ok();
-        if (empty($got['ok'])) {
-            return ['ok' => false, 'detail' => (string) ($got['error'] ?? 'nginx reload failed')];
+        if (!function_exists('kloxo_nginx_ubuntu_heal')) {
+            return ['ok' => false, 'detail' => 'nginx heal helper missing'];
         }
 
-        return ['ok' => true, 'detail' => 'nginx vhosts loaded'];
+        return kloxo_nginx_ubuntu_heal($this->root);
     }
 
     /**
@@ -1748,7 +1731,7 @@ TXT;
         if ($uid !== 0 || !Proc::exists('systemctl')) {
             return ['(skipped)'];
         }
-        foreach (['kloxo-backend', 'kloxo-php', 'kloxo-web'] as $unit) {
+        foreach (['kloxo-backend', 'kloxo-php', 'kloxo-web', 'kloxo-watchdog'] as $unit) {
             [$rc] = Proc::run(['systemctl', 'try-restart', $unit]);
             $done[] = $unit . ($rc === 0 ? ': restarted' : ': try-restart rc=' . $rc);
         }

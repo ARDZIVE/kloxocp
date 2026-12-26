@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122615",
+        "date": "2026-12-26",
+        "items": [
+            {
+                "subject": "Web: add automated Ubuntu nginx vhost healing for default site conflicts",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122614",
         "date": "2026-12-26",
         "items": [

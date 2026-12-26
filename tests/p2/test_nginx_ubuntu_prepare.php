@@ -143,8 +143,10 @@ $wd = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/kloxo_watchdog
 $up = (string) file_get_contents($root . '/kloxo/bin/kloxocp');
 if (strpos($ins, 'prepare_nginx_sites') === false
 	|| strpos($wd, 'ensureNginxVhosts') === false
-	|| strpos($up, 'ensureNginxVhosts') === false) {
-	fwrite(STDERR, "FAIL: install, watchdog and upcp must load nginx vhosts\n");
+	|| strpos($up, 'ensureNginxVhosts') === false
+	|| strpos($srcPhp, 'kloxo_nginx_serving_distro_default') === false
+	|| strpos((string) file_get_contents($root . '/kloxo/httpdocs/lib/html/lxserverlib.php'), 'kloxo_kick_nginx_vhost_heal') === false) {
+	fwrite(STDERR, "FAIL: install, watchdog, upcp and backend must load nginx vhosts\n");
 	$fail++;
 } else {
 	$ok++;

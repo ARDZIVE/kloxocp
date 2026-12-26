@@ -88,6 +88,19 @@ function do_server_stuff()
 		}
 	}
 
+	// upcp restarts this backend, not nginx. If port 80 still serves the
+	// Ubuntu default page, rebuild the Kloxo vhosts in a detached process.
+	if (function_exists('posix_geteuid') && posix_geteuid() === 0
+		&& function_exists('kloxo_kick_nginx_vhost_heal')) {
+		try {
+			kloxo_kick_nginx_vhost_heal();
+		} catch (Throwable $e) {
+			if (function_exists('log_log')) {
+				log_log('error', 'nginx vhost heal: ' . $e->getMessage());
+			}
+		}
+	}
+
 //	dprint("in Do server stuff\n");
 
 	try {

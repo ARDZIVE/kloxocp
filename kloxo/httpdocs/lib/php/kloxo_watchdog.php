@@ -456,7 +456,9 @@ final class KloxoWatchdog
             return;
         }
         require_once $lib;
-        if (!function_exists('kloxo_nginx_ubuntu_needs_include') || !kloxo_nginx_ubuntu_needs_include()) {
+        $filesNeed = function_exists('kloxo_nginx_ubuntu_needs_include') && kloxo_nginx_ubuntu_needs_include();
+        $liveNeed = function_exists('kloxo_nginx_serving_distro_default') && kloxo_nginx_serving_distro_default();
+        if (!$filesNeed && !$liveNeed) {
             return;
         }
         $drivers = self::drivers($this->root);

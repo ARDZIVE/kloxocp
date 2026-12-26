@@ -5630,6 +5630,48 @@ function kloxo_kick_dropped_client_jobs(): void
 }
 
 /**
+ * Detached nginx vhost heal. The backend accept loop calls this often, so the
+ * port-80 probe and the spawn are each limited to once a minute.
+ */
+function kloxo_kick_nginx_vhost_heal(): void
+{
+	global $sgbl;
+
+	$root = (isset($sgbl) && is_object($sgbl) && !empty($sgbl->__path_program_root))
+		? rtrim((string) $sgbl->__path_program_root, '/')
+		: '/opt/kloxo';
+	$stamp = $root . '/pid/nginx-vhost-heal.stamp';
+	if (is_file($stamp) && (time() - (int) @filemtime($stamp)) < 60) {
+		return;
+	}
+	$lib = $root . '/httpdocs/lib/php/kloxo_web.php';
+	if (!is_readable($lib)) {
+		return;
+	}
+	include_once $lib;
+	if (!function_exists('kloxo_nginx_ubuntu_needs_include')
+		|| !function_exists('kloxo_nginx_serving_distro_default')) {
+		return;
+	}
+	$pidDir = $root . '/pid';
+	if (!is_dir($pidDir)) {
+		@mkdir($pidDir, 0750, true);
+	}
+	@touch($stamp);
+	if (!kloxo_nginx_ubuntu_needs_include() && !kloxo_nginx_serving_distro_default()) {
+		return;
+	}
+	$php = (isset($sgbl) && is_object($sgbl) && !empty($sgbl->__path_php_path))
+		? (string) $sgbl->__path_php_path
+		: '/usr/bin/php';
+	$runner = $root . '/bin/common/run-nginx-vhost-heal.php';
+	if (!is_file($runner) || !function_exists('lxshell_background')) {
+		return;
+	}
+	lxshell_background($php, $runner, '--root=' . $root);
+}
+
+/**
  * Background worker: create the Unix user / default DB for a client that
  * was already written to panel.sqlite (see kloxo_finish_client_add).
  */

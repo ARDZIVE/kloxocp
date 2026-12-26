@@ -126,6 +126,77 @@ function kloxo_nginx_ubuntu_needs_include(?string $etc = null): bool
 }
 
 /**
+ * True when the running nginx still serves Ubuntu's default document root.
+ * `/index.nginx-debian.html` lives in `/var/www/html` and is not part of a
+ * Kloxo vhost. Config files can already look correct while the old workers
+ * still answer with that site.
+ */
+function kloxo_nginx_serving_distro_default(): bool
+{
+	$curl = '';
+	foreach (array('/usr/bin/curl', '/bin/curl') as $bin) {
+		if (is_executable($bin)) {
+			$curl = $bin;
+			break;
+		}
+	}
+	if ($curl === '') {
+		return false;
+	}
+	$got = kloxo_web_proc(array(
+		$curl, '-sS', '-o', '/dev/null', '-w', '%{http_code}',
+		'--max-time', '3', '--connect-timeout', '2',
+		'http://127.0.0.1/index.nginx-debian.html',
+	));
+
+	return trim($got['out']) === '200';
+}
+
+/**
+ * Root: load Kloxo vhosts and reload nginx when the distro default site is
+ * still what port 80 serves.
+ *
+ * @return array{ok:bool,detail:string}
+ */
+function kloxo_nginx_ubuntu_heal(string $root): array
+{
+	$euid = function_exists('posix_geteuid') ? (int) posix_geteuid() : -1;
+	if ($euid !== 0) {
+		return array('ok' => false, 'detail' => 'not root');
+	}
+	$root = rtrim($root, '/');
+	if ($root === '' || str_contains($root, '..')) {
+		return array('ok' => false, 'detail' => 'bad root');
+	}
+	if (!kloxo_nginx_ubuntu_needs_include() && !kloxo_nginx_serving_distro_default()) {
+		return array('ok' => true, 'detail' => 'nginx already serving Kloxo vhosts');
+	}
+	kloxo_nginx_ubuntu_prepare($root);
+	$fix = $root . '/pscript/fixweb';
+	$fixDetail = '';
+	if (is_file($fix)) {
+		$ran = kloxo_web_proc(array('/bin/sh', $fix, '--target=all', '--nolog'));
+		if ($ran['code'] !== 0) {
+			$fixDetail = 'fixweb rc=' . $ran['code'];
+		}
+	}
+	$reload = kloxo_nginx_reload_if_ok();
+	if (empty($reload['ok'])) {
+		$why = (string) ($reload['error'] ?? 'nginx reload failed');
+		if ($fixDetail !== '') {
+			$why = $fixDetail . '; ' . $why;
+		}
+
+		return array('ok' => false, 'detail' => $why);
+	}
+	if (kloxo_nginx_serving_distro_default()) {
+		return array('ok' => false, 'detail' => 'nginx reloaded but still serving the distro default page');
+	}
+
+	return array('ok' => true, 'detail' => $fixDetail !== '' ? 'reloaded; ' . $fixDetail : 'nginx vhosts loaded');
+}
+
+/**
  * nginx -t, then reload. Returns the checker output on failure.
  *
  * @return array{ok:bool,error:string}
