@@ -734,6 +734,9 @@ class web__ extends lxDriverClass
 			if (function_exists('kloxo_nginx_ubuntu_prepare')) {
 				kloxo_nginx_ubuntu_prepare();
 			}
+			if (function_exists('kloxo_nginx_ensure_generated_globals')) {
+				kloxo_nginx_ensure_generated_globals();
+			}
 		}
 
 		foreach ($list as &$l) {

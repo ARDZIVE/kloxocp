@@ -138,6 +138,36 @@ check(!kloxo_nginx_ubuntu_needs_heal($tmp), 'complete domain vhost does not need
 putenv('KLOXO_NGINX_CATCHALL=1');
 check(kloxo_nginx_ubuntu_needs_heal($tmp), 'catch-all response for a panel domain needs a heal');
 
+$globals = $tmp . '/globals';
+@mkdir($globals, 0755, true);
+file_put_contents($globals . '/listen_nonssl_front.conf', "listen 80;\n");
+file_put_contents($globals . '/listen_ssl_front.conf', "listen 443 ssl;\n");
+file_put_contents($globals . '/listen_nonssl_front_default.conf', "listen 80 default_server;\n");
+file_put_contents($globals . '/listen_ssl_front_default.conf', "listen 443 ssl default_server;\n");
+file_put_contents($globals . '/php-fpm_standard.conf', "# fpm\n");
+file_put_contents($globals . '/php-fpm_wildcards.conf', "# wild\n");
+file_put_contents($globals . '/php-fpm_standard_ssl.conf', "# fpm ssl\n");
+file_put_contents($globals . '/php-fpm_wildcards_ssl.conf', "# wild ssl\n");
+file_put_contents($globals . '/stats_awstats.conf', "# stats\n");
+putenv('KLOXO_NGINX_GLOBALS=' . $globals);
+putenv('KLOXO_ROOT=' . $tmp);
+kloxo_nginx_ensure_generated_globals($tmp);
+check(is_file($globals . '/listen_nonssl.conf') && str_contains((string) file_get_contents($globals . '/listen_nonssl.conf'), 'listen 80'),
+	'missing listen_nonssl.conf is copied from the front listen file');
+check(is_file($globals . '/stats.conf') && is_file($globals . '/switch_standard.conf'),
+	'missing stats.conf and switch_standard.conf are created');
+
+$pdo->exec('ALTER TABLE domain ADD COLUMN customer_name TEXT');
+$pdo->exec('ALTER TABLE domain ADD COLUMN docroot TEXT');
+$pdo->exec("UPDATE domain SET customer_name = 'bob', docroot = 'example.com' WHERE nname = 'example.com'");
+@unlink($domainDir . '/example.com.conf');
+putenv('KLOXO_HOME_ROOT=' . $tmp . '/home');
+$wrote = kloxo_nginx_write_missing_domain_vhosts();
+$fallback = is_readable($domainDir . '/example.com.conf') ? (string) file_get_contents($domainDir . '/example.com.conf') : '';
+check($wrote === 1 && kloxo_nginx_domain_conf_has_server($fallback, 'example.com')
+	&& str_contains($fallback, 'root ' . $tmp . '/home/bob/example.com;'),
+	'fallback vhost names the domain and its document root', $fallback);
+
 passthru('rm -rf ' . escapeshellarg($tmp));
 echo $fail === 0 ? "ok, $pass checks\n" : "FAIL, $fail failed, $pass passed\n";
 exit($fail === 0 ? 0 : 1);

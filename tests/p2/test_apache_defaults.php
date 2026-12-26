@@ -35,6 +35,14 @@ if (!preg_match('/^\s*ServerAlias\s+\*/m', $src)) {
 	$bad('source has no ServerAlias *');
 }
 
+$domTpl = $root . '/kloxo/file/apache/tpl/domains.conf.tpl';
+$domSrc = is_readable($domTpl) ? (string) file_get_contents($domTpl) : '';
+if ($domSrc !== '' && !preg_match('/\b(preg_replace|include_once)\s*\(/', $domSrc)) {
+	$ok('apache domain template avoids parser-refused calls');
+} else {
+	$bad('apache domain template avoids parser-refused calls');
+}
+
 $doc = $root . '/kloxo/httpdocs';
 $parse = $doc . '/lib/html/lib.php';
 if (!is_readable($parse)) {

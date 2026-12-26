@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122620",
+        "date": "2026-12-26",
+        "items": [
+            {
+                "subject": "Web: ensure generated globals and fallback vhosts for Nginx, fix Apache domain template parsing",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122619",
         "date": "2026-12-26",
         "items": [

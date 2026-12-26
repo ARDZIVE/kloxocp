@@ -276,6 +276,219 @@ function kloxo_nginx_panel_domains(): array
 	}
 }
 
+/** Nginx globals directory. `KLOXO_NGINX_GLOBALS` overrides it for tests. */
+function kloxo_nginx_globals_dir(): string
+{
+	$sandbox = getenv('KLOXO_NGINX_GLOBALS');
+	if (is_string($sandbox) && $sandbox !== '' && $sandbox[0] === '/' && !str_contains($sandbox, '..')) {
+		return rtrim($sandbox, '/');
+	}
+
+	return '/opt/configs/nginx/conf/globals';
+}
+
+/**
+ * Domain vhosts include listen_nonssl.conf, stats.conf and switch_standard.conf.
+ * Those names are copies made by the defaults template. Create any missing copy
+ * so nginx -t can load the domain configs.
+ */
+function kloxo_nginx_ensure_generated_globals(?string $root = null): void
+{
+	$dir = kloxo_nginx_globals_dir();
+	if (!is_dir($dir)) {
+		@mkdir($dir, 0755, true);
+	}
+	$root = $root !== null && $root !== ''
+		? rtrim($root, '/')
+		: (string) (getenv('KLOXO_ROOT') ?: '/opt/kloxo');
+	$front = !is_file($root . '/etc/flag/webcache_front.flg');
+	$map = array(
+		'listen_nonssl' => $front ? 'listen_nonssl_front' : 'listen_nonssl_back',
+		'listen_ssl' => $front ? 'listen_ssl_front' : 'listen_ssl_back',
+		'listen_nonssl_default' => $front ? 'listen_nonssl_front_default' : 'listen_nonssl_back_default',
+		'listen_ssl_default' => $front ? 'listen_ssl_front_default' : 'listen_ssl_back_default',
+		'switch_standard' => 'php-fpm_standard',
+		'switch_wildcards' => 'php-fpm_wildcards',
+		'switch_standard_ssl' => 'php-fpm_standard_ssl',
+		'switch_wildcards_ssl' => 'php-fpm_wildcards_ssl',
+		'stats' => 'stats_awstats',
+	);
+	foreach ($map as $dest => $src) {
+		$to = $dir . '/' . $dest . '.conf';
+		if (is_file($to) && filesize($to) > 0) {
+			continue;
+		}
+		$from = $dir . '/' . $src . '.conf';
+		if (!is_readable($from)) {
+			$from = $root . '/file/nginx/conf/globals/' . $src . '.conf';
+		}
+		if (is_readable($from)) {
+			@copy($from, $to);
+		}
+	}
+}
+
+/**
+ * Panel domain rows used to place a vhost.
+ *
+ * @return list<array{nname:string,customer_name:string,docroot:string,php_selected:string}>
+ */
+function kloxo_nginx_panel_domain_rows(): array
+{
+	$path = getenv('KLOXO_PANEL_SQLITE');
+	if (!is_string($path) || $path === '' || $path[0] !== '/' || str_contains($path, '..')) {
+		$path = '/var/lib/kloxo/panel.sqlite';
+	}
+	if (!is_readable($path)) {
+		return array();
+	}
+	try {
+		$pdo = new PDO('sqlite:' . $path, null, null, array(
+			PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+			PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+		));
+		$cols = array();
+		foreach ($pdo->query('PRAGMA table_info(domain)') ?: array() as $col) {
+			$cols[(string) ($col['name'] ?? '')] = true;
+		}
+		$want = array('nname');
+		foreach (array('customer_name', 'docroot', 'php_selected') as $c) {
+			if (isset($cols[$c])) {
+				$want[] = $c;
+			}
+		}
+		$rows = $pdo->query('SELECT ' . implode(', ', $want) . ' FROM domain');
+		if ($rows === false) {
+			return array();
+		}
+		$out = array();
+		foreach ($rows as $row) {
+			$name = strtolower(trim((string) ($row['nname'] ?? '')));
+			if ($name === '' || preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,252}$/', $name) !== 1) {
+				continue;
+			}
+			$out[] = array(
+				'nname' => $name,
+				'customer_name' => trim((string) ($row['customer_name'] ?? '')),
+				'docroot' => trim((string) ($row['docroot'] ?? '')),
+				'php_selected' => trim((string) ($row['php_selected'] ?? '')),
+			);
+		}
+
+		return $out;
+	} catch (Throwable $e) {
+		return array();
+	}
+}
+
+function kloxo_nginx_domain_docroot(array $row): string
+{
+	$home = getenv('KLOXO_HOME_ROOT');
+	if (!is_string($home) || $home === '' || $home[0] !== '/' || str_contains($home, '..')) {
+		$home = '/home';
+	}
+	$user = (string) ($row['customer_name'] ?? '');
+	$doc = trim((string) ($row['docroot'] ?? ''), '/');
+	$domain = (string) ($row['nname'] ?? '');
+	if ($user === '' || preg_match('/^[A-Za-z0-9._-]{1,64}$/', $user) !== 1) {
+		return '';
+	}
+	if ($doc === '' || str_contains($doc, '..') || str_contains($doc, "\0")) {
+		$doc = $domain;
+	}
+	if ($doc === '' || preg_match('#^[A-Za-z0-9._/-]+$#', $doc) !== 1) {
+		return '';
+	}
+
+	return rtrim($home, '/') . '/' . $user . '/' . $doc;
+}
+
+function kloxo_nginx_domain_php_socket(array $row): string
+{
+	$domain = (string) ($row['nname'] ?? '');
+	$php = strtolower((string) ($row['php_selected'] ?? ''));
+	if ($php === '' || $php === 'php') {
+		$php = 'php8.3';
+	}
+	if (preg_match('/^php[0-9]+\.[0-9]+$/', $php) !== 1) {
+		$php = 'php8.3';
+	}
+	$sockDir = getenv('KLOXO_PHP_SOCK_DIR');
+	if (!is_string($sockDir) || $sockDir === '' || $sockDir[0] !== '/') {
+		$sockDir = '/run/php';
+	}
+	$domainSock = $sockDir . '/' . $domain . '-' . $php . '.sock';
+	if (is_file($domainSock) || getenv('KLOXO_NGINX_DOMAIN_DIR')) {
+		return $domainSock;
+	}
+	foreach (glob($sockDir . '/' . $domain . '-php*.sock') ?: array() as $found) {
+		return $found;
+	}
+	$distro = $sockDir . '/' . $php . '-fpm.sock';
+	if (is_file($distro)) {
+		return $distro;
+	}
+	foreach (glob($sockDir . '/php*-fpm.sock') ?: array() as $found) {
+		if (!str_ends_with($found, '/php-fpm.sock')) {
+			return $found;
+		}
+	}
+
+	return $domainSock;
+}
+
+/**
+ * Write a direct nginx vhost when the full domain template left no server block.
+ * Preview fetches HTTP on the site port, so this block is enough for the site root.
+ */
+function kloxo_nginx_write_missing_domain_vhosts(): int
+{
+	$dir = kloxo_nginx_domain_dir();
+	if (!is_dir($dir)) {
+		@mkdir($dir, 0755, true);
+	}
+	$root = (string) (getenv('KLOXO_ROOT') ?: '/opt/kloxo');
+	$back = is_file($root . '/etc/flag/webcache_front.flg');
+	$written = 0;
+	foreach (kloxo_nginx_panel_domain_rows() as $row) {
+		$domain = $row['nname'];
+		$file = $dir . '/' . $domain . '.conf';
+		$raw = is_readable($file) ? (string) @file_get_contents($file) : '';
+		if (kloxo_nginx_domain_conf_has_server($raw, $domain)) {
+			continue;
+		}
+		$doc = kloxo_nginx_domain_docroot($row);
+		if ($doc === '') {
+			continue;
+		}
+		$sock = kloxo_nginx_domain_php_socket($row);
+		$listen = $back
+			? "\tlisten 127.0.0.1:8081;\n"
+			: "\tlisten 80;\n\tlisten [::]:80;\n";
+		$body = "### begin - web of '{$domain}' - fallback\n"
+			. "server {\n"
+			. $listen
+			. "\tserver_name {$domain} www.{$domain};\n"
+			. "\troot {$doc};\n"
+			. "\tindex index.php index.html index.htm;\n"
+			. "\tlocation / {\n"
+			. "\t\ttry_files \$uri \$uri/ /index.php?\$query_string;\n"
+			. "\t}\n"
+			. "\tlocation ~ \\.php\$ {\n"
+			. "\t\tinclude /etc/nginx/fastcgi_params;\n"
+			. "\t\tfastcgi_param SCRIPT_FILENAME \$document_root\$fastcgi_script_name;\n"
+			. "\t\tfastcgi_pass unix:{$sock};\n"
+			. "\t}\n"
+			. "}\n"
+			. "### end - web of '{$domain}'\n";
+		if (@file_put_contents($file, $body) !== false) {
+			$written++;
+		}
+	}
+
+	return $written;
+}
+
 /** True when a panel domain has no nginx config with a matching server_name. */
 function kloxo_nginx_domain_vhosts_incomplete(): bool
 {
@@ -434,12 +647,19 @@ function kloxo_nginx_ubuntu_heal(string $root): array
 		return array('ok' => true, 'detail' => 'nginx already serving Kloxo vhosts');
 	}
 	kloxo_nginx_ubuntu_prepare($root);
+	kloxo_nginx_ensure_generated_globals($root);
 	$fix = $root . '/pscript/fixweb';
 	$fixDetail = '';
 	if (is_file($fix)) {
-		$ran = kloxo_web_proc(array('/bin/sh', $fix, '--target=all', '--nolog'));
+		$ran = kloxo_web_proc(array('/bin/sh', $fix, '--target=all', '--server=all', '--nolog'));
 		if ($ran['code'] !== 0) {
 			$fixDetail = 'fixweb rc=' . $ran['code'];
+		}
+	}
+	if (kloxo_nginx_domain_vhosts_incomplete()) {
+		$wrote = kloxo_nginx_write_missing_domain_vhosts();
+		if ($wrote > 0) {
+			$fixDetail = trim($fixDetail . ' fallback vhosts=' . $wrote);
 		}
 	}
 	if (!kloxo_nginx_vhosts_ready()) {
@@ -658,6 +878,7 @@ function kloxo_nginx_ubuntu_prepare(?string $root = null): void
 			}
 		}
 	}
+	kloxo_nginx_ensure_generated_globals($root);
 	$inc = $etc . '/conf.d/zz-kloxo.conf';
 	$body = "include /opt/configs/nginx/conf/defaults/*.conf;\n"
 		. "include /opt/configs/nginx/conf/domains/*.conf;\n"

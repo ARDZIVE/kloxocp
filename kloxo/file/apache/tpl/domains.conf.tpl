@@ -10,14 +10,10 @@ if (file_exists($altconf)) {
 	return;
 }
 
-if (!function_exists('kloxo_apache_token')) {
-	$__webphp = '/opt/kloxo/httpdocs/lib/php/kloxo_web.php';
-	if (is_readable($__webphp)) {
-		include_once $__webphp;
-	}
+$domain = function_exists('kloxo_apache_token') ? kloxo_apache_token((string)$domainname) : (string)$domainname;
+if ($domain !== '' && !preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/', $domain)) {
+	$domain = '';
 }
-
-$domain = function_exists('kloxo_apache_token') ? kloxo_apache_token((string)$domainname) : preg_replace('/[^A-Za-z0-9._-]+/', '', (string)$domainname);
 $user = isset($user) ? (string)$user : '';
 if ($domain === '' || $user === '') {
 	return;
@@ -68,7 +64,10 @@ if (!empty($parkdomains) && is_array($parkdomains)) {
 }
 $aliasLine = '';
 foreach (array_unique($aliases) as $a) {
-	$tok = function_exists('kloxo_apache_token') ? kloxo_apache_token((string)$a) : preg_replace('/[^A-Za-z0-9._*-]+/', '', (string)$a);
+	$tok = function_exists('kloxo_apache_token') ? kloxo_apache_token((string)$a) : (string)$a;
+	if ($tok !== '' && !preg_match('/^[A-Za-z0-9*][A-Za-z0-9._*-]*$/', $tok)) {
+		$tok = '';
+	}
 	if ($tok !== '') {
 		$aliasLine .= ' ' . $tok;
 	}
@@ -76,7 +75,7 @@ foreach (array_unique($aliases) as $a) {
 
 $sock = function_exists('kloxo_apache_sock')
 	? kloxo_apache_sock((string)$phpselected, $user, (string)$domain)
-	: '/run/php/' . preg_replace('/[^A-Za-z0-9._-]+/', '', (string)$domain) . '-' . preg_replace('/[^A-Za-z0-9._-]+/', '', (string)$phpselected) . '.sock';
+	: '/run/php/' . $domain . '-' . $phpselected . '.sock';
 
 // Prefer domain → parent (subdomain) → default. Never emit literal
 // /home/kloxo/ssl/*.{pem,key} (same Add Domain / Add Subdomain failure as Nginx).
