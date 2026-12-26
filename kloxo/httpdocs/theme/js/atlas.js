@@ -875,9 +875,27 @@
 			tools.appendChild(lb);
 		}
 		top.appendChild(tools);
-		fitHeader();
+		watchHeaderFit();
 		var mark = brand.querySelector('img');
 		if (mark && !mark.complete) { mark.addEventListener('load', fitHeader); }
+	}
+
+	/* Keep the centred search clear of the logo and the tool cluster.
+	   The health chip is hidden until metrics arrive, so the first fit is too wide:
+	   watch the tool cluster and fit again when that chip (or the logo) changes width. */
+	function watchHeaderFit() {
+		fitHeader();
+		var top = doc.querySelector('.div_fixed_top');
+		var tools = top && top.querySelector('.at-tools');
+		var brand = top && top.querySelector('.at-brand');
+		if (tools && typeof ResizeObserver === 'function') {
+			var ro = new ResizeObserver(function () { fitHeader(); });
+			ro.observe(tools);
+			if (brand) { ro.observe(brand); }
+		}
+		if (doc.fonts && doc.fonts.ready) {
+			doc.fonts.ready.then(function () { fitHeader(); });
+		}
 	}
 
 	/* Keep the centred search clear of the logo and the tool cluster. */
@@ -892,7 +910,9 @@
 		var gap = parseFloat(cs.columnGap || cs.gap) || 10;
 		var side = Math.max(brand.getBoundingClientRect().width, tools.getBoundingClientRect().width);
 		var avail = top.clientWidth - pad - (side * 2) - (gap * 2);
-		var width = Math.max(104, Math.min(544, Math.floor(avail)));
+		var width = Math.min(544, Math.floor(avail));
+		if (avail >= 104) { width = Math.max(104, width); }
+		if (width < 0) { width = 0; }
 		top.style.setProperty('--at-cmd-w', width + 'px');
 	}
 

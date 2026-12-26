@@ -38,6 +38,7 @@
 	--mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	--at-top: 40px;
 	--at-shell: min(1120px, calc(100% - 48px));
+	--at-head: min(1360px, calc(100% - 32px));
 }
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme="light"]) {
@@ -130,7 +131,7 @@ body.atlas .div_fixed_logo_left, body.atlas .div_fixed_logo_right, body.atlas #d
 body.atlas .div_fixed_top > a[href*="div_showhide"] { display: none !important; }
 body.atlas .div_fixed_top {
 	position: fixed; inset: 0 0 auto 0; width: 100%; height: var(--at-top); min-height: 0;
-	padding: 0 max(12px, calc((100% - var(--at-shell)) / 2)); margin: 0; gap: 10px;
+	padding: 0 max(16px, calc((100% - var(--at-head)) / 2)); margin: 0; gap: 10px;
 	background: var(--glass) !important;
 	-webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
 	border-bottom: 1px solid var(--line); box-shadow: none !important; z-index: 1000;
@@ -141,7 +142,7 @@ html.at-js body.atlas .div_menu, html.at-js body.atlas .div_fixed_top .div_menu 
 /* three equal side tracks keep the search bar on the horizontal centre at every width */
 html.at-js body.atlas .div_fixed_top {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, var(--at-cmd-w, 34rem)) minmax(0, 1fr);
+	grid-template-columns: minmax(max-content, 1fr) minmax(0, var(--at-cmd-w, 34rem)) minmax(max-content, 1fr);
 	column-gap: 10px;
 }
 body.atlas .at-brand { order: 0; display: inline-flex; align-items: center; gap: 10px; flex: none; min-width: 0; max-width: 100%; color: var(--ink); font-weight: 700; letter-spacing: -.02em; font-size: 15px; text-decoration: none !important; }

@@ -277,7 +277,7 @@ body.atlas .at-home .at-nomatch { padding: 40px 12px; text-align: center; color:
 .at-res .rs-more:hover { color: var(--ink); border-color: var(--muted); }
 
 /* ------------------------------------------------------------------ responsive extras */
-@media (max-width: 1023px) {
+@media (max-width: 1359px) {
 	body.atlas .at-hchip .at-hchip-t { display: none; }
 	body.atlas .at-hchip { padding: 0 9px; }
 }
