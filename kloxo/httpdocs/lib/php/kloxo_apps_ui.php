@@ -203,14 +203,21 @@ final class KloxoAppsUi
         $h = static fn(string $s): string => self::h($s);
         $sug = KloxoApps::suggest($a, array('domain' => $domain, 'owner' => $unixUser, 'email' => $email));
         $id = (string) $a['id'];
+        $rootOnly = (($a['web_root'] ?? '') !== '');
         $o = '<form class="ka-form ka-panel" data-app="' . $h($id) . '" hidden autocomplete="off" novalidate>'
-            . '<h3>Install ' . $h((string) $a['name']) . '</h3>'
-            . '<div class="ka-row"><label for="ka-' . $h($id) . '-subdir">Where to install</label>'
-            . '<div class="ka-where"><span>' . $h($domain) . '/</span>'
-            . '<input type="text" id="ka-' . $h($id) . '-subdir" name="subdir" maxlength="200" placeholder="leave empty for the main address" spellcheck="false" autocapitalize="off"></div>'
-            . '<p class="ka-help">Leave this empty to put ' . $h((string) $a['name']) . ' on ' . $h($domain)
-            . ' itself, or type a folder name such as <em>blog</em> to use ' . $h($domain) . '/blog. The folder must be empty.</p>'
-            . '<div class="ka-err" data-for="subdir"></div></div>';
+            . '<h3>Install ' . $h((string) $a['name']) . '</h3>';
+        if ($rootOnly) {
+            $o .= '<input type="hidden" name="subdir" value="">'
+                . '<p class="ka-help">' . $h((string) $a['name']) . ' is installed on ' . $h($domain)
+                . ' itself. The site address then serves the app folder.</p>';
+        } else {
+            $o .= '<div class="ka-row"><label for="ka-' . $h($id) . '-subdir">Where to install</label>'
+                . '<div class="ka-where"><span>' . $h($domain) . '/</span>'
+                . '<input type="text" id="ka-' . $h($id) . '-subdir" name="subdir" maxlength="200" placeholder="leave empty for the main address" spellcheck="false" autocapitalize="off"></div>'
+                . '<p class="ka-help">Leave this empty to put ' . $h((string) $a['name']) . ' on ' . $h($domain)
+                . ' itself, or type a folder name such as <em>blog</em> to use ' . $h($domain) . '/blog. The folder must be empty.</p>'
+                . '<div class="ka-err" data-for="subdir"></div></div>';
+        }
         foreach ($a['fields'] as $f) {
             $name = (string) $f['name'];
             $fid = 'ka-' . $id . '-' . $name;
@@ -386,7 +393,7 @@ CSS;
     var forms = root.querySelectorAll('form.ka-form'); current = app;
     for (var i = 0; i < forms.length; i++) { forms[i].hidden = forms[i].getAttribute('data-app') !== app; }
     show('form');
-    var f = formFor(app); if (f) { var first = f.querySelector('input[name="subdir"]'); if (first) { first.focus({ preventScroll: true }); } }
+    var f = formFor(app); if (f) { var first = f.querySelector('input:not([type=hidden])'); if (first) { first.focus({ preventScroll: true }); } }
   }
   function post(data) {
     var body = new FormData(); body.append('frm_token', token());
@@ -450,7 +457,7 @@ CSS;
     };
   }
   function newPassword(n) {
-    var sets = ['abcdefghijkmnpqrstuvwxyz', 'ABCDEFGHJKLMNPQRSTUVWXYZ', '23456789'], all = sets.join(''), out;
+    var sets = ['abcdefghijkmnpqrstuvwxyz', 'ABCDEFGHJKLMNPQRSTUVWXYZ', '23456789', '!@#$%&*'], all = sets.join(''), out;
     function pick(str) { var lim = 256 - (256 % str.length), b = new Uint8Array(1); do { crypto.getRandomValues(b); } while (b[0] >= lim); return str.charAt(b[0] % str.length); }
     do { out = ''; for (var i = 0; i < n; i++) { out += pick(all); } }
     while (!sets.every(function (st) { return new RegExp('[' + st + ']').test(out); }));

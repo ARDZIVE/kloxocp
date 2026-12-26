@@ -25,7 +25,7 @@ final class KloxoAppsPanelDb
     /** Short, readable part of the database name per app (default: first four letters of the id). */
     private const SHORT = array(
         'wordpress' => 'wp', 'dokuwiki' => 'doku', 'joomla' => 'jml', 'drupal' => 'dru', 'nextcloud' => 'nc',
-        'phpbb' => 'bb', 'matomo' => 'mat', 'mediawiki' => 'mw',
+        'phpbb' => 'bb', 'matomo' => 'mat', 'mediawiki' => 'mw', 'prestashop' => 'ps', 'moodle' => 'mdl',
     );
 
     /** @return array<string,callable> dependencies for KloxoApps::install */

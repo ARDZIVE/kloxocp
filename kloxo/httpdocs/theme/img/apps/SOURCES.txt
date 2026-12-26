@@ -6,6 +6,8 @@ Application logos (logo.svg), used on Domain Home and the Click Install cards:
 wordpress, joomla, drupal, phpbb, nextcloud, matomo: Simple Icons 11.15.0
   (https://github.com/simple-icons/simple-icons), CC0 1.0. The marks themselves
   remain trademarks of the respective projects.
+prestashop, moodle: Simple Icons (https://github.com/simple-icons/simple-icons),
+  CC0 1.0. The marks themselves remain trademarks of the respective projects.
 mediawiki/logo.svg: MediaWiki-2020-icon.svg, Wikimedia Commons,
   https://commons.wikimedia.org/wiki/File:MediaWiki-2020-icon.svg
   CC BY-SA 4.0, Serhio Magpie. Trademark of the Wikimedia Foundation.
@@ -42,3 +44,9 @@ phpbb/1.jpg  PhpBB 3.2 Index page.png  |  GPL  |  Meow  |  https://commons.wikim
 phpbb/2.jpg  PhpBB forum.png  |  Public domain  |  PhpBB  |  https://commons.wikimedia.org/wiki/File:PhpBB_forum.png
 phpbb/3.jpg  PhpBB3 topic.png  |  Public domain  |  7ghost  |  https://commons.wikimedia.org/wiki/File:PhpBB3_topic.png
 phpbb/4.jpg  Phpbb3 acp panel.jpg  |  GPL  |  phpBB.com Development Team  |  https://commons.wikimedia.org/wiki/File:Phpbb3_acp_panel.jpg
+prestashop/1.jpg  PrestaShop Back Office.png  |  CC BY-SA 4.0  |  Firstred  |  https://commons.wikimedia.org/wiki/File:PrestaShop_Back_Office.png
+prestashop/2.jpg  PrestaShop's backoffice.png  |  CC BY-SA 4.0  |  Firstred  |  https://commons.wikimedia.org/wiki/File:PrestaShop%27s_backoffice.png
+prestashop/3.jpg  Screenshot 1-Indon.png  |  GPL  |  Yelquin  |  https://commons.wikimedia.org/wiki/File:Screenshot_1-Indon.png
+moodle/1.jpg  Moodle 3.5 CAT demo.png  |  CC BY-SA 4.0  |  WikiPrisma  |  https://commons.wikimedia.org/wiki/File:Moodle_3.5_CAT_demo.png
+moodle/2.jpg  Moodle 2.0 on Firefox 4.0.png  |  GPL  |  Peter Kealey  |  https://commons.wikimedia.org/wiki/File:Moodle_2.0_on_Firefox_4.0.png
+moodle/3.jpg  Moodle-v2.0-comments-box.png  |  Public domain  |  Wikimedia Commons  |  https://commons.wikimedia.org/wiki/File:Moodle-v2.0-comments-box.png

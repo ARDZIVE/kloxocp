@@ -144,6 +144,13 @@ final class KloxoAppsJobs
             $clean = KloxoApps::validateFields($m, $fields);
             $php = (self::$installDeps['phpInfo'] ?? array(KloxoApps::class, 'probePhp'))($chk['php_bin']);
             KloxoApps::checkRequirements($m, $php);
+            if (($m['web_root'] ?? '') !== '' && $chk['subdir'] !== '') {
+                throw new KloxoAppsException(
+                    $m['name'] . ' must be installed at the main address. Leave the folder empty.',
+                    'bad_target',
+                    array('subdir' => 'Leave the folder empty for ' . $m['name'] . '.')
+                );
+            }
             if (KloxoAppsRegistry::findTarget($chk['domain'], $chk['subdir']) !== null) {
                 throw new KloxoAppsException(
                     'An app is already installed there.',

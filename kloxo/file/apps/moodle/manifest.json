@@ -1,0 +1,46 @@
+{
+  "id": "moodle",
+  "name": "Moodle",
+  "category": "learning",
+  "version": "5.3.2",
+  "description": "A learning site: courses, assignments, quizzes and grades.",
+  "homepage": "https://moodle.org/",
+  "license": "GPL-3.0-or-later",
+  "icon": "moodle",
+  "admin_path": "admin/",
+  "screenshots": [
+    "A Moodle 3.5 demo course page in Catalan",
+    "A Moodle 2.0 demonstration course",
+    "A comments box on a Moodle 2.0 page"
+  ],
+  "download": {
+    "url": "https://packaging.moodle.org/stable503/moodle-5.3.2.zip",
+    "sha256": "aa9450af7b1d17c352b177f2bade6a52d525fcfde3c2d98be781240757b6effb",
+    "format": "zip",
+    "strip": 1,
+    "max_bytes": 209715200,
+    "unpacked_max_bytes": 629145600
+  },
+  "requires": {
+    "php_min": "8.3",
+    "php_below": "8.5",
+    "extensions": ["curl", "gd", "iconv", "intl", "mbstring", "mysqli", "sodium", "xml", "zip"],
+    "recommended": ["soap", "opcache"],
+    "db": true
+  },
+  "private_dir": true,
+  "web_root": "public",
+  "fields": [
+    {"name": "site_title", "label": "Site name", "type": "text", "min": 1, "max": 100},
+    {"name": "admin_user", "label": "Admin username", "type": "text", "min": 3, "max": 30,
+     "pattern": "^[a-z][a-z0-9_.@-]{2,29}$", "help": "Lowercase letters, numbers, dot, dash, underscore and @ only."},
+    {"name": "admin_pass", "label": "Admin password", "type": "password", "min": 8, "max": 64,
+     "help": "Moodle wants upper case, lower case, a digit and a symbol."},
+    {"name": "admin_email", "label": "Admin email", "type": "email", "max": 100}
+  ],
+  "setup": [
+    {"script": "install.php", "timeout": 1200,
+     "env": ["target_dir", "private_dir", "site_url", "site_title", "admin_user", "admin_pass", "admin_email", "db_host", "db_name", "db_user", "db_pass"]}
+  ],
+  "remove": []
+}

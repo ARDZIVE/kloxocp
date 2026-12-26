@@ -1,0 +1,42 @@
+{
+  "id": "prestashop",
+  "name": "PrestaShop",
+  "category": "shop",
+  "version": "9.2.2",
+  "description": "An online shop: products, cart, orders and a back office you host yourself.",
+  "homepage": "https://www.prestashop-project.org/",
+  "license": "OSL-3.0",
+  "icon": "prestashop",
+  "admin_path": "",
+  "screenshots": [
+    "The PrestaShop dashboard with sales and orders",
+    "The back office menu and catalogue",
+    "A shop front page on an older PrestaShop theme"
+  ],
+  "download": {
+    "url": "https://api.prestashop-project.org/assets/prestashop-classic/9.2.2-7.0/prestashop.zip",
+    "sha256": "05bc1506ff79b280ee25c4f30e995521354d865042054ebb64235b916fc9ba6b",
+    "format": "zip",
+    "strip": 0,
+    "max_bytes": 209715200,
+    "unpacked_max_bytes": 419430400
+  },
+  "requires": {
+    "php_min": "8.1",
+    "php_below": "8.6",
+    "extensions": ["curl", "dom", "fileinfo", "gd", "iconv", "intl", "json", "mbstring", "pdo_mysql", "simplexml", "zip"],
+    "recommended": ["openssl", "soap"],
+    "db": true
+  },
+  "fields": [
+    {"name": "site_title", "label": "Shop name", "type": "text", "min": 1, "max": 64},
+    {"name": "admin_pass", "label": "Admin password", "type": "password", "min": 8, "max": 64,
+     "help": "Sign in to the back office with the admin email and this password."},
+    {"name": "admin_email", "label": "Admin email", "type": "email", "max": 100}
+  ],
+  "setup": [
+    {"script": "install.php", "timeout": 1200,
+     "env": ["target_dir", "site_url", "site_title", "admin_pass", "admin_email", "db_host", "db_name", "db_user", "db_pass"]}
+  ],
+  "remove": ["install", "prestashop.zip", "Install_PrestaShop.html"]
+}

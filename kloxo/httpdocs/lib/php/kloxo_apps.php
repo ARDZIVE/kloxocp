@@ -137,6 +137,9 @@ final class KloxoAppsManifest
         );
 
         $out['private_dir'] = !empty($m['private_dir']);
+        // A folder below the install target that must become the site document root
+        // (Moodle serves only public/; config.php stays one level above it).
+        $out['web_root'] = self::str($m, 'web_root', '/^[a-z][a-z0-9_-]{0,30}$/', false, '');
 
         $fields = $m['fields'] ?? array();
         if (!is_array($fields) || count($fields) > 20) {
@@ -569,6 +572,7 @@ final class KloxoApps
                 'icon' => $m['icon'],
                 'fields' => $m['fields'],
                 'needs_db' => $m['requires']['db'],
+                'web_root' => $m['web_root'],
                 'screenshots' => self::screenshots($m),
             );
         }
@@ -672,7 +676,8 @@ final class KloxoApps
                     $v = (string) ($ctx['email'] ?? '');
                     break;
                 case 'admin_pass':
-                    $v = self::randomString(16, 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789');
+                    $v = self::randomString(15, 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789')
+                        . self::randomString(1, '!@#$%&*');
                     break;
             }
             $out[$f['name']] = $v;
@@ -889,7 +894,86 @@ final class KloxoApps
                 KloxoMariadb::connectAdmin()->dropDatabase($db, $user);
             },
             'spawn' => array(self::class, 'spawnWorker'),
+            'publishWebRoot' => array(self::class, 'publishWebRoot'),
         );
+    }
+
+    /**
+     * Point the site document root at $siteDir/$webRoot and regenerate the web config.
+     * Used when an app must not serve its own parent folder.
+     */
+    public static function publishWebRoot(string $domain, string $home, string $siteDir, string $webRoot): void
+    {
+        if (preg_match('/^[a-z][a-z0-9_-]{0,30}$/', $webRoot) !== 1) {
+            throw new KloxoAppsException('The app web folder is not valid.', 'bad_manifest');
+        }
+        $realHome = realpath($home);
+        $realSite = realpath($siteDir);
+        $public = $siteDir . '/' . $webRoot;
+        $realPublic = realpath($public);
+        if ($realHome === false || $realSite === false || $realPublic === false
+            || !is_dir($realPublic) || is_link($public) || !is_file($realPublic . '/index.php')
+            || !str_starts_with($realSite, $realHome . '/') || !str_starts_with($realPublic, $realSite . '/')) {
+            throw new KloxoAppsException('The app did not leave a usable web folder.', 'setup_failed');
+        }
+        $rel = substr($realPublic, strlen($realHome) + 1);
+        if ($rel === '' || str_contains($rel, '..') || preg_match('#^[A-Za-z0-9._/-]+$#', $rel) !== 1) {
+            throw new KloxoAppsException('The app web folder is not inside the site home.', 'bad_target');
+        }
+        if (!class_exists('Sqlite', false)) {
+            $sql = dirname(__DIR__) . '/php/sqlitelib.php';
+            if (!is_file($sql)) {
+                throw new KloxoAppsException('The panel database is not available to publish the site folder.', 'bad_target');
+            }
+            require_once $sql;
+        }
+        $previous = array();
+        foreach (array('web', 'domain') as $table) {
+            $db = new Sqlite(null, $table);
+            $rows = $db->getRows('nname', $domain, array('nname', 'docroot'));
+            if (!is_array($rows) || !isset($rows[0])) {
+                continue;
+            }
+            $previous[$table] = (string) ($rows[0]['docroot'] ?? '');
+            $db->setRow('nname', $domain, array('docroot' => $rel));
+            $again = $db->getRows('nname', $domain, array('docroot'));
+            if (!is_array($again) || !isset($again[0]) || (string) ($again[0]['docroot'] ?? '') !== $rel) {
+                throw new KloxoAppsException('The site folder could not be saved.', 'setup_failed');
+            }
+        }
+        if ($previous === array()) {
+            throw new KloxoAppsException('The site record was not found, so the web folder was not changed.', 'bad_target');
+        }
+        try {
+            if (!function_exists('kloxo_domain_system_sync')) {
+                throw new KloxoAppsException('The site configuration could not be updated.', 'setup_failed');
+            }
+            kloxo_domain_system_sync($domain);
+        } catch (Throwable $e) {
+            foreach ($previous as $table => $old) {
+                try {
+                    (new Sqlite(null, $table))->setRow('nname', $domain, array('docroot' => $old));
+                } catch (Throwable $e2) {
+                }
+            }
+            if ($e instanceof KloxoAppsException) {
+                throw $e;
+            }
+            throw new KloxoAppsException('The site configuration could not be updated.', 'setup_failed');
+        }
+    }
+
+    /** Remove what a finished worker left in the target after a later step failed. */
+    private static function undoPlace(string $target): void
+    {
+        if ($target === '' || !is_dir($target) || is_link($target)) {
+            return;
+        }
+        foreach ((array) scandir($target) as $n) {
+            if ($n !== '.' && $n !== '..') {
+                KloxoAppsPaths::rmTree($target . '/' . $n);
+            }
+        }
     }
 
     /** @return array{version:string,extensions:list<string>} */
@@ -1020,6 +1104,13 @@ final class KloxoApps
         $m = self::manifest((string) ($req['app'] ?? ''));
         $t = self::checkRequest($req);
         $fields = self::validateFields($m, (array) ($req['fields'] ?? array()));
+        if (($m['web_root'] ?? '') !== '' && $t['subdir'] !== '') {
+            throw new KloxoAppsException(
+                $m['name'] . ' must be installed at the main address. Leave the folder empty.',
+                'bad_target',
+                array('subdir' => 'Leave the folder empty for ' . $m['name'] . '.')
+            );
+        }
 
         $php = $deps['phpInfo']($t['php_bin']);
         $warnings = self::checkRequirements($m, $php);
@@ -1101,6 +1192,7 @@ final class KloxoApps
             }
         }
 
+        $placed = false;
         try {
             if ($m['requires']['db']) {
                 // Marked first: a createDb that fails half-way (database made, grant failed) is dropped too.
@@ -1134,7 +1226,19 @@ final class KloxoApps
                     is_array($res['field_errors'] ?? null) ? $res['field_errors'] : array()
                 );
             }
+            $placed = true;
+            if (($m['web_root'] ?? '') !== '') {
+                $say(90, 'Pointing the site at the app');
+                $deps['publishWebRoot']($t['domain'], $t['home'], $targetDir, (string) $m['web_root']);
+            }
         } catch (Throwable $e) {
+            if (!empty($placed)) {
+                self::undoPlace($targetDir);
+                $priv = (string) ($res['private_dir'] ?? '');
+                if ($priv !== '' && str_starts_with($priv, $t['home'] . '/.kloxo-apps/data/')) {
+                    KloxoAppsPaths::rmTree($priv);
+                }
+            }
             if ($dbCreated) {
                 try {
                     $deps['dropDb']($vars['db_name'], $vars['db_user'], $dbOwner);
@@ -1146,6 +1250,17 @@ final class KloxoApps
                 }
             }
             throw $e;
+        }
+
+        $adminPath = (string) $m['admin_path'];
+        if ($m['id'] === 'prestashop') {
+            foreach ((array) @scandir($targetDir) as $n) {
+                if (is_string($n) && preg_match('/^admin[0-9a-z]{2,40}$/', $n) === 1
+                    && is_dir($targetDir . '/' . $n) && !is_link($targetDir . '/' . $n)) {
+                    $adminPath = $n . '/';
+                    break;
+                }
+            }
         }
 
         $record = array(
@@ -1160,7 +1275,7 @@ final class KloxoApps
             'docroot' => $t['docroot'],
             'target_dir' => $targetDir,
             'url' => $siteUrl,
-            'admin_url' => $siteUrl . $m['admin_path'],
+            'admin_url' => $siteUrl . $adminPath,
             'db_name' => $vars['db_name'],
             'db_user' => $vars['db_user'],
             'private_dir' => (string) ($res['private_dir'] ?? ''),
@@ -1176,7 +1291,7 @@ final class KloxoApps
             'name' => $m['name'],
             'url' => $record['url'],
             'admin_url' => $record['admin_url'],
-            'admin_user' => (string) ($fields['admin_user'] ?? ''),
+            'admin_user' => (string) ($fields['admin_user'] ?? ($fields['admin_email'] ?? '')),
             'db_name' => $record['db_name'],
             'db_user' => $record['db_user'],
             'files' => (int) ($res['files'] ?? 0),

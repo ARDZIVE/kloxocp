@@ -117,8 +117,8 @@ foreach (array('kloxo_apps.php', 'kloxo_apps_worker.php') as $f) {
 $cat = $root . '/kloxo/file/apps';
 $ids = array_map('basename', glob($cat . '/*', GLOB_ONLYDIR) ?: array());
 check('catalog has wordpress and dokuwiki', in_array('wordpress', $ids, true) && in_array('dokuwiki', $ids, true));
-$more = array('phpbb', 'joomla', 'mediawiki', 'nextcloud', 'drupal', 'matomo');
-check('catalog has the six added apps', array_diff($more, $ids) === array(), implode(',', array_diff($more, $ids)));
+$more = array('phpbb', 'joomla', 'mediawiki', 'nextcloud', 'drupal', 'matomo', 'prestashop', 'moodle');
+check('catalog has the eight added apps', array_diff($more, $ids) === array(), implode(',', array_diff($more, $ids)));
 /** Real (non-string) uses of argv in a PHP file: a setup script must not read secrets from it. */
 $argvUse = static function (string $src): bool {
 	$t = token_get_all($src);
@@ -692,6 +692,35 @@ check('Matomo installer server is loopback only and refuses requests without the
 check('Matomo does not download GeoIP during the install', !str_contains($mtSrc, 'setup_geoip2\' =>') && str_contains($mtSrc, "'anonymise_ip' => '1'"));
 $drSrc = (string) file_get_contents($cat . '/drupal/install.php');
 check('Drupal limits itself to its own host names', str_contains($drSrc, 'trusted_host_patterns'));
+$ps = KloxoApps::manifest('prestashop');
+$md = KloxoApps::manifest('moodle');
+check('PrestaShop is pinned to the official 9.2.2 zip and accepts PHP through 8.5', $ps['version'] === '9.2.2'
+	&& str_contains($ps['download']['url'], 'prestashop-classic/9.2.2-7.0/prestashop.zip')
+	&& $ps['requires']['php_min'] === '8.1' && $ps['requires']['php_below'] === '8.6' && $ps['download']['strip'] === 0);
+check('Moodle is pinned to 5.3.2, keeps data outside the web root, and serves only public/', $md['version'] === '5.3.2'
+	&& $md['private_dir'] === true && $md['web_root'] === 'public'
+	&& $md['requires']['php_min'] === '8.3' && $md['requires']['php_below'] === '8.5');
+$psSrc = (string) file_get_contents($cat . '/prestashop/install.php');
+check('PrestaShop unpacks the inner zip itself and refuses links and dot-dot paths', str_contains($psSrc, 'prestashop.zip')
+	&& str_contains($psSrc, '0120000') && str_contains($psSrc, '\\.\\.'));
+check('PrestaShop passwords are built into argv in memory, not passed on the command line', str_contains($psSrc, '$_SERVER["argv"]')
+	&& str_contains($psSrc, 'getenv("KP_PASS")') && str_contains($psSrc, "'KP_PASS' => kl_env('ADMIN_PASS')")
+	&& preg_match('/proc_open\(\s*array\(PHP_BINARY[^)]*\)/s', $psSrc) === 1);
+$mdSrc = (string) file_get_contents($cat . '/moodle/install.php');
+check('Moodle install uses the CLI installer, a private dataroot, and in-memory argv', str_contains($mdSrc, 'admin/cli/install.php')
+	&& str_contains($mdSrc, 'moodledata') && str_contains($mdSrc, '$_SERVER["argv"]') && str_contains($mdSrc, '--non-interactive')
+	&& str_contains($mdSrc, '--dbtype=mariadb'));
+check('a folder install of Moodle is refused before any download', expect_exc(static function (): void {
+	KloxoApps::install(array(
+		'app' => 'moodle', 'owner' => 'alice', 'domain' => 'example.com', 'docroot' => '/home/alice/example.com',
+		'subdir' => 'school', 'unix_user' => 'alice', 'home' => '/home/alice', 'scheme' => 'https',
+		'php_bin' => PHP_BINARY,
+		'fields' => array('site_title' => 'School', 'admin_user' => 'alice', 'admin_pass' => 'Correct-Horse1!', 'admin_email' => 'alice@example.com'),
+	), array(
+		'phpInfo' => static fn(string $b): array => array('version' => '8.3.0', 'extensions' => array('curl', 'gd', 'iconv', 'intl', 'mbstring', 'mysqli', 'sodium', 'xml', 'zip')),
+		'fetch' => static function (): string { throw new RuntimeException('download should not run'); },
+	));
+}, 'bad_target') !== null);
 // a locked folder (Drupal makes sites/default read-only) is still removed on rollback
 $ro = $tmp . '/rotree/sites/default';
 mkdir($ro, 0755, true);
@@ -754,6 +783,9 @@ foreach ($cat as $app) {
 }
 $htmlOpen = KloxoAppsUi::render(array('domain' => 'example.com', 'unix_user' => 'u', 'email' => 'a@b.com', 'token' => 't', 'open' => 'wordpress'));
 check('a Domain Home app link opens that install form', str_contains($htmlOpen, 'data-open="wordpress"') && str_contains($html, "data-open"));
+check('Moodle form installs on the main address only', preg_match('/data-app="moodle".*?is installed on example\\.com itself/s', $html) === 1
+	&& preg_match('/data-app="moodle".*?name="subdir"[^>]*type="text"/s', $html) !== 1);
+check('WordPress form still offers a folder', preg_match('/data-app="wordpress".*?type a folder name/s', $html) === 1);
 $htmlBad = KloxoAppsUi::render(array('domain' => 'example.com', 'open' => '../etc/passwd'));
 check('an unknown app id is not opened', str_contains($htmlBad, 'data-open=""'));
 check('every app has a dialog with its strip and dots', substr_count($html, 'class="ka-modal"') === count($cat) && substr_count($html, 'class="ka-strip"') === count($cat));

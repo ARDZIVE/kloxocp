@@ -61,7 +61,7 @@
 		'click install': 'Install an app on this site.',
 		other: 'Tools in this category.'
 	};
-	var APP_LOGO = { wordpress: 'wordpress', joomla: 'joomla', drupal: 'drupal', mediawiki: 'mediawiki', dokuwiki: 'dokuwiki', phpbb: 'phpbb', nextcloud: 'nextcloud', matomo: 'matomo' };
+	var APP_LOGO = { wordpress: 'wordpress', joomla: 'joomla', drupal: 'drupal', mediawiki: 'mediawiki', dokuwiki: 'dokuwiki', phpbb: 'phpbb', nextcloud: 'nextcloud', matomo: 'matomo', prestashop: 'prestashop', moodle: 'moodle' };
 	var TOOL_DESC = {
 		'All': 'Everything in one list',
 		'Action Logs': 'History of actions taken in the panel',
