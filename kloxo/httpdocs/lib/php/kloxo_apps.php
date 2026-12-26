@@ -601,6 +601,23 @@ final class KloxoApps
         return $out;
     }
 
+    /**
+     * Local application logo for the Click Install tiles and cards.
+     * Empty when the id is not a catalog name or the file is missing.
+     */
+    public static function logoSrc(string $id): string
+    {
+        if (preg_match('/^[a-z][a-z0-9-]{1,30}$/', $id) !== 1) {
+            return '';
+        }
+        $dir = (self::$screenshotsDir !== '' ? self::$screenshotsDir : dirname(__DIR__, 2) . '/theme/img/apps') . '/' . $id;
+        if (!is_file($dir . '/logo.svg')) {
+            return '';
+        }
+
+        return '/theme/img/apps/' . $id . '/logo.svg';
+    }
+
     /** @return array<string,mixed> */
     public static function manifest(string $id): array
     {

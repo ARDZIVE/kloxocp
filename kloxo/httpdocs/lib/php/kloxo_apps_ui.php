@@ -47,13 +47,17 @@ final class KloxoAppsUi
     }
 
     /**
-     * @param array{domain:string,unix_user?:string,email?:string,token?:string,endpoint?:string} $ctx
+     * @param array{domain:string,unix_user?:string,email?:string,token?:string,endpoint?:string,open?:string} $ctx
      */
     public static function render(array $ctx): string
     {
         $domain = strtolower((string) ($ctx['domain'] ?? ''));
         $endpoint = (string) ($ctx['endpoint'] ?? '/theme/lbin/click-install.php');
         $token = (string) ($ctx['token'] ?? '');
+        $open = (string) ($ctx['open'] ?? '');
+        if (preg_match('/^[a-z][a-z0-9-]{1,30}$/', $open) !== 1) {
+            $open = '';
+        }
         $h = static fn(string $s): string => self::h($s);
 
         $errors = array();
@@ -66,7 +70,7 @@ final class KloxoAppsUi
         }
 
         $o = '<div class="kloxo-apps" data-endpoint="' . $h($endpoint) . '" data-token="' . $h($token)
-            . '" data-domain="' . $h($domain) . '">';
+            . '" data-domain="' . $h($domain) . '" data-open="' . $h($open) . '">';
         $o .= '<h2>Click Install <span class="ka-dom">' . $h($domain) . '</span></h2>';
         $o .= '<p class="ka-sub">Pick an app and press Install. The files, the database and the admin account are set up for you, '
             . 'and nothing is left behind if something goes wrong.</p>';
@@ -91,17 +95,21 @@ final class KloxoAppsUi
         } else {
             $o .= '<div class="ka-grid">';
             foreach ($apps as $a) {
-                $hue = (int) (crc32((string) $a['id']) % 360);
+                $id = (string) $a['id'];
                 $cat = self::CATEGORIES[(string) $a['category']] ?? 'App';
                 $shots = is_array($a['screenshots'] ?? null) ? $a['screenshots'] : array();
-                $info = $shots === array() ? '' : '<button type="button" class="ka-info" data-info="' . $h((string) $a['id'])
+                $info = $shots === array() ? '' : '<button type="button" class="ka-info" data-info="' . $h($id)
                     . '" title="Screenshots of ' . $h((string) $a['name']) . '" aria-label="Screenshots of ' . $h((string) $a['name'])
                     . '" aria-haspopup="dialog">' . self::ICON_INFO . '</button>';
-                $o .= '<div class="ka-card">' . $info . '<div class="ka-ico" style="--ka-h:' . $hue . '">'
-                    . $h(strtoupper(substr((string) $a['name'], 0, 1))) . '</div><div class="ka-body"><h3>' . $h((string) $a['name'])
+                $logo = KloxoApps::logoSrc($id);
+                $ico = $logo !== ''
+                    ? '<img class="kloxo-app-logo" src="' . $h($logo) . '" width="32" height="32" alt="">'
+                    : $h(strtoupper(substr((string) $a['name'], 0, 1)));
+                $o .= '<div class="ka-card ka-app" data-install="' . $h($id) . '" role="button" tabindex="0">' . $info
+                    . '<div class="ka-ico">' . $ico . '</div><div class="ka-body"><h3>' . $h((string) $a['name'])
                     . ' <span class="ka-muted">' . $h((string) $a['version']) . '</span></h3><p>' . $h((string) $a['description'])
                     . '</p><p class="ka-muted">' . $h($cat) . ($a['needs_db'] ? ' · uses a database' : '') . '</p></div>'
-                    . '<button type="button" class="ka-btn ka-btn-primary" data-install="' . $h((string) $a['id']) . '">Install</button></div>';
+                    . '<button type="button" class="ka-btn ka-btn-primary" data-install="' . $h($id) . '">Install</button></div>';
             }
             $o .= '</div>';
         }
@@ -260,12 +268,15 @@ final class KloxoAppsUi
 .kloxo-apps .ka-sub{margin:0 0 16px;font-size:12.5px;color:var(--muted,#666)}
 .kloxo-apps [hidden]{display:none !important}
 .kloxo-apps .ka-muted{color:var(--muted,#666);font-size:12.5px;font-weight:400}
-.kloxo-apps .ka-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.kloxo-apps .ka-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .kloxo-apps .ka-card,.kloxo-apps .ka-panel{background:var(--surface,#fff);border:1px solid var(--line,#dcb);border-radius:14px;box-shadow:var(--shadow,none);padding:16px}
 .kloxo-apps .ka-panel{margin:0 0 16px;max-width:760px}
-.kloxo-apps .ka-card{display:grid;grid-template-columns:48px 1fr;gap:4px 14px;align-items:start}
+.kloxo-apps .ka-card{display:grid;grid-template-columns:44px 1fr;gap:4px 12px;align-items:start}
+.kloxo-apps .ka-card.ka-app{cursor:pointer;border-radius:15px;padding:10px 12px 10px 10px;transition:border-color .16s,box-shadow .16s,background .16s}
+.kloxo-apps .ka-card.ka-app:hover,.kloxo-apps .ka-card.ka-app:focus-visible{border-color:color-mix(in srgb,var(--btn-primary,#369) 40%,var(--line,#dcb));box-shadow:var(--shadow,0 6px 18px rgba(20,24,40,.08));outline:none}
 .kloxo-apps .ka-card .ka-btn{grid-column:1 / -1;justify-self:start;margin-top:8px}
-.kloxo-apps .ka-ico{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#fff;background:hsl(var(--ka-h,210) 45% 42%)}
+.kloxo-apps .ka-ico{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--surface,#fff);border:1px solid var(--line,#dcb);overflow:hidden}
+.kloxo-apps .ka-ico .kloxo-app-logo{width:28px;height:28px;object-fit:contain;display:block}
 .kloxo-apps .ka-card h3,.kloxo-apps .ka-panel h3{margin:0 0 4px;font:inherit;font-size:15px;font-weight:700;color:var(--ink,#333);border:0;padding:0}
 .kloxo-apps .ka-card p{margin:0 0 4px;color:var(--ink,#333)}
 .kloxo-apps .ka-card p.ka-muted{color:var(--muted,#666)}
@@ -555,8 +566,21 @@ CSS;
     }
   }, true);
   root.addEventListener('submit', function (ev) { var f = ev.target; if (f && f.classList && f.classList.contains('ka-form')) { ev.preventDefault(); begin(f); } });
+  root.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' && ev.key !== ' ') { return; }
+    var t = ev.target; if (!(t instanceof Element)) { return; }
+    var card = t.closest('.ka-card.ka-app');
+    if (!card || t.closest('[data-info]') || t.closest('button.ka-btn')) { return; }
+    ev.preventDefault();
+    showForm(card.getAttribute('data-install'));
+  });
   var saved = null; try { saved = sessionStorage.getItem(key); } catch (e) {}
   if (saved && /^[a-f0-9]{12}$/.test(saved)) { setProgress({ percent: 0, label: 'Checking the install', name: '' }); show('run'); poll(saved); }
+  else {
+    var want = String(root.getAttribute('data-open') || '');
+    if (!want) { try { want = String(new URLSearchParams(window.location.search).get('app') || ''); } catch (e) {} }
+    if (/^[a-z][a-z0-9-]{1,30}$/.test(want) && formFor(want)) { showForm(want); }
+  }
 })();
 </script>
 JS;

@@ -32,3 +32,8 @@ Click Install preview screenshots (kloxo/httpdocs/theme/img/apps/<app>/N.jpg) ar
 copies of Wikimedia Commons files under their own free licences (CC BY / CC BY-SA / GPL /
 public domain); the file, author, licence and URL of each are listed in
 kloxo/httpdocs/theme/img/apps/SOURCES.txt.
+Click Install application logos (kloxo/httpdocs/theme/img/apps/<app>/logo.svg):
+WordPress, Joomla, Drupal, phpBB, Nextcloud and Matomo marks are from Simple Icons
+11.15.0 (CC0 1.0); MediaWiki and DokuWiki marks are from Wikimedia Commons
+(CC BY-SA 4.0 and GPL-2.0). Credits are in theme/img/apps/SOURCES.txt.
+The marks remain trademarks of their projects.

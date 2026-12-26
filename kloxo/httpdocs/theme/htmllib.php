@@ -1072,6 +1072,12 @@ class HtmlLib
 			}
 		}
 
+		$appLogo = '';
+		if (is_object($url) && isset($url->applogo) && is_string($url->applogo)
+			&& preg_match('#^/theme/img/apps/[a-z][a-z0-9-]{1,30}/logo\\.svg$#', $url->applogo) === 1) {
+			$appLogo = $url->applogo;
+		}
+
 		try {
 			$complete = $this->resolve_int_ext($url, $psuedourl, $target);
 		} catch (Throwable $e) {
@@ -1133,6 +1139,10 @@ class HtmlLib
 		}
 		if (!isset($descr['help'])) {
 			$descr['help'] = $descr[2];
+		}
+		if ($appLogo !== '') {
+			$descr['applogo'] = $appLogo;
+			$image = $appLogo;
 		}
 		$labelUrl = is_string($url) ? $url : $resolvedHref;
 		if (function_exists('kloxo_content_tab_label') && function_exists('kloxo_url_subaction')
@@ -6942,8 +6952,18 @@ html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block
 			$idvar = "id=$key-comment";
 		}
 
+		$appLogo = '';
+		if (isset($descr['applogo']) && is_string($descr['applogo'])
+			&& preg_match('#^/theme/img/apps/[a-z][a-z0-9-]{1,30}/logo\\.svg$#', $descr['applogo']) === 1) {
+			$appLogo = $descr['applogo'];
+		}
+
 		if ($imgflag) {
-			if ($button_type === 'image') {
+			if ($appLogo !== '') {
+				$logoEsc = htmlspecialchars($appLogo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+				$imgvar = '<img width="32" height="32" class="kloxo-app-logo" src="' . $logoEsc . '" alt="">';
+				$cssclass = 'div_icons_text';
+			} elseif ($button_type === 'image') {
 				if ($linkflag) {
 					$imgvar = '<img width="32" height="32" class="icontextlink" '
 						. 'onMouseOver="getElementById(\'aaid_' . $formname . '\').style.textDecoration=\'underline\';" '

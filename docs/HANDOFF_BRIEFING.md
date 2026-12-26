@@ -261,7 +261,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122608**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122609**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -895,7 +895,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122608 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122609 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -915,6 +915,15 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   **UNVERIFIED:** a real Fail2Ban (`-t`, reload, `datepattern`, the nftables action, journal matches),
   live bans, `python3-systemd` availability on 24.04/26.04, the installer on a real server, the page
   in a browser, live Whitelist IP after the Hiawatha rebuild.
+
+- **Click Install on Domain Home.** The Click Install tile is no longer in the web section.
+  Domain and subdomain Home now have a **Click Install** section after Mail, with one
+  panel-style tile per catalog app. Each tile shows that application's logo
+  (`theme/img/apps/<id>/logo.svg`) and opens the Click Install form for that app
+  (`sa=clickinstall&app=<id>`). The Click Install page cards use the same logos and
+  the same tile look. Logo credits are in `theme/img/apps/SOURCES.txt` and `NOTICE`.
+  Checked in the sandbox panel on `aklor.com` (section order, logos, app click opens
+  the form). Live Ubuntu **UNVERIFIED**.
 
 - **Atlas look and feel (simplicity skin, CSS-first re-skin).** Design from
   `kloxo-atlas-standalone_v2.html` applied to every panel page, the forced password/Mail Setup
@@ -1539,7 +1548,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122608**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122609**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

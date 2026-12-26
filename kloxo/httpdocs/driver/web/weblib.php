@@ -1748,6 +1748,10 @@ class Web extends Lxdb
 			$email = $login->contactemail;
 		}
 		$token = function_exists('getCSRFToken') ? getCSRFToken() : '';
+		$open = '';
+		if (isset($_GET['app']) && is_string($_GET['app']) && preg_match('/^[a-z][a-z0-9-]{1,30}$/', $_GET['app']) === 1) {
+			$open = $_GET['app'];
+		}
 		try {
 			echo KloxoAppsUi::render(array(
 				'domain' => $domain,
@@ -1755,6 +1759,7 @@ class Web extends Lxdb
 				'email' => $email,
 				'token' => $token,
 				'endpoint' => '/theme/lbin/click-install.php',
+				'open' => $open,
 			));
 		} catch (Throwable $e) {
 			echo '<div class="kloxo-apps"><p class="kloxo-apps-empty">Click Install is unavailable: '

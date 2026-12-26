@@ -58,8 +58,10 @@
 		basic: 'The tools most people use every day.',
 		advanced: 'Expert settings. Change these only if you know why.',
 		mail: 'Mailboxes, forwards and spam for this account.',
+		'click install': 'Install an app on this site.',
 		other: 'Tools in this category.'
 	};
+	var APP_LOGO = { wordpress: 'wordpress', joomla: 'joomla', drupal: 'drupal', mediawiki: 'mediawiki', dokuwiki: 'dokuwiki', phpbb: 'phpbb', nextcloud: 'nextcloud', matomo: 'matomo' };
 	var TOOL_DESC = {
 		'All': 'Everything in one list',
 		'Action Logs': 'History of actions taken in the panel',
@@ -417,7 +419,16 @@
 		return sortCats(out);
 	}
 
+	function appLogoSrc(label, glyph) {
+		var g = String(glyph || '');
+		var m = g.match(/src="(\/theme\/img\/apps\/[a-z][a-z0-9-]{1,30}\/logo\.svg)"/);
+		if (m) { return m[1]; }
+		var id = APP_LOGO[String(label || '').toLowerCase()];
+		return id ? '/theme/img/apps/' + id + '/logo.svg' : '';
+	}
 	function toolIcon(label, glyph) {
+		var logo = appLogoSrc(label, glyph);
+		if (logo) { return '<img class="kloxo-app-logo" src="' + logo + '" alt="">'; }
 		if (win.AtlasIcons) {
 			var s = win.AtlasIcons.svg(label, 'tool-svg');
 			if (s) { return s; }

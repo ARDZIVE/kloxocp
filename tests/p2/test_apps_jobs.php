@@ -287,7 +287,8 @@ check('endpoint: never logs or echoes the form values', !preg_match('/log_log\([
 check('endpoint: status limited to the caller\'s domains and returns no owner or paths', str_contains($ep, "act') === 'status'") || str_contains($ep, "'status'"));
 check('Web page renders Click Install and the Domain Home tile exists', str_contains($src('httpdocs/driver/web/weblib.php'), "\$subaction === 'clickinstall'") && str_contains($src('httpdocs/lib/domain/domainlib.php'), 'n=web&a=show&sa=clickinstall'));
 $dl = $src('httpdocs/lib/domain/domainlib.php');
-check('Click Install tile comes first in its section, just before Web Basics', ($a = strpos($dl, 'sa=clickinstall')) !== false && ($b = strpos($dl, 'sa=webbasics')) !== false && $a < $b && !str_contains(substr($dl, $b, 400), 'clickinstall'));
+check('Click Install is its own section after Mail, with one tile per app', str_contains($dl, "__title_click_install") && str_contains($dl, 'appendClickInstallSection') && strpos($dl, 'appendClickInstallSection($alist') > strpos($dl, "getShowActions(\$alist, 'mmail')") && !str_contains(substr($dl, (int) strpos($dl, 'sa=webbasics'), 400), 'clickinstall'));
+check('Domain Home app tiles carry the application logo', str_contains($dl, "applogo") && str_contains($src('httpdocs/theme/htmllib.php'), 'kloxo-app-logo') && str_contains($src('httpdocs/theme/js/atlas-home.js'), 'kloxo-app-logo'));
 check('label, tab and tile icon exist', str_contains($src('httpdocs/lang/en-us/desclib.php'), '"click_install"') && str_contains($src('httpdocs/driver/web/weblib.php'), "case 'clickinstall'") && str_contains($src('httpdocs/theme/js/atlas-icons.js'), "TI['Click Install']"));
 check('backend loads the jobs class', str_contains($src('httpdocs/lib/html/include.php'), 'kloxo_apps_jobs.php'));
 $runner = $src('bin/common/run-app-install.php');

@@ -746,6 +746,16 @@ require_once $lib . '/kloxo_apps_ui.php';
 KloxoAppsRegistry::$path = $tmp . '/ui-registry.json';
 $html = KloxoAppsUi::render(array('domain' => 'example.com', 'unix_user' => 'u', 'email' => 'a@b.com', 'token' => 't'));
 check('every card has an info button', substr_count($html, 'class="ka-info"') === count($cat), (string) substr_count($html, 'class="ka-info"'));
+check('every card shows the application logo', substr_count($html, 'class="kloxo-app-logo"') === count($cat) && preg_match('#src="/theme/img/apps/wordpress/logo\\.svg"#', $html) === 1);
+check('app cards are panel-style buttons', str_contains($html, 'class="ka-card ka-app"') && str_contains($html, 'data-open=""'));
+foreach ($cat as $app) {
+	$logo = $root . '/kloxo/httpdocs/theme/img/apps/' . $app['id'] . '/logo.svg';
+	check($app['id'] . ' logo is a local SVG', is_file($logo) && str_contains((string) file_get_contents($logo), '<svg') && !preg_match('/<script|onload\\s*=/i', (string) file_get_contents($logo)));
+}
+$htmlOpen = KloxoAppsUi::render(array('domain' => 'example.com', 'unix_user' => 'u', 'email' => 'a@b.com', 'token' => 't', 'open' => 'wordpress'));
+check('a Domain Home app link opens that install form', str_contains($htmlOpen, 'data-open="wordpress"') && str_contains($html, "data-open"));
+$htmlBad = KloxoAppsUi::render(array('domain' => 'example.com', 'open' => '../etc/passwd'));
+check('an unknown app id is not opened', str_contains($htmlBad, 'data-open=""'));
 check('every app has a dialog with its strip and dots', substr_count($html, 'class="ka-modal"') === count($cat) && substr_count($html, 'class="ka-strip"') === count($cat));
 check('dialog images are lazy and carry size and alt text', str_contains($html, 'loading="lazy"') && preg_match('#<img src="/theme/img/apps/wordpress/1\.jpg" width="1200" height="750" alt="[^"]+"#', $html) === 1);
 check('dialog is a labelled modal dialog', str_contains($html, 'role="dialog" aria-modal="true" aria-labelledby="ka-m-wordpress"'));

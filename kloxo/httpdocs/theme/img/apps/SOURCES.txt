@@ -1,6 +1,17 @@
-Preview images for the Click Install info dialog (Domain Home > Click Install).
-All files are screenshots from Wikimedia Commons, resized/cropped to 1200x750 JPEG.
+Preview images and application logos for Click Install (Domain Home > Click Install).
+Screenshots are from Wikimedia Commons, resized/cropped to 1200x750 JPEG.
 Each is listed with its Commons page, licence and author; keep this list when you change images.
+
+Application logos (logo.svg), used on Domain Home and the Click Install cards:
+wordpress, joomla, drupal, phpbb, nextcloud, matomo: Simple Icons 11.15.0
+  (https://github.com/simple-icons/simple-icons), CC0 1.0. The marks themselves
+  remain trademarks of the respective projects.
+mediawiki/logo.svg: MediaWiki-2020-icon.svg, Wikimedia Commons,
+  https://commons.wikimedia.org/wiki/File:MediaWiki-2020-icon.svg
+  CC BY-SA 4.0, Serhio Magpie. Trademark of the Wikimedia Foundation.
+dokuwiki/logo.svg: Dokuwiki logo.svg, Wikimedia Commons,
+  https://commons.wikimedia.org/wiki/File:Dokuwiki_logo.svg
+  GPL-2.0, Esther Brunner.
 
 
 wordpress/1.jpg  WordPress 7.0 Dashboard.png  |  GPL  |  WordPress Foundation  |  https://commons.wikimedia.org/wiki/File:WordPress_7.0_Dashboard.png

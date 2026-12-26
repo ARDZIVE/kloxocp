@@ -1684,8 +1684,6 @@ class Domaind extends DomainBase
 	//	if ($php->phpini_flag_b->multiple_php_flag === 'on') {
 	//	if (file_exists('../etc/flag/enablemultiplephp.flg')) {
 		//	$alist['__v_dialog_phpini'] = "n=web&o=phpini&a=show";
-			// Click Install: one-step WordPress, DokuWiki, ... into this domain or a folder.
-			$alist[] = "n=web&a=show&sa=clickinstall";
 			$alist['__v_dialog_webbasics'] = "n=web&a=updateform&sa=webbasics";
 		//	$alist['__v_dialog_webselector'] = "n=web&a=updateform&sa=webselector";
 			$alist['__v_dialog_webfeatures'] = "n=web&a=updateform&sa=webfeatures";
@@ -1841,6 +1839,69 @@ class Domaind extends DomainBase
 			if (function_exists('log_log')) {
 				log_log('error', 'domain createShowAlist mmail: ' . $e->getMessage());
 			}
+		}
+
+		// Click Install sits after the last existing section (Mail): one tile per app.
+		$this->appendClickInstallSection($alist, $ghtml);
+	}
+
+	/**
+	 * Domain Home Click Install section: one custom tile per catalog app,
+	 * labelled with the app name and linked to that app's install form.
+	 *
+	 * @param array<string,mixed> $alist
+	 * @param mixed $ghtml
+	 */
+	private function appendClickInstallSection(&$alist, $ghtml): void
+	{
+		if (!class_exists('KloxoApps', false)) {
+			$file = dirname(__DIR__) . '/php/kloxo_apps.php';
+			if (is_file($file)) {
+				include_once $file;
+			}
+		}
+		if (!class_exists('KloxoApps', false)) {
+			return;
+		}
+		$errors = array();
+		try {
+			$apps = KloxoApps::catalog($errors);
+		} catch (Throwable $e) {
+			return;
+		}
+		if (!is_array($apps) || $apps === array()) {
+			return;
+		}
+		$base = 'n=web&a=show&sa=clickinstall';
+		if (is_object($ghtml) && method_exists($ghtml, 'getFullUrl')) {
+			try {
+				$full = $ghtml->getFullUrl($base);
+				if (is_string($full) && $full !== '') {
+					$base = $full;
+				}
+			} catch (Throwable $e) {
+			}
+		}
+		$alist['__title_click_install'] = 'Click Install';
+		foreach ($apps as $a) {
+			$id = isset($a['id']) ? (string) $a['id'] : '';
+			$name = isset($a['name']) ? (string) $a['name'] : '';
+			if ($id === '' || $name === '' || preg_match('/^[a-z][a-z0-9-]{1,30}$/', $id) !== 1) {
+				continue;
+			}
+			$sep = str_contains($base, '?') ? '&' : '?';
+			$logo = KloxoApps::logoSrc($id);
+			$tile = array(
+				'custom' => true,
+				'url' => $base . $sep . 'app=' . rawurlencode($id),
+				'name' => $name,
+				'bname' => $id,
+				'target' => '',
+			);
+			if ($logo !== '') {
+				$tile['applogo'] = $logo;
+			}
+			$alist[] = create_simpleObject($tile);
 		}
 	}
 
