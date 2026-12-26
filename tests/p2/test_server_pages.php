@@ -3716,17 +3716,17 @@ $hidden = make_hidden_if_one(null);
 $addSrc = (string)file_get_contents($doc . '/lib/domain/domainlib.php');
 $login = $prevLogin2;
 if (is_array($form) && ($form['action'] ?? '') === 'add'
-	&& isset($vars['nname'], $vars['domain_owned_flag'], $vars['docroot'], $vars['ssl_flag'],
-		$vars['awstats_flag'], $vars['easyinstaller_flag'], $vars['cgi_flag'], $vars['php_flag'],
-		$vars['simple_add_f'])
+	&& isset($vars['nname'], $vars['domain_owned_flag'], $vars['docroot'], $vars['simple_add_f'])
+	&& !isset($vars['ssl_flag'], $vars['awstats_flag'], $vars['cgi_flag'], $vars['php_flag'],
+		$vars['easyinstaller_flag'])
 	&& is_array($listForm)
 	&& is_array($tpl)
 	&& is_array($hidden)
 	&& str_contains($addSrc, "isset(\$param['domain_owned_flag'])")
 	&& str_contains($addSrc, 'createDefaultTemplate')) {
-	ok('admin Domains add form matches Kloxo-MR and does not require a DNS template');
+	ok('admin Domains add form keeps name, owner confirm and docroot');
 } else {
-	bad('admin Domains add form matches Kloxo-MR and does not require a DNS template',
+	bad('admin Domains add form keeps name, owner confirm and docroot',
 		$formErr !== '' ? $formErr : ('keys=' . implode(',', array_keys($vars))));
 }
 

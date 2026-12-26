@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122612",
+        "date": "2026-12-26",
+        "items": [
+            {
+                "subject": "Domains: remove SSL, statistics, CGI, and PHP flags from the Add Domain form",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122611",
         "date": "2026-12-26",
         "items": [

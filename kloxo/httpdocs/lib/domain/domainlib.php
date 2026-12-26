@@ -1262,11 +1262,9 @@ class Domaind extends DomainBase
 			$vlist['dnstemplate_f'] = make_hidden_if_one($res);
 		}
 
-		$vlist['ssl_flag'] = array();
-		$vlist['awstats_flag'] = array();
+		// Add Domain copies SSL, statistics, CGI and PHP from the parent account.
+		// Those switches stay on Domain Features.
 		// EasyInstaller privilege removed from Add Domain (security OO1).
-		$vlist['cgi_flag'] = array();
-		$vlist['php_flag'] = array();
 
 		$ret['variable'] = $vlist;
 		$ret['action'] = "add";
