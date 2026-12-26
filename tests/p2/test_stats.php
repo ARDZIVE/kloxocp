@@ -106,7 +106,10 @@ check(str_contains($html, 'Tahoma,Verdana,Arial,Helvetica,sans-serif')
 
 // Domains list stub points in-panel
 $domSrc = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/domain/domainlib.php');
-check(str_contains($domSrc, 'n=web&a=show&sa=stats'), 'domain stats icon opens panel stats');
+check(str_contains($domSrc, '__desc_awstats_f = array("b", "", "", "o=web&a=show&sa=stats")')
+	&& str_contains($domSrc, '__desc_stats_f = array("b", "", "", "o=web&a=show&sa=stats")'),
+	'domain stats icon opens panel stats under the domain');
+check(str_contains($domSrc, "'n=web&a=show&sa=stats'"), 'domain home stats tile stays on the domain web object');
 $webSrc = (string) file_get_contents($repo . '/kloxo/httpdocs/driver/web/weblib.php');
 check(str_contains($webSrc, 'printVisitorStats') && str_contains($webSrc, "subaction === 'stats'"),
 	'web showRawPrint handles sa=stats');

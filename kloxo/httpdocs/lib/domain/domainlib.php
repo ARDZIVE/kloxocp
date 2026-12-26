@@ -55,8 +55,9 @@ class Domaind extends DomainBase
 	static $__desc_pvview_f = array("b", "", "", "__stub_domain_view_url");
 	static $__desc_dnvview_f = array("b", "", "", "__stub_domain_preview_url");
 	static $__desc_webmail_f = array("b", "", "", "__stub_domain_webmail");
-	static $__desc_stats_f = array("b", "", "", "n=web&a=show&sa=stats");
-	static $__desc_awstats_f = array("b", "", "", "n=web&a=show&sa=stats");
+	// List rows append k=domain, then o=web, so the stats page is domain > web.
+	static $__desc_stats_f = array("b", "", "", "o=web&a=show&sa=stats");
+	static $__desc_awstats_f = array("b", "", "", "o=web&a=show&sa=stats");
 	static $__desc_check_dns_f = array("b", "", "", "__stub_check_dns");
 
 	static $__desc_webhome_f = array("b", "", "", 'o=web&a=show');
@@ -281,8 +282,8 @@ class Domaind extends DomainBase
 		
 		if ($name === '__stub_domain_stats' || $name === '__stub_domain_awstats') {
 			return create_simpleObject(array(
-				'url' => 'n=web&a=show&sa=stats',
-				'purl' => 'n=web&a=show&sa=stats',
+				'url' => 'o=web&a=show&sa=stats',
+				'purl' => 'o=web&a=show&sa=stats',
 				'target' => '',
 			));
 		}
