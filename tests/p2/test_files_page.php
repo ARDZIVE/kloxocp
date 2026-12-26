@@ -64,6 +64,8 @@ check(preg_match('/^(?!body\.atlas|html body\.atlas|html\.at-js|@|\}|\s|\/|:root
 check(str_contains($css, 'prefers-reduced-motion') && str_contains($css, '@media (max-width: 900px)'), 'reduced motion and phone layout');
 check(str_contains($css, 'fm-drop') && str_contains($css, 'fm-bit-on') && str_contains($css, 'fm-up'), 'drop zone, permission bits and upload cards have styles');
 check(str_contains($css, '.fm-presets') && str_contains($css, 'justify-content: center') && str_contains($js, 'fm-thumb') && str_contains($js, "['20', 'Tiny']"), 'Thumbnail size presets sit in a centred row');
+check(str_contains($js, 'function thumbShots') && str_contains($js, 'fm-shots') && str_contains($ff, 'function thumbnailImages') && str_contains($css, '.fm-shot img') && str_contains($css, 'justify-content: center; align-items: stretch'), 'Thumbnail shows a centred preview of each image in the folder');
+check(str_contains($js, 'function buildImage') && str_contains($js, "return 'image'") && str_contains($css, '.fm-preview img'), 'opening an image file shows the preview');
 check(str_contains($css, 'at-fm-page') && str_contains($css, 'animation: fm-reveal') && str_contains($core, 'class="at-fm-page"'), 'legacy File Manager is hidden from the first paint');
 check(str_contains($js, 'showLegacy') && str_contains($js, "addEventListener('DOMContentLoaded', run)") && !str_contains($js, 'setTimeout(run'), 'rebuild runs at DOMContentLoaded with no extra delay');
 check(str_contains($js, 'function isListingPage') && str_contains($js, "v === 'list' || v === 'show'") && str_contains($js, 'no checkboxes'), 'an empty folder listing still mounts the Atlas list (not the old page)');

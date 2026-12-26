@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122603",
+        "date": "2026-12-26",
+        "items": [
+            {
+                "subject": "Add image thumbnail gallery grid to Atlas File Manager Thumbnail view and image preview page support",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122602",
         "date": "2026-12-26",
         "items": [

@@ -837,6 +837,9 @@ class Ffile extends Lxclass
 
 	function showRawPrint($subaction = null)
 	{
+		if (!is_string($subaction) || $subaction === '') {
+			$subaction = self::requestSubaction();
+		}
 		$view = is_string($subaction) && $subaction !== '' ? $subaction : 'show';
 		// Island first so Atlas CSS can hide the legacy table before it paints.
 		if ($this->isPanelFileManager()) {
@@ -1715,6 +1718,15 @@ class Ffile extends Lxclass
 			}
 		}
 
+		$images = array();
+		$sub = strtolower((string) $view);
+		if ($sub !== 'thumbnail') {
+			$sub = strtolower(self::requestSubaction());
+		}
+		if ($sub === 'thumbnail') {
+			$images = self::thumbnailImages($ffile);
+		}
+
 		return array(
 			'view' => (string) $view,
 			'path' => $path,
@@ -1731,7 +1743,110 @@ class Ffile extends Lxclass
 				? (string) $ffile->other_username : '',
 			'zipped' => $zipped,
 			'zippedDownload' => $zippedDownload,
+			'images' => $images,
 		);
+	}
+
+	/**
+	 * Images in the current File Manager folder, for the Thumbnail preview.
+	 *
+	 * @return list<array{name:string,href:string,src:string}>
+	 */
+	static function thumbnailImages($ffile)
+	{
+		global $ghtml;
+
+		if (!is_object($ffile) || !method_exists($ffile, 'is_dir') || !$ffile->is_dir()) {
+			return array();
+		}
+		if (!class_exists('KloxoFilePreview', false)) {
+			$lib = dirname(__DIR__, 2) . '/lib/php/kloxo_filepreview.php';
+			if (is_file($lib)) {
+				include_once $lib;
+			}
+		}
+		if (!class_exists('KloxoFilePreview', false)) {
+			return array();
+		}
+
+		$dir = method_exists($ffile, 'getFullPath') ? (string) $ffile->getFullPath() : '';
+		$dir = preg_replace('#/+#', '/', $dir) ?? $dir;
+		$list = null;
+		if ($dir !== '') {
+			try {
+				$list = rl_exec_get(
+					isset($ffile->__masterserver) ? $ffile->__masterserver : null,
+					isset($ffile->__readserver) ? $ffile->__readserver : null,
+					array('coreFfile', 'get_full_stat'),
+					array($ffile->__username_o, $ffile->root, $dir, false)
+				);
+			} catch (Throwable $e) {
+				$list = null;
+			}
+			if (!is_array($list)) {
+				try {
+					$list = coreFfile::get_full_stat($ffile->__username_o, $ffile->root, $dir, false);
+				} catch (Throwable $e) {
+					$list = null;
+				}
+			}
+		}
+		if (!is_array($list)) {
+			return array();
+		}
+
+		$folder = isset($ffile->nname) ? (string) $ffile->nname : '/';
+		if ($folder === '') {
+			$folder = '/';
+		}
+		$baseOo = array();
+		if (is_object($ghtml) && isset($ghtml->__http_vars) && is_array($ghtml->__http_vars)
+			&& isset($ghtml->__http_vars['frm_o_o']) && is_array($ghtml->__http_vars['frm_o_o'])) {
+			$baseOo = $ghtml->__http_vars['frm_o_o'];
+		}
+		$out = array();
+		foreach ($list as $stat) {
+			if (count($out) >= 80) {
+				break;
+			}
+			if (!is_array($stat) || !isset($stat['name'])) {
+				continue;
+			}
+			$name = basename((string) $stat['name']);
+			if ($name === '' || $name === '.' || $name === '..' || !KloxoFilePreview::isPreviewName($name)) {
+				continue;
+			}
+			if (isset($stat['size']) && is_numeric($stat['size']) && (int) $stat['size'] > KloxoFilePreview::MAX_BYTES) {
+				continue;
+			}
+			$nname = ($folder === '/' ? '' : rtrim($folder, '/')) . '/' . $name;
+			if (KloxoFilePreview::safePanelPath($nname) === null) {
+				continue;
+			}
+			$href = '';
+			$src = '';
+			if (is_object($ghtml) && method_exists($ghtml, 'getFullUrl')) {
+				try {
+					$href = $ghtml->getFullUrl('a=show&l[class]=ffile&l[nname]=' . $nname);
+				} catch (Throwable $e) {
+					$href = '';
+				}
+			}
+			$oo = $baseOo;
+			if ($oo !== array()) {
+				$last = count($oo) - 1;
+				if (isset($oo[$last]) && is_array($oo[$last])) {
+					$oo[$last]['nname'] = $nname;
+				}
+				$src = '/theme/lbin/file-preview.php?' . http_build_query(array('frm_o_o' => $oo));
+			}
+			if ($src === '') {
+				continue;
+			}
+			$out[] = array('name' => $name, 'href' => $href, 'src' => $src);
+		}
+
+		return $out;
 	}
 
 

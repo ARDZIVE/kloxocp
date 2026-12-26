@@ -122,6 +122,7 @@
 		}
 		if (doc.querySelector('form[name="chmod"]')) { return 'perm'; }
 		if (doc.querySelector('form[name="chown"]')) { return 'own'; }
+		if (doc.querySelector('input[name$="copy_old_image_flag_f"], img[src*="tmp/"]')) { return 'image'; }
 		if (doc.querySelector('input[name$="image_width"]')) { return 'thumb'; }
 		if (doc.querySelector('input[name$="newfolder_f"]')) { return 'newdir'; }
 		if (doc.querySelector('input[name$="newfile_f"]')) { return 'newfile'; }
@@ -1219,6 +1220,7 @@
 		if (!modal) { addTabs(sec); }
 		var card = el('div', 'fm-card');
 		if (view === 'thumb') {
+			card.appendChild(thumbShots(d));
 			var presets = el('div', 'fm-presets');
 			[['20', 'Tiny'], ['50', 'Small'], ['100', 'Medium'], ['150', 'Large']].forEach(function (p) {
 				var b = el('button', 'fm-pre');
@@ -1278,6 +1280,69 @@
 		hideTabs();
 	}
 
+	function thumbShots(d) {
+		var box = el('div', 'fm-shots');
+		var images = (d && d.images && d.images.length) ? d.images : [];
+		if (!images.length) {
+			box.appendChild(txt('p', 'fm-shots-empty', 'No images in this folder.'));
+			return box;
+		}
+		images.forEach(function (im) {
+			if (!im || !im.src) { return; }
+			var a = el(im.href ? 'a' : 'span', 'fm-shot');
+			if (im.href) { a.href = im.href; }
+			var img = el('img');
+			img.src = im.src;
+			img.alt = im.name || '';
+			img.loading = 'lazy';
+			a.appendChild(img);
+			a.appendChild(txt('span', null, im.name || ''));
+			box.appendChild(a);
+		});
+		return box;
+	}
+	function buildImage() {
+		var content = contentEl();
+		if (!content || content.querySelector('.fm')) { return; }
+		var form = null;
+		var forms = content.querySelectorAll('form[method], form[action]');
+		for (var i = 0; i < forms.length; i++) {
+			if (!isSwitchForm(forms[i]) && forms[i].querySelector('input[name$="image_width"]')) { form = forms[i]; break; }
+		}
+		if (!form) { return; }
+		var d = data();
+		var name = String(d.base || d.path || '').replace(/^.*\//, '') || 'Image';
+		var sec = el('section', 'fm fm-form fm-image');
+		var hero = el('div', 'fm-hero');
+		hero.appendChild(el('div', 'fm-badge', svg('image', 'fm-ic')));
+		var ht = el('div', 'fm-hero-txt');
+		ht.appendChild(txt('h2', null, name));
+		ht.appendChild(txt('p', null, 'Image preview. Width and height resize this file.'));
+		hero.appendChild(ht);
+		sec.appendChild(hero);
+		addTabs(sec);
+		var card = el('div', 'fm-card');
+		var shot = el('div', 'fm-preview');
+		var legacy = form.querySelector('img');
+		var img = el('img');
+		img.alt = name;
+		if (legacy && legacy.getAttribute('src')) {
+			img.src = legacy.getAttribute('src');
+			legacy.classList.add('fm-hide');
+		}
+		shot.appendChild(img);
+		card.appendChild(shot);
+		Array.prototype.forEach.call(content.querySelectorAll('div, span, b, p, h3'), function (n) {
+			if (n.querySelector && n.querySelector('input, select, textarea, img, form')) { return; }
+			var t = clean(n.textContent);
+			if (t === 'Image' || t.indexOf('Contents for ') === 0) { n.classList.add('fm-hide'); }
+		});
+		card.appendChild(form);
+		sec.appendChild(card);
+		mount(content, sec);
+		hideTabs();
+	}
+
 	function showLegacy() {
 		doc.documentElement.classList.remove('at-fm-page');
 	}
@@ -1293,6 +1358,7 @@
 			else if (k === 'own') { buildOwn(); }
 			else if (k === 'upload' || k === 'upload_s') { buildUpload(); }
 			else if (k === 'thumb' || k === 'thumbnail') { buildSimple('thumb'); }
+			else if (k === 'image') { buildImage(); }
 			else if (k === 'newdir') { buildSimple('newdir'); }
 			else if (k === 'newfile') { buildSimple('newfile'); }
 			else if (k === 'rename') { buildSimple('rename'); }
