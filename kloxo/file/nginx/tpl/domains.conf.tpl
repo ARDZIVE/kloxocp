@@ -42,6 +42,7 @@ if (!isset($timeout)) {
 	$timeout = '300';
 }
 
+$ports = array();
 if (($webcache === 'none') || (!$webcache)) {
 	$ports[] = '80';
 	$ports[] = '443';
@@ -176,12 +177,15 @@ if ($blockips) {
 	$blockips = $biptemp;
 }
 
-$userinfo = posix_getpwnam($user);
+// A missing Unix account used to abort the template after the begin marker.
+// That comment-only file is valid nginx, so every Host stayed on the catch-all
+// "Default site" page. Keep the server blocks; the socket path has its own fallback.
+$userinfo = function_exists('posix_getpwnam') ? @posix_getpwnam($user) : false;
 
-if ($userinfo) {
-	$fpmport = (50000 + $userinfo['uid']);
+if (is_array($userinfo) && isset($userinfo['uid'])) {
+	$fpmport = (50000 + (int) $userinfo['uid']);
 } else {
-	return false;
+	$fpmport = 50000;
 }
 
 // MR -- for future purpose, apache user have uid 50000

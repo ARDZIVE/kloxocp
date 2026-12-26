@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122618**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122619**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -728,7 +728,13 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     page) until `conf.d/zz-kloxo.conf` is present. Domain vhost writes, install,
     `kloxocp upcp`, the watchdog, and kloxo-backend call `kloxo_nginx_ubuntu_heal`
     when that include is missing, port 80 still answers
-    `/index.nginx-debian.html`, or port 80 does not answer. The nginx
+    `/index.nginx-debian.html`, port 80 does not answer, a panel domain has
+    no nginx server block, or a named Host still returns the Kloxo catch-all
+    `Default site.` page. The domain template used to stop when
+    `posix_getpwnam` missed the site user and wrote a comment-only conf;
+    nginx accepted it and every Host stayed on `/home/kloxo/httpd/default`.
+    The template now keeps the server blocks, and a domain conf without
+    `server_name` is not installed. The nginx
     templates are rendered by `getParseInlinePhp`; they must not use
     `exec` or `preg_replace`, and the parser keeps array input such as
     `certnamelist`. A refused template left nginx running with port 80
@@ -736,7 +742,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     restores the Ubuntu default site. The update that first installs this heal is
     run by the previous `kloxocp`, and that updater does not restart nginx;
     the backend restart at the end of upcp loads the new code and starts the
-    heal.
+    heal. Live preview after this heal is **UNVERIFIED**.
     `tests/p2/test_sitepreview.php` (fake HTTP). Live preview on Ubuntu after
     deploy is **UNVERIFIED**.
     Live client Domains after deploy is **UNVERIFIED**.
@@ -912,7 +918,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122618 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122619 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1578,7 +1584,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122618**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122619**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

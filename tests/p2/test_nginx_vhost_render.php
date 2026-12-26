@@ -48,6 +48,57 @@ check(is_string($rendered) && str_contains($rendered, 'listen 80;') && str_conta
 $refused = getParseInlinePhp("<?php exec('id'); ?>\n", array());
 check($refused === '', 'parser still refuses exec');
 
+$domainTpl = (string) file_get_contents($repo . '/kloxo/file/nginx/tpl/domains.conf.tpl');
+check(!str_contains($domainTpl, 'return false;'), 'domain template does not abort when the Unix account is missing');
+$domainInput = array(
+	'domainname' => 'example.com',
+	'user' => 'kloxo_no_such_user_zz',
+	'wildcards' => false,
+	'indexorder' => array('index.php', 'index.html'),
+	'parkdomains' => array(),
+	'serveraliases' => array(),
+	'dirprotect' => array(),
+	'dirindex' => false,
+	'certnamelist' => array('*' => 'default'),
+	'stats' => array('app' => 'awstats', 'protect' => null),
+	'wwwredirect' => false,
+	'httpsredirect' => false,
+	'domainredirect' => array(),
+	'webselected' => 'nginx',
+	'phpselected' => 'php',
+	'timeout' => '300',
+	'rootpath' => '/home/kloxo_no_such_user_zz/example.com',
+	'webcache' => 'none',
+	'enablecgi' => false,
+	'enablephp' => true,
+	'enablessl' => true,
+	'enablestats' => true,
+	'disabled' => false,
+	'extrabasedir' => '',
+	'blockips' => array(),
+	'webmailremote' => '',
+	'webmailapp' => 'roundcube',
+	'reverseproxy' => false,
+	'general_header' => '',
+	'https_header' => '',
+	'static_files_expire' => -1,
+	'disable_pagespeed' => true,
+	'pagespeed_ready' => false,
+	'nginxextratext' => '',
+	'microcache_time' => 0,
+	'microcache_insert_into' => '',
+	'redirectionlocal' => array(),
+	'redirectionremote' => array(),
+	'phptype' => 'php-fpm',
+);
+$domainOut = getParseInlinePhp($domainTpl, $domainInput);
+check(is_string($domainOut) && kloxo_nginx_domain_conf_has_server($domainOut, 'example.com'),
+	'missing Unix account still renders a domain server block', substr((string) $domainOut, 0, 120));
+check(!kloxo_nginx_domain_conf_has_server("### begin - web of 'example.com'\n", 'example.com'),
+	'comment-only domain config is not a server block');
+check(kloxo_nginx_body_is_default_site("<!doctype html><html><body><h1>Kloxo CP</h1><p>Default site.</p></body></html>"),
+	'catch-all page is recognized');
+
 $tmp = sys_get_temp_dir() . '/kloxo-nginx-heal-' . getmypid();
 @mkdir($tmp . '/sites-enabled', 0755, true);
 @mkdir($tmp . '/sites-available', 0755, true);
@@ -66,7 +117,26 @@ kloxo_nginx_restore_distro_default($tmp);
 check(is_link($tmp . '/sites-enabled/default'), 'heal can restore the Ubuntu default site');
 @unlink($tmp . '/sites-enabled/default');
 putenv('KLOXO_NGINX_PORT80=1');
+putenv('KLOXO_NGINX_CATCHALL=0');
 check(!kloxo_nginx_ubuntu_needs_heal($tmp), 'open port 80 with the include in place does not need a heal');
+
+$domainDir = $tmp . '/domains';
+@mkdir($domainDir, 0755, true);
+$sqlite = $tmp . '/panel.sqlite';
+$pdo = new PDO('sqlite:' . $sqlite);
+$pdo->exec('CREATE TABLE domain (nname TEXT)');
+$pdo->exec("INSERT INTO domain (nname) VALUES ('example.com')");
+putenv('KLOXO_PANEL_SQLITE=' . $sqlite);
+putenv('KLOXO_NGINX_DOMAIN_DIR=' . $domainDir);
+check(kloxo_nginx_domain_vhosts_incomplete(), 'panel domain without a server block is incomplete');
+check(kloxo_nginx_ubuntu_needs_heal($tmp), 'missing domain vhost needs a heal while port 80 is open');
+file_put_contents($domainDir . '/example.com.conf', "### begin - web of 'example.com'\n");
+check(kloxo_nginx_domain_vhosts_incomplete(), 'comment-only domain config stays incomplete');
+file_put_contents($domainDir . '/example.com.conf', "server {\n\tserver_name example.com www.example.com;\n}\n");
+check(!kloxo_nginx_domain_vhosts_incomplete(), 'domain config with server_name is complete');
+check(!kloxo_nginx_ubuntu_needs_heal($tmp), 'complete domain vhost does not need a heal');
+putenv('KLOXO_NGINX_CATCHALL=1');
+check(kloxo_nginx_ubuntu_needs_heal($tmp), 'catch-all response for a panel domain needs a heal');
 
 passthru('rm -rf ' . escapeshellarg($tmp));
 echo $fail === 0 ? "ok, $pass checks\n" : "FAIL, $fail failed, $pass passed\n";

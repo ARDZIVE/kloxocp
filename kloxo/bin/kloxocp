@@ -76,7 +76,7 @@ declare(strict_types=1);
 	}
 })();
 
-const KCP_VERSION = '10.1-2026122618';
+const KCP_VERSION = '10.1-2026122619';
 
 /**
  * Panel codebase copied by snapshot / rollback, relative to the program root.
@@ -1695,7 +1695,7 @@ TXT;
     }
 
     /**
-     * Load Kloxo nginx vhosts when the distro default site is still active.
+     * Load Kloxo nginx vhosts when the distro page or the catch-all still answers.
      * Best-effort: a failed rebuild is logged and does not roll the panel back.
      *
      * @return array{ok:bool,detail:string}

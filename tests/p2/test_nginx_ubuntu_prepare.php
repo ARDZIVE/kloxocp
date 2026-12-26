@@ -58,6 +58,8 @@ $srcPhp = file_get_contents($root . '/kloxo/httpdocs/lib/php/kloxo_web.php');
 foreach (array(
 	'function kloxo_nginx_ubuntu_prepare',
 	'function kloxo_nginx_ubuntu_needs_include',
+	'function kloxo_nginx_domain_vhosts_incomplete',
+	'function kloxo_nginx_any_domain_gets_default_site',
 	'function kloxo_nginx_reload_if_ok',
 	'function kloxo_nginx_ubuntu_fix_user',
 	'zz-kloxo.conf',

@@ -113,6 +113,17 @@ class web__ extends lxDriverClass
 			return null;
 		}
 
+		$userLib = dirname(__DIR__, 2) . '/lib/php/kloxo_client_unix.php';
+		if (is_readable($userLib)) {
+			include_once $userLib;
+		}
+		if (class_exists('KloxoClientUnix', false)) {
+			try {
+				KloxoClientUnix::ensureUnixName((string) $input['user']);
+			} catch (Throwable $e) {
+			}
+		}
+
 		$input['wildcards'] = $this->isWildcards();
 		$input['indexorder'] = $this->getIndexFileOrder();
 		$input['parkdomains'] = $this->getParkDomains();
@@ -753,8 +764,22 @@ class web__ extends lxDriverClass
 
 				$tplparse = getParseInlinePhp($tpl, $input);
 
-				if (is_string($tplparse) && $tplparse !== '') {
+				$nginxDomain = ($l === 'nginx' && $conftype === 'domains');
+				$usable = is_string($tplparse) && $tplparse !== '';
+				if ($usable && $nginxDomain && function_exists('kloxo_nginx_domain_conf_has_server')
+					&& !kloxo_nginx_domain_conf_has_server($tplparse, (string) ($input['domainname'] ?? ''))) {
+					$usable = false;
+				}
+				if ($usable) {
 					file_put_contents("{$tpltarget}/{$conffile}", $tplparse);
+				} elseif ($nginxDomain) {
+					$bad = "{$tpltarget}/{$conffile}";
+					if (is_file($bad) && function_exists('kloxo_nginx_domain_conf_has_server')) {
+						$old = (string) @file_get_contents($bad);
+						if (!kloxo_nginx_domain_conf_has_server($old, (string) ($input['domainname'] ?? ''))) {
+							@unlink($bad);
+						}
+					}
 				}
 			}
 

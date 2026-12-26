@@ -146,7 +146,8 @@ function kloxo_nginx_port80_answers(): bool
 
 /**
  * Heal when the Kloxo include is missing, Ubuntu's default page is still
- * served, or port 80 does not answer.
+ * served, port 80 does not answer, a panel domain has no server block, or a
+ * named Host still receives the Kloxo catch-all page.
  */
 function kloxo_nginx_ubuntu_needs_heal(?string $etc = null): bool
 {
@@ -156,8 +157,14 @@ function kloxo_nginx_ubuntu_needs_heal(?string $etc = null): bool
 	if (kloxo_nginx_serving_distro_default()) {
 		return true;
 	}
+	if (!kloxo_nginx_port80_answers()) {
+		return true;
+	}
+	if (kloxo_nginx_domain_vhosts_incomplete()) {
+		return true;
+	}
 
-	return !kloxo_nginx_port80_answers();
+	return kloxo_nginx_any_domain_gets_default_site();
 }
 
 function kloxo_host_has_ipv6(): bool
@@ -204,6 +211,143 @@ function kloxo_cert_basename(string $name): string
 	}
 
 	return $name;
+}
+
+/** Nginx domain config directory. `KLOXO_NGINX_DOMAIN_DIR` overrides it for tests. */
+function kloxo_nginx_domain_dir(): string
+{
+	$sandbox = getenv('KLOXO_NGINX_DOMAIN_DIR');
+	if (is_string($sandbox) && $sandbox !== '' && $sandbox[0] === '/' && !str_contains($sandbox, '..')) {
+		return rtrim($sandbox, '/');
+	}
+
+	return '/opt/configs/nginx/conf/domains';
+}
+
+/** True when a rendered domain config contains a server block for that name. */
+function kloxo_nginx_domain_conf_has_server(string $conf, string $domain): bool
+{
+	$domain = strtolower(trim($domain));
+	if ($domain === '' || !str_contains($conf, 'server {') || !str_contains($conf, 'server_name')) {
+		return false;
+	}
+	if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,252}$/', $domain) !== 1) {
+		return false;
+	}
+
+	return (bool) preg_match('/server_name\s+[^;]*\b' . preg_quote($domain, '/') . '\b/i', $conf);
+}
+
+/**
+ * Panel domains that must have an nginx vhost.
+ *
+ * @return list<string>
+ */
+function kloxo_nginx_panel_domains(): array
+{
+	$path = getenv('KLOXO_PANEL_SQLITE');
+	if (!is_string($path) || $path === '' || $path[0] !== '/' || str_contains($path, '..')) {
+		$path = '/var/lib/kloxo/panel.sqlite';
+	}
+	if (!is_readable($path)) {
+		return array();
+	}
+	try {
+		$pdo = new PDO('sqlite:' . $path, null, null, array(
+			PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+			PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+		));
+		$rows = $pdo->query('SELECT nname FROM domain');
+		if ($rows === false) {
+			return array();
+		}
+		$out = array();
+		foreach ($rows as $row) {
+			$name = strtolower(trim((string) ($row['nname'] ?? '')));
+			if ($name === '' || preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,252}$/', $name) !== 1) {
+				continue;
+			}
+			$out[$name] = true;
+		}
+
+		return array_keys($out);
+	} catch (Throwable $e) {
+		return array();
+	}
+}
+
+/** True when a panel domain has no nginx config with a matching server_name. */
+function kloxo_nginx_domain_vhosts_incomplete(): bool
+{
+	$domains = kloxo_nginx_panel_domains();
+	if ($domains === array()) {
+		return false;
+	}
+	$dir = kloxo_nginx_domain_dir();
+	foreach ($domains as $domain) {
+		$file = $dir . '/' . $domain . '.conf';
+		$raw = is_readable($file) ? (string) @file_get_contents($file) : '';
+		if (!kloxo_nginx_domain_conf_has_server($raw, $domain)) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/** True when the response body is the Kloxo catch-all page. */
+function kloxo_nginx_body_is_default_site(string $body): bool
+{
+	return str_contains($body, '<h1>Kloxo CP</h1>') && str_contains($body, '<p>Default site.</p>');
+}
+
+/**
+ * True when loopback nginx still answers a panel domain with the catch-all page.
+ * Skipped in the nginx-etc sandbox unless KLOXO_NGINX_CATCHALL is set.
+ */
+function kloxo_nginx_any_domain_gets_default_site(): bool
+{
+	if (getenv('KLOXO_NGINX_ETC')) {
+		return getenv('KLOXO_NGINX_CATCHALL') === '1';
+	}
+	$domains = kloxo_nginx_panel_domains();
+	$n = 0;
+	foreach ($domains as $domain) {
+		if ($n >= 5) {
+			break;
+		}
+		$n++;
+		if (kloxo_nginx_domain_gets_default_site($domain)) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+function kloxo_nginx_domain_gets_default_site(string $domain): bool
+{
+	$domain = strtolower(trim($domain));
+	if ($domain === '' || preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,252}$/', $domain) !== 1) {
+		return false;
+	}
+	$curl = '';
+	foreach (array('/usr/bin/curl', '/bin/curl') as $bin) {
+		if (is_executable($bin)) {
+			$curl = $bin;
+			break;
+		}
+	}
+	if ($curl === '') {
+		return false;
+	}
+	$got = kloxo_web_proc(array(
+		$curl, '-sS', '--max-time', '3', '--connect-timeout', '2',
+		'-H', 'Host: ' . $domain,
+		'http://127.0.0.1/',
+	));
+
+	return kloxo_nginx_body_is_default_site($got['out']);
 }
 
 /** True when a Kloxo nginx defaults file exists and names a listen port. */
@@ -334,6 +478,22 @@ function kloxo_nginx_ubuntu_heal(string $root): array
 	}
 	if (kloxo_nginx_serving_distro_default()) {
 		return array('ok' => false, 'detail' => 'nginx reloaded but still serving the distro default page');
+	}
+	if (kloxo_nginx_domain_vhosts_incomplete()) {
+		$why = 'nginx domain vhosts are missing a server block';
+		if ($fixDetail !== '') {
+			$why .= '; ' . $fixDetail;
+		}
+
+		return array('ok' => false, 'detail' => $why);
+	}
+	if (kloxo_nginx_any_domain_gets_default_site()) {
+		$why = 'nginx still serves the Kloxo default site for a panel domain';
+		if ($fixDetail !== '') {
+			$why .= '; ' . $fixDetail;
+		}
+
+		return array('ok' => false, 'detail' => $why);
 	}
 
 	return array('ok' => true, 'detail' => $fixDetail !== '' ? 'reloaded; ' . $fixDetail : 'nginx vhosts loaded');

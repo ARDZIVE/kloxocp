@@ -444,10 +444,9 @@ final class KloxoWatchdog
     }
 
     /**
-     * Root: if nginx is the site server and Ubuntu is still serving the distro
-     * default page, install the Kloxo include, rebuild vhosts, and reload.
-     * DNSless Preview fetches that same nginx, so the stock page is what the
-     * panel shows until this runs.
+     * Root: if nginx is the site server and a panel domain still lands on the
+     * distro page or the Kloxo catch-all, install the include, rebuild vhosts,
+     * and reload. DNSless Preview fetches that same nginx.
      */
     private function ensureNginxVhosts(): void
     {

@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122619",
+        "date": "2026-12-26",
+        "items": [
+            {
+                "subject": "Web: prevent nginx domain vhost abort on missing Unix users and improve catch-all healing",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122618",
         "date": "2026-12-26",
         "items": [
