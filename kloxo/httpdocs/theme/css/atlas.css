@@ -148,6 +148,10 @@ body.atlas .at-brand { order: 0; display: inline-flex; align-items: center; gap:
 html.at-js body.atlas .div_fixed_top > .at-brand { grid-column: 1; justify-self: start; }
 body.atlas .at-brand-mark { display: block; line-height: 0; max-width: 100%; }
 body.atlas .at-brand-mark img { display: block; width: auto; height: auto; max-height: 34px; max-width: 100%; object-fit: contain; object-position: left center; }
+:root[data-theme="dark"] body.atlas .at-brand-mark img { filter: invert(1); }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) body.atlas .at-brand-mark img { filter: invert(1); }
+}
 body.atlas .at-brand svg, body.atlas .at-cmd svg, body.atlas .at-ib svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 body.atlas .at-cmd {
 	order: 1; display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; max-width: 32rem; height: 32px;

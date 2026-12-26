@@ -38,6 +38,10 @@ body.atlas-login .login-form::before {
 @media (max-width: 480px) {
 	body.atlas-login .login-form::before { width: min(220px, 100%); }
 }
+:root[data-theme="dark"] body.atlas-login .login-form::before { filter: invert(1); }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) body.atlas-login .login-form::before { filter: invert(1); }
+}
 body.atlas-login .login-form > div[align="center"] { text-align: left; }
 body.atlas-login .login-form > div[align="center"] font { display: block; color: var(--ink) !important; font-size: 24px !important; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
 body.atlas-login .login-form > br { display: none; }
