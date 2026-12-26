@@ -32,7 +32,7 @@ body.atlas-login .login-text font, body.atlas-login .login-text u { color: inher
 body.atlas-login .login-text a.forgotpwd { display: inline-block; margin-top: 6px; font-weight: 600; font-size: 13px; }
 body.atlas-login .login-text a.forgotpwd:hover u { text-decoration: underline; }
 body.atlas-login .login-form::before {
-	content: ""; display: block; width: min(280px, 100%); aspect-ratio: 1024 / 241; height: auto; margin: 0 0 14px;
+	content: ""; display: block; width: min(280px, 100%); aspect-ratio: 1024 / 259; height: auto; margin: 0 0 14px;
 	background: url("/theme/img/vahanak-logo.png") left center / contain no-repeat;
 }
 @media (max-width: 480px) {

@@ -809,7 +809,7 @@
 		var home = model.sections.length ? model.sections[0] : null;
 		var homeHref = (home && home.href) || '/display.php?frm_action=show';
 
-		var brand = el('a', 'at-brand', '<span class="at-brand-mark"><img src="/theme/img/vahanak-logo.png" width="145" height="34" alt="Vahanak Secure Hosting Panel" decoding="async"></span>');
+		var brand = el('a', 'at-brand', '<span class="at-brand-mark"><img src="/theme/img/vahanak-logo.png" width="134" height="34" alt="Vahanak Secure Hosting Panel" decoding="async"></span>');
 		brand.href = homeHref;
 		brand.setAttribute('aria-label', 'Vahanak home');
 		top.insertBefore(brand, top.firstChild);

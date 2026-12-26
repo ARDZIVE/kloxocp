@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122607",
+        "date": "2026-12-26",
+        "items": [
+            {
+                "subject": "Atlas: Update Vahanak branding assets, logo dimensions, and login form aspect ratio",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122606",
         "date": "2026-12-26",
         "items": [
