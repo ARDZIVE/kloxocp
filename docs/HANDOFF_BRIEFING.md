@@ -261,7 +261,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122604**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122605**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -520,8 +520,9 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     an application auto-opens the newest matching file (`Llog::effectiveLogKey`);
     file options show size and age (`fileOptionLabel`). Content under the
     toolbar (`kloxo_print_llog_content`) has a header with path, size/age badges,
-    truncated-tail notice, dark monospace viewer scrolled to the end, and
-    Refresh (`kloxo_llog_show_url`; last 50 KB via kloxo-backend). Path comes
+    dark monospace viewer scrolled to the end (the whole file, vertical scroll
+    inside the black area), Copy, Download (`theme/lbin/llog-download.php`), and
+    Refresh (`kloxo_llog_show_url`; full file via kloxo-backend). Path comes
     from `__http_vars['frm_o_o']` (`kloxo_llog_cgi_path`). Switch To Another
     lists sibling pservers (`getSelfList`). Apps include Syslog, Auth, dpkg,
     Exim, Mail, Dovecot, Rspamd, Nginx, Apache, panel Hiawatha, MariaDB,
@@ -894,7 +895,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122604 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122605 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1538,7 +1539,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122604**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122605**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

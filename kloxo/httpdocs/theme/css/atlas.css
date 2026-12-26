@@ -739,7 +739,7 @@ body.atlas .kloxo-llog-refresh:hover { background: var(--accent-soft); border-co
 body.atlas button.kloxo-llog-refresh { color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; line-height: normal; cursor: pointer; box-shadow: none; }
 body.atlas .kloxo-llog-view { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; margin: 0 0 16px; }
 body.atlas .kloxo-llog-head { background: var(--surface-2); border-bottom: 1px solid var(--line); }
-body.atlas .kloxo-llog-pre { background: #0b1220; color: #dfe6f5; font-family: var(--mono); font-size: 12px; }
+body.atlas .kloxo-llog-pre { background: #0b1220; color: #dfe6f5; font-family: var(--mono); font-size: 12px; max-height: 70vh; overflow-x: auto; overflow-y: scroll; }
 body.atlas .kloxo-llog-select { min-height: 36px; }
 body.atlas .kloxo-llog-label { color: var(--ink); }
 

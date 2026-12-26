@@ -1340,6 +1340,7 @@ function kloxo_print_llog_content($object)
 			'content' => '',
 			'truncated' => false,
 			'missing' => true,
+			'binary' => false,
 			'size' => 0,
 			'mtime' => 0,
 			'error' => $e->getMessage(),
@@ -1356,9 +1357,9 @@ function kloxo_print_llog_content($object)
 	$path = $h($view['path'] ?? $key);
 	$err = trim((string) ($view['error'] ?? ''));
 	$content = (string) ($view['content'] ?? '');
-	$truncated = !empty($view['truncated']);
-	$missing = !empty($view['missing']) && $content === '' && $err === '';
-	$kb = (int) Llog::VIEW_TAIL_KB;
+	$truncated = false;
+	$binary = !empty($view['binary']);
+	$missing = !empty($view['missing']) && $content === '' && $err === '' && !$binary;
 	$size = class_exists('Llog') && is_callable(array('Llog', 'formatBytes'))
 		? Llog::formatBytes((int) ($view['size'] ?? 0)) : '';
 	$age = class_exists('Llog') && is_callable(array('Llog', 'formatAge'))
@@ -1392,13 +1393,16 @@ function kloxo_print_llog_content($object)
 	if ($age !== '') {
 		echo '<span class="kloxo-llog-badge" title="' . $h($mtimeAbs) . '">' . $h($age) . '</span>';
 	}
-	if ($truncated) {
-		echo '<span class="kloxo-llog-badge kloxo-llog-badge-warn">last ' . (int) $kb . ' KB</span>';
-	}
-	$canCopy = ($err === '' && !$missing);
+	$canCopy = ($err === '' && !$missing && !$binary && $content !== '');
+	$canDownload = ($err === '' && !$missing);
 	if ($canCopy) {
 		echo '<button type="button" class="kloxo-llog-refresh kloxo-llog-copy" id="kloxo-llog-copy" data-kloxo-nobusy="1"'
-			. ' title="Copy the log text shown below to the clipboard' . ($truncated ? ' (last ' . (int) $kb . ' KB)' : '') . '">Copy</button>';
+			. ' title="Copy the log text shown below to the clipboard">Copy</button>';
+	}
+	if ($canDownload) {
+		$dl = '/theme/lbin/llog-download.php?frm_llog_file=' . rawurlencode((string) ($view['path'] ?? $key));
+		echo '<a class="kloxo-llog-refresh kloxo-llog-download" href="' . $h($dl) . '" download data-kloxo-nobusy="1"'
+			. ' title="Download this log file">Download</a>';
 	}
 	echo '<a class="kloxo-llog-refresh" href="' . $h($refreshUrl) . '">Refresh</a>';
 	echo '</div></div>';
@@ -1410,6 +1414,11 @@ function kloxo_print_llog_content($object)
 	}
 	if ($missing) {
 		echo '<div class="kloxo-llog-placeholder">This log file is missing or empty on the server.</div></div>';
+
+		return;
+	}
+	if ($binary) {
+		echo '<div class="kloxo-llog-placeholder">This log file is compressed. Download it to open the full file.</div></div>';
 
 		return;
 	}
@@ -3539,10 +3548,11 @@ function do_display_init()
 	// once mesrob.com Domain Home hung. Cap this request; pool conf also caps.
 	$act = is_object($ghtml) && isset($ghtml->frm_action) ? (string) $ghtml->frm_action : '';
 	if ($act === 'show' || $act === '' || $act === 'list') {
+		$llog = function_exists('kloxo_is_llog_request') && kloxo_is_llog_request();
 		if (function_exists('set_time_limit')) {
-			@set_time_limit(45);
+			@set_time_limit($llog ? 90 : 45);
 		}
-		@ini_set('default_socket_timeout', '15');
+		@ini_set('default_socket_timeout', $llog ? '90' : '15');
 		if (is_object($sgbl)) {
 			$sgbl->__var_no_sync = true;
 		}

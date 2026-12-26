@@ -164,6 +164,51 @@ class coreFfile
 		return $stat;
 	}
 
+	/**
+	 * Full bytes of one Log Manager file. The path must be in the log catalog.
+	 *
+	 * @return array{path:string,name:string,size:int,mtime:int,missing:bool,binary:bool,content:string}
+	 */
+	static function readLogFile($path)
+	{
+		if (!class_exists('Llog')) {
+			include_once dirname(__DIR__, 2) . '/driver/pserver/lloglib.php';
+		}
+		$out = array(
+			'path' => is_string($path) ? $path : '',
+			'name' => is_string($path) ? basename($path) : '',
+			'size' => 0,
+			'mtime' => 0,
+			'missing' => true,
+			'binary' => false,
+			'content' => '',
+		);
+		if (!is_string($path) || !class_exists('Llog') || !Llog::isSafeLogPath($path)) {
+			throw new lxException('', '', 'Invalid log file.');
+		}
+		$real = realpath($path);
+		if ($real === false || !is_file($real)) {
+			return $out;
+		}
+		if ($real !== $path && !Llog::isSafeLogPath($real)) {
+			throw new lxException('', '', 'Invalid log file.');
+		}
+		$size = (int) (@filesize($real) ?: 0);
+		$mtime = (int) (@filemtime($real) ?: 0);
+		$raw = @file_get_contents($real);
+		if (!is_string($raw)) {
+			throw new lxException('', '', 'Could not read the log file.');
+		}
+		$binary = str_starts_with($raw, "\x1f\x8b") || str_contains($raw, "\0");
+		$out['size'] = $size;
+		$out['mtime'] = $mtime;
+		$out['missing'] = false;
+		$out['binary'] = $binary;
+		$out['content'] = $raw;
+
+		return $out;
+	}
+
 	static function getFile($stat, $file, $lines = null)
 	{
 		if (!lfile_exists($file)) {
@@ -175,8 +220,11 @@ class coreFfile
 
 		$size = lxfile_size($file);
 
-		if ($size > 1000 * 1000) {
+		if ($lines !== 'all' && $size > 1000 * 1000) {
 			$lines = 20;
+		}
+		if ($lines === 'all') {
+			$lines = null;
 		}
 
 		if ($lines) {

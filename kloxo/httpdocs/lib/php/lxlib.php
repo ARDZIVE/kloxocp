@@ -3934,6 +3934,21 @@ function kloxo_is_fail2ban_request(): bool
 }
 
 /**
+ * Log Manager reads the whole log through kloxo-backend. A large file can
+ * take longer than the ordinary 5s local read window.
+ */
+function kloxo_is_llog_request(): bool
+{
+	$script = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
+	if (str_ends_with($script, '/llog-download.php')) {
+		return true;
+	}
+
+	return function_exists('kloxo_request_object_class')
+		&& kloxo_request_object_class() === 'llog';
+}
+
+/**
  * Spam Training lists a mailbox through kloxo-backend. A real mailbox scan
  * can take longer than the ordinary 5s local read window.
  */
@@ -4056,6 +4071,10 @@ function kloxo_backend_io_timeouts(string $raddress = 'localhost'): array
 
 	if (kloxo_is_fail2ban_request()) {
 		// 16 jail status calls, fail2ban-client -t, and a unit restart.
+		return array($local ? 10 : 30, $local ? 90 : 120);
+	}
+
+	if (function_exists('kloxo_is_llog_request') && kloxo_is_llog_request()) {
 		return array($local ? 10 : 30, $local ? 90 : 120);
 	}
 

@@ -212,8 +212,9 @@ $llogStub = new class {
 			'label' => 'syslog',
 			'path' => $key,
 			'content' => "line1\n<script>",
-			'truncated' => true,
+			'truncated' => false,
 			'missing' => false,
+			'binary' => false,
 			'size' => 4096,
 			'mtime' => time() - 90,
 			'error' => '',
@@ -228,12 +229,29 @@ if (str_contains($viewHtml, 'kloxo-llog-pre')
 	&& str_contains($viewHtml, 'line1')
 	&& str_contains($viewHtml, '&lt;script&gt;')
 	&& str_contains($viewHtml, 'kloxo-llog-badge')
-	&& str_contains($viewHtml, 'last 50 KB')
+	&& str_contains($viewHtml, 'Download')
+	&& str_contains($viewHtml, 'llog-download.php')
+	&& str_contains($viewHtml, 'Copy')
+	&& !str_contains($viewHtml, 'last 50 KB')
 	&& str_contains($viewHtml, 'Refresh')) {
-	ok('selected log renders escaped content with meta and refresh');
+	ok('selected log renders the full escaped content with Copy, Download and refresh');
 } else {
-	bad('selected log renders escaped content with meta and refresh', substr($viewHtml, 0, 400));
+	bad('selected log renders the full escaped content with Copy, Download and refresh', substr($viewHtml, 0, 400));
 }
+
+$big = sys_get_temp_dir() . '/kloxo-llog-full-' . getmypid() . '.log';
+$head = "FIRST-LINE\n";
+$tail = "LAST-LINE\n";
+file_put_contents($big, $head . str_repeat("middle\n", 20000) . $tail);
+$full = coreFfile::getFile(array(), $big, 'all');
+if (($full['not_full_size'] ?? '') === 'off'
+	&& str_starts_with((string) ($full['content'] ?? ''), 'FIRST-LINE')
+	&& str_ends_with((string) ($full['content'] ?? ''), "LAST-LINE\n")) {
+	ok('numlines all returns the whole log, including a file over 1 MB');
+} else {
+	bad('numlines all returns the whole log, including a file over 1 MB');
+}
+@unlink($big);
 
 printf("\n%d ok, %d FAIL\n", $pass, $fail);
 exit($fail > 0 ? 1 : 0);

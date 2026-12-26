@@ -31,9 +31,6 @@ class Llog extends Lxclass {
 
 	static $__desc_ffile_l = array('v', '', '', '');
 
-	/** Tail size in KB for the inline viewer. */
-	const VIEW_TAIL_KB = 50;
-
 	function get() {}
 	function write() {}
 
@@ -777,7 +774,7 @@ class Llog extends Lxclass {
 
 	/**
 	 * @param string $path absolute
-	 * @return array{key:string,label:string,path:string,content:string,truncated:bool,missing:bool,size:int,mtime:int,error:string}
+	 * @return array{key:string,label:string,path:string,content:string,truncated:bool,missing:bool,binary:bool,size:int,mtime:int,error:string}
 	 */
 	function readLogView($path)
 	{
@@ -788,6 +785,7 @@ class Llog extends Lxclass {
 			'content' => '',
 			'truncated' => false,
 			'missing' => true,
+			'binary' => false,
 			'size' => 0,
 			'mtime' => 0,
 			'error' => '',
@@ -799,34 +797,44 @@ class Llog extends Lxclass {
 		}
 
 		try {
-			$ff = $this->getFfileFromVirtualList($path);
-			$ff->numlines = self::VIEW_TAIL_KB;
-			$ff->getContent();
-			$out['content'] = isset($ff->content) && is_string($ff->content) ? $ff->content : '';
-			$out['truncated'] = method_exists($ff, 'isOn') && $ff->isOn('not_full_size');
-			$out['missing'] = ($out['content'] === '' && (!isset($ff->ttype) || $ff->ttype === '' || $ff->ttype === 'directory'));
-			if (isset($ff->ttype) && $ff->ttype === 'file') {
+			$got = self::fetchLogFile((string) $path, isset($this->__readserver) ? (string) $this->__readserver : 'localhost');
+			$out['binary'] = !empty($got['binary']);
+			$out['content'] = $out['binary'] ? '' : (string) ($got['content'] ?? '');
+			$out['missing'] = !empty($got['missing']);
+			$out['size'] = (int) ($got['size'] ?? 0);
+			$out['mtime'] = (int) ($got['mtime'] ?? 0);
+			if (!$out['missing'] && $out['size'] === 0 && $out['content'] === '' && !$out['binary']) {
 				$out['missing'] = false;
-			}
-			if (isset($ff->size)) {
-				$out['size'] = (int) $ff->size;
-				if ((int) $ff->size === 0 && $out['content'] === '') {
-					$out['missing'] = false;
-				}
-			}
-			if (isset($ff->mtime)) {
-				$out['mtime'] = (int) $ff->mtime;
-			} elseif (is_string($path) && is_file($path)) {
-				$out['mtime'] = (int) (@filemtime($path) ?: 0);
-				if ($out['size'] === 0) {
-					$out['size'] = (int) (@filesize($path) ?: 0);
-				}
 			}
 		} catch (Throwable $e) {
 			$out['error'] = $e->getMessage();
 		}
 
 		return $out;
+	}
+
+	/**
+	 * Read one catalog log as root through kloxo-backend.
+	 *
+	 * @return array{path:string,name:string,size:int,mtime:int,missing:bool,binary:bool,content:string}
+	 */
+	static function fetchLogFile(string $path, string $server = 'localhost'): array
+	{
+		if (!class_exists('coreFfile')) {
+			include_once dirname(__DIR__, 2) . '/lib/php/coreffilelib.php';
+		}
+		$euid = function_exists('posix_geteuid') ? (int) posix_geteuid() : 0;
+		$panel = function_exists('php_sapi_name') ? php_sapi_name() : 'cli';
+		if ($euid === 0 || $panel === 'cli' || !function_exists('rl_exec_get')) {
+			$got = coreFfile::readLogFile($path);
+		} else {
+			$got = rl_exec_get(null, $server !== '' ? $server : 'localhost', array('coreFfile', 'readLogFile'), array($path));
+		}
+		if (!is_array($got)) {
+			throw new lxException('', '', 'Could not read the log file.');
+		}
+
+		return $got;
 	}
 
 	function createShowSclist()

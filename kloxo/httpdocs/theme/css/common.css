@@ -1923,11 +1923,12 @@ html>body #quotausagebar span.last {
 		border: 0;
 		background: #1e1e1e;
 		color: #e8e8e8;
-		font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font: 12px/1.45 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 		white-space: pre-wrap;
 		word-break: break-word;
 		max-height: 70vh;
-		overflow: auto;
+		overflow-x: auto;
+		overflow-y: scroll;
 	}
 
 /* Collapsed add forms on list pages (button reveals the form). */
