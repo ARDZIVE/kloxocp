@@ -623,7 +623,6 @@
 		}
 
 		var rowEls = [];
-		var lastPick = null;
 		function interactive(t) { return !!(t && t.closest && t.closest('a, button, input, label')); }
 		rows.forEach(function (r) {
 			var row = el('div', 'fm-row fm-k-' + r.kind + (disk ? ' fm-row-du' : '') + (r.disabled ? ' fm-row-off' : ''));
@@ -636,7 +635,7 @@
 			cb.setAttribute('aria-label', 'Select ' + r.name);
 			lab.appendChild(cb);
 			lab.appendChild(el('span', 'fm-tick-i', svg('check')));
-			cb.addEventListener('change', function () { r.cb.checked = cb.checked; updateSel(); lastPick = row; });
+			cb.addEventListener('change', function () { r.cb.checked = cb.checked; updateSel(); });
 			row.appendChild(lab);
 			var icon = r.kind === 'folder' ? 'folder' : (r.kind === 'up' ? 'up' : (IC[r.kind] ? r.kind : 'file'));
 			var mark = el('span', 'fm-type', svg(icon));
@@ -693,27 +692,17 @@
 				acts.appendChild(pm);
 			}
 			row.appendChild(acts);
+			/* A click on the row opens the folder or file. Only the checkbox selects it. */
 			row.addEventListener('click', function (ev) {
 				if (ev.defaultPrevented || ev.button !== 0 || interactive(ev.target) || r.disabled) { return; }
 				var s = win.getSelection && win.getSelection();
 				if (s && !s.isCollapsed && String(s).length > 0) { return; }
-				var want = !cb.checked;
-				if (ev.shiftKey && lastPick && lastPick !== row) {
-					var vis = rowEls.filter(function (n) { return !n.hidden; });
-					var a = vis.indexOf(lastPick), b = vis.indexOf(row);
-					if (a >= 0 && b >= 0) {
-						vis.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(function (n) {
-							n._cb.checked = lastPick._cb.checked;
-							n._row.cb.checked = lastPick._cb.checked;
-						});
-						updateSel();
-						return;
-					}
+				if (!r.href) { return; }
+				if (ev.metaKey || ev.ctrlKey) {
+					win.open(r.href, '_blank');
+					return;
 				}
-				cb.checked = want;
-				r.cb.checked = want;
-				lastPick = row;
-				updateSel();
+				win.location = r.href;
 			});
 			row._cb = cb;
 			rowEls.push(row);

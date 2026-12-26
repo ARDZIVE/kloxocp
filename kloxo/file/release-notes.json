@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122602",
+        "date": "2026-12-26",
+        "items": [
+            {
+                "subject": "Update Atlas File Manager row interaction: row click opens folder or file and only checkbox selects rows",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122601",
         "date": "2026-12-26",
         "items": [

@@ -77,6 +77,7 @@ check(str_contains($js, 'function openFmModal') && str_contains($js, 'DOMParser'
 check(str_contains($css, '.fm-modal') && str_contains($js, 'function bindFileModal') && str_contains($js, 'function ensureSendChmod'), 'the modal keeps the real chmod and rename forms');
 check(str_contains($js, "tbtn('dot', 'eye', 'Hidden')") && str_contains($js, 'fill="currentColor" stroke="none"') && !str_contains($js, 's4-7 10-7'), 'the Hidden button uses an eye, not the mark that looked like @');
 check(str_contains($js, 'function parentUp') && str_contains($js, "upA.textContent = '..'") && str_contains($js, 'list.insertBefore(upRow, list.firstChild)') && str_contains($css, '.fm-k-up'), 'the first list line goes up when the folder has a parent');
+check(str_contains($js, 'A click on the row opens the folder or file. Only the checkbox selects it.') && str_contains($js, 'win.location = r.href') && !str_contains($js, 'cb.checked = want'), 'a row click opens the folder or file and only the checkbox selects it');
 check(str_contains($js, "return 'gz'") && str_contains($js, 'gz:') && str_contains($css, '.fm-k-gz') && str_contains($css, 'btn-primary-tint'), 'files ending in .gz use the gzip icon');
 check(str_contains($js, 'function typeWord') && !str_contains($js, '/previous|up|back/'), 'the up icon uses the type word, not a path that contains up or back');
 check(str_contains($js, "el('a', 'fm-act', svg('download'))") && !str_contains($js, 'fm-dl') && !str_contains($css, 'a.fm-dl'), 'zip and gz rows use the same download icon as other files');
