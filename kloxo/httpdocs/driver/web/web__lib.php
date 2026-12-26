@@ -709,6 +709,20 @@ class web__ extends lxDriverClass
 
 		$input['webdriverlist'] = $list;
 
+		// Domain vhosts are written under /opt/configs/nginx. Ubuntu nginx only
+		// serves them after conf.d/zz-kloxo.conf exists and the distro default
+		// site is gone. Do that before nginx -t, or the check passes against
+		// the stock site and every Host keeps serving /var/www/html.
+		if (is_file('/etc/debian_version') && in_array('nginx', $list, true)) {
+			$webphp = dirname(__DIR__, 2) . '/lib/php/kloxo_web.php';
+			if (is_readable($webphp)) {
+				include_once $webphp;
+			}
+			if (function_exists('kloxo_nginx_ubuntu_prepare')) {
+				kloxo_nginx_ubuntu_prepare();
+			}
+		}
+
 		foreach ($list as &$l) {
 			if (is_string($conftpl) && $conftpl !== '') {
 				self::syncWebTplFromProgram($l, "{$conftpl}.conf.tpl");

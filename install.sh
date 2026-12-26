@@ -57,7 +57,7 @@ KLOXO_GIT_URL="${KLOXO_GIT_URL:-https://github.com/ARDZIVE/kloxocp.git}"
 KLOXO_GIT_BRANCH="${KLOXO_GIT_BRANCH:-main}"
 KLOXO_SRC_DEFAULT="/usr/local/src/kloxo-cp"
 KLOXO_ROOT_DEFAULT="/opt/kloxo"
-KCP_VERSION="10.1-2026122613"
+KCP_VERSION="10.1-2026122614"
 
 # Default is full (Exim/Dovecot/Rspamd). Use --profile=core for a panel-only host.
 PROFILE="full"
@@ -1198,6 +1198,34 @@ prepare_apache() {
   systemctl enable --now nginx 2>/dev/null || true
 }
 
+# Ubuntu nginx starts on the distro default site (/var/www/html). Load the
+# Kloxo include and rebuild domain vhosts so Host headers reach the sites.
+prepare_nginx_sites() {
+  local phpbin="$ROOT/init/php-cli.sh"
+  if [[ ! -x "$phpbin" ]]; then
+    phpbin="$(command -v php || true)"
+  fi
+  if [[ -z "$phpbin" ]]; then
+    log "warn: no PHP to prepare nginx site configs"
+    return 0
+  fi
+  "$phpbin" -r 'require $argv[1]; kloxo_nginx_ubuntu_prepare($argv[2]);' \
+    "$ROOT/httpdocs/lib/php/kloxo_web.php" "$ROOT" \
+    || log "warn: nginx include prepare failed"
+  if [[ -f "$ROOT/pscript/fixweb" ]]; then
+    sh "$ROOT/pscript/fixweb" --target=all --nolog \
+      || log "warn: fixweb failed; domain vhosts may be missing"
+  fi
+  if command -v nginx >/dev/null 2>&1; then
+    if nginx -t >/dev/null 2>&1; then
+      systemctl reload nginx 2>/dev/null || systemctl restart nginx 2>/dev/null || true
+    else
+      log "warn: nginx -t failed after site config rebuild"
+      nginx -t || true
+    fi
+  fi
+}
+
 prepare_webfront() {
   chmod 0755 "$ROOT/bin/install/install-webfront" "$ROOT/bin/install/install-webcache" \
     "$ROOT/pscript/restart-webcache" "$ROOT/pscript/restart-webproxy" || true
@@ -1345,6 +1373,7 @@ if [[ "$INSTALL_TYPE" == "slave" ]]; then
   install_selfupdate_timer
   prepare_fail2ban
   prepare_logwatch
+  prepare_nginx_sites
   host="$(hostname -f 2>/dev/null || hostname)"
   ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
   print_slave_box "$host" "$ip" "$slave_pw" | tee -a "$LOG"
@@ -1543,6 +1572,7 @@ install_stats_timer
 install_selfupdate_timer
 prepare_fail2ban
 prepare_logwatch
+prepare_nginx_sites
 
 host="$(hostname -f 2>/dev/null || hostname)"
 ip="$(hostname -I 2>/dev/null | awk '{print $1}')"

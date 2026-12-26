@@ -57,6 +57,8 @@ if (strpos($incBody, 'domains/*.conf') === false) {
 $srcPhp = file_get_contents($root . '/kloxo/httpdocs/lib/php/kloxo_web.php');
 foreach (array(
 	'function kloxo_nginx_ubuntu_prepare',
+	'function kloxo_nginx_ubuntu_needs_include',
+	'function kloxo_nginx_reload_if_ok',
 	'function kloxo_nginx_ubuntu_fix_user',
 	'zz-kloxo.conf',
 	'aa-kloxo-http.conf',
@@ -91,7 +93,7 @@ if (is_string($fixed) && strpos($fixed, 'user www-data;') === 0 && strpos($fixed
 
 $lib = file_get_contents($root . '/kloxo/httpdocs/driver/web/web__lib.php');
 if (strpos($lib, "drivertype === 'nginx'") === false
-	|| strpos($lib, 'fixweb --target=domains') === false) {
+	|| strpos($lib, '--target=domains') === false) {
 	fwrite(STDERR, "FAIL: installMeTrue nginx Ubuntu path missing\n");
 	$fail++;
 } else {
@@ -125,6 +127,24 @@ if (strpos($defs, 'debian_version') === false || strpos($defs, 'zz-kloxo.conf') 
 
 if (strpos($srcPhp, 'kloxo_nginx_ubuntu_prepare()') === false) {
 	fwrite(STDERR, "FAIL: kloxo_web_switch does not call prepare\n");
+	$fail++;
+} else {
+	$ok++;
+}
+$webLib = (string) file_get_contents($root . '/kloxo/httpdocs/driver/web/web__lib.php');
+if (strpos($webLib, 'kloxo_nginx_ubuntu_prepare') === false) {
+	fwrite(STDERR, "FAIL: domain vhost write does not prepare the Ubuntu nginx include\n");
+	$fail++;
+} else {
+	$ok++;
+}
+$ins = (string) file_get_contents($root . '/install.sh');
+$wd = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/kloxo_watchdog.php');
+$up = (string) file_get_contents($root . '/kloxo/bin/kloxocp');
+if (strpos($ins, 'prepare_nginx_sites') === false
+	|| strpos($wd, 'ensureNginxVhosts') === false
+	|| strpos($up, 'ensureNginxVhosts') === false) {
+	fwrite(STDERR, "FAIL: install, watchdog and upcp must load nginx vhosts\n");
 	$fail++;
 } else {
 	$ok++;

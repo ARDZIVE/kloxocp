@@ -444,6 +444,57 @@ final class KloxoWatchdog
     }
 
     /**
+     * Root: if nginx is the site server and Ubuntu is still serving the distro
+     * default page, install the Kloxo include, rebuild vhosts, and reload.
+     * DNSless Preview fetches that same nginx, so the stock page is what the
+     * panel shows until this runs.
+     */
+    private function ensureNginxVhosts(): void
+    {
+        $lib = $this->root . '/httpdocs/lib/php/kloxo_web.php';
+        if (!is_readable($lib)) {
+            return;
+        }
+        require_once $lib;
+        if (!function_exists('kloxo_nginx_ubuntu_needs_include') || !kloxo_nginx_ubuntu_needs_include()) {
+            return;
+        }
+        $drivers = self::drivers($this->root);
+        $web = strtolower((string) ($drivers['web'] ?? 'nginx'));
+        if ($web !== '' && $web !== 'nginx') {
+            return;
+        }
+        $stamp = self::stateDir($this->root) . '/nginx-include.stamp';
+        $now = ($this->now)();
+        if (is_file($stamp)) {
+            $prev = (int) trim((string) @file_get_contents($stamp));
+            if ($prev > 0 && $now - $prev < 600) {
+                return;
+            }
+        }
+        $dir = self::stateDir($this->root);
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        @file_put_contents($stamp, (string) $now . "\n");
+        if (function_exists('kloxo_nginx_ubuntu_prepare')) {
+            kloxo_nginx_ubuntu_prepare($this->root);
+        }
+        $fix = $this->root . '/pscript/fixweb';
+        if (is_file($fix)) {
+            ($this->run)(['/bin/sh', $fix, '--target=all', '--nolog'], 180);
+        }
+        if (function_exists('kloxo_nginx_reload_if_ok')) {
+            $got = kloxo_nginx_reload_if_ok();
+            if (empty($got['ok'])) {
+                ($this->log)('nginx vhost reload: ' . (string) ($got['error'] ?? 'failed'));
+            } else {
+                ($this->log)('nginx vhosts loaded (distro default site was still active)');
+            }
+        }
+    }
+
+    /**
      * Root: run Add Client / Domain / mailname drop-files (background.queue,
      * client-sync.request, domain-sync.request, mailname.request) via a
      * one-shot PHP include — panel FPM must not spawn these itself.
@@ -506,6 +557,7 @@ final class KloxoWatchdog
     {
         $this->runSitePhpJob();
         $this->runClientAddJobs();
+        $this->ensureNginxVhosts();
         $cfg = self::config($this->root);
         $events = [];
         if (($this->uptime)() < $cfg['grace']) {

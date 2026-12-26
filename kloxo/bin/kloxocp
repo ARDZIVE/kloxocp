@@ -76,7 +76,7 @@ declare(strict_types=1);
 	}
 })();
 
-const KCP_VERSION = '10.1-2026122613';
+const KCP_VERSION = '10.1-2026122614';
 
 /**
  * Panel codebase copied by snapshot / rollback, relative to the program root.
@@ -1393,6 +1393,11 @@ TXT;
             $this->ulog($logFile, 'ensure fpm oom guards');
             $plan['fpm_oom_guards'] = $this->ensureFpmOomGuards();
 
+            // Nginx keeps the Ubuntu default site until Kloxo includes are loaded.
+            // Rebuild vhosts after the new templates are in place.
+            $this->ulog($logFile, 'ensure nginx vhosts');
+            $plan['nginx_vhosts'] = $this->ensureNginxVhosts();
+
             // Reload panel PHP + backend so the in-memory version stamp matches
             // bin/kloxoversion (otherwise Fail2Ban/UFW hit slave_upgrading).
             $this->ulog($logFile, 'restart panel services');
@@ -1687,6 +1692,47 @@ TXT;
             }
         }
         return $synced;
+    }
+
+    /**
+     * Load Kloxo nginx vhosts when the distro default site is still active.
+     * Best-effort: a failed rebuild is logged and does not roll the panel back.
+     *
+     * @return array{ok:bool,detail:string}
+     */
+    private function ensureNginxVhosts(): array
+    {
+        $uid = function_exists('posix_geteuid') ? (int) posix_geteuid() : -1;
+        if ($uid !== 0) {
+            return ['ok' => true, 'detail' => 'not root; skip'];
+        }
+        $lib = $this->root . '/httpdocs/lib/php/kloxo_web.php';
+        if (!is_readable($lib)) {
+            return ['ok' => false, 'detail' => 'kloxo_web.php missing'];
+        }
+        require_once $lib;
+        if (!function_exists('kloxo_nginx_ubuntu_needs_include') || !kloxo_nginx_ubuntu_needs_include()) {
+            return ['ok' => true, 'detail' => 'nginx include already active'];
+        }
+        if (function_exists('kloxo_nginx_ubuntu_prepare')) {
+            kloxo_nginx_ubuntu_prepare($this->root);
+        }
+        $fix = $this->root . '/pscript/fixweb';
+        if (is_file($fix)) {
+            [$rc, $out] = Proc::run(['/bin/sh', $fix, '--target=all', '--nolog']);
+            if ($rc !== 0) {
+                return ['ok' => false, 'detail' => 'fixweb rc=' . $rc . ' ' . trim($out)];
+            }
+        }
+        if (!function_exists('kloxo_nginx_reload_if_ok')) {
+            return ['ok' => false, 'detail' => 'nginx reload helper missing'];
+        }
+        $got = kloxo_nginx_reload_if_ok();
+        if (empty($got['ok'])) {
+            return ['ok' => false, 'detail' => (string) ($got['error'] ?? 'nginx reload failed')];
+        }
+
+        return ['ok' => true, 'detail' => 'nginx vhosts loaded'];
     }
 
     /**

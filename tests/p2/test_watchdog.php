@@ -29,6 +29,7 @@ $tmp = sys_get_temp_dir() . '/kloxo-watchdog-test-' . getmypid();
 @mkdir($tmp . '/etc/slavedb', 0755, true);
 @mkdir($tmp . '/log', 0755, true);
 putenv('KLOXO_VAR_LIB=' . $tmp);
+putenv('KLOXO_NGINX_ETC=' . $tmp . '/no-nginx');
 
 /** Fake machine: units, open ports, a clock and recorded calls. */
 final class Fake
@@ -378,6 +379,34 @@ $fj = new Fake();
 $fj->wd($jobRoot)->cycle();
 $phpJob = array_values(array_filter($fj->calls, static fn(string $c): bool => str_contains($c, 'run-site-php-job')));
 check($phpJob !== [], 'watchdog runs a dropped site-PHP job as root', implode(' | ', $fj->calls));
+
+require_once $repo . '/kloxo/httpdocs/lib/php/kloxo_web.php';
+$ngx = $tmp . '/nginx-etc';
+@mkdir($ngx . '/conf.d', 0755, true);
+@mkdir($ngx . '/sites-enabled', 0755, true);
+file_put_contents($ngx . '/sites-enabled/default', "server {}\n");
+check(kloxo_nginx_ubuntu_needs_include($ngx), 'missing zz-kloxo.conf means nginx still needs the Kloxo include');
+file_put_contents($ngx . '/conf.d/zz-kloxo.conf', "include /opt/configs/nginx/conf/domains/*.conf;\n");
+check(kloxo_nginx_ubuntu_needs_include($ngx), 'distro default site still means nginx needs the Kloxo include');
+unlink($ngx . '/sites-enabled/default');
+check(!kloxo_nginx_ubuntu_needs_include($ngx), 'Kloxo include without the distro default site is enough');
+
+$ngxRoot = $tmp . '/nginx-heal';
+@mkdir($ngxRoot . '/httpdocs/lib/php', 0755, true);
+@mkdir($ngxRoot . '/pscript', 0755, true);
+@mkdir($ngxRoot . '/etc/slavedb', 0755, true);
+@mkdir($ngxRoot . '/var/watchdog', 0755, true);
+symlink($repo . '/kloxo/httpdocs/lib/php/kloxo_web.php', $ngxRoot . '/httpdocs/lib/php/kloxo_web.php');
+file_put_contents($ngxRoot . '/pscript/fixweb', "#!/bin/sh\nexit 0\n");
+$ngxBroken = $tmp . '/nginx-broken';
+@mkdir($ngxBroken . '/sites-enabled', 0755, true);
+file_put_contents($ngxBroken . '/sites-enabled/default', "server {}\n");
+putenv('KLOXO_NGINX_ETC=' . $ngxBroken);
+$fh = new Fake();
+$fh->wd($ngxRoot)->cycle();
+$fixCalls = array_values(array_filter($fh->calls, static fn(string $c): bool => str_contains($c, 'fixweb')));
+check($fixCalls !== [], 'watchdog rebuilds nginx vhosts when the distro default site is still enabled', implode(' | ', $fh->calls));
+putenv('KLOXO_NGINX_ETC=' . $tmp . '/no-nginx');
 
 exec('rm -rf ' . escapeshellarg($tmp));
 printf("%d passed, %d failed\n", $pass, $fail);
