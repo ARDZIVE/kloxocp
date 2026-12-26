@@ -603,6 +603,19 @@ body.atlas div.kloxo-toast.kloxo-inline-alert, body.atlas .kloxo-inline-alert {
 	position: relative; inset: auto; transform: none; width: 100%; max-width: 720px; margin: 0 auto 14px; z-index: 1; background: var(--surface-2);
 }
 body.atlas .kloxo-inline-alert.kloxo-inline-info { background: var(--ok-soft); border-color: var(--line); }
+body.atlas .kloxo-admin-email-need {
+	width: min(720px, 100%); margin: 0 auto 14px; padding: 14px 16px 12px;
+	border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line)); border-left: 4px solid var(--warn);
+	border-radius: 14px; background: var(--warn-soft); color: var(--ink); font: 500 13.5px/1.45 var(--font);
+}
+body.atlas .kloxo-admin-email-need strong { display: block; margin: 0 0 6px; font-size: 15px; font-weight: 700; }
+body.atlas .kloxo-admin-email-need p { margin: 0 0 8px; }
+body.atlas .kloxo-admin-email-need ul { margin: 0 0 10px; padding: 0 0 0 18px; }
+body.atlas .kloxo-admin-email-need li { margin: 0 0 4px; }
+body.atlas .kloxo-admin-email-need-link {
+	display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px;
+	background: var(--btn-primary); color: #fff !important; font-weight: 600; text-decoration: none;
+}
 /* floating status toast: dark pill, bottom centre (above dock / phone bar) */
 body.atlas #div_cfstatus.kloxo-toast, body.atlas #div_cfstatus.kloxo-toast.div_header_message_status {
 	position: fixed; z-index: 10065; top: auto; bottom: 92px; left: 50%; right: auto; transform: translateX(-50%);

@@ -3167,7 +3167,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2026122615';
+	return '10.1-2026122616';
 }
 
 function getDownloadServer()
@@ -3621,6 +3621,88 @@ function kloxo_admin_mail_setup_gaps($login): array
 function kloxo_admin_mail_setup_needed($login): bool
 {
 	return false;
+}
+
+/**
+ * True when the admin account has no real contact email.
+ * A missing or unreadable panel database counts as unknown, not missing,
+ * so the login page does not claim the address is empty while SQLite is down.
+ */
+function kloxo_admin_email_missing(): bool
+{
+	if (!function_exists('db_get_value') || !function_exists('kloxo_mail_setup_contact_ok')) {
+		return false;
+	}
+	try {
+		$mail = db_get_value('client', 'admin', 'contactemail');
+	} catch (Throwable $e) {
+		return false;
+	}
+	if (!is_string($mail) && !is_numeric($mail)) {
+		$mail = '';
+	}
+
+	return !kloxo_mail_setup_contact_ok((string) $mail);
+}
+
+/**
+ * True on the signed-in admin's own Home dashboard.
+ */
+function kloxo_admin_email_notice_on_dashboard($login, $ghtml): bool
+{
+	if (!is_object($login) || !method_exists($login, 'isAdmin') || !$login->isAdmin()) {
+		return false;
+	}
+	if (!is_object($ghtml)) {
+		return false;
+	}
+	$act = strtolower((string) ($ghtml->frm_action ?? ''));
+	if ($act !== '' && $act !== 'show') {
+		return false;
+	}
+	if ((string) ($ghtml->frm_subaction ?? '') !== '') {
+		return false;
+	}
+	$oo = $ghtml->frm_o_o ?? null;
+	if ($oo === null || $oo === '' || $oo === array()) {
+		return true;
+	}
+	if (!is_array($oo)) {
+		return false;
+	}
+	$last = $oo[count($oo) - 1] ?? null;
+	if (!is_array($last)) {
+		return false;
+	}
+	$class = (string) ($last['class'] ?? '');
+	$name = (string) ($last['nname'] ?? '');
+
+	return ($class === 'client' || $class === '') && $name === 'admin' && count($oo) === 1;
+}
+
+/**
+ * Attractive dashboard notice: admin email is required so Forgot Password
+ * can deliver a new password.
+ */
+function kloxo_print_admin_email_notice(): void
+{
+	if (!kloxo_admin_email_missing()) {
+		return;
+	}
+	$href = '/display.php?frm_action=updateform&frm_subaction=information';
+?>
+		<div class="kloxo-admin-email-need" role="status">
+			<strong>Set the admin email address</strong>
+			<p>Forgot Password sends a new password by email. The admin account can receive that mail only when the admin email is saved. Without it, a forgotten admin password cannot be reset.</p>
+			<ul>
+				<li>Password reset mails the new password to the account email.</li>
+				<li>The admin email is that mailbox for the admin account.</li>
+				<li>Panel alerts and watchdog mail also go to this address.</li>
+				<li>Open Information and save the address. Use a real inbox, not a placeholder such as example.com.</li>
+			</ul>
+			<a class="kloxo-admin-email-need-link" href="<?= htmlspecialchars($href, ENT_QUOTES) ?>">Set email address</a>
+		</div>
+<?php
 }
 
 /**

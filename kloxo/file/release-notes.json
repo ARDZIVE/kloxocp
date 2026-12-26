@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122616",
+        "date": "2026-12-26",
+        "items": [
+            {
+                "subject": "Atlas: Add admin email warning notice on dashboard and update login assets",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122615",
         "date": "2026-12-26",
         "items": [

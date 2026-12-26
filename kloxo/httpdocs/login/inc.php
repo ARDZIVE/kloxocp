@@ -206,7 +206,7 @@ if (!$cgi_forgotpwd) {
 				<div class="inputlabel">Username</div>
  		 		<input name="frm_clientname" type="text" class="inputbox" size="30"/>
 
- 		 		<div class="inputlabel">Email Id</div>
+ 		 		<div class="inputlabel">Email</div>
 	 		 		<input name="frm_email" type="text" class="passbox" size="30"/>
  			 		<br/>
  			 		<input type="hidden" name="frm_forgotpwd" value="2"/>
@@ -217,7 +217,7 @@ if (!$cgi_forgotpwd) {
 		<div class="login-text">
 		<div class="ctr"><img src="/theme/login/icon1.gif" width="64" height="64" alt="security"/></div>
 			<p>Welcome to Vahanak</p>
-			<p>Use a valid username and email-id to get password.</p>
+			<p>Use a valid username and email to get password.</p>
 			<br/>
 			<a class=forgotpwd href="javascript:history.go(-1);"><font color="black"><u>Back to login</u></a>
 		</div>

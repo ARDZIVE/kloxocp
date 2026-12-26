@@ -130,6 +130,9 @@ foreach (['0' => 'sign-in', '1' => 'forgot-password'] as $flag => $label) {
 		check(str_contains($html, 'name="loginform"') && !str_contains($html, 'name="sendmail"'), 'sign-in page shows the login form, not the forgot form');
 	} else {
 		check(str_contains($html, 'name="sendmail"') && !str_contains($html, 'name="loginform"'), 'forgot page shows the forgot form, not the login form');
+		check(str_contains($html, '>Email</div>') && !str_contains($html, 'Email Id')
+			&& str_contains($html, 'username and email to get password'),
+			'forgot page labels the field Email');
 	}
 }
 @unlink($runner);

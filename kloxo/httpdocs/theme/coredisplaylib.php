@@ -3726,6 +3726,11 @@ function kloxo_print_display_chrome(): void
 
 		print_warning();
 		password_contact_check();
+		if (function_exists('kloxo_admin_email_notice_on_dashboard')
+			&& function_exists('kloxo_print_admin_email_notice')
+			&& kloxo_admin_email_notice_on_dashboard($login, $ghtml)) {
+			kloxo_print_admin_email_notice();
+		}
 	} catch (Throwable $e) {
 		log_log("redirect_error", "exception");
 		$gbl->setSessionV('__tmp_redirect_var', $ghtml->__http_vars);
