@@ -106,7 +106,7 @@ check(str_contains($dashCss, '.at-res') && str_contains($dashCss, 'inset: 12px 1
 check(str_contains($dashCss, 'html.at-home-on body.atlas .div_home_page { display: none !important; }'), 'rebuilt Home hides the legacy left column + tiles');
 check(str_contains($dashCss, 'html.at-js body.atlas .div_home_left { display: none !important; }'), 'left column is hidden by CSS from first paint (never flashes)');
 check(str_contains($dashCss, 'html.at-js:not(.at-home-done)') && str_contains($dashCss, '@keyframes at-reveal') && str_contains($homeJs, "classList.add('at-home-done')"), 'legacy Home stays invisible until rebuilt, with a CSS timer fallback');
-check(str_contains($html, 'function atlasEnabled') && str_contains($html, 'atlas.css') && str_contains($html, 'atlas.js'), 'htmllib includes Atlas assets');
+check(str_contains($html, 'function atlasEnabled') && str_contains($html, 'atlas.css') && str_contains($html, 'atlas.js') && str_contains($html, 'panel-fonts.css'), 'htmllib includes Atlas assets');
 check(str_contains($html, "'simplicity'") && str_contains($html, '<body class="atlas"'), 'only the simplicity skin gets body.atlas');
 check(str_contains($html, 'AtlasChrome.boot()'), 'header boots AtlasChrome right after the menu markup');
 check(str_contains($core, 'name="viewport"') && stripos($core, '<!DOCTYPE html>') !== false, 'panel pages send DOCTYPE + viewport');
@@ -116,7 +116,7 @@ check(str_contains($html, 'kloxo-atlas-guard') && str_contains($html, 'print_css
 check(str_contains($js, 'kloxo-theme'), 'theme choice persisted in localStorage');
 check(str_contains($idx, 'atlas-login') && str_contains($idx, 'name="viewport"'), 'login page uses the Atlas card + viewport');
 check(str_contains($login, 'body.atlas-login') && !preg_match('/^(?!.*atlas-login)[a-z.#].*\{/m', preg_replace('~/\*.*?\*/~s', '', $login) ?? ''), 'atlas-login.css scoped');
-check(str_contains($rec, 'prefers-color-scheme:dark') && str_contains($rec, "style-src 'unsafe-inline'") && !str_contains($rec, '<script'), 'recovery console: inline CSS only, no script, dark via media query');
+check(str_contains($rec, 'prefers-color-scheme:dark') && str_contains($rec, "style-src 'unsafe-inline'") && str_contains($rec, "font-src 'self'") && str_contains($rec, 'Inter') && str_contains($rec, 'JetBrains Mono') && !str_contains($rec, '<script'), 'recovery console: inline CSS only, local Inter and JetBrains Mono, no script, dark via media query');
 check(str_contains($toast, 'KIND_DELAY') && str_contains($toast, 'DELAY = 15000'), 'toast: per-kind delay, 15 s default kept');
 
 $lxa = (string) file_get_contents($doc . '/theme/js/lxa.js');

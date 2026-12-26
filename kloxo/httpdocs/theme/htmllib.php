@@ -5735,6 +5735,7 @@ class HtmlLib
 		// Atlas look and feel (simplicity skin only; every rule is scoped to body.atlas).
 		// atlas.js sits in <head> so the saved light/dark choice applies before first paint.
 		if ($this->atlasEnabled()) {
+			$atlasFontCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/fonts", "panel-fonts.css"));
 			$atlasCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas.css"));
 			$atlasDashCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-dash.css"));
 			$atlasJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas.js"));
@@ -5754,6 +5755,7 @@ class HtmlLib
 			$atlasUpJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-update.js"));
 			$atlasFmCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-files.css"));
 			$atlasFmJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-files.js"));
+			$this->print_css_source($atlasFontCss);
 			$this->print_css_source($atlasCss, true);
 			$this->print_css_source($atlasDashCss);
 			$this->print_css_source($atlasMsgCss);

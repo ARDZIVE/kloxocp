@@ -1,0 +1,62 @@
+/* Local panel fonts. Bundled with the panel; nothing is fetched from a font host.
+ * Inter 4.1, Copyright (c) 2016 The Inter Project Authors, SIL Open Font License 1.1
+ *   theme/fonts/inter/LICENSE.txt
+ * JetBrains Mono 2.304, Copyright 2020 The JetBrains Mono Project Authors, SIL Open Font License 1.1
+ *   theme/fonts/jetbrains-mono/OFL.txt
+ */
+@font-face {
+	font-family: Inter;
+	src: url("/theme/fonts/inter/InterVariable.woff2") format("woff2");
+	font-weight: 100 900;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: Inter;
+	src: url("/theme/fonts/inter/InterVariable-Italic.woff2") format("woff2");
+	font-weight: 100 900;
+	font-style: italic;
+	font-display: swap;
+}
+@font-face {
+	font-family: "JetBrains Mono";
+	src: url("/theme/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2") format("woff2");
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: "JetBrains Mono";
+	src: url("/theme/fonts/jetbrains-mono/JetBrainsMono-Medium.woff2") format("woff2");
+	font-weight: 500;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: "JetBrains Mono";
+	src: url("/theme/fonts/jetbrains-mono/JetBrainsMono-SemiBold.woff2") format("woff2");
+	font-weight: 600 650;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: "JetBrains Mono";
+	src: url("/theme/fonts/jetbrains-mono/JetBrainsMono-Bold.woff2") format("woff2");
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: "JetBrains Mono";
+	src: url("/theme/fonts/jetbrains-mono/JetBrainsMono-ExtraBold.woff2") format("woff2");
+	font-weight: 800;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: "JetBrains Mono";
+	src: url("/theme/fonts/jetbrains-mono/JetBrainsMono-Italic.woff2") format("woff2");
+	font-weight: 400;
+	font-style: italic;
+	font-display: swap;
+}

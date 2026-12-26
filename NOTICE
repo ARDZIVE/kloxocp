@@ -22,6 +22,12 @@ own licenses and copyright notices.
 Font Awesome Free 7.3.1 (https://fontawesome.com): the SVG icons under
 kloxo/httpdocs/theme/fontawesome/ are CC BY 4.0, Copyright Fonticons, Inc.; see
 kloxo/httpdocs/theme/fontawesome/LICENSE.txt.
+Inter 4.1 (https://github.com/rsms/inter): the woff2 files under
+kloxo/httpdocs/theme/fonts/inter/ are SIL Open Font License 1.1, Copyright (c) 2016
+The Inter Project Authors; see kloxo/httpdocs/theme/fonts/inter/LICENSE.txt.
+JetBrains Mono 2.304 (https://github.com/JetBrains/JetBrainsMono): the woff2 files under
+kloxo/httpdocs/theme/fonts/jetbrains-mono/ are SIL Open Font License 1.1, Copyright 2020
+The JetBrains Mono Project Authors; see kloxo/httpdocs/theme/fonts/jetbrains-mono/OFL.txt.
 Click Install preview screenshots (kloxo/httpdocs/theme/img/apps/<app>/N.jpg) are resized
 copies of Wikimedia Commons files under their own free licences (CC BY / CC BY-SA / GPL /
 public domain); the file, author, licence and URL of each are listed in

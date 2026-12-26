@@ -24,6 +24,7 @@ $inc2 = $read($doc . '/login/inc2.php');
 
 // --- source: the login pages themselves
 check(str_contains($index, 'body class="atlas atlas-login"')
+	&& str_contains($index, '/theme/fonts/panel-fonts.css')
 	&& str_contains($index, '/theme/css/atlas.css') && str_contains($index, '/theme/css/atlas-login.css')
 	&& str_contains($index, '/theme/js/atlas.js'), 'login/index.php is the Atlas card page');
 check(!str_contains($index, '<style') && !str_contains($index, 'background-image')

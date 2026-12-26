@@ -71,6 +71,7 @@
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
 <link rel="stylesheet" type="text/css" href="<?= $loginAsset('/theme/css/kloxo-toast.css'); ?>"/>
+<link rel="stylesheet" type="text/css" href="<?= $loginAsset('/theme/fonts/panel-fonts.css'); ?>"/>
 <link rel="stylesheet" type="text/css" href="<?= $loginAsset('/theme/css/atlas.css'); ?>"/>
 <link rel="stylesheet" type="text/css" href="<?= $loginAsset('/theme/css/atlas-login.css'); ?>"/>
 <script src="<?= $loginAsset('/theme/js/kloxo-dialog.js'); ?>"></script>
