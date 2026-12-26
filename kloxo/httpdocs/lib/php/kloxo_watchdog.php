@@ -456,9 +456,11 @@ final class KloxoWatchdog
             return;
         }
         require_once $lib;
-        $filesNeed = function_exists('kloxo_nginx_ubuntu_needs_include') && kloxo_nginx_ubuntu_needs_include();
-        $liveNeed = function_exists('kloxo_nginx_serving_distro_default') && kloxo_nginx_serving_distro_default();
-        if (!$filesNeed && !$liveNeed) {
+        $need = function_exists('kloxo_nginx_ubuntu_needs_heal')
+            ? kloxo_nginx_ubuntu_needs_heal()
+            : ((function_exists('kloxo_nginx_ubuntu_needs_include') && kloxo_nginx_ubuntu_needs_include())
+                || (function_exists('kloxo_nginx_serving_distro_default') && kloxo_nginx_serving_distro_default()));
+        if (!$need) {
             return;
         }
         $drivers = self::drivers($this->root);
@@ -479,20 +481,15 @@ final class KloxoWatchdog
             @mkdir($dir, 0755, true);
         }
         @file_put_contents($stamp, (string) $now . "\n");
-        if (function_exists('kloxo_nginx_ubuntu_prepare')) {
-            kloxo_nginx_ubuntu_prepare($this->root);
-        }
-        $fix = $this->root . '/pscript/fixweb';
-        if (is_file($fix)) {
-            ($this->run)(['/bin/sh', $fix, '--target=all', '--nolog'], 180);
-        }
-        if (function_exists('kloxo_nginx_reload_if_ok')) {
-            $got = kloxo_nginx_reload_if_ok();
+        if (function_exists('kloxo_nginx_ubuntu_heal')) {
+            $got = kloxo_nginx_ubuntu_heal($this->root);
             if (empty($got['ok'])) {
-                ($this->log)('nginx vhost reload: ' . (string) ($got['error'] ?? 'failed'));
+                ($this->log)('nginx vhost heal: ' . (string) ($got['detail'] ?? 'failed'));
             } else {
-                ($this->log)('nginx vhosts loaded (distro default site was still active)');
+                ($this->log)('nginx vhosts: ' . (string) ($got['detail'] ?? 'ok'));
             }
+
+            return;
         }
     }
 

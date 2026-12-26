@@ -30,6 +30,7 @@ $tmp = sys_get_temp_dir() . '/kloxo-watchdog-test-' . getmypid();
 @mkdir($tmp . '/log', 0755, true);
 putenv('KLOXO_VAR_LIB=' . $tmp);
 putenv('KLOXO_NGINX_ETC=' . $tmp . '/no-nginx');
+putenv('KLOXO_NGINX_PORT80=1');
 
 /** Fake machine: units, open ports, a clock and recorded calls. */
 final class Fake
@@ -404,8 +405,8 @@ file_put_contents($ngxBroken . '/sites-enabled/default', "server {}\n");
 putenv('KLOXO_NGINX_ETC=' . $ngxBroken);
 $fh = new Fake();
 $fh->wd($ngxRoot)->cycle();
-$fixCalls = array_values(array_filter($fh->calls, static fn(string $c): bool => str_contains($c, 'fixweb')));
-check($fixCalls !== [], 'watchdog rebuilds nginx vhosts when the distro default site is still enabled', implode(' | ', $fh->calls));
+$healLog = implode("\n", $fh->log);
+check(str_contains($healLog, 'nginx vhost'), 'watchdog rebuilds nginx vhosts when the distro default site is still enabled', $healLog);
 putenv('KLOXO_NGINX_ETC=' . $tmp . '/no-nginx');
 
 exec('rm -rf ' . escapeshellarg($tmp));

@@ -1,7 +1,5 @@
 <?php
 
-//exec("rpm -qa|grep nginx|grep pagespeed", $out, $ret);
-
 $nginx_pagespeed_ready = false;
 
 if (file_exists("/etc/nginx/conf.d/pagespeed.conf")) {
@@ -33,15 +31,9 @@ if (!isset($phpselected)) {
 	$phpselected = 'php';
 }
 
-if (!function_exists('kloxo_fpm_sock')) {
-	$__webphp = '/opt/kloxo/httpdocs/lib/php/kloxo_web.php';
-	if (is_readable($__webphp)) {
-		include_once $__webphp;
-	}
-}
 $domainSock = function_exists('kloxo_fpm_sock')
 	? kloxo_fpm_sock((string)$phpselected, (string)$user, (string)$domainname)
-	: '/run/php/' . preg_replace('/[^A-Za-z0-9._-]+/', '', (string)$domainname) . '-' . preg_replace('/[^A-Za-z0-9._-]+/', '', (string)$phpselected) . '.sock';
+	: '/run/php/' . (function_exists('kloxo_apache_token') ? kloxo_apache_token((string)$domainname) : (string)$domainname) . '-' . (function_exists('kloxo_apache_token') ? kloxo_apache_token((string)$phpselected) : (string)$phpselected) . '.sock';
 $defaultSock = function_exists('kloxo_fpm_sock')
 	? kloxo_fpm_sock('php', 'www-data', '')
 	: $domainSock;
@@ -105,7 +97,7 @@ foreach ($certnamelist as $ip => $certname) {
 		$try[] = $domainname;
 		$d = $domainname;
 		while (substr_count($d, '.') >= 2) {
-			$d = preg_replace('/^[^.]+\\./', '', $d);
+			$d = function_exists('kloxo_cert_parent_name') ? kloxo_cert_parent_name($d) : $d;
 			$try[] = $d;
 		}
 	}
@@ -114,7 +106,7 @@ foreach ($certnamelist as $ip => $certname) {
 	}
 	$try[] = 'default';
 	foreach ($try as $c) {
-		$c = preg_replace('/\\.(pem|key|crt|ca)$/i', '', (string) $c);
+		$c = function_exists('kloxo_cert_basename') ? kloxo_cert_basename((string) $c) : (string) $c;
 		if ($c === '' || strpos($c, '*') !== false || strpos($c, '/') !== false) {
 			continue;
 		}
@@ -197,13 +189,7 @@ if ($userinfo) {
 // $fpmportapache = (50000 + $userinfoapache['uid']);
 $fpmportapache = 50000;
 
-exec("ip -6 addr show", $out);
-
-if (count($out) > 0) {
-	$IPv6Enable = true;
-} else {
-	$IPv6Enable = false;
-}
+$IPv6Enable = function_exists('kloxo_host_has_ipv6') ? kloxo_host_has_ipv6() : is_readable('/proc/net/if_inet6');
 
 if ($general_header) {
 	$gh = explode("\n", trim($general_header, "\n"));

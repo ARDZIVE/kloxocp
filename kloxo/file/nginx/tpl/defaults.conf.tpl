@@ -11,12 +11,6 @@ if (!isset($phpselected)) {
 	$phpselected = 'php';
 }
 
-if (!function_exists('kloxo_fpm_sock')) {
-	$__webphp = '/opt/kloxo/httpdocs/lib/php/kloxo_web.php';
-	if (is_readable($__webphp)) {
-		include_once $__webphp;
-	}
-}
 $defaultSock = function_exists('kloxo_fpm_sock')
 	? kloxo_fpm_sock((string)$phpselected, 'www-data', '')
 	: '/run/php/kloxo-default.sock';
@@ -25,24 +19,20 @@ if (!isset($timeout)) {
 	$timeout = '300';
 }
 
-@exec("chown -R apache:apache /var/cache/nginx*");
-
 $vsnpath = "/var/cache/nginx";
 
 if (!file_exists("{$vsnpath}/proxy_temp")) {
-	exec("mkdir -p {$vsnpath}/proxy_temp");
-	@exec("chown -R apache:apache {$vsnpath}/proxy_temp");
+	@mkdir("{$vsnpath}/proxy_temp", 0755, true);
 }
 
 if (!file_exists("{$vsnpath}/fastcgi_temp")) {
-	exec("mkdir -p {$vsnpath}/fastcgi_temp");
-	@exec("chown -R apache:apache {$vsnpath}/fastcgi_temp");
+	@mkdir("{$vsnpath}/fastcgi_temp", 0755, true);
 }
 
 $vrlw = "/var/run/letsencrypt/.well-known/acme-challenge";
 
 if (!file_exists($vrlw)) {
-	exec("mkdir -p {$vrlw}");
+	@mkdir($vrlw, 0755, true);
 }
 
 $srcconfpath = "{$srcpath}/etc/conf";
@@ -84,15 +74,8 @@ if ($is_debian) {
 		}
 	}
 	// Heal a leftover CentOS "user apache;" in distro nginx.conf (nginx will not start).
-	$ngxMain = "{$trgtconfpath}/nginx.conf";
-	if (is_readable($ngxMain) && is_writable($ngxMain)) {
-		$ngxRaw = (string)@file_get_contents($ngxMain);
-		if ($ngxRaw !== '' && preg_match('/^\s*user\s+apache\s*;/m', $ngxRaw)) {
-			$ngxFixed = preg_replace('/^\s*user\s+apache\s*;/m', 'user www-data;', $ngxRaw, 1);
-			if (is_string($ngxFixed) && $ngxFixed !== $ngxRaw) {
-				@file_put_contents($ngxMain, $ngxFixed);
-			}
-		}
+	if (function_exists('kloxo_nginx_ubuntu_fix_user')) {
+		kloxo_nginx_ubuntu_fix_user("{$trgtconfpath}/nginx.conf");
 	}
 } else {
 	$confs = array('nginx.conf', 'mime.types', 'fastcgi_params');
@@ -134,14 +117,7 @@ if ($indexorder) {
 // $fpmportapache = (50000 + $userinfoapache['uid']);
 $fpmportapache = 50000;
 
-$out = null;
-exec("ip -6 addr show", $out);
-
-if (count($out) > 0) {
-	$IPv6Enable = true;
-} else {
-	$IPv6Enable = false;
-}
+$IPv6Enable = function_exists('kloxo_host_has_ipv6') ? kloxo_host_has_ipv6() : is_readable('/proc/net/if_inet6');
 
 if ($reverseproxy) {
 	$confs = array('proxy_standard' => 'switch_standard', 'proxy_wildcards' => 'switch_wildcards',
@@ -158,10 +134,9 @@ if ($stats['app'] === 'webalizer') {
 }
 
 if (($webcache === 'none') || (!$webcache)) {
-	$out = null;
-	exec("echo $(2>&1 nginx -V | tr -- - '\n' | grep _module)|tr ' ' '\n'|grep 'http_v2_module'", $out);
+	$http2 = function_exists('kloxo_nginx_has_http2') && kloxo_nginx_has_http2();
 
-	if (count($out) > 0) {
+	if ($http2) {
 		$confs = array_merge($confs, array('listen_nonssl_front' => 'listen_nonssl', 'listen_ssl_front_h2' => 'listen_ssl',
 			'listen_nonssl_front_default' => 'listen_nonssl_default', 'listen_ssl_front_default_h2' => 'listen_ssl_default'));
 	} else {

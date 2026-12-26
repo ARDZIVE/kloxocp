@@ -3167,7 +3167,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2026122617';
+	return '10.1-2026122618';
 }
 
 function getDownloadServer()
@@ -8748,10 +8748,39 @@ function getLinkCustomfile($path, $file)
 	return "{$path}/{$custom}{$file}";
 }
 
+/**
+ * Template input: scalars and nested arrays of scalars. Objects stay out.
+ *
+ * @param mixed $v
+ * @return array{0:mixed,1:bool}
+ */
+function kloxo_template_input_value($v, int $depth = 0): array
+{
+	if ($v === null || is_scalar($v)) {
+		return array($v, true);
+	}
+	if (!is_array($v) || $depth >= 6) {
+		return array(null, false);
+	}
+	$out = array();
+	foreach ($v as $k => $item) {
+		if (!is_int($k) && !is_string($k)) {
+			continue;
+		}
+		$got = kloxo_template_input_value($item, $depth + 1);
+		if ($got[1]) {
+			$out[$k] = $got[0];
+		}
+	}
+
+	return array($out, true);
+}
+
 function getParseInlinePhp($template, $input)
 {
 	// Templates are first-party config/mail snippets. Refuse obvious RCE
-	// payloads and only extract scalar input keys (security N11 / Z3).
+	// payloads (security N11 / Z3). Arrays of scalars are kept: nginx and
+	// other service templates read lists such as certnamelist.
 	$template = (string) $template;
 	if ($template === '') {
 		return '';
@@ -8793,6 +8822,8 @@ function getParseInlinePhp($template, $input)
 			T_ISSET => true, T_UNSET => true, T_DOUBLE_COLON => true,
 			T_NS_SEPARATOR => true, T_COALESCE => true, T_SPACESHIP => true,
 			T_ELLIPSIS => true, T_STRING_CAST => true, T_INT_CAST => true,
+			T_CURLY_OPEN => true, T_RETURN => true,
+			T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG => true,
 			T_BOOL_CAST => true, T_ARRAY_CAST => true, T_DOUBLE_CAST => true,
 			T_OBJECT_CAST => true, T_UNSET_CAST => true,
 		);
@@ -8843,8 +8874,9 @@ function getParseInlinePhp($template, $input)
 			if (!is_string($k) || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $k)) {
 				continue;
 			}
-			if (is_scalar($v) || $v === null) {
-				$safe[$k] = $v;
+			$got = kloxo_template_input_value($v);
+			if ($got[1]) {
+				$safe[$k] = $got[0];
 			}
 		}
 	}

@@ -125,6 +125,124 @@ function kloxo_nginx_ubuntu_needs_include(?string $etc = null): bool
 	return false;
 }
 
+/** True when something accepts TCP on port 80 (nginx, Apache, or the web cache). */
+function kloxo_nginx_port80_answers(): bool
+{
+	$forced = getenv('KLOXO_NGINX_PORT80');
+	if (is_string($forced) && $forced !== '' && getenv('KLOXO_NGINX_ETC')) {
+		return $forced === '1';
+	}
+	foreach (array('tcp://127.0.0.1:80', 'tcp://[::1]:80') as $addr) {
+		$s = @stream_socket_client($addr, $errno, $errstr, 1);
+		if (is_resource($s)) {
+			fclose($s);
+
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Heal when the Kloxo include is missing, Ubuntu's default page is still
+ * served, or port 80 does not answer.
+ */
+function kloxo_nginx_ubuntu_needs_heal(?string $etc = null): bool
+{
+	if (kloxo_nginx_ubuntu_needs_include($etc)) {
+		return true;
+	}
+	if (kloxo_nginx_serving_distro_default()) {
+		return true;
+	}
+
+	return !kloxo_nginx_port80_answers();
+}
+
+function kloxo_host_has_ipv6(): bool
+{
+	return is_readable('/proc/net/if_inet6');
+}
+
+function kloxo_nginx_has_http2(): bool
+{
+	$nginx = '';
+	foreach (array('/usr/sbin/nginx', '/usr/bin/nginx') as $bin) {
+		if (is_executable($bin)) {
+			$nginx = $bin;
+			break;
+		}
+	}
+	if ($nginx === '') {
+		return false;
+	}
+	$got = kloxo_web_proc(array($nginx, '-V'));
+
+	return str_contains($got['out'], 'http_v2_module');
+}
+
+function kloxo_cert_parent_name(string $domain): string
+{
+	$domain = strtolower(trim($domain));
+	$pos = strpos($domain, '.');
+	if ($pos === false) {
+		return $domain;
+	}
+
+	return substr($domain, $pos + 1);
+}
+
+function kloxo_cert_basename(string $name): string
+{
+	$name = trim($name);
+	$lower = strtolower($name);
+	foreach (array('.pem', '.key', '.crt', '.ca') as $ext) {
+		if (str_ends_with($lower, $ext)) {
+			return substr($name, 0, -strlen($ext));
+		}
+	}
+
+	return $name;
+}
+
+/** True when a Kloxo nginx defaults file exists and names a listen port. */
+function kloxo_nginx_vhosts_ready(): bool
+{
+	$dir = '/opt/configs/nginx/conf/defaults';
+	$sandbox = getenv('KLOXO_NGINX_VHOST_DIR');
+	if (is_string($sandbox) && $sandbox !== '' && $sandbox[0] === '/' && !str_contains($sandbox, '..')) {
+		$dir = rtrim($sandbox, '/');
+	}
+	if (!is_dir($dir)) {
+		return false;
+	}
+	foreach (glob($dir . '/*.conf') ?: array() as $file) {
+		$raw = is_readable($file) ? (string) @file_get_contents($file) : '';
+		if ($raw !== '' && str_contains($raw, 'listen')) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+function kloxo_nginx_restore_distro_default(?string $etc = null): void
+{
+	$etc = $etc !== null && $etc !== '' ? rtrim($etc, '/') : kloxo_nginx_etc_dir();
+	$enabled = $etc . '/sites-enabled/default';
+	$available = $etc . '/sites-available/default';
+	if (is_link($enabled) || is_file($enabled)) {
+		return;
+	}
+	if (!is_dir($etc . '/sites-enabled')) {
+		@mkdir($etc . '/sites-enabled', 0755, true);
+	}
+	if (is_file($available) || is_link($available)) {
+		@symlink($available, $enabled);
+	}
+}
+
 /**
  * True when the running nginx still serves Ubuntu's default document root.
  * `/index.nginx-debian.html` lives in `/var/www/html` and is not part of a
@@ -168,7 +286,7 @@ function kloxo_nginx_ubuntu_heal(string $root): array
 	if ($root === '' || str_contains($root, '..')) {
 		return array('ok' => false, 'detail' => 'bad root');
 	}
-	if (!kloxo_nginx_ubuntu_needs_include() && !kloxo_nginx_serving_distro_default()) {
+	if (!kloxo_nginx_ubuntu_needs_heal()) {
 		return array('ok' => true, 'detail' => 'nginx already serving Kloxo vhosts');
 	}
 	kloxo_nginx_ubuntu_prepare($root);
@@ -180,11 +298,36 @@ function kloxo_nginx_ubuntu_heal(string $root): array
 			$fixDetail = 'fixweb rc=' . $ran['code'];
 		}
 	}
+	if (!kloxo_nginx_vhosts_ready()) {
+		kloxo_nginx_restore_distro_default();
+		$reload = kloxo_nginx_reload_if_ok();
+		$why = 'nginx vhost files were not written';
+		if ($fixDetail !== '') {
+			$why .= '; ' . $fixDetail;
+		}
+		if (empty($reload['ok'])) {
+			$why .= '; ' . (string) ($reload['error'] ?? 'nginx reload failed');
+		}
+
+		return array('ok' => false, 'detail' => $why);
+	}
 	$reload = kloxo_nginx_reload_if_ok();
 	if (empty($reload['ok'])) {
+		kloxo_nginx_restore_distro_default();
+		kloxo_nginx_reload_if_ok();
 		$why = (string) ($reload['error'] ?? 'nginx reload failed');
 		if ($fixDetail !== '') {
 			$why = $fixDetail . '; ' . $why;
+		}
+
+		return array('ok' => false, 'detail' => $why);
+	}
+	if (!kloxo_nginx_port80_answers()) {
+		kloxo_nginx_restore_distro_default();
+		kloxo_nginx_reload_if_ok();
+		$why = 'port 80 did not answer after the vhost reload';
+		if ($fixDetail !== '') {
+			$why .= '; ' . $fixDetail;
 		}
 
 		return array('ok' => false, 'detail' => $why);
@@ -363,14 +506,9 @@ function kloxo_nginx_ubuntu_prepare(?string $root = null): void
 	if ($cur !== $body) {
 		@file_put_contents($inc, $body);
 	}
-	foreach (array(
-		$etc . '/sites-enabled/default',
-		$etc . '/sites-enabled/000-default',
-	) as $def) {
-		if (is_link($def) || is_file($def)) {
-			@unlink($def);
-		}
-	}
+	// Leave the Ubuntu default site in place until Kloxo vhost files exist.
+	// Dropping it first, then failing to write those files, leaves nginx
+	// running with nothing on port 80.
 	// CentOS template / leftover fixweb may have written "user apache;" into the
 	// distro nginx.conf; that user does not exist on Ubuntu and nginx fails to start.
 	kloxo_nginx_ubuntu_fix_user($etc . '/nginx.conf');

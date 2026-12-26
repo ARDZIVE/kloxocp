@@ -24,6 +24,7 @@ $clist = array();
 $slist = array();
 
 $counter = 0;
+$kept = array();
 
 foreach($list as $c) {
 /*
@@ -64,14 +65,9 @@ foreach($list as $c) {
 				}
 			}
 
-			if (($target === 'all') || ($target === 'domains')) {
-				if (($domain) || ($client)) {
-					// no action
-				} else {
-					log_cleanup("- remove all domains configs at '{$web->syncserver}'", $nolog);
-					$web->setUpdateSubaction('remove_all_domain_configs');
-				}
-			}
+			// Do not delete every domain config before the rewrite. A refused
+			// template used to leave the directory empty and nginx with no
+			// listener on port 80. Stale files are removed after the writes.
 
 			$slist[] = $web->syncserver;
 			array_unique($slist);
@@ -79,6 +75,7 @@ foreach($list as $c) {
 
 		if (($target === 'all') || ($target === 'domains')) {
 			log_cleanup("- '{$web->nname}' ('{$c->nname}') at '{$web->syncserver}'", $nolog);
+			$kept[(string) $web->nname] = true;
 			$web->setUpdateSubaction('full_update');
 			// MR -- disabled because include inside fixphp
 		//	log_cleanup("- '.htaccess' for '{$web->nname}' ('{$c->nname}') at '{$web->syncserver}'", $nolog);
@@ -88,6 +85,26 @@ foreach($list as $c) {
 		$web->was();
 
 		$counter++;
+	}
+}
+
+if ((($target === 'all') || ($target === 'domains')) && !$domain && !$client
+	&& is_array($list) && $list !== array()) {
+	foreach (array('nginx', 'apache') as $drv) {
+		$dir = "/opt/configs/{$drv}/conf/domains";
+		if (!is_dir($dir)) {
+			continue;
+		}
+		foreach (glob($dir . '/*.conf') ?: array() as $file) {
+			$base = basename($file, '.conf');
+			if ($base === '' || isset($kept[$base])) {
+				continue;
+			}
+			if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/', $base) !== 1) {
+				continue;
+			}
+			@unlink($file);
+		}
 	}
 }
 

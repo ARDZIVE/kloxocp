@@ -5649,8 +5649,9 @@ function kloxo_kick_nginx_vhost_heal(): void
 		return;
 	}
 	include_once $lib;
-	if (!function_exists('kloxo_nginx_ubuntu_needs_include')
-		|| !function_exists('kloxo_nginx_serving_distro_default')) {
+	if (!function_exists('kloxo_nginx_ubuntu_needs_heal')
+		&& (!function_exists('kloxo_nginx_ubuntu_needs_include')
+			|| !function_exists('kloxo_nginx_serving_distro_default'))) {
 		return;
 	}
 	$pidDir = $root . '/pid';
@@ -5658,7 +5659,10 @@ function kloxo_kick_nginx_vhost_heal(): void
 		@mkdir($pidDir, 0750, true);
 	}
 	@touch($stamp);
-	if (!kloxo_nginx_ubuntu_needs_include() && !kloxo_nginx_serving_distro_default()) {
+	$need = function_exists('kloxo_nginx_ubuntu_needs_heal')
+		? kloxo_nginx_ubuntu_needs_heal()
+		: (!kloxo_nginx_ubuntu_needs_include() && !kloxo_nginx_serving_distro_default() ? false : true);
+	if (!$need) {
 		return;
 	}
 	$php = (isset($sgbl) && is_object($sgbl) && !empty($sgbl->__path_php_path))
