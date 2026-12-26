@@ -165,11 +165,31 @@
 		return el;
 	}
 
+	// The stale-token redirect leaves frm_smessage=page_token_expired on the
+	// File Manager URL. The toast is shown once; a later reload must not
+	// show it again after the download itself has succeeded.
+	function forgetExpiredTokenMessage() {
+		try {
+			var u = new URL(win.location.href);
+			if (u.searchParams.get('frm_smessage') !== 'page_token_expired') {
+				return;
+			}
+			u.searchParams.delete('frm_smessage');
+			u.searchParams.delete('frm_m_smessage_data');
+			if (win.history && typeof win.history.replaceState === 'function') {
+				win.history.replaceState(null, '', u.pathname + u.search + u.hash);
+			}
+		} catch (e) {
+			// A browser without URL or history keeps the query.
+		}
+	}
+
 	function scan() {
 		var nodes = doc.querySelectorAll('.kloxo-toast');
 		for (var i = 0; i < nodes.length; i++) {
 			arm(nodes[i]);
 		}
+		forgetExpiredTokenMessage();
 	}
 
 	win.KloxoToast = { hide: hide, scan: scan, show: show };

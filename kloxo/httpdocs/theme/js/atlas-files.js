@@ -343,6 +343,16 @@
 		return map;
 	}
 	function clickLegacy(a) { if (a) { a.click(); } }
+	function startDownload(href, name) {
+		if (!href) { return; }
+		var a = doc.createElement('a');
+		a.href = href;
+		a.setAttribute('download', name || '');
+		a.setAttribute('data-kloxo-nobusy', '');
+		doc.body.appendChild(a);
+		a.click();
+		a.parentNode.removeChild(a);
+	}
 
 	function buildList() {
 		var content = contentEl();
@@ -530,7 +540,7 @@
 		});
 		sbtn('Download', function () {
 			var first = rows.filter(function (r) { return r.cb.checked && r.downloadHref; })[0];
-			if (first) { win.location = first.downloadHref; }
+			if (first) { startDownload(first.downloadHref, first.name); }
 		});
 		sbtn('Copy', function () { clickLegacy(tools.copy); });
 		sbtn('Trash', function () { clickLegacy(tools.trash); }, true);
@@ -563,6 +573,7 @@
 			if (zdl) {
 				var za = el('a', 'fm-zip-dl');
 				za.href = zdl;
+				za.setAttribute('download', zname);
 				za.setAttribute('data-kloxo-nobusy', '');
 				za.textContent = 'Download';
 				ready.appendChild(za);
@@ -670,6 +681,7 @@
 				var dn = el('a', 'fm-act', svg('download'));
 				dn.href = r.downloadHref;
 				dn.title = 'Download';
+				dn.setAttribute('download', r.name || '');
 				dn.setAttribute('aria-label', 'Download ' + r.name);
 				dn.setAttribute('data-kloxo-nobusy', '');
 				acts.appendChild(dn);
