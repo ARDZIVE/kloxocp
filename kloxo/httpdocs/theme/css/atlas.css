@@ -38,7 +38,6 @@
 	--mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	--at-top: 40px;
 	--at-shell: min(1120px, calc(100% - 48px));
-	--at-head: min(1360px, calc(100% - 32px));
 }
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme="light"]) {
@@ -131,7 +130,7 @@ body.atlas .div_fixed_logo_left, body.atlas .div_fixed_logo_right, body.atlas #d
 body.atlas .div_fixed_top > a[href*="div_showhide"] { display: none !important; }
 body.atlas .div_fixed_top {
 	position: fixed; inset: 0 0 auto 0; width: 100%; height: var(--at-top); min-height: 0;
-	padding: 0 max(16px, calc((100% - var(--at-head)) / 2)); margin: 0; gap: 10px;
+	padding: 0 calc((100% - var(--at-shell)) / 2); margin: 0; gap: 10px;
 	background: var(--glass) !important;
 	-webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
 	border-bottom: 1px solid var(--line); box-shadow: none !important; z-index: 1000;

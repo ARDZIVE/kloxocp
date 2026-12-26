@@ -30,7 +30,9 @@ body.atlas .at-brand { order: 0; }
 body.atlas .at-cmd { order: 2; margin: 0 auto; max-width: 34rem; }
 html.at-js body.atlas .div_fixed_top > .at-cmd { max-width: none; }
 body.atlas .at-tools { order: 4; }
-body.atlas .at-hchip { display: inline-flex; height: 26px; align-items: center; gap: 7px; padding: 0 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; font-weight: 600; white-space: nowrap; }
+body.atlas .at-hchip { display: inline-flex; height: 26px; align-items: center; gap: 7px; padding: 0 9px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; font-weight: 600; white-space: nowrap; }
+/* The content-width bar has no room for the status words beside a usable search; the dot stays and the words are the chip title. */
+body.atlas .at-hchip .at-hchip-t { display: none; }
 body.atlas .at-hchip[hidden] { display: none; }
 body.atlas .at-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
 body.atlas .at-hchip[data-level="warn"] .at-dot { background: var(--warn); }
@@ -57,6 +59,12 @@ body.atlas .at-res-btn[aria-expanded="true"], body.atlas .at-res-btn.on { backgr
 .at-hide-xs { }
 @media (max-width: 639px) { .at-hide-xs { display: none !important; } }
 @media (max-width: 1023px) { body.atlas .at-hide-sm { display: none !important; } }
+/* Between 1024 and 1100 the content shell is narrower than the full tool cluster, so the search label would ellipsize. Message and Ticket stay in the menu; Logout stays as the red icon. */
+@media (max-width: 1100px) and (min-width: 1024px) {
+	body.atlas .at-tools > a.at-ib.at-hide-sm { display: none !important; }
+	body.atlas .at-btn.at-logout { width: 32px; padding: 0; justify-content: center; }
+	body.atlas .at-btn.at-logout span { display: none; }
+}
 
 /* ------------------------------------------------------------------ flyout additions (pins, hints, header) */
 .at-fhead { flex: none; display: flex; align-items: center; gap: 4px; padding-right: 10px; border-bottom: 1px solid var(--line); }
@@ -277,10 +285,6 @@ body.atlas .at-home .at-nomatch { padding: 40px 12px; text-align: center; color:
 .at-res .rs-more:hover { color: var(--ink); border-color: var(--muted); }
 
 /* ------------------------------------------------------------------ responsive extras */
-@media (max-width: 1359px) {
-	body.atlas .at-hchip .at-hchip-t { display: none; }
-	body.atlas .at-hchip { padding: 0 9px; }
-}
 @media (max-width: 767px) {
 	body.atlas .at-hchip { display: none; }
 	body.atlas .at-home .mt .val { font-size: 20px; }

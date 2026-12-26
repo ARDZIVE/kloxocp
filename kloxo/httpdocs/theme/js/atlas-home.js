@@ -807,8 +807,10 @@
 		}
 		chip.hidden = false;
 		chip.setAttribute('data-level', level);
-		$('.at-hchip-t', chip).textContent = msgs.length ? msgs.join(', ') : 'All systems normal';
-		chip.title = msgs.length ? 'Check the server resources' : 'Disk, memory and load are within normal range';
+		var status = msgs.length ? msgs.join(', ') : 'All systems normal';
+		$('.at-hchip-t', chip).textContent = status;
+		chip.title = status;
+		chip.setAttribute('aria-label', status);
 		paintHelloHealth();
 	}
 
