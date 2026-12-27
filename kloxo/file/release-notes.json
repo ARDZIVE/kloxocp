@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122713",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "Atlas: Disable Copy, Cut, Trash, and Delete buttons in File Manager until a row is checked",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122712",
         "date": "2026-12-27",
         "items": [

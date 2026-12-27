@@ -96,6 +96,7 @@ check(str_contains($js, "dn.setAttribute('download', r.name || '')") && str_cont
 check(str_contains($js, "gz: { band: '#1d4ed8'") && str_contains($js, 'rect x="13.2" y="6" width="5.6" height="3.2"') && str_contains($js, "kind === 'gz'") && !str_contains($js, 'M10 8v.01'), 'the gzip icon is a zipper archive, not a lock');
 check(str_contains($js, "php: { band: '#777bb4'") && str_contains($js, "mark: 'PHP'") && str_contains($css, '.fm-type .fm-fic') && str_contains($css, 'width: 22px; height: 28px'), 'PHP uses the PHP mark and type icons stay readable in the shorter rows');
 check(str_contains($css, 'min-height: 36px') && str_contains($css, '.fm-row.fm-alt') && str_contains($css, 'background: var(--surface-2)') && str_contains($js, 'function stripeRows') && str_contains($js, "classList.toggle('fm-alt'"), 'file rows are shorter and alternate their background');
+check(str_contains($js, 'function hasSelection') && str_contains($js, 'function syncSelTools') && str_contains($js, 'b.disabled = !on') && str_contains($js, '[copyBtn, cutBtn, trashBtn, removeBtn]') && str_contains($js, 'syncSelTools()'), 'Copy, Cut, Trash and Delete stay disabled until a row is selected');
 if ($node !== '') {
 	$kindJs = <<<'JS'
 const fs = require('fs');

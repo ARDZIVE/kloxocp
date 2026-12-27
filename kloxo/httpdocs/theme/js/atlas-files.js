@@ -1171,7 +1171,7 @@
 			b.type = 'button';
 			b.setAttribute('aria-label', label);
 			b.appendChild(el('span', null, svg(icon)));
-			if (off) { b.disabled = true; }
+			if (off) { b.disabled = true; b.setAttribute('data-fm-locked', '1'); }
 			else if (key === 'refresh' || key === 'dot') {
 				b.addEventListener('click', function () {
 					var form = key === 'refresh' ? doc.forms.form_refresh : doc.forms.formffile_update_toggle_dot;
@@ -1189,11 +1189,11 @@
 		if (canWrite) {
 			tbtn('newdir', 'folderPlus', 'New folder');
 			tbtn('newfile', 'filePlus', 'New file');
-			tbtn('copy', 'copy', 'Copy');
-			tbtn('cut', 'cut', 'Cut');
+			var copyBtn = tbtn('copy', 'copy', 'Copy');
+			var cutBtn = tbtn('cut', 'cut', 'Cut');
 			tbtn('paste', 'clipboard', 'Paste');
-			tbtn('trash', 'trash', 'Trash', true);
-			tbtn('remove', 'x', 'Delete', true);
+			var trashBtn = tbtn('trash', 'trash', 'Trash', true);
+			var removeBtn = tbtn('remove', 'x', 'Delete', true);
 			tbtn('zip', 'zip', 'Zip');
 		}
 		tbtn('dot', 'eye', 'Hidden');
@@ -1277,8 +1277,20 @@
 		var empty = el('div', 'fm-empty', svg('folder') + '<b>This folder is empty</b><span>Drop files here, or create a folder.</span>');
 		empty.hidden = rows.length > 0;
 
+		function hasSelection() {
+			return rows.some(function (r) { return r.cb && r.cb.checked && !r.disabled; });
+		}
+		function syncSelTools() {
+			var on = hasSelection();
+			[copyBtn, cutBtn, trashBtn, removeBtn].forEach(function (b) {
+				if (!b || b.getAttribute('data-fm-locked') === '1') { return; }
+				b.disabled = !on;
+				b.classList.toggle('fm-off', !on);
+			});
+		}
 		function updateSel() {
 			rowEls.forEach(function (n0) { n0.classList.toggle('fm-checked', n0._row.cb.checked); });
+			syncSelTools();
 		}
 
 		var rowEls = [];
@@ -1388,6 +1400,7 @@
 				break;
 			}
 		}
+		updateSel();
 		if (upRow) { list.insertBefore(upRow, list.firstChild); }
 		function stripeRows() {
 			var n = 0;
