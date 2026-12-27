@@ -971,21 +971,39 @@
 		});
 		return out;
 	}
+	function toolBlob(node) {
+		var form = node.closest ? node.closest('form') : null;
+		var title = node.getAttribute('title') || '';
+		if (!title && node.parentNode && node.parentNode.getAttribute) {
+			title = node.parentNode.getAttribute('title') || '';
+		}
+		return {
+			h: ((node.getAttribute('href') || '') + ' ' + (form ? (form.getAttribute('action') || '') : '')).toLowerCase(),
+			t: (title || clean(node.textContent) || '').toLowerCase()
+		};
+	}
 	function toolMap() {
 		var map = {};
-		Array.prototype.forEach.call(doc.querySelectorAll('.div_showhide a.button, .div_showhide a[href]'), function (a) {
-			var h = a.getAttribute('href') || '';
-			var t = (a.getAttribute('title') || clean(a.textContent) || '').toLowerCase();
-			if (/toggle_dot/.test(h) || /hidden/.test(t)) { map.dot = a; }
-			else if (/sa=newdir/.test(h) || t === 'new dir') { map.newdir = a; }
-			else if (/sa=newfile/.test(h) || t === 'new file') { map.newfile = a; }
-			else if (/sa=copy/.test(h) && !/sa=cut/.test(h)) { map.copy = a; }
-			else if (/sa=cut/.test(h)) { map.cut = a; }
-			else if (/sa=paste/.test(h)) { map.paste = a; }
-			else if (/filedelete/.test(h) && !/filerealdelete/.test(h)) { map.trash = a; }
-			else if (/filerealdelete/.test(h) || /remove/.test(t)) { map.remove = a; }
-			else if (/zip_file/.test(h) || t === 'zip') { map.zip = a; }
-			else if (/refresh|hardrefresh/.test(h) || t === 'refresh') { map.refresh = a; }
+		function take(node) {
+			var b = toolBlob(node);
+			var h = b.h;
+			var t = b.t;
+			if (/toggle_dot/.test(h) || /hidden/.test(t)) { map.dot = map.dot || node; }
+			else if (/newdir/.test(h) || t === 'new dir') { map.newdir = map.newdir || node; }
+			else if (/newfile/.test(h) || t === 'new file') { map.newfile = map.newfile || node; }
+			else if ((/subaction=copy(?:&|$)/.test(h) || /sa=copy(?:&|$)/.test(h) || t === 'copy') && !/cut/.test(h)) { map.copy = map.copy || node; }
+			else if (/subaction=cut(?:&|$)/.test(h) || /sa=cut(?:&|$)/.test(h) || t === 'cut') { map.cut = map.cut || node; }
+			else if (/paste/.test(h) || t === 'paste') {
+				if (node.tagName === 'A' || !map.paste) { map.paste = node.tagName === 'A' ? node : (map.paste || node); }
+			}
+			else if (/filedelete/.test(h) && !/filerealdelete/.test(h)) { map.trash = map.trash || node; }
+			else if (/filerealdelete/.test(h) || /remove/.test(t) || t === 'delete') { map.remove = map.remove || node; }
+			else if (/zip_file/.test(h) || t === 'zip') { map.zip = map.zip || node; }
+			else if (/refresh|hardrefresh/.test(h) || t === 'refresh') { map.refresh = map.refresh || node; }
+		}
+		Array.prototype.forEach.call(doc.querySelectorAll('.div_showhide a.button, .div_showhide a[href], form[name^="formffile_"] a.button'), take);
+		Array.prototype.forEach.call(doc.querySelectorAll('.div_showhide span.button, form[name^="formffile_"] span.button'), function (node) {
+			if (!map.paste && /paste/i.test(node.textContent || '')) { take(node); }
 		});
 		Array.prototype.forEach.call(doc.querySelectorAll('a.button'), function (a) {
 			if (/refresh/i.test(a.getAttribute('title') || a.textContent || '')) { map.refresh = map.refresh || a; }
@@ -1152,14 +1170,16 @@
 			}
 		}
 
+		var toolsBox = el('div', 'fm-tools');
 		var bar = el('div', 'fm-bar');
 		function tbtn(key, icon, label, danger) {
 			var src = tools[key];
-			var b = el('button', 'fm-tool' + (danger ? ' fm-danger' : '') + ((src && /kloxo-tb-off|_inactive/.test(src.className + (src.getAttribute('href') || ''))) ? ' fm-off' : ''));
+			var off = !src || /kloxo-tb-off|_inactive/.test((src.className || '') + ' ' + (src.getAttribute('href') || '') + ' ' + toolBlob(src).h);
+			var b = el('button', 'fm-tool' + (danger ? ' fm-danger' : '') + (off ? ' fm-off' : ''));
 			b.type = 'button';
 			b.appendChild(el('span', null, svg(icon)));
 			b.appendChild(txt('span', null, label));
-			if (!src) { b.disabled = true; b.classList.add('fm-off'); }
+			if (off) { b.disabled = true; }
 			else if (key === 'refresh' || key === 'dot') {
 				b.addEventListener('click', function () {
 					var form = key === 'refresh' ? doc.forms.form_refresh : doc.forms.formffile_update_toggle_dot;
@@ -1191,7 +1211,7 @@
 		sin.placeholder = 'Filter this folder';
 		search.appendChild(sin);
 		bar.appendChild(search);
-		main.appendChild(bar);
+		toolsBox.appendChild(bar);
 
 		var sel = el('div', 'fm-selbar');
 		sel.hidden = true;
@@ -1214,8 +1234,14 @@
 			if (first) { startDownload(first.downloadHref, first.name); }
 		});
 		sbtn('Copy', function () { clickLegacy(tools.copy); });
+		sbtn('Cut', function () { clickLegacy(tools.cut); });
+		var pasteSel = sbtn('Paste', function () { clickLegacy(tools.paste); });
+		var pasteSrc = tools.paste;
+		var pasteOff = !pasteSrc || pasteSrc.tagName !== 'A' || /kloxo-tb-off|_inactive/.test((pasteSrc.className || '') + ' ' + toolBlob(pasteSrc).h);
+		if (pasteOff) { pasteSel.disabled = true; pasteSel.classList.add('fm-off'); }
 		sbtn('Trash', function () { clickLegacy(tools.trash); }, true);
-		main.appendChild(sel);
+		toolsBox.appendChild(sel);
+		main.appendChild(toolsBox);
 
 		function zippedName() {
 			var z = String((d.zipped || '')).trim();
@@ -1290,6 +1316,7 @@
 		function updateSel() {
 			var n = rows.filter(function (r) { return r.cb.checked; }).length;
 			sel.hidden = n === 0;
+			toolsBox.classList.toggle('fm-picking', n > 0);
 			selN.textContent = n === 1 ? '1 selected' : n + ' selected';
 			rowEls.forEach(function (n0) { n0.classList.toggle('fm-checked', n0._row.cb.checked); });
 		}

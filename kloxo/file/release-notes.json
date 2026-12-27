@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122710",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "Atlas: Refine File Manager selection bar and toolbar interactions with Copy, Cut, and Paste support",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122709",
         "date": "2026-12-27",
         "items": [
