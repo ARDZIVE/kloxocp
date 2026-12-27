@@ -2651,3 +2651,209 @@
 		start();
 	}
 })();
+
+/*
+ * A folder row shows its size in the Size column, in place of the word Folder.
+ * The size is the same total the Calculate size action reports.
+ */
+(function () {
+	var cache = {};
+	var queue = [];
+	var queued = {};
+	var inflight = 0;
+	var generation = 0;
+	var folder = '';
+	var scheduled = false;
+	var painting = false;
+
+	function formatSize(bytes) {
+		bytes = Number(bytes);
+		if (bytes === 0) {
+			return '0 B';
+		}
+		if (!isFinite(bytes) || bytes < 0) {
+			return '—';
+		}
+		var units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+		var exp = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+		var value = bytes / Math.pow(1024, exp);
+		var digits = exp === 0 || value >= 100 ? 0 : 1;
+		return value.toFixed(digits) + ' ' + units[exp];
+	}
+
+	function apiUrl(path) {
+		return document.baseURI.replace(/\/$/, '') + path;
+	}
+
+	function cleanPath(path) {
+		path = String(path || '');
+		if (!path || path.charAt(0) !== '/' || path.indexOf('..') !== -1 || path.indexOf('\\') !== -1 || path.length > 1024) {
+			return '';
+		}
+		return path.replace(/\/+$/, '') || '/';
+	}
+
+	function rowPath(row) {
+		var box = row.querySelector('.row-check');
+		var path = box ? (box.getAttribute('data-path') || '') : '';
+		if (!path) {
+			var link = row.querySelector('.file-name');
+			var href = link ? (link.getAttribute('href') || '') : '';
+			if (href.charAt(0) === '#') {
+				try {
+					path = decodeURIComponent(href.slice(1));
+				} catch (e) {
+					path = '';
+				}
+			}
+		}
+		return cleanPath(path);
+	}
+
+	function folderRows() {
+		var body = document.querySelector('.file-table tbody');
+		if (!body) {
+			return [];
+		}
+		return Array.prototype.filter.call(body.querySelectorAll('tr'), function (row) {
+			var link = row.querySelector('.file-name');
+			if (!link || !link.classList.contains('is-dir')) {
+				return false;
+			}
+			if (row.hidden || row.classList.contains('kloxo-page-off') || row.classList.contains('kloxo-undo-row')) {
+				return false;
+			}
+			return rowPath(row) !== '';
+		});
+	}
+
+	function paintRow(row, text) {
+		var size = row.querySelector('.col-size');
+		var meta = row.querySelector('.col-meta');
+		var time = row.querySelector('.col-time');
+		if (size && size.textContent !== text) {
+			size.textContent = text;
+		}
+		if (meta) {
+			var date = time ? String(time.textContent || '').trim() : '';
+			var next = date ? text + ' · ' + date : text;
+			if (meta.textContent !== next) {
+				meta.textContent = next;
+			}
+		}
+		row.setAttribute('data-kloxo-size', text);
+	}
+
+	function pump() {
+		while (inflight < 2 && queue.length) {
+			var path = queue.shift();
+			delete queued[path];
+			inflight += 1;
+			fetchSize(path, generation);
+		}
+	}
+
+	function fetchSize(path, gen) {
+		fetch(apiUrl('/api/files/size?path=' + encodeURIComponent(path)), {
+			credentials: 'same-origin',
+			headers: { Accept: 'application/json' }
+		}).then(function (res) {
+			return res.text().then(function (text) {
+				var payload = null;
+				if (text) {
+					try { payload = JSON.parse(text); } catch (e) { payload = null; }
+				}
+				if (!res.ok || !payload || !payload.data || typeof payload.data.size === 'undefined') {
+					throw new Error('size');
+				}
+				return payload.data.size;
+			});
+		}).then(function (bytes) {
+			if (gen !== generation) {
+				return;
+			}
+			cache[path] = formatSize(bytes);
+			paintCached(path);
+		}).catch(function () {
+			if (gen !== generation) {
+				return;
+			}
+			cache[path] = '—';
+			paintCached(path);
+		}).then(function () {
+			inflight -= 1;
+			pump();
+		});
+	}
+
+	function paintCached(path) {
+		var rows = folderRows();
+		var i;
+		for (i = 0; i < rows.length; i++) {
+			if (rowPath(rows[i]) === path && cache[path]) {
+				paintRow(rows[i], cache[path]);
+			}
+		}
+	}
+
+	function paint() {
+		if (painting) {
+			return;
+		}
+		painting = true;
+		var key = '';
+		try {
+			key = decodeURIComponent(String(window.location.hash || '').replace(/^#/, '')) || '/';
+		} catch (e) {
+			key = '/';
+		}
+		if (key !== folder) {
+			folder = key;
+			generation += 1;
+			cache = {};
+			queue = [];
+			queued = {};
+		}
+		var rows = folderRows();
+		var i;
+		for (i = 0; i < rows.length; i++) {
+			var path = rowPath(rows[i]);
+			if (cache[path]) {
+				paintRow(rows[i], cache[path]);
+				continue;
+			}
+			paintRow(rows[i], '…');
+			if (!queued[path]) {
+				queued[path] = true;
+				queue.push(path);
+			}
+		}
+		painting = false;
+		pump();
+	}
+
+	function schedule() {
+		if (scheduled || painting) {
+			return;
+		}
+		scheduled = true;
+		window.requestAnimationFrame(function () {
+			scheduled = false;
+			paint();
+		});
+	}
+
+	function start() {
+		var root = document.body || document.documentElement;
+		var watch = new MutationObserver(schedule);
+		watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+		window.addEventListener('hashchange', schedule);
+		paint();
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', start);
+	} else {
+		start();
+	}
+})();

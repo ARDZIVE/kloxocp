@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122724",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "File Manager: Display calculated folder sizes in the size column for current page items",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122723",
         "date": "2026-12-27",
         "items": [
