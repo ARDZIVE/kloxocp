@@ -1072,6 +1072,57 @@
 		if (name === '__zip') { return 'Zipped files'; }
 		return name;
 	}
+	function formatUsage(bytes) {
+		bytes = Number(bytes);
+		if (!isFinite(bytes) || bytes < 0) { return '—'; }
+		if (bytes < 1024) { return Math.round(bytes) + ' B'; }
+		var units = ['KB', 'MB', 'GB', 'TB'];
+		var n = bytes / 1024;
+		var i = 0;
+		while (n >= 1024 && i < units.length - 1) {
+			n /= 1024;
+			i += 1;
+		}
+		return n.toFixed(1) + ' ' + units[i];
+	}
+	function folderUsagePath(crumbs, d) {
+		if (crumbs && crumbs.length) {
+			return cleanFolderPath(crumbs[crumbs.length - 1].path || '/') || '/';
+		}
+		return cleanFolderPath(d && d.path ? d.path : '/') || '/';
+	}
+	function paintFolderUsage(hero, text) {
+		if (!hero) { return; }
+		var chip = hero.querySelector('.fm-chip-size b');
+		if (chip) { chip.textContent = text; }
+	}
+	function requestFolderUsage(hero, path, count) {
+		path = cleanFolderPath(path) || '/';
+		var key = path + ':' + String(count == null ? '' : count);
+		if (requestFolderUsage.key === key && requestFolderUsage.text) {
+			paintFolderUsage(hero, requestFolderUsage.text);
+			return;
+		}
+		var seq = (requestFolderUsage.seq || 0) + 1;
+		requestFolderUsage.seq = seq;
+		requestFolderUsage.key = key;
+		paintFolderUsage(hero, requestFolderUsage.path === path && requestFolderUsage.text ? requestFolderUsage.text : '…');
+		fetch('/theme/lbin/file-usage.php?path=' + encodeURIComponent(path), {
+			credentials: 'same-origin',
+			headers: { Accept: 'application/json' }
+		}).then(function (res) {
+			return res.json();
+		}).then(function (info) {
+			if (seq !== requestFolderUsage.seq) { return; }
+			requestFolderUsage.path = path;
+			requestFolderUsage.text = info && info.ok ? formatUsage(info.bytes) : '—';
+			paintFolderUsage(doc.querySelector('.fm-hero') || hero, requestFolderUsage.text);
+		}).catch(function () {
+			if (seq !== requestFolderUsage.seq) { return; }
+			requestFolderUsage.text = '—';
+			paintFolderUsage(doc.querySelector('.fm-hero') || hero, '—');
+		});
+	}
 	function folderCard(d, crumbs, count, gator) {
 		var hero = el('div', 'fm-hero');
 		hero.appendChild(el('div', 'fm-badge fm-badge-folder', svg('folder', 'fm-ic')));
@@ -1112,6 +1163,10 @@
 			chips.appendChild(c);
 		}
 		chip('Items', count, count > 0);
+		var sizeChip = el('div', 'fm-chip fm-chip-size');
+		sizeChip.appendChild(txt('em', null, 'Size'));
+		sizeChip.appendChild(txt('b', null, '…'));
+		chips.appendChild(sizeChip);
 		if (!gator && (d.base === '__zip' || /\/__zip$/.test(String(d.path || '')))) {
 			chip('Folder', '__zip', true);
 		}
@@ -1231,6 +1286,20 @@
 			frame.contentWindow.location.hash = path === '/' ? '' : path;
 		} catch (e2) {}
 	}
+	function fitGatorFrame(frame) {
+		var frameDoc = null;
+		try { frameDoc = frame.contentDocument; } catch (e) { frameDoc = null; }
+		if (!frameDoc || !frameDoc.body) { return; }
+		var view = frameDoc.querySelector('.browser-view');
+		// The root scroll height stays at least the frame height, so it cannot size the frame.
+		var height = Math.max(
+			frameDoc.body.scrollHeight || 0,
+			view ? Math.ceil(view.getBoundingClientRect().height) : 0
+		);
+		if (height > 0) {
+			frame.style.height = height + 'px';
+		}
+	}
 	function watchGatorCard(frame, hero, d) {
 		var timer = 0;
 		function paint() {
@@ -1241,7 +1310,10 @@
 			var next = folderCard(d, crumbs, gatorCount(frameDoc), true);
 			if (hero.parentNode) { hero.parentNode.replaceChild(next, hero); }
 			hero = next;
-			syncUploadTab(crumbs.length ? crumbs[crumbs.length - 1].path : '/');
+			var openPath = crumbs.length ? crumbs[crumbs.length - 1].path : '/';
+			syncUploadTab(openPath);
+			requestFolderUsage(hero, openPath, gatorCount(frameDoc));
+			fitGatorFrame(frame);
 		}
 		function schedule() {
 			if (timer) { return; }
@@ -1258,6 +1330,7 @@
 				watch.observe(frame.contentDocument.documentElement, { childList: true, subtree: true });
 			} catch (e) {}
 		});
+		win.addEventListener('resize', function () { fitGatorFrame(frame); });
 		openListedFolder(frame, d);
 	}
 	function buildFilegator(url) {
@@ -1267,6 +1340,7 @@
 		var sec = el('section', 'fm fm-gator');
 		var hero = folderCard(d, [{ name: 'Home', path: '/', href: '#' }], 0, true);
 		sec.appendChild(hero);
+		requestFolderUsage(hero, '/', 0);
 		addTabs(sec);
 		var frame = el('iframe', 'fm-gator-frame');
 		frame.src = url;
@@ -1295,6 +1369,7 @@
 
 		var sec = el('section', 'fm');
 		var hero = folderCard(d, d.crumbs || [], rows.length, false);
+		requestFolderUsage(hero, folderUsagePath(d.crumbs || [], d), rows.length);
 		if (disk) {
 			var chips = hero.querySelector('.fm-chips');
 			if (chips) {

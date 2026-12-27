@@ -486,6 +486,227 @@ final class KloxoFilegator
 	}
 
 	/**
+	 * Bytes used by one folder inside a File Manager root.
+	 *
+	 * @return array{ok:bool,error?:string,path?:string,bytes?:int}
+	 */
+	public static function folderUsage(string $home, string $path): array
+	{
+		$home = self::cleanHome($home);
+		$path = self::cleanEntryPath($path === '' ? '/' : $path);
+		if ($home === null || $path === null) {
+			return array('ok' => false, 'error' => 'That path is not available.');
+		}
+		$homeReal = realpath($home);
+		if (!is_string($homeReal) || !is_dir($homeReal)) {
+			return array('ok' => false, 'error' => 'That folder is not available.');
+		}
+		$full = $homeReal === '/' ? $path : rtrim($homeReal, '/') . $path;
+		$real = realpath($full);
+		if (!is_string($real) || !is_dir($real)) {
+			return array('ok' => false, 'error' => 'That folder is not available.');
+		}
+		$inside = $homeReal === '/'
+			? str_starts_with($real, '/')
+			: ($real === $homeReal || str_starts_with($real, $homeReal . '/'));
+		if (!$inside) {
+			return array('ok' => false, 'error' => 'That path is not available.');
+		}
+		$bytes = self::folderBytes($real);
+		if ($bytes === null) {
+			return array('ok' => false, 'error' => 'Disk usage is not available.');
+		}
+
+		return array('ok' => true, 'path' => $path, 'bytes' => $bytes);
+	}
+
+	private static function folderBytes(string $dir): ?int
+	{
+		$du = is_executable('/usr/bin/du') ? '/usr/bin/du' : '';
+		if ($du !== '' && PHP_OS_FAMILY !== 'Darwin') {
+			$argv = array($du, '-sb');
+			$argv[] = '--';
+			$argv[] = $dir;
+			$out = self::captureArgv($argv);
+			if ($out !== null && preg_match('/^(\d+)\s/', $out, $m) === 1) {
+				return (int) $m[1];
+			}
+		}
+		$total = 0;
+		try {
+			$it = new \RecursiveIteratorIterator(
+				new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+				\RecursiveIteratorIterator::SELF_FIRST
+			);
+			foreach ($it as $item) {
+				if (!$item instanceof \SplFileInfo || $item->isLink() || !$item->isFile()) {
+					continue;
+				}
+				$size = $item->getSize();
+				if (is_int($size) && $size > 0) {
+					$total += $size;
+				}
+			}
+		} catch (\Throwable $e) {
+			return null;
+		}
+
+		return $total;
+	}
+
+	/**
+	 * @param list<string> $argv
+	 */
+	private static function captureArgv(array $argv): ?string
+	{
+		if ($argv === array()) {
+			return null;
+		}
+		foreach ($argv as $arg) {
+			if (!is_string($arg) || str_contains($arg, "\0")) {
+				return null;
+			}
+		}
+		$desc = array(
+			0 => array('file', '/dev/null', 'r'),
+			1 => array('pipe', 'w'),
+			2 => array('file', '/dev/null', 'w'),
+		);
+		$proc = @proc_open($argv, $desc, $pipes);
+		if (!is_resource($proc)) {
+			return null;
+		}
+		$out = stream_get_contents($pipes[1]);
+		fclose($pipes[1]);
+		$code = proc_close($proc);
+		if ($code !== 0 || !is_string($out)) {
+			return null;
+		}
+
+		return $out;
+	}
+
+	/**
+	 * User and group names the Ownership form offers.
+	 *
+	 * @return array{users:list<string>,groups:list<string>}
+	 */
+	public static function ownershipChoices(string $account, bool $admin, string $currentUser = '', string $currentGroup = ''): array
+	{
+		$users = array();
+		$groups = array();
+		$add = static function (string $name, array &$into): void {
+			if (preg_match('/^[A-Za-z_][A-Za-z0-9_-]{0,31}$/', $name) !== 1) {
+				return;
+			}
+			if (!in_array($name, $into, true)) {
+				$into[] = $name;
+			}
+		};
+		$add($account, $users);
+		$add($account, $groups);
+		$ubuntu = is_readable('/etc/os-release')
+			&& str_contains((string) @file_get_contents('/etc/os-release'), 'Ubuntu');
+		$web = $ubuntu ? 'www-data' : 'apache';
+		$add($web, $users);
+		$add($web, $groups);
+		if ($web !== 'apache') {
+			$add('apache', $users);
+			$add('apache', $groups);
+		}
+		if ($admin) {
+			$add('root', $users);
+			$add('root', $groups);
+		}
+		$add($currentUser, $users);
+		$add($currentGroup, $groups);
+
+		return array('users' => $users, 'groups' => $groups);
+	}
+
+	/**
+	 * Change the owner and group of one item inside a File Manager root.
+	 * Only an administrator may do this. The File Manager root itself is left alone.
+	 *
+	 * @return array{ok:bool,error?:string,name?:string,path?:string,type?:string,owner?:string,group?:string,uid?:int,gid?:int,mode?:string}
+	 */
+	public static function changeOwnership(string $home, string $path, string $user, string $group, bool $recursive, string $account, bool $admin): array
+	{
+		if (!$admin) {
+			return array('ok' => false, 'error' => 'Only an administrator can change ownership.');
+		}
+		$info = self::ownership($home, $path);
+		if (empty($info['ok'])) {
+			return $info;
+		}
+		if (($info['path'] ?? '') === '/') {
+			return array('ok' => false, 'error' => 'The File Manager folder itself cannot be changed here.');
+		}
+		$choices = self::ownershipChoices($account, true, (string) ($info['owner'] ?? ''), (string) ($info['group'] ?? ''));
+		if (!in_array($user, $choices['users'], true) || !in_array($group, $choices['groups'], true)) {
+			return array('ok' => false, 'error' => 'That user or group is not allowed.');
+		}
+		$homeReal = realpath((string) self::cleanHome($home));
+		$clean = self::cleanEntryPath($path);
+		if (!is_string($homeReal) || $clean === null) {
+			return array('ok' => false, 'error' => 'That path is not available.');
+		}
+		$full = $homeReal === '/' ? $clean : rtrim($homeReal, '/') . $clean;
+		if (!file_exists($full) && !is_link($full)) {
+			return array('ok' => false, 'error' => 'That item is not available.');
+		}
+		$bin = is_executable('/bin/chown') ? '/bin/chown' : (is_executable('/usr/sbin/chown') ? '/usr/sbin/chown' : '');
+		if ($bin === '') {
+			return array('ok' => false, 'error' => 'Ownership cannot be changed on this server.');
+		}
+		$argv = array($bin);
+		if ($recursive && (($info['type'] ?? '') === 'dir')) {
+			$argv[] = '-R';
+		}
+		if (($info['type'] ?? '') === 'link' || is_link($full)) {
+			$argv[] = '-h';
+		}
+		$argv[] = $user . ':' . $group;
+		// GNU chown accepts --. The absolute path cannot be read as an option.
+		if (PHP_OS_FAMILY !== 'Darwin') {
+			$argv[] = '--';
+		}
+		$argv[] = $full;
+		$code = self::runArgv($argv);
+		if ($code !== 0) {
+			return array('ok' => false, 'error' => 'Ownership could not be changed.');
+		}
+
+		return self::ownership($home, $path);
+	}
+
+	/**
+	 * @param list<string> $argv
+	 */
+	private static function runArgv(array $argv): int
+	{
+		if ($argv === array()) {
+			return 127;
+		}
+		foreach ($argv as $arg) {
+			if (!is_string($arg) || str_contains($arg, "\0")) {
+				return 127;
+			}
+		}
+		$desc = array(
+			0 => array('file', '/dev/null', 'r'),
+			1 => array('file', '/dev/null', 'w'),
+			2 => array('file', '/dev/null', 'w'),
+		);
+		$proc = @proc_open($argv, $desc, $pipes);
+		if (!is_resource($proc)) {
+			return 127;
+		}
+
+		return proc_close($proc);
+	}
+
+	/**
 	 * FileGator runs as root so it can open every account. Files it creates
 	 * under a customer home are given back to that home's owner.
 	 */

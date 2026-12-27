@@ -1036,6 +1036,32 @@
 		}
 	}
 
+	function ownerSelect(names, selected) {
+		var select = document.createElement('select');
+		select.className = 'kloxo-owner-select';
+		(names || []).forEach(function (name) {
+			var opt = document.createElement('option');
+			opt.value = String(name);
+			opt.textContent = String(name);
+			if (String(name) === String(selected)) {
+				opt.selected = true;
+			}
+			select.appendChild(opt);
+		});
+		return select;
+	}
+
+	function fieldRow(label, control) {
+		var line = document.createElement('label');
+		line.className = 'kloxo-owner-row kloxo-owner-field';
+		var key = document.createElement('span');
+		key.className = 'kloxo-owner-key';
+		key.textContent = label;
+		line.appendChild(key);
+		line.appendChild(control);
+		return line;
+	}
+
 	function showOwner(info) {
 		closeOwner();
 		var root = document.createElement('div');
@@ -1051,7 +1077,7 @@
 		var title = document.createElement('h2');
 		title.id = 'kloxo-owner-title';
 		title.className = 'dialog-title';
-		title.textContent = 'Ownership';
+		title.textContent = info && info.can_change ? 'Change Ownership' : 'Ownership';
 		var close = document.createElement('button');
 		close.type = 'button';
 		close.className = 'dialog-close';
@@ -1062,6 +1088,10 @@
 		head.appendChild(close);
 		var body = document.createElement('div');
 		body.className = 'kloxo-owner-body';
+		var userSel = null;
+		var groupSel = null;
+		var recurse = null;
+		var status = null;
 		if (!info || !info.ok) {
 			var err = document.createElement('p');
 			err.textContent = info && info.error ? String(info.error) : 'Ownership is not available.';
@@ -1069,11 +1099,76 @@
 		} else {
 			body.appendChild(row('Name', String(info.name || '')));
 			body.appendChild(row('Path', String(info.path || '')));
-			body.appendChild(row('Owner', String(info.owner || '') + ' (' + String(info.uid) + ')'));
-			body.appendChild(row('Group', String(info.group || '') + ' (' + String(info.gid) + ')'));
+			body.appendChild(row('Current', String(info.owner || '') + ':' + String(info.group || '')));
+			if (info.can_change) {
+				userSel = ownerSelect(info.users, info.owner || info.account || '');
+				groupSel = ownerSelect(info.groups, info.group || info.account || '');
+				body.appendChild(fieldRow('User', userSel));
+				body.appendChild(fieldRow('Group', groupSel));
+				if (info.type === 'dir') {
+					recurse = document.createElement('input');
+					recurse.type = 'checkbox';
+					var recLabel = document.createElement('label');
+					recLabel.className = 'kloxo-owner-recurse';
+					recLabel.appendChild(recurse);
+					recLabel.appendChild(document.createTextNode(' Change Ownership Recursively'));
+					body.appendChild(recLabel);
+				}
+				status = document.createElement('p');
+				status.className = 'kloxo-owner-status';
+				status.hidden = true;
+				body.appendChild(status);
+			} else {
+				body.appendChild(row('Owner', String(info.owner || '') + ' (' + String(info.uid) + ')'));
+				body.appendChild(row('Group', String(info.group || '') + ' (' + String(info.gid) + ')'));
+			}
 		}
 		var actions = document.createElement('div');
 		actions.className = 'dialog-actions';
+		if (userSel && groupSel) {
+			var change = document.createElement('button');
+			change.type = 'button';
+			change.className = 'button';
+			change.id = 'kloxo-owner-change';
+			change.textContent = 'Change';
+			change.addEventListener('click', function () {
+				var recursive = Boolean(recurse && recurse.checked);
+				if (recursive && !window.confirm('Do You Really want to set this ownership Recursively?')) {
+					return;
+				}
+				change.disabled = true;
+				fetch('/theme/lbin/file-owner.php', {
+					method: 'POST',
+					credentials: 'same-origin',
+					headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						path: String(info.path || ''),
+						user: userSel.value,
+						group: groupSel.value,
+						recursive: recursive
+					})
+				}).then(function (res) {
+					return res.json();
+				}).then(function (next) {
+					if (!next || !next.ok) {
+						change.disabled = false;
+						if (status) {
+							status.hidden = false;
+							status.textContent = next && next.error ? String(next.error) : 'Ownership could not be changed.';
+						}
+						return;
+					}
+					showOwner(next);
+				}).catch(function () {
+					change.disabled = false;
+					if (status) {
+						status.hidden = false;
+						status.textContent = 'Ownership could not be changed.';
+					}
+				});
+			});
+			actions.appendChild(change);
+		}
 		var done = document.createElement('button');
 		done.type = 'button';
 		done.className = 'button';
@@ -1091,7 +1186,7 @@
 		});
 		document.body.appendChild(root);
 		document.addEventListener('keydown', onOwnerKey, true);
-		done.focus();
+		(userSel || done).focus();
 	}
 
 	function openOwner(path) {
@@ -2177,5 +2272,61 @@
 		document.addEventListener('DOMContentLoaded', startUpload);
 	} else {
 		startUpload();
+	}
+})();
+
+/*
+ * A dialog is centred in the part of the File Manager that is on screen.
+ * The frame grows with the listing, so the middle of the frame can be below the window.
+ */
+(function () {
+	function visibleBand() {
+		var frame = window.frameElement;
+		if (!frame || !window.parent) {
+			return null;
+		}
+		var rect = frame.getBoundingClientRect();
+		var parentH = window.parent.innerHeight || 0;
+		var top = Math.max(0, -rect.top);
+		var bottom = Math.min(rect.height, parentH - rect.top);
+		if (bottom - top < 160) {
+			return null;
+		}
+		return { top: top, height: bottom - top };
+	}
+
+	function place(root) {
+		var band = visibleBand();
+		if (!band || !root) {
+			return;
+		}
+		root.style.top = band.top + 'px';
+		root.style.height = band.height + 'px';
+		root.style.bottom = 'auto';
+		root.style.left = '0';
+		root.style.right = '0';
+	}
+
+	function placeAll() {
+		var roots = document.querySelectorAll('.dialog-root');
+		for (var i = 0; i < roots.length; i++) {
+			place(roots[i]);
+		}
+	}
+
+	function start() {
+		var observer = new MutationObserver(placeAll);
+		observer.observe(document.documentElement, { childList: true, subtree: true });
+		window.addEventListener('resize', placeAll);
+		try {
+			window.parent.addEventListener('scroll', placeAll, true);
+			window.parent.addEventListener('resize', placeAll);
+		} catch (e) {}
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', start);
+	} else {
+		start();
 	}
 })();

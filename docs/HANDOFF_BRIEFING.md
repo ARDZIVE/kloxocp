@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122720**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122721**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -357,12 +357,20 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     kept in a hidden folder until it is undone. Move opens the folder
     picker, a click only selects the destination, and Confirm moves the
     files. The row Actions menu has Ownership, which opens a modal with
-    the owner and group. The folder column is open by default, and its
-    width can be dragged. The folder button above the list stays active
+    the owner and group. An administrator can change the user and
+    the group there, with the same choices as the Ownership form
+    (account, www-data or apache, root) and a recursive change for
+    a folder. A client still sees the owner and group only. The folder
+    column is open by default, and its width can be dragged. The folder button above the list stays active
     while that column is open. Upload uses the folder that is open, and
     returning from Upload opens that same folder. Upload asks for files
     or a folder; a folder keeps its subfolders. The upload progress and
     success bar sits to the right of the File Manager search field.
+    The File Manager frame is as tall as the listing, the way the other
+    pages end with their content. A long folder grows the page, and the
+    page scrolls. A dialog stays in the part of the frame that is on screen.
+    The folder card shows the disk usage of the open folder to the right
+    of the Items count (`theme/lbin/file-usage.php`).
     Live Ubuntu after this change is UNVERIFIED.
     Live Ubuntu is UNVERIFIED. The Atlas list has a folder tree on the left
     (`theme/lbin/file-tree.php`), rendered with the bundled Headless Tree
@@ -1010,7 +1018,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122720 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122721 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1676,7 +1684,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122720**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122721**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

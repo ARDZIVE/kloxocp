@@ -110,11 +110,56 @@ check(empty(KloxoFilegator::ownership($tmp, '/../owned.txt')['ok']), 'ownership 
 check(empty(KloxoFilegator::ownership($tmp, '/missing.txt')['ok']), 'ownership refuses a missing item');
 $ownerPhp = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/lbin/file-owner.php');
 check(str_contains($panelJs, "data-action', 'ownership'") && str_contains($panelJs, 'file-owner.php') && str_contains($panelJs, 'kloxo-owner-modal'), 'the Actions menu has Ownership and opens it in a modal');
-check(str_contains($ownerPhp, 'loadScope') && str_contains($ownerPhp, "array('KloxoFilegator', 'ownership')") && str_contains($panelCss, 'kloxo-owner-modal'), 'ownership is read only for an open File Manager and shown in the panel stylesheet');
+check(str_contains($ownerPhp, 'loadScope') && str_contains($ownerPhp, "array('KloxoFilegator', 'ownership')") && str_contains($ownerPhp, "array('KloxoFilegator', 'changeOwnership')") && str_contains($panelCss, 'kloxo-owner-modal'), 'ownership is read for an open File Manager and an administrator can change it');
+check(str_contains($panelJs, 'kloxo-owner-change') && str_contains($panelJs, 'Change Ownership Recursively') && str_contains($panelJs, 'can_change'), 'the Ownership modal lets an administrator pick a user and a group');
+$who = function_exists('posix_getpwuid') ? posix_getpwuid(posix_geteuid()) : null;
+$me = is_array($who) && isset($who['name']) ? (string) $who['name'] : '';
+$grp = function_exists('posix_getgrgid') ? posix_getgrgid(posix_getegid()) : null;
+$myGroup = is_array($grp) && isset($grp['name']) ? (string) $grp['name'] : '';
+$adminChoices = KloxoFilegator::ownershipChoices($me !== '' ? $me : 'alice', true, $me, $myGroup);
+$userChoices = KloxoFilegator::ownershipChoices('alice', false, 'alice', 'alice');
+check(in_array('root', $adminChoices['users'], true) && in_array('root', $adminChoices['groups'], true), 'an administrator can choose root');
+check(!in_array('root', $userChoices['users'], true) && in_array('alice', $userChoices['users'], true), 'a client choice list has the account and not root');
+$denied = KloxoFilegator::changeOwnership($tmp, '/owned.txt', $me, $myGroup, false, $me, false);
+check(empty($denied['ok']), 'a client cannot change ownership');
+$badUser = KloxoFilegator::changeOwnership($tmp, '/owned.txt', 'not a user', $myGroup, false, $me, true);
+check(empty($badUser['ok']), 'ownership change refuses a user that is not on the list');
+check(empty(KloxoFilegator::changeOwnership($tmp, '/../owned.txt', $me, $myGroup, false, $me, true)['ok']), 'ownership change refuses a parent path');
+check(empty(KloxoFilegator::changeOwnership($tmp, '/', $me, $myGroup, false, $me, true)['ok']), 'ownership change leaves the File Manager root alone');
+$changed = ($me !== '' && $myGroup !== '')
+	? KloxoFilegator::changeOwnership($tmp, '/owned.txt', $me, $myGroup, false, $me, true)
+	: array('ok' => false);
+check(!empty($changed['ok']) && ($changed['owner'] ?? '') === $me && ($changed['group'] ?? '') === $myGroup, 'an administrator can set the user and group of a file');
+mkdir($tmp . '/owndir/sub', 0700, true);
+file_put_contents($tmp . '/owndir/sub/inside.txt', "in\n");
+$rec = ($me !== '' && $myGroup !== '')
+	? KloxoFilegator::changeOwnership($tmp, '/owndir', $me, $myGroup, true, $me, true)
+	: array('ok' => false);
+$inside = KloxoFilegator::ownership($tmp, '/owndir/sub/inside.txt');
+check(!empty($rec['ok']) && !empty($inside['ok']) && ($inside['owner'] ?? '') === $me, 'a recursive change keeps the folder and the files inside it');
 check(str_contains($panelJs, 'kloxo.fm.folders') && str_contains($panelJs, 'kloxo-tree-split') && str_contains($panelJs, 'btn.click()') && str_contains($panelCss, '--kloxo-tree-width') && str_contains($panelCss, 'col-resize'), 'the folder column opens by default and its width can be dragged');
 check(str_contains($panelJs, 'function syncTreeButton') && str_contains($panelJs, "aria-pressed") && str_contains($panelCss, '#btn-tree.is-active'), 'the folder button stays active while the folder column is open');
 check(str_contains($panelJs, 'kloxo-upload-choice') && str_contains($panelJs, 'webkitdirectory') && str_contains($panelJs, 'uploadSelection') && str_contains($panelJs, 'webkitRelativePath') && str_contains($panelCss, 'kloxo-upload-choice'), 'Upload offers files or a folder and keeps the folder path');
 check(str_contains($panelJs, 'kloxo-upload-bar') && str_contains($panelJs, "insertAdjacentElement('afterend'") && str_contains($panelJs, 'Upload complete') && str_contains($panelCss, '#kloxo-upload-bar') && str_contains($panelCss, '#upload-panel'), 'the upload progress and success bar sits beside the search field');
+$filesCss = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/css/atlas-files.css');
+$filesJs = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/js/atlas-files.js');
+check(str_contains($filesCss, '.fm-gator-frame') && !str_contains($filesCss, '100vh - 168px') && !str_contains($filesCss, 'min-height: 520px'), 'the File Manager frame is not locked to the window height');
+check(str_contains($filesJs, 'function fitGatorFrame') && str_contains($filesJs, 'frame.style.height') && str_contains($filesJs, 'body.scrollHeight') && !str_contains($filesJs, 'documentElement.scrollHeight'), 'the File Manager frame height follows the listing');
+check(str_contains($panelCss, '.browser-view') && str_contains($panelCss, 'height: auto') && str_contains($panelCss, '.file-area'), 'the File Manager listing grows with its rows');
+check(str_contains($panelJs, 'function visibleBand') && str_contains($panelJs, 'dialog-root'), 'a File Manager dialog stays in the part of the frame that is on screen');
+$usageRoot = $tmp . '/usage';
+mkdir($usageRoot . '/sub', 0700, true);
+file_put_contents($usageRoot . '/a.txt', str_repeat('a', 100));
+file_put_contents($usageRoot . '/sub/b.txt', str_repeat('b', 50));
+$usage = KloxoFilegator::folderUsage($usageRoot, '/');
+check(!empty($usage['ok']) && (int) ($usage['bytes'] ?? 0) >= 150, 'folder usage counts the files in the open folder');
+$nested = KloxoFilegator::folderUsage($usageRoot, '/sub');
+check(!empty($nested['ok']) && (int) ($nested['bytes'] ?? 0) >= 50 && (int) ($nested['bytes'] ?? 0) < (int) ($usage['bytes'] ?? 0), 'folder usage of a child folder is smaller than the parent');
+check(empty(KloxoFilegator::folderUsage($usageRoot, '/../usage')['ok']), 'folder usage refuses a parent path');
+check(empty(KloxoFilegator::folderUsage($usageRoot, '/missing')['ok']), 'folder usage refuses a missing folder');
+$usagePhp = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/lbin/file-usage.php');
+check(str_contains($usagePhp, 'loadScope') && str_contains($usagePhp, "array('KloxoFilegator', 'folderUsage')"), 'folder usage is read only for an open File Manager');
+check(str_contains($filesJs, 'file-usage.php') && str_contains($filesJs, 'fm-chip-size') && str_contains($filesJs, "chip('Items'"), 'the folder card shows the open folder size beside the item count');
 @unlink($ownerFile);
 check(str_contains($hia, 'filegator_proxy') && str_contains($hia, 'filegator-proxy.php'), 'Hiawatha sends /filegator to the panel proxy');
 check(str_contains($ins, '3aef3403e829f6cd9617976135da6a35a0e451598c30b2e2d5df4ae48d8d888c') && str_contains($ins, 'hash_equals') && str_contains($ins, 'if root == sep'), 'install-filegator builds FileGator with the root path fix');

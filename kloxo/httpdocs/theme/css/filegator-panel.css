@@ -92,6 +92,31 @@ body {
 	font-size: 14px;
 	background: var(--surface);
 	color: var(--text);
+	height: auto;
+	min-height: 0;
+	overflow: visible;
+}
+
+/* The panel page scrolls with the listing, the way the other pages do. */
+.browser-view {
+	height: auto;
+	min-height: 0;
+}
+
+.browser-card,
+.browser-body,
+.file-area {
+	flex: none;
+	min-height: 0;
+	overflow: visible;
+}
+
+#tree-panel,
+#tree-panel:not(.hidden),
+#tree-panel .tree-panel-body,
+.tree-panel {
+	height: auto;
+	overflow: visible;
 }
 
 .browser-card {
@@ -239,6 +264,34 @@ body {
 	overflow-wrap: anywhere;
 }
 
+#kloxo-owner-modal .kloxo-owner-field {
+	align-items: center;
+}
+
+#kloxo-owner-modal .kloxo-owner-select {
+	width: 100%;
+	min-height: 32px;
+	padding: 4px 8px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--bg);
+	color: var(--text);
+	font: 14px/1.4 var(--font-sans);
+}
+
+#kloxo-owner-modal .kloxo-owner-recurse {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font: 14px/1.4 var(--font-sans);
+}
+
+#kloxo-owner-modal .kloxo-owner-status {
+	margin: 0;
+	color: var(--danger, #b42318);
+	font: 13px/1.4 var(--font-sans);
+}
+
 .kloxo-fg-pager {
 	display: flex;
 	flex-wrap: wrap;
@@ -311,13 +364,13 @@ body {
 	flex-direction: column;
 	flex: 0 0 var(--kloxo-tree-width, 14rem);
 	width: var(--kloxo-tree-width, 14rem);
-	overflow: hidden;
+	overflow: visible;
 }
 
 #tree-panel .tree-panel-body {
-	flex: 1 1 auto;
+	flex: none;
 	min-height: 0;
-	overflow-y: auto;
+	overflow: visible;
 }
 
 .kloxo-tree-split {

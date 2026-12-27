@@ -5,10 +5,12 @@ declare(strict_types=1);
 /**
  * Owner and group of one File Manager item.
  *
- *   GET path=/folder/file
+ *   GET  path=/folder/file
+ *   POST {"path":"/folder/file","user":"name","group":"name","recursive":false}
  *
  * The signed-in panel session must already have opened File Manager.
  * The path is resolved inside that File Manager root.
+ * Only an administrator can change the user or the group.
  *
  * Copyright (C) 2026 Kloxo CP contributors
  * GNU Affero General Public License v3 or later. See LICENSE.txt.
@@ -32,7 +34,61 @@ function kloxo_file_owner_fail(int $code, string $text): void
 	exit;
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+/** @param array<string,mixed> $info */
+function kloxo_file_owner_send(array $info, int $code = 200): void
+{
+	while (ob_get_level() > 0) {
+		@ob_end_clean();
+	}
+	http_response_code($code);
+	header('Content-Type: application/json; charset=UTF-8');
+	header('Cache-Control: private, no-store');
+	header('X-Content-Type-Options: nosniff');
+	echo json_encode($info, JSON_UNESCAPED_SLASHES);
+	exit;
+}
+
+/**
+ * @param array{home:string,user:string,owner:string,admin:bool} $scope
+ * @return array<string,mixed>
+ */
+function kloxo_file_owner_read(array $scope, string $path): array
+{
+	$info = null;
+	try {
+		$info = rl_exec_get(
+			null,
+			'localhost',
+			array('KloxoFilegator', 'ownership'),
+			array($scope['home'], $path),
+			false
+		);
+	} catch (Throwable $e) {
+		$info = null;
+	}
+	if (!is_array($info) || !array_key_exists('ok', $info)) {
+		$info = KloxoFilegator::ownership($scope['home'], $path);
+	}
+	if (!is_array($info)) {
+		return array('ok' => false, 'error' => 'Ownership is not available.');
+	}
+	$account = $scope['owner'] !== '' ? $scope['owner'] : basename($scope['home']);
+	$choices = KloxoFilegator::ownershipChoices(
+		$account,
+		!empty($scope['admin']),
+		isset($info['owner']) ? (string) $info['owner'] : '',
+		isset($info['group']) ? (string) $info['group'] : ''
+	);
+	$info['can_change'] = !empty($scope['admin']) && (($info['path'] ?? '') !== '/');
+	$info['users'] = $choices['users'];
+	$info['groups'] = $choices['groups'];
+	$info['account'] = $account;
+
+	return $info;
+}
+
+$method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
+if ($method !== 'GET' && $method !== 'POST') {
 	kloxo_file_owner_fail(405, 'method');
 }
 
@@ -53,28 +109,44 @@ if ($scope === null) {
 	kloxo_file_owner_fail(403, 'Open File Manager from the panel.');
 }
 
-$path = isset($_GET['path']) && is_string($_GET['path']) ? $_GET['path'] : '';
+if ($method === 'GET') {
+	$path = isset($_GET['path']) && is_string($_GET['path']) ? $_GET['path'] : '';
+	$info = kloxo_file_owner_read($scope, $path);
+	kloxo_file_owner_send($info, empty($info['ok']) ? 404 : 200);
+}
+
+if (empty($scope['admin'])) {
+	kloxo_file_owner_fail(403, 'Only an administrator can change ownership.');
+}
+
+$raw = (string) file_get_contents('php://input');
+$body = json_decode($raw, true);
+if (!is_array($body)) {
+	kloxo_file_owner_fail(400, 'bad request');
+}
+$path = isset($body['path']) && is_string($body['path']) ? $body['path'] : '';
+$user = isset($body['user']) && is_string($body['user']) ? $body['user'] : '';
+$group = isset($body['group']) && is_string($body['group']) ? $body['group'] : '';
+$recursive = isset($body['recursive']) && $body['recursive'] === true;
+$account = $scope['owner'] !== '' ? $scope['owner'] : basename($scope['home']);
+
 $info = null;
 try {
 	$info = rl_exec_get(
 		null,
 		'localhost',
-		array('KloxoFilegator', 'ownership'),
-		array($scope['home'], $path),
+		array('KloxoFilegator', 'changeOwnership'),
+		array($scope['home'], $path, $user, $group, $recursive, $account, true),
 		false
 	);
 } catch (Throwable $e) {
 	$info = null;
 }
 if (!is_array($info) || !array_key_exists('ok', $info)) {
-	$info = KloxoFilegator::ownership($scope['home'], $path);
+	kloxo_file_owner_fail(503, 'Ownership could not be changed.');
 }
-
-header('Content-Type: application/json; charset=UTF-8');
-header('Cache-Control: private, no-store');
-header('X-Content-Type-Options: nosniff');
 if (empty($info['ok'])) {
-	http_response_code(404);
+	kloxo_file_owner_send($info, 400);
 }
-echo json_encode($info, JSON_UNESCAPED_SLASHES);
-exit;
+$info = kloxo_file_owner_read($scope, $path);
+kloxo_file_owner_send($info, empty($info['ok']) ? 404 : 200);

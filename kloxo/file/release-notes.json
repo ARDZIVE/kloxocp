@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122721",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "File Manager: Add folder disk usage calculation, administrative ownership change capability with recursive support, and dynamic frame height adjustment",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122720",
         "date": "2026-12-27",
         "items": [
