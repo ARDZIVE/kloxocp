@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122714",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "Atlas: Redesign File Manager listing to follow FileGator layout with path bar, sorting, select all, selected count, and row action menu",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122713",
         "date": "2026-12-27",
         "items": [

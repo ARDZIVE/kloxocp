@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122713**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122714**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -379,6 +379,18 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Cut and Paste use the legacy toolbar links, whose
     href is `javascript:storevalue` and whose action is on the form.
     Copy, Cut, Trash and Delete stay off until a row is checked.
+    The listing follows FileGator: a path bar instead of the large
+    folder card, select all, Name/Size/Modified sort with folders
+    first, a row ⋯ menu and right-click for Rename, Download and
+    Permissions, and a footer `Selected: n of m`. The command row
+    stays in place, and a row click still opens the item. Owner and
+    Perms stay on the list. Checked on the sandbox localhost File
+    Manager (`/etc` and `/etc/ssh`): path bar, select all set
+    `Selected: 20 of 20` and enabled Copy, Size sort kept folders
+    first, the ⋯ menu and a right-click listed Rename, Download and
+    Permissions, Rename and Permissions opened their modals, a row
+    click opened `ssh_config.d`, and the filter left `Selected: 0 of 1`.
+    Light, dark, and phone width. Live Ubuntu is UNVERIFIED.
     Checked on the sandbox localhost File Manager (`/etc/ssh` and
     `/etc`): with no selection all four start disabled, a tick enables
     them, clearing the tick disables them again, and opening `..`
@@ -968,7 +980,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122713 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122714 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1634,7 +1646,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122713**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122714**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
