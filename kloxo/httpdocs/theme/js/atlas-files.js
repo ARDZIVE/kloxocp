@@ -227,7 +227,15 @@
 		var homeHref = (crumbs.length && crumbs[0].href) ? crumbs[0].href : '';
 		var home = el('div', 'fm-tree-r fm-tree-home');
 		var homeA = el('a', 'fm-tree-a');
-		if (homeHref) { homeA.href = homeHref; }
+		if (homeHref) {
+			homeA.href = homeHref;
+			homeA.setAttribute('data-kloxo-nobusy', '');
+			homeA.addEventListener('click', function (e) {
+				if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) { return; }
+				e.preventDefault();
+				openFolder(homeHref, true);
+			});
+		}
 		homeA.textContent = 'Home';
 		if (current === '/') {
 			home.classList.add('fm-tree-on');
@@ -337,10 +345,19 @@
 					}
 					var link = el('a', 'fm-tree-a');
 					var href = hrefOf(data);
-					if (href) { link.href = href; }
+					if (href) {
+						link.href = href;
+						link.setAttribute('data-kloxo-nobusy', '');
+					}
 					link.textContent = (!data.path || item.getItemName() === 'Loading…') ? 'Loading…' : item.getItemName();
 					if (path === current) { link.setAttribute('aria-current', 'page'); }
-					link.addEventListener('click', function (e) { e.stopPropagation(); });
+					link.addEventListener('click', function (e) {
+						e.stopPropagation();
+						if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) { return; }
+						if (!href) { return; }
+						e.preventDefault();
+						openFolder(href, true);
+					});
 					row.appendChild(twist);
 					row.appendChild(el('span', 'fm-tree-f', svg('folder')));
 					row.appendChild(link);
@@ -373,7 +390,7 @@
 			onPrimaryAction: function (item) {
 				var data = item.getItemData() || {};
 				var href = hrefOf(data);
-				if (href) { win.location.href = href; }
+				if (href) { openFolder(href, true); }
 			},
 			dataLoader: {
 				getItem: function (itemId) {
@@ -409,6 +426,155 @@
 		tree.rebuildTree();
 		paint();
 		return side;
+	}
+	var navGen = 0;
+	var dropBound = false;
+	function absUrl(href) {
+		try { return new URL(href, win.location.href).href; } catch (e) { return ''; }
+	}
+	function refreshStub(html) {
+		var m = String(html || '').match(/http-equiv=["']?Refresh["']?[^>]*URL=([^"'>\s]+)/i);
+		return m ? m[1].replace(/&amp;/g, '&') : '';
+	}
+	function readListing(html) {
+		var parsed = new DOMParser().parseFromString(html, 'text/html');
+		var island = parsed.getElementById('kloxo-fm-data');
+		var content = parsed.querySelector('.div_content');
+		if (!island || !content) { return null; }
+		var payload;
+		try { payload = JSON.parse(island.textContent) || {}; } catch (e) { return null; }
+		if (payload.panel === false) { return null; }
+		var view = String(payload.view || '').toLowerCase();
+		if (view && view !== 'list' && view !== 'show' && view !== 'diskspace') { return null; }
+		return { parsed: parsed, island: island, content: content };
+	}
+	function applyListing(pack) {
+		var content = contentEl();
+		var host = content ? hostOf(content) : null;
+		var nextHost = hostOf(pack.content);
+		if (!host || !nextHost) { throw new Error('host'); }
+		host.textContent = '';
+		Array.prototype.forEach.call(nextHost.childNodes, function (n) {
+			host.appendChild(doc.importNode(n, true));
+		});
+		Array.prototype.forEach.call(doc.querySelectorAll('#kloxo-fm-data'), function (n) {
+			if (n.parentNode) { n.parentNode.removeChild(n); }
+		});
+		doc.body.appendChild(doc.importNode(pack.island, true));
+		var tabs = doc.querySelector('.div_tab_block');
+		var nextTabs = pack.parsed.querySelector('.div_tab_block');
+		if (tabs && nextTabs) {
+			tabs.textContent = '';
+			Array.prototype.forEach.call(nextTabs.childNodes, function (n) {
+				tabs.appendChild(doc.importNode(n, true));
+			});
+		}
+		content.classList.remove('at-fm');
+		doc.documentElement.classList.remove('at-fm');
+		doc.documentElement.classList.add('at-fm-page');
+		run();
+		if (win.AtlasChrome && typeof win.AtlasChrome.markActive === 'function') {
+			try { win.AtlasChrome.markActive(); } catch (e) {}
+		}
+	}
+	function busySoon(text) {
+		var shown = false;
+		var timer = win.setTimeout(function () {
+			shown = true;
+			if (win.KloxoBusy && typeof win.KloxoBusy.show === 'function') {
+				win.KloxoBusy.show(text || 'Opening folder...');
+			}
+		}, 300);
+		return function () {
+			win.clearTimeout(timer);
+			if (shown && win.KloxoBusy && typeof win.KloxoBusy.hide === 'function') {
+				win.KloxoBusy.hide();
+			}
+		};
+	}
+	function listingUrl(gotUrl, requested) {
+		var candidates = [gotUrl, requested];
+		for (var i = 0; i < candidates.length; i++) {
+			var href = absUrl(candidates[i] || '');
+			if (!href) { continue; }
+			try {
+				var u = new URL(href);
+				if (u.origin !== win.location.origin) { continue; }
+				if (u.pathname.indexOf('display.php') < 0) { continue; }
+				if (u.search.indexOf('frm_o_o') < 0) { continue; }
+				return u.href;
+			} catch (e) {}
+		}
+		var landed = data();
+		var crumbs = (landed && landed.crumbs) || [];
+		var last = crumbs.length ? crumbs[crumbs.length - 1] : null;
+		if (last && last.href) { return absUrl(last.href); }
+		return absUrl(requested || gotUrl || '');
+	}
+	function fetchListing(url, init) {
+		var gen = ++navGen;
+		var done = busySoon('Opening folder...');
+		var opts = init || {};
+		opts.credentials = 'same-origin';
+		opts.headers = { Accept: 'text/html' };
+		return win.fetch(url, opts).then(function (res) {
+			return res.text().then(function (html) {
+				return { url: res.url || url, html: html };
+			});
+		}).then(function (got) {
+			var stub = refreshStub(got.html);
+			if (stub && stub.charAt(0) === '/' && stub.charAt(1) !== '/') {
+				return win.fetch(absUrl(stub), { credentials: 'same-origin', headers: { Accept: 'text/html' } }).then(function (res) {
+					return res.text().then(function (html) { return { url: res.url || stub, html: html }; });
+				});
+			}
+			return got;
+		}).then(function (got) {
+			if (gen !== navGen) { return; }
+			var pack = readListing(got.html);
+			if (!pack) {
+				win.location.assign(got.url || url);
+				return;
+			}
+			applyListing(pack);
+			return listingUrl(got.url, url);
+		}).catch(function () {
+			if (gen === navGen) { win.location.assign(url); }
+		}).then(function (finalUrl) {
+			done();
+			return finalUrl;
+		});
+	}
+	function openFolder(href, push) {
+		var url = absUrl(href);
+		if (!url) { return; }
+		fetchListing(url).then(function (finalUrl) {
+			if (!finalUrl || push === false) { return; }
+			try { win.history.pushState({ kloxoFm: 1 }, '', finalUrl); } catch (e) {}
+		});
+	}
+	function pagerForm(a) {
+		var form = a.closest('form');
+		if (form) { return form; }
+		var m = String(a.getAttribute('href') || '').match(/^javascript:([A-Za-z0-9_]+)\.submit\(\)$/);
+		return (m && doc.forms[m[1]]) ? doc.forms[m[1]] : null;
+	}
+	function submitListingForm(form, push) {
+		if (!form) { return; }
+		var action = absUrl(form.getAttribute('action') || win.location.href);
+		var method = String(form.getAttribute('method') || 'get').toLowerCase();
+		var req;
+		if (method === 'post') {
+			req = fetchListing(action, { method: 'POST', body: new FormData(form) });
+		} else {
+			var q = new URLSearchParams(new FormData(form)).toString();
+			var url = action + (action.indexOf('?') >= 0 ? '&' : '?') + q;
+			req = fetchListing(url);
+		}
+		req.then(function (finalUrl) {
+			if (!finalUrl || push === false) { return; }
+			try { win.history.pushState({ kloxoFm: 1 }, '', finalUrl); } catch (e) {}
+		});
 	}
 	function parentUp(d) {
 		var path = String((d && d.path) || '');
@@ -696,6 +862,7 @@
 				if (c.href && i < crumbs.length - 1) {
 					var a = el('a', 'fm-cr');
 					a.href = c.href;
+					a.setAttribute('data-kloxo-nobusy', '');
 					a.textContent = lab;
 					crumb.appendChild(a);
 				} else {
@@ -791,19 +958,27 @@
 				take(ev.dataTransfer && ev.dataTransfer.files);
 			});
 			fileIn.addEventListener('change', function () { take(fileIn.files); });
-			doc.addEventListener('dragover', function (ev) {
-				if (ev.dataTransfer && Array.prototype.slice.call(ev.dataTransfer.types || []).indexOf('Files') >= 0) {
-					ev.preventDefault();
-					drop.classList.add('fm-drop-over');
-				}
-			});
-			doc.addEventListener('drop', function (ev) {
-				if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length) {
-					ev.preventDefault();
-					drop.classList.remove('fm-drop-over');
-					if (!ev.target.closest('.fm-drop')) { take(ev.dataTransfer.files); }
-				}
-			});
+			drop._take = take;
+			if (!dropBound) {
+				dropBound = true;
+				doc.addEventListener('dragover', function (ev) {
+					var zone = doc.querySelector('.fm .fm-drop');
+					if (!zone) { return; }
+					if (ev.dataTransfer && Array.prototype.slice.call(ev.dataTransfer.types || []).indexOf('Files') >= 0) {
+						ev.preventDefault();
+						zone.classList.add('fm-drop-over');
+					}
+				});
+				doc.addEventListener('drop', function (ev) {
+					var zone = doc.querySelector('.fm .fm-drop');
+					if (!zone) { return; }
+					if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length) {
+						ev.preventDefault();
+						zone.classList.remove('fm-drop-over');
+						if (!ev.target.closest('.fm-drop') && typeof zone._take === 'function') { zone._take(ev.dataTransfer.files); }
+					}
+				});
+			}
 		}
 
 		var bar = el('div', 'fm-bar');
@@ -814,7 +989,13 @@
 			b.appendChild(el('span', null, svg(icon)));
 			b.appendChild(txt('span', null, label));
 			if (!src) { b.disabled = true; b.classList.add('fm-off'); }
-			else {
+			else if (key === 'refresh' || key === 'dot') {
+				b.addEventListener('click', function () {
+					var form = key === 'refresh' ? doc.forms.form_refresh : doc.forms.formffile_update_toggle_dot;
+					if (form) { submitListingForm(form, key !== 'refresh'); }
+					else { clickLegacy(src); }
+				});
+			} else {
 				b.addEventListener('click', function () { clickLegacy(src); });
 			}
 			bar.appendChild(b);
@@ -913,6 +1094,7 @@
 			upRow.appendChild(el('span', 'fm-type', svg('up')));
 			var upA = el('a', 'fm-name');
 			upA.href = up.href;
+			upA.setAttribute('data-kloxo-nobusy', '');
 			upA.textContent = '..';
 			upA.title = 'Up';
 			upRow.appendChild(upA);
@@ -925,7 +1107,7 @@
 			upRow.addEventListener('click', function (ev) {
 				if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) { return; }
 				if (ev.target.closest && ev.target.closest('a')) { return; }
-				win.location = up.href;
+				openFolder(up.href, true);
 			});
 		}
 
@@ -966,6 +1148,9 @@
 			if (r.href) {
 				nm = el('a', 'fm-name');
 				nm.href = r.href;
+				if (r.kind === 'folder' || r.kind === 'up' || r.kind === 'link') {
+					nm.setAttribute('data-kloxo-nobusy', '');
+				}
 			} else { nm = el('span', 'fm-name'); }
 			nm.textContent = (r.name === '__zip' && r.kind === 'folder') ? 'Zipped files' : (r.name || r.id);
 			row.appendChild(nm);
@@ -1020,6 +1205,10 @@
 				if (!r.href) { return; }
 				if (ev.metaKey || ev.ctrlKey) {
 					win.open(r.href, '_blank');
+					return;
+				}
+				if (r.kind === 'folder' || r.kind === 'up' || r.kind === 'link') {
+					openFolder(r.href, true);
 					return;
 				}
 				win.location = r.href;
@@ -1665,6 +1854,24 @@
 	function showLegacy() {
 		doc.documentElement.classList.remove('at-fm-page');
 	}
+	function onListingClick(ev) {
+		if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) { return; }
+		var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+		if (!a || !a.closest('.fm')) { return; }
+		if (a.closest('.fm-pager')) {
+			var form = pagerForm(a);
+			if (!form) { return; }
+			ev.preventDefault();
+			submitListingForm(form, true);
+			return;
+		}
+		if (a.classList.contains('fm-cr') || a.classList.contains('fm-name') && a.closest('.fm-k-folder, .fm-k-up, .fm-k-link')) {
+			var href = a.getAttribute('href') || '';
+			if (!href || href.indexOf('javascript:') === 0) { return; }
+			ev.preventDefault();
+			openFolder(href, true);
+		}
+	}
 	function run() {
 		if (!doc.body || !doc.body.classList.contains('atlas')) { showLegacy(); return; }
 		if (doc.documentElement.classList.contains('at-embed')) { showLegacy(); return; }
@@ -1687,6 +1894,13 @@
 			showLegacy();
 		}
 	}
+	doc.addEventListener('click', onListingClick, true);
+	win.addEventListener('popstate', function () {
+		if (!doc.documentElement.classList.contains('at-fm') && !doc.querySelector('.fm')) { return; }
+		openFolder(win.location.href, false);
+	});
+	try { win.history.replaceState({ kloxoFm: 1 }, '', win.location.href); } catch (e) {}
+	win.AtlasFiles.openFolder = openFolder;
 	if (doc.readyState === 'loading') { doc.addEventListener('DOMContentLoaded', run); }
 	else { run(); }
 })();

@@ -17,6 +17,7 @@ html.at-js.at-fm-page:not(.at-fm):not(.at-embed) body.atlas .div_tab_block {
 body.atlas .fm { margin: 4px 0 0; text-align: left; color: var(--ink); visibility: visible !important; }
 body.atlas .fm-body { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px; align-items: start; }
 body.atlas .fm-main { min-width: 0; }
+body.atlas .fm.fm-nav .fm-main { opacity: .55; }
 body.atlas .fm-tree {
 	border: 1px solid var(--line); border-radius: 14px; background: var(--surface);
 	padding: 8px 6px 10px; max-height: min(70vh, 720px); overflow: auto;
