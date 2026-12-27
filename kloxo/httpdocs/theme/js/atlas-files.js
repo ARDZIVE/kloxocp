@@ -172,7 +172,9 @@
 		oo.forEach(function (step, i) {
 			if (!step) { return; }
 			q.push('frm_o_o[' + i + '][class]=' + encodeURIComponent(step.class || ''));
-			q.push('frm_o_o[' + i + '][nname]=' + encodeURIComponent(step.nname || ''));
+			if (step.nname) {
+				q.push('frm_o_o[' + i + '][nname]=' + encodeURIComponent(step.nname));
+			}
 		});
 		q.push('dir=' + encodeURIComponent(dir || '/'));
 		return base + (base.indexOf('?') >= 0 ? '&' : '?') + q.join('&');
@@ -192,10 +194,11 @@
 			cache[dir] = win.fetch(treeUrl(d, dir), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
 				.then(function (res) { return res.json(); })
 				.then(function (body) {
-					if (!body || !body.ok || !Array.isArray(body.folders)) { return []; }
+					if (!body || !body.ok || !Array.isArray(body.folders)) {
+						throw new Error('tree');
+					}
 					return body.folders.filter(function (f) { return f && f.name && f.path; });
-				})
-				.catch(function () { return []; });
+				});
 			return cache[dir];
 		}
 		function hrefOf(folder) {
@@ -241,6 +244,10 @@
 					}
 					twist.hidden = false;
 					folders.forEach(function (child) { addNode(kids, child, depth + 1); });
+				}).catch(function () {
+					kids.textContent = '';
+					twist.hidden = true;
+					setOpen(false);
 				});
 			}
 			twist.addEventListener('click', function () {
@@ -279,6 +286,9 @@
 				return;
 			}
 			folders.forEach(function (folder) { addNode(root, folder, 0); });
+		}).catch(function () {
+			root.textContent = '';
+			side.appendChild(txt('p', 'fm-tree-empty', 'Folders unavailable'));
 		});
 		return side;
 	}

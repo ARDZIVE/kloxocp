@@ -62,14 +62,10 @@ foreach ($raw as $step) {
 	}
 	$class = isset($step['class']) && is_string($step['class']) ? strtolower($step['class']) : '';
 	$name = isset($step['nname']) && is_string($step['nname']) ? $step['nname'] : '';
-	if ($class === '' || !preg_match('/^[a-z][a-z0-9_]{0,40}$/', $class) || $name === '' || strlen($name) > 1024 || str_contains($name, "\0") || str_contains($name, '..')) {
+	if ($class === '' || !preg_match('/^[a-z][a-z0-9_]{0,40}$/', $class) || strlen($name) > 1024 || str_contains($name, "\0") || str_contains($name, '..')) {
 		kloxo_file_tree_out(array('ok' => false, 'error' => 'bad request'), 400);
 	}
-	try {
-		$next = $object->getFromList($class, $name);
-	} catch (Throwable $e) {
-		kloxo_file_tree_out(array('ok' => false, 'error' => 'forbidden'), 403);
-	}
+	$next = KloxoFileTree::childObject($object, $class, $name);
 	if (!is_object($next)) {
 		kloxo_file_tree_out(array('ok' => false, 'error' => 'forbidden'), 403);
 	}

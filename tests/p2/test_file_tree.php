@@ -69,6 +69,30 @@ $php = (string) file_get_contents($root . '/kloxo/httpdocs/theme/lbin/file-tree.
 check(str_contains($js, 'function buildTree') && str_contains($js, 'fm-tree') && str_contains($css, '.fm-tree'), 'the File Manager list mounts a folder tree');
 check(str_contains($php, "ttype'] ?? '')") || str_contains($php, 'foldersFromStat'), 'the tree endpoint asks for folders only');
 check(str_contains($php, 'isPanelFileManager'), 'the tree endpoint stays on the panel File Manager');
+check(str_contains($php, 'childObject'), 'the tree endpoint opens a single object that has no name in the URL');
+check(!str_contains($php, "\$name === '' || strlen(\$name)"), 'a missing object name is not rejected before the walk');
+
+echo "== single object path\n";
+$leaf = new class {
+	public string $nname = 'tree.test';
+};
+$parent = new class($leaf) {
+	public object $leaf;
+	public function __construct(object $leaf) { $this->leaf = $leaf; }
+	public function isSingleObject(string $class): bool { return $class === 'web'; }
+	public function getObject(string $class): object { return $this->leaf; }
+	public function getFromList(string $class, string $name): object
+	{
+		$o = new stdClass();
+		$o->nname = $name;
+		return $o;
+	}
+};
+$opened = KloxoFileTree::childObject($parent, 'web', '');
+check(is_object($opened) && ($opened->nname ?? '') === 'tree.test', 'an empty name opens the single web object');
+$listed = KloxoFileTree::childObject($parent, 'ffile', '/');
+check(is_object($listed) && ($listed->nname ?? '') === '/', 'a named file manager step still uses the list');
+check(KloxoFileTree::childObject($parent, 'domain', '') === null, 'an empty name is refused when the child is not a single object');
 
 echo "\n$ok passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

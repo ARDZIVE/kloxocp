@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122705",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "Atlas: Support domain File Manager URLs with omitted single web object names in tree navigation",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122704",
         "date": "2026-12-27",
         "items": [

@@ -115,4 +115,40 @@ final class KloxoFileTree
 
 		return str_starts_with($fullReal, rtrim($rootReal, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR);
 	}
+
+	/**
+	 * Next object on a File Manager path.
+	 * Domain File Manager URLs omit the name of a single object (web, and
+	 * sometimes the domain's file manager). An empty name opens that object.
+	 *
+	 * @param object $object
+	 * @return object|null
+	 */
+	public static function childObject($object, string $class, string $name)
+	{
+		if (!is_object($object) || $class === '') {
+			return null;
+		}
+		try {
+			if ($name !== '') {
+				if (!method_exists($object, 'getFromList')) {
+					return null;
+				}
+				$next = $object->getFromList($class, $name);
+
+				return is_object($next) ? $next : null;
+			}
+			if (!method_exists($object, 'isSingleObject') || !$object->isSingleObject($class)) {
+				return null;
+			}
+			if (!method_exists($object, 'getObject')) {
+				return null;
+			}
+			$next = $object->getObject($class);
+
+			return is_object($next) ? $next : null;
+		} catch (Throwable $e) {
+			return null;
+		}
+	}
 }
