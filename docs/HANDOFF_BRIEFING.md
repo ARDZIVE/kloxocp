@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122711**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122712**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -360,12 +360,23 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     closed folder, collapsing Users switches it back) in light and dark.
     The disclosure chevron was checked on that tree: a shut node points
     right, Users expanded points down, and collapsing Users points right
-    again, in light and dark. Live Ubuntu is UNVERIFIED. Content tabs and toolbar commands use human labels
+    again, in light and dark. The chevron button has no border.
+    List rows are 36px tall and alternate the surface and surface-2
+    backgrounds. Checked on the sandbox localhost File Manager
+    (`/`, `/etc`, `/etc/ssh`) in light, dark, and 390px; filter `ssh`
+    restriped the visible rows. Live Ubuntu is UNVERIFIED. Content tabs and toolbar commands use human labels
     (File Manager, Permissions, Ownership, Disk Usage, Upload,
     Thumbnail; T Hidden, New dir, New file, Copy, Cut, Paste, Trash,
-    Remove, Zip, Refresh, Show All), not `Update_perm`. The selection
-    bar covers the toolbar, so the first tick does not push the file
-    rows down. Copy, Cut and Paste use the legacy toolbar links, whose
+    Remove, Zip, Refresh, Show All), not `Update_perm`. The command row
+    is icon-only: each action is a 42px button with a 22px icon, and
+    hovering or focusing it shows the Atlas name popover. A checkbox
+    tick highlights the row and leaves the command row in place.
+    Checked on the sandbox localhost File Manager: no selection bar,
+    42px icon buttons with no labels, Copy and New folder popovers,
+    a tick left the first row at the same place, Copy saved the clip
+    and enabled Paste, and New folder opened its form, in light, dark,
+    and 390px. Live Ubuntu is UNVERIFIED. Copy,
+    Cut and Paste use the legacy toolbar links, whose
     href is `javascript:storevalue` and whose action is on the form.
     Paste stays off until something has been copied or cut. Zip writes
     `<name>-YYYY-mm-dd-HHMMSS.zip` into `__zip/` in the current folder
@@ -952,7 +963,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122711 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122712 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1618,7 +1629,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122711**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122712**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

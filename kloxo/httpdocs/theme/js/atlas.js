@@ -2450,7 +2450,8 @@
 		tipEl.classList.add('on');
 	}
 	function tipTarget(n) {
-		return n && n.closest ? n.closest('td.collist a.insidelist') : null;
+		if (!n || !n.closest) { return null; }
+		return n.closest('td.collist a.insidelist') || n.closest('.fm-tool-wrap');
 	}
 	function initTips() {
 		if (tipsOn) { return; }

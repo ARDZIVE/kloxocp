@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122712",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "Atlas: Redesign File Manager toolbar to icon-only buttons with hover tooltips and compact alternating rows",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122711",
         "date": "2026-12-27",
         "items": [

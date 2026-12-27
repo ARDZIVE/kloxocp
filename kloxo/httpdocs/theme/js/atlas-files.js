@@ -1011,16 +1011,6 @@
 		return map;
 	}
 	function clickLegacy(a) { if (a) { a.click(); } }
-	function startDownload(href, name) {
-		if (!href) { return; }
-		var a = doc.createElement('a');
-		a.href = href;
-		a.setAttribute('download', name || '');
-		a.setAttribute('data-kloxo-nobusy', '');
-		doc.body.appendChild(a);
-		a.click();
-		a.parentNode.removeChild(a);
-	}
 
 	function buildList() {
 		var content = contentEl();
@@ -1175,10 +1165,12 @@
 		function tbtn(key, icon, label, danger) {
 			var src = tools[key];
 			var off = !src || /kloxo-tb-off|_inactive/.test((src.className || '') + ' ' + (src.getAttribute('href') || '') + ' ' + toolBlob(src).h);
+			var wrap = el('span', 'fm-tool-wrap');
+			wrap.setAttribute('data-at-tip', label);
 			var b = el('button', 'fm-tool' + (danger ? ' fm-danger' : '') + (off ? ' fm-off' : ''));
 			b.type = 'button';
+			b.setAttribute('aria-label', label);
 			b.appendChild(el('span', null, svg(icon)));
-			b.appendChild(txt('span', null, label));
 			if (off) { b.disabled = true; }
 			else if (key === 'refresh' || key === 'dot') {
 				b.addEventListener('click', function () {
@@ -1190,7 +1182,8 @@
 			} else {
 				b.addEventListener('click', function () { clickLegacy(src); });
 			}
-			bar.appendChild(b);
+			wrap.appendChild(b);
+			bar.appendChild(wrap);
 			return b;
 		}
 		if (canWrite) {
@@ -1212,35 +1205,6 @@
 		search.appendChild(sin);
 		bar.appendChild(search);
 		toolsBox.appendChild(bar);
-
-		var sel = el('div', 'fm-selbar');
-		sel.hidden = true;
-		var selN = txt('span', 'fm-sel-n', '');
-		sel.appendChild(selN);
-		function sbtn(lab, fn, danger) {
-			var b = el('button', 'fm-tool' + (danger ? ' fm-danger' : ''));
-			b.type = 'button';
-			b.textContent = lab;
-			b.addEventListener('click', fn);
-			sel.appendChild(b);
-			return b;
-		}
-		sbtn('Permissions', function () {
-			var first = rows.filter(function (r) { return r.cb.checked && r.permHref; })[0];
-			if (first) { openFmModal('perm', first.permHref, first.name); }
-		});
-		sbtn('Download', function () {
-			var first = rows.filter(function (r) { return r.cb.checked && r.downloadHref; })[0];
-			if (first) { startDownload(first.downloadHref, first.name); }
-		});
-		sbtn('Copy', function () { clickLegacy(tools.copy); });
-		sbtn('Cut', function () { clickLegacy(tools.cut); });
-		var pasteSel = sbtn('Paste', function () { clickLegacy(tools.paste); });
-		var pasteSrc = tools.paste;
-		var pasteOff = !pasteSrc || pasteSrc.tagName !== 'A' || /kloxo-tb-off|_inactive/.test((pasteSrc.className || '') + ' ' + toolBlob(pasteSrc).h);
-		if (pasteOff) { pasteSel.disabled = true; pasteSel.classList.add('fm-off'); }
-		sbtn('Trash', function () { clickLegacy(tools.trash); }, true);
-		toolsBox.appendChild(sel);
 		main.appendChild(toolsBox);
 
 		function zippedName() {
@@ -1314,10 +1278,6 @@
 		empty.hidden = rows.length > 0;
 
 		function updateSel() {
-			var n = rows.filter(function (r) { return r.cb.checked; }).length;
-			sel.hidden = n === 0;
-			toolsBox.classList.toggle('fm-picking', n > 0);
-			selN.textContent = n === 1 ? '1 selected' : n + ' selected';
 			rowEls.forEach(function (n0) { n0.classList.toggle('fm-checked', n0._row.cb.checked); });
 		}
 
@@ -1429,6 +1389,15 @@
 			}
 		}
 		if (upRow) { list.insertBefore(upRow, list.firstChild); }
+		function stripeRows() {
+			var n = 0;
+			Array.prototype.forEach.call(list.children, function (row) {
+				if (!row.classList || !row.classList.contains('fm-row') || row.hidden) { return; }
+				row.classList.toggle('fm-alt', (n % 2) === 1);
+				n++;
+			});
+		}
+		stripeRows();
 		main.appendChild(list);
 		main.appendChild(empty);
 		sin.addEventListener('input', function () {
@@ -1439,6 +1408,7 @@
 				row.hidden = !v;
 				if (v) { n++; }
 			});
+			stripeRows();
 			empty.hidden = n > 0;
 			if (!n && rows.length) {
 				empty.querySelector('b').textContent = 'No files match';
