@@ -1142,6 +1142,83 @@
 		});
 		return n;
 	}
+	function cleanFolderPath(path) {
+		path = String(path || '');
+		if (path.charAt(0) !== '/' || path.length > 1024 || path.indexOf('..') !== -1 || path.indexOf('\\') !== -1 || path.indexOf('\0') !== -1) {
+			return '';
+		}
+		return path;
+	}
+	function activeGatorPath() {
+		var frame = doc.querySelector('iframe.fm-gator-frame');
+		if (!frame) { return ''; }
+		var frameDoc = null;
+		try { frameDoc = frame.contentDocument; } catch (e) { frameDoc = null; }
+		if (!frameDoc) { return ''; }
+		var crumbs = gatorCrumbs(frameDoc);
+		var path = crumbs.length ? cleanFolderPath(crumbs[crumbs.length - 1].path || '/') : '';
+		if (path) { return path; }
+		try {
+			var hash = String(frame.contentWindow.location.hash || '').replace(/^#/, '');
+			return cleanFolderPath(hash ? decodeURIComponent(hash) : '/');
+		} catch (e2) {
+			return '';
+		}
+	}
+	function withFolderPath(href, path) {
+		path = cleanFolderPath(path);
+		if (!href || !path) { return href; }
+		var url;
+		try { url = new URL(href, win.location.href); } catch (e) { return href; }
+		var last = -1;
+		url.searchParams.forEach(function (value, key) {
+			var match = /^frm_o_o\[(\d+)\]\[class\]$/.exec(key);
+			if (match && value === 'ffile') { last = parseInt(match[1], 10); }
+		});
+		if (last >= 0) {
+			url.searchParams.set('frm_o_o[' + last + '][nname]', path);
+		} else if (url.searchParams.get('l[class]') === 'ffile' || url.searchParams.has('l[nname]')) {
+			url.searchParams.set('l[class]', 'ffile');
+			url.searchParams.set('l[nname]', path);
+		} else {
+			return href;
+		}
+		return url.pathname + url.search + url.hash;
+	}
+	function isUploadHref(href) {
+		return /(?:^|[?&])(?:frm_subaction|sa)=upload(?:_s)?(?:&|$)/.test(String(href || ''));
+	}
+	function syncUploadTab(path) {
+		path = cleanFolderPath(path);
+		if (!path) { return; }
+		Array.prototype.forEach.call(doc.querySelectorAll('.fm-seg a'), function (a) {
+			var href = a.getAttribute('href') || '';
+			if (!isUploadHref(href) && !a.getAttribute('data-fm-upload-base')) { return; }
+			if (!a.getAttribute('data-fm-upload-base')) {
+				a.setAttribute('data-fm-upload-base', href);
+			}
+			a.setAttribute('href', withFolderPath(a.getAttribute('data-fm-upload-base'), path));
+		});
+	}
+	function openListedFolder(frame, d) {
+		var path = cleanFolderPath(d && d.path ? d.path : '/');
+		if (!path || path === '/') { return; }
+		var tries = 0;
+		function go() {
+			tries += 1;
+			var frameDoc = null;
+			try { frameDoc = frame.contentDocument; } catch (e) { frameDoc = null; }
+			if (frameDoc && frameDoc.querySelector('.file-table')) {
+				try {
+					var hash = String(frame.contentWindow.location.hash || '').replace(/^#/, '');
+					if (hash !== path) { frame.contentWindow.location.hash = path; }
+				} catch (e2) {}
+				return;
+			}
+			if (tries < 40) { win.setTimeout(go, 100); }
+		}
+		go();
+	}
 	function openGatorPath(path) {
 		var frame = doc.querySelector('iframe.fm-gator-frame');
 		if (!frame) { return; }
@@ -1160,9 +1237,11 @@
 			var frameDoc = null;
 			try { frameDoc = frame.contentDocument; } catch (e) { frameDoc = null; }
 			if (!frameDoc || !frameDoc.querySelector('.file-table')) { return; }
-			var next = folderCard(d, gatorCrumbs(frameDoc), gatorCount(frameDoc), true);
+			var crumbs = gatorCrumbs(frameDoc);
+			var next = folderCard(d, crumbs, gatorCount(frameDoc), true);
 			if (hero.parentNode) { hero.parentNode.replaceChild(next, hero); }
 			hero = next;
+			syncUploadTab(crumbs.length ? crumbs[crumbs.length - 1].path : '/');
 		}
 		function schedule() {
 			if (timer) { return; }
@@ -1172,12 +1251,14 @@
 			}, 40);
 		}
 		frame.addEventListener('load', function () {
+			openListedFolder(frame, d);
 			paint();
 			try {
 				var watch = new MutationObserver(schedule);
 				watch.observe(frame.contentDocument.documentElement, { childList: true, subtree: true });
 			} catch (e) {}
 		});
+		openListedFolder(frame, d);
 	}
 	function buildFilegator(url) {
 		var content = contentEl();
@@ -2122,6 +2203,7 @@
 			});
 			doc.addEventListener('drop', function (ev) {
 				dropHint.classList.remove('fm-drop-over');
+				if (sec.getAttribute('data-fm-gator-upload') === '1') { return; }
 				var files = ev.dataTransfer && ev.dataTransfer.files;
 				if (!files || !files.length) { return; }
 				ev.preventDefault();
@@ -2138,6 +2220,80 @@
 		}
 		mount(content, sec);
 		hideTabs();
+		enhanceGatorUpload(sec, local, d);
+	}
+	function loadPanelUpload(done) {
+		if (win.KloxoFileUpload) { done(); return; }
+		var existing = doc.querySelector('script[data-fm-upload]');
+		if (existing) {
+			existing.addEventListener('load', done);
+			return;
+		}
+		var script = doc.createElement('script');
+		script.src = '/theme/js/filegator-panel.js';
+		script.setAttribute('data-fm-upload', '1');
+		script.onload = done;
+		doc.head.appendChild(script);
+	}
+	function enhanceGatorUpload(sec, local, d) {
+		if (!local || !sec) { return; }
+		fetch('/filegator/api/auth/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (res) {
+			if (!res.ok) { return; }
+			loadPanelUpload(function () {
+				if (!win.KloxoFileUpload) { return; }
+				var cardEl = local.closest('.fm-up-card');
+				if (!cardEl || cardEl.querySelector('.fm-upload-choice')) { return; }
+				sec.setAttribute('data-fm-gator-upload', '1');
+				var dest = cleanFolderPath(d && d.path ? d.path : '/') || '/';
+				var sub = cardEl.querySelector('.fm-card-h p');
+				if (sub) { sub.textContent = 'Choose files, or a folder to keep its subfolders.'; }
+				local.classList.add('fm-hide');
+				var box = el('div', 'fm-upload-choice');
+				var status = txt('p', 'fm-upload-status', '');
+				status.hidden = true;
+				function pick(kind) {
+					var input = doc.createElement('input');
+					input.type = 'file';
+					input.multiple = true;
+					if (kind === 'folder') {
+						input.webkitdirectory = true;
+						input.setAttribute('webkitdirectory', '');
+					}
+					input.hidden = true;
+					input.addEventListener('change', function () {
+						var files = input.files;
+						if (!files || !files.length) { return; }
+						status.hidden = false;
+						status.textContent = 'Uploading…';
+						win.KloxoFileUpload.uploadSelection(files, dest, function (n, total, name) {
+							status.textContent = 'Uploading ' + name + ' (' + n + ' of ' + total + ')';
+						}).then(function (result) {
+							var parts = [];
+							if (result.stored) { parts.push(result.stored + (result.stored === 1 ? ' file uploaded' : ' files uploaded')); }
+							if (result.skipped) { parts.push(result.skipped + ' skipped'); }
+							if (result.failed) { parts.push(result.failed + ' failed'); }
+							status.textContent = parts.join(', ') || 'Nothing uploaded';
+						}).catch(function (err) {
+							status.textContent = err && err.message ? err.message : 'Upload failed';
+						});
+					});
+					cardEl.appendChild(input);
+					input.click();
+				}
+				function choice(label, kind) {
+					var btn = el('button', 'fm-save', label);
+					btn.type = 'button';
+					btn.addEventListener('click', function () { pick(kind); });
+					box.appendChild(btn);
+				}
+				choice('Files', 'files');
+				choice('Folder', 'folder');
+				box.appendChild(status);
+				cardEl.appendChild(box);
+				var dropHint = sec.querySelector('.fm-drop-mini b');
+				if (dropHint) { dropHint.textContent = 'You can also drop files or a folder on this page'; }
+			});
+		}).catch(function () {});
 	}
 
 	/* ---------- thumbnail / new dir / new file / rename ---------- */
@@ -2321,6 +2477,13 @@
 		if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) { return; }
 		var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
 		if (!a || !a.closest('.fm')) { return; }
+		if (a.closest('.fm-seg') && isUploadHref(a.getAttribute('href') || a.getAttribute('data-fm-upload-base') || '')) {
+			var uploadPath = activeGatorPath();
+			if (uploadPath) {
+				a.setAttribute('href', withFolderPath(a.getAttribute('data-fm-upload-base') || a.getAttribute('href') || '', uploadPath));
+			}
+			return;
+		}
 		if (a.closest('.fm-pager')) {
 			var form = pagerForm(a);
 			if (!form) { return; }

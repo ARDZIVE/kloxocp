@@ -703,7 +703,7 @@
 	}
 
 	function remember(url, body) {
-		if (!body) {
+		if (!body || document.documentElement.getAttribute('data-kloxo-folder-upload') === '1') {
 			return;
 		}
 		if (isApi(url, '/api/files/rename') && safePath(body.from) && safePath(body.to)) {
@@ -856,5 +856,1326 @@
 		document.addEventListener('DOMContentLoaded', startUndo);
 	} else {
 		startUndo();
+	}
+})();
+
+/*
+ * Move asks for a destination and waits for Confirm. A click on a folder
+ * only selects it, so a mis-click does not move the files.
+ */
+(function () {
+	var pending = false;
+	var committing = false;
+	var chosen = '';
+
+	function dialog() {
+		return document.querySelector('.tree-dialog');
+	}
+
+	function markMove(ev) {
+		var btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+		if (!btn) {
+			return;
+		}
+		if (btn.id === 'btn-batch-move' || btn.getAttribute('data-action') === 'move') {
+			pending = true;
+			committing = false;
+			chosen = '';
+		} else if (btn.id === 'btn-batch-copy' || btn.getAttribute('data-action') === 'copy') {
+			pending = false;
+		}
+	}
+
+	function paintChoice(box) {
+		Array.prototype.forEach.call(box.querySelectorAll('.tree-name'), function (name) {
+			name.classList.toggle('kloxo-move-pick', name.getAttribute('data-path') === chosen);
+		});
+		var hint = box.querySelector('.kloxo-move-hint');
+		var go = box.querySelector('#kloxo-move-confirm');
+		if (hint) {
+			hint.textContent = chosen ? ('Move to ' + chosen) : 'Select a folder, then confirm.';
+		}
+		if (go) {
+			go.disabled = !chosen;
+		}
+	}
+
+	function arm(box) {
+		if (!box || box.getAttribute('data-kloxo-move') === '1') {
+			return;
+		}
+		box.setAttribute('data-kloxo-move', '1');
+		var title = box.querySelector('.dialog-title');
+		if (title) {
+			title.textContent = 'Move';
+		}
+		var hint = document.createElement('p');
+		hint.className = 'kloxo-move-hint';
+		hint.textContent = 'Select a folder, then confirm.';
+		var body = box.querySelector('.tree-body') || box.querySelector('.tree-list');
+		if (body && body.parentNode) {
+			body.parentNode.insertBefore(hint, body);
+		} else {
+			box.appendChild(hint);
+		}
+		var actions = box.querySelector('.dialog-actions');
+		if (actions && !box.querySelector('#kloxo-move-confirm')) {
+			var go = document.createElement('button');
+			go.type = 'button';
+			go.id = 'kloxo-move-confirm';
+			go.className = 'button button-primary';
+			go.textContent = 'Confirm';
+			go.disabled = true;
+			go.addEventListener('click', function () {
+				if (!chosen) {
+					return;
+				}
+				var target = null;
+				Array.prototype.forEach.call(box.querySelectorAll('.tree-name'), function (name) {
+					if (!target && name.getAttribute('data-path') === chosen) {
+						target = name;
+					}
+				});
+				if (!target) {
+					return;
+				}
+				committing = true;
+				pending = false;
+				target.click();
+			});
+			actions.insertBefore(go, actions.firstChild);
+		}
+		paintChoice(box);
+	}
+
+	function disarm() {
+		pending = false;
+		committing = false;
+		chosen = '';
+	}
+
+	document.addEventListener('click', function (ev) {
+		markMove(ev);
+		var box = dialog();
+		if (!box || !pending || committing) {
+			return;
+		}
+		var name = ev.target && ev.target.closest ? ev.target.closest('.tree-dialog .tree-name') : null;
+		if (!name || !box.contains(name)) {
+			return;
+		}
+		ev.preventDefault();
+		ev.stopImmediatePropagation();
+		chosen = name.getAttribute('data-path') || '';
+		paintChoice(box);
+	}, true);
+
+	function watch() {
+		var box = dialog();
+		if (box && pending) {
+			arm(box);
+		} else if (!box && !committing) {
+			disarm();
+		}
+	}
+
+	function start() {
+		var observer = new MutationObserver(watch);
+		observer.observe(document.documentElement, { childList: true, subtree: true });
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', start);
+	} else {
+		start();
+	}
+})();
+
+/*
+ * The row Actions menu gets Ownership. The modal shows the owner and group
+ * of that file or folder.
+ */
+(function () {
+	var lastPath = '';
+
+	function pathFromEvent(ev) {
+		var row = ev.target && ev.target.closest ? ev.target.closest('tr') : null;
+		var box = row ? row.querySelector('.row-check') : null;
+		var path = box ? (box.getAttribute('data-path') || '') : '';
+		if (path.charAt(0) === '/' && path.indexOf('..') === -1) {
+			lastPath = path;
+		}
+	}
+
+	function row(label, value) {
+		var line = document.createElement('div');
+		line.className = 'kloxo-owner-row';
+		var key = document.createElement('span');
+		key.className = 'kloxo-owner-key';
+		key.textContent = label;
+		var val = document.createElement('span');
+		val.className = 'kloxo-owner-val';
+		val.textContent = value;
+		line.appendChild(key);
+		line.appendChild(val);
+		return line;
+	}
+
+	function closeOwner() {
+		var root = document.getElementById('kloxo-owner-modal');
+		if (root && root.parentNode) {
+			root.parentNode.removeChild(root);
+		}
+		document.removeEventListener('keydown', onOwnerKey, true);
+	}
+
+	function onOwnerKey(ev) {
+		if (ev.key === 'Escape') {
+			ev.preventDefault();
+			closeOwner();
+		}
+	}
+
+	function showOwner(info) {
+		closeOwner();
+		var root = document.createElement('div');
+		root.id = 'kloxo-owner-modal';
+		root.className = 'dialog-root';
+		root.setAttribute('role', 'dialog');
+		root.setAttribute('aria-modal', 'true');
+		root.setAttribute('aria-labelledby', 'kloxo-owner-title');
+		var dialog = document.createElement('div');
+		dialog.className = 'dialog';
+		var head = document.createElement('div');
+		head.className = 'dialog-header';
+		var title = document.createElement('h2');
+		title.id = 'kloxo-owner-title';
+		title.className = 'dialog-title';
+		title.textContent = 'Ownership';
+		var close = document.createElement('button');
+		close.type = 'button';
+		close.className = 'dialog-close';
+		close.setAttribute('aria-label', 'Close');
+		close.textContent = '×';
+		close.addEventListener('click', closeOwner);
+		head.appendChild(title);
+		head.appendChild(close);
+		var body = document.createElement('div');
+		body.className = 'kloxo-owner-body';
+		if (!info || !info.ok) {
+			var err = document.createElement('p');
+			err.textContent = info && info.error ? String(info.error) : 'Ownership is not available.';
+			body.appendChild(err);
+		} else {
+			body.appendChild(row('Name', String(info.name || '')));
+			body.appendChild(row('Path', String(info.path || '')));
+			body.appendChild(row('Owner', String(info.owner || '') + ' (' + String(info.uid) + ')'));
+			body.appendChild(row('Group', String(info.group || '') + ' (' + String(info.gid) + ')'));
+		}
+		var actions = document.createElement('div');
+		actions.className = 'dialog-actions';
+		var done = document.createElement('button');
+		done.type = 'button';
+		done.className = 'button';
+		done.textContent = 'Close';
+		done.addEventListener('click', closeOwner);
+		actions.appendChild(done);
+		dialog.appendChild(head);
+		dialog.appendChild(body);
+		dialog.appendChild(actions);
+		root.appendChild(dialog);
+		root.addEventListener('click', function (ev) {
+			if (ev.target === root) {
+				closeOwner();
+			}
+		});
+		document.body.appendChild(root);
+		document.addEventListener('keydown', onOwnerKey, true);
+		done.focus();
+	}
+
+	function openOwner(path) {
+		fetch('/theme/lbin/file-owner.php?path=' + encodeURIComponent(path), {
+			credentials: 'same-origin',
+			headers: { Accept: 'application/json' }
+		}).then(function (res) {
+			return res.json();
+		}).then(showOwner).catch(function () {
+			showOwner({ ok: false, error: 'Ownership is not available.' });
+		});
+	}
+
+	function addOwnership(menu) {
+		if (!menu || menu.querySelector('[data-action="ownership"]') || !lastPath) {
+			return;
+		}
+		var item = document.createElement('button');
+		item.type = 'button';
+		item.className = 'row-menu-item';
+		item.setAttribute('role', 'menuitem');
+		item.setAttribute('data-action', 'ownership');
+		var icon = document.createElement('span');
+		icon.className = 'row-menu-icon';
+		icon.textContent = '👤';
+		var label = document.createElement('span');
+		label.textContent = 'Ownership';
+		item.appendChild(icon);
+		item.appendChild(label);
+		item.addEventListener('click', function (ev) {
+			ev.preventDefault();
+			ev.stopPropagation();
+			var path = lastPath;
+			if (menu.parentNode) {
+				menu.parentNode.removeChild(menu);
+			}
+			openOwner(path);
+		});
+		var del = menu.querySelector('[data-action="delete"]');
+		if (del) {
+			menu.insertBefore(item, del);
+		} else {
+			menu.appendChild(item);
+		}
+	}
+
+	document.addEventListener('click', pathFromEvent, true);
+	document.addEventListener('contextmenu', pathFromEvent, true);
+
+	function watch() {
+		var menu = document.querySelector('.row-menu');
+		if (menu) {
+			addOwnership(menu);
+		}
+	}
+
+	function start() {
+		var observer = new MutationObserver(watch);
+		observer.observe(document.documentElement, { childList: true, subtree: true });
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', start);
+	} else {
+		start();
+	}
+})();
+
+/*
+ * The folder column is open on a wide screen until the user closes it.
+ * Its width is dragged from the edge and remembered.
+ */
+(function () {
+	var TREE_KEY = 'kloxo.fm.folders';
+	var WIDTH_KEY = 'kloxo.fm.treewidth';
+	var MIN = 140;
+	var MAX = 480;
+	var DEFAULT = 224;
+	var opened = false;
+	var dragging = false;
+
+	function narrow() {
+		return Boolean(window.matchMedia && window.matchMedia('(max-width: 720px)').matches);
+	}
+
+	function stored(key) {
+		try {
+			return localStorage.getItem(key) || '';
+		} catch (e) {
+			return '';
+		}
+	}
+
+	function save(key, value) {
+		try {
+			localStorage.setItem(key, value);
+		} catch (e) {}
+	}
+
+	function clamp(width) {
+		var body = document.querySelector('.browser-body');
+		var cap = MAX;
+		if (body && body.clientWidth > 0) {
+			cap = Math.min(MAX, Math.max(MIN, Math.floor(body.clientWidth * 0.6)));
+		}
+		if (width < MIN) {
+			return MIN;
+		}
+		if (width > cap) {
+			return cap;
+		}
+		return width;
+	}
+
+	function readWidth() {
+		var n = parseInt(stored(WIDTH_KEY), 10);
+		if (!n) {
+			return DEFAULT;
+		}
+		return clamp(n);
+	}
+
+	function liveWidth() {
+		var panel = document.getElementById('tree-panel');
+		var n = panel ? parseInt(panel.style.width, 10) : 0;
+		if (!n) {
+			return readWidth();
+		}
+		return clamp(n);
+	}
+
+	function applyWidth(width) {
+		var panel = document.getElementById('tree-panel');
+		var split = document.getElementById('kloxo-tree-split');
+		var next = clamp(width);
+		document.documentElement.style.setProperty('--kloxo-tree-width', next + 'px');
+		if (panel) {
+			panel.style.flexBasis = next + 'px';
+			panel.style.width = next + 'px';
+		}
+		if (split) {
+			split.setAttribute('aria-valuenow', String(next));
+			split.setAttribute('aria-valuemin', String(MIN));
+			split.setAttribute('aria-valuemax', String(clamp(MAX)));
+		}
+		return next;
+	}
+
+	function ensureSplit() {
+		var panel = document.getElementById('tree-panel');
+		if (!panel || document.getElementById('kloxo-tree-split')) {
+			return;
+		}
+		var split = document.createElement('div');
+		split.id = 'kloxo-tree-split';
+		split.className = 'kloxo-tree-split';
+		split.setAttribute('role', 'separator');
+		split.setAttribute('aria-orientation', 'vertical');
+		split.setAttribute('aria-label', 'Folder column width');
+		split.tabIndex = 0;
+		split.addEventListener('pointerdown', function (ev) {
+			if (narrow() || ev.button !== 0) {
+				return;
+			}
+			ev.preventDefault();
+			dragging = true;
+			split.setPointerCapture(ev.pointerId);
+			document.documentElement.classList.add('kloxo-tree-dragging');
+		});
+		split.addEventListener('pointermove', function (ev) {
+			if (!dragging) {
+				return;
+			}
+			var panelBox = panel.getBoundingClientRect();
+			applyWidth(Math.round(ev.clientX - panelBox.left));
+		});
+		function endDrag(ev) {
+			if (!dragging) {
+				return;
+			}
+			dragging = false;
+			document.documentElement.classList.remove('kloxo-tree-dragging');
+			save(WIDTH_KEY, String(applyWidth(liveWidth())));
+			if (ev && split.hasPointerCapture && split.hasPointerCapture(ev.pointerId)) {
+				split.releasePointerCapture(ev.pointerId);
+			}
+		}
+		split.addEventListener('pointerup', endDrag);
+		split.addEventListener('pointercancel', endDrag);
+		split.addEventListener('dblclick', function () {
+			save(WIDTH_KEY, String(applyWidth(DEFAULT)));
+		});
+		split.addEventListener('keydown', function (ev) {
+			var width = readWidth();
+			if (ev.key === 'ArrowLeft') {
+				width -= 16;
+			} else if (ev.key === 'ArrowRight') {
+				width += 16;
+			} else if (ev.key === 'Home') {
+				width = DEFAULT;
+			} else {
+				return;
+			}
+			ev.preventDefault();
+			save(WIDTH_KEY, String(applyWidth(width)));
+		});
+		panel.appendChild(split);
+	}
+
+	function browserReady() {
+		var view = document.querySelector('.browser-view');
+		var btn = document.getElementById('btn-tree');
+		if (!view || view.classList.contains('hidden') || !btn || btn.classList.contains('hidden')) {
+			return false;
+		}
+		return true;
+	}
+
+	function openDefault() {
+		if (opened || narrow() || stored(TREE_KEY) === 'closed' || !browserReady()) {
+			return;
+		}
+		var panel = document.getElementById('tree-panel');
+		var btn = document.getElementById('btn-tree');
+		if (!panel || !btn) {
+			return;
+		}
+		opened = true;
+		if (panel.classList.contains('hidden')) {
+			btn.click();
+		}
+		applyWidth(readWidth());
+	}
+
+	function syncTreeButton() {
+		var btn = document.getElementById('btn-tree');
+		var panel = document.getElementById('tree-panel');
+		if (!btn || !panel) {
+			return;
+		}
+		var open = !panel.classList.contains('hidden');
+		btn.classList.toggle('is-active', open);
+		btn.setAttribute('aria-pressed', open ? 'true' : 'false');
+	}
+
+	function rememberToggle() {
+		var btn = document.getElementById('btn-tree');
+		if (!btn || btn.getAttribute('data-kloxo-folders') === '1') {
+			return;
+		}
+		btn.setAttribute('data-kloxo-folders', '1');
+		btn.addEventListener('click', function () {
+			window.setTimeout(function () {
+				var panel = document.getElementById('tree-panel');
+				var open = panel && !panel.classList.contains('hidden') && !narrow();
+				save(TREE_KEY, open ? 'open' : 'closed');
+				if (open) {
+					applyWidth(readWidth());
+				}
+				syncTreeButton();
+			}, 0);
+		});
+	}
+
+	function start() {
+		ensureSplit();
+		applyWidth(readWidth());
+		rememberToggle();
+		openDefault();
+		syncTreeButton();
+		var observer = new MutationObserver(function () {
+			ensureSplit();
+			rememberToggle();
+			openDefault();
+			syncTreeButton();
+		});
+		observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', start);
+	} else {
+		start();
+	}
+})();
+
+/*
+ * Upload asks for files or a folder. A folder keeps its subfolders under
+ * the folder that is open. FileGator's own picker sends only the file name.
+ */
+(function () {
+	var busy = false;
+	var collisionPolicy = '';
+	var csrfCache = '';
+
+	function apiRoot() {
+		var base = String(document.baseURI || '');
+		if (base.indexOf('/filegator') !== -1 || document.getElementById('btn-upload') || document.querySelector('.browser-view')) {
+			return base.replace(/\/$/, '');
+		}
+		return '/filegator';
+	}
+
+	function apiUrl(path) {
+		return apiRoot() + path;
+	}
+
+	function cookieToken(raw) {
+		var parts = String(raw || '').split(';');
+		for (var i = 0; i < parts.length; i++) {
+			var bit = parts[i].trim();
+			if (bit.indexOf('filegator_csrf=') === 0) {
+				return decodeURIComponent(bit.slice('filegator_csrf='.length));
+			}
+		}
+		return '';
+	}
+
+	function csrf() {
+		return cookieToken(document.cookie) || csrfCache;
+	}
+
+	function ensureCsrf() {
+		var token = csrf();
+		if (token) {
+			return Promise.resolve(token);
+		}
+		return new Promise(function (resolve) {
+			var frame = document.createElement('iframe');
+			frame.hidden = true;
+			frame.src = apiRoot() + '/';
+			var done = false;
+			function finish(value) {
+				if (done) {
+					return;
+				}
+				done = true;
+				csrfCache = value || '';
+				if (frame.parentNode) {
+					frame.parentNode.removeChild(frame);
+				}
+				resolve(csrfCache);
+			}
+			frame.onload = function () {
+				var value = '';
+				try {
+					value = cookieToken(frame.contentDocument.cookie);
+				} catch (e) {
+					value = '';
+				}
+				finish(value);
+			};
+			document.body.appendChild(frame);
+			window.setTimeout(function () { finish(''); }, 8000);
+		});
+	}
+
+	function safeFolder(path) {
+		path = String(path || '');
+		if (path.charAt(0) !== '/' || path.length > 1024 || path.indexOf('..') !== -1 || path.indexOf('\\') !== -1 || path.indexOf('\0') !== -1) {
+			return '';
+		}
+		return path.replace(/\/+$/, '') || '/';
+	}
+
+	function safeRelative(rel) {
+		rel = String(rel || '').replace(/\\/g, '/');
+		if (!rel || rel.charAt(0) === '/' || rel.indexOf('..') !== -1 || rel.indexOf('\0') !== -1) {
+			return '';
+		}
+		var parts = rel.split('/');
+		var kept = [];
+		for (var i = 0; i < parts.length; i++) {
+			var part = parts[i];
+			if (!part || part === '.') {
+				continue;
+			}
+			if (part === '..' || part === '.kloxo-undo' || part.length > 255) {
+				return '';
+			}
+			kept.push(part);
+		}
+		return kept.join('/');
+	}
+
+	function parentRel(rel) {
+		var at = rel.lastIndexOf('/');
+		return at === -1 ? '' : rel.slice(0, at);
+	}
+
+	function joinPath(parent, name) {
+		if (!name) {
+			return parent;
+		}
+		return (parent === '/' ? '' : parent) + '/' + name;
+	}
+
+	function currentFolder() {
+		var hash = '';
+		try {
+			hash = decodeURIComponent(String(window.location.hash || '').replace(/^#/, ''));
+		} catch (e) {
+			hash = '';
+		}
+		return safeFolder(hash || '/') || '/';
+	}
+
+	function readPayload(res) {
+		return res.text().then(function (text) {
+			var payload = null;
+			if (text) {
+				try { payload = JSON.parse(text); } catch (e) { payload = null; }
+			}
+			var message = payload && payload.error && payload.error.message ? payload.error.message : '';
+			return { ok: res.ok, status: res.status, data: payload ? payload.data : null, message: message };
+		});
+	}
+
+	function request(method, path, body, form) {
+		var headers = { Accept: 'application/json' };
+		var token = csrf();
+		if (method !== 'GET' && token) {
+			headers['X-CSRF-Token'] = token;
+		}
+		var init = { method: method, credentials: 'same-origin', headers: headers };
+		if (form) {
+			init.body = body;
+		} else if (body) {
+			headers['Content-Type'] = 'application/json';
+			init.body = JSON.stringify(body);
+		}
+		return fetch(apiUrl(path), init).then(readPayload).then(function (res) {
+			if (res.status === 403 && method !== 'GET') {
+				return fetch(apiUrl('/api/auth/me'), { credentials: 'same-origin' }).then(function () {
+					var again = csrf();
+					if (again) {
+						headers['X-CSRF-Token'] = again;
+					}
+					return fetch(apiUrl(path), init).then(readPayload);
+				});
+			}
+			return res;
+		});
+	}
+
+	function listDir(path) {
+		return request('GET', '/api/files?path=' + encodeURIComponent(path)).then(function (res) {
+			if (!res.ok || !res.data) {
+				throw new Error(res.message || 'Could not read the folder');
+			}
+			return res.data;
+		});
+	}
+
+	function mkdir(parent, name) {
+		return request('POST', '/api/files/mkdir', { parent: parent, name: name, on_collision: 'refuse' }).then(function (res) {
+			if (res.ok) {
+				return;
+			}
+			if (res.status !== 409) {
+				throw new Error(res.message || 'Could not create ' + name);
+			}
+			return listDir(parent).then(function (listing) {
+				var entries = listing.entries || [];
+				for (var i = 0; i < entries.length; i++) {
+					if (entries[i].name === name && entries[i].type === 'dir') {
+						return;
+					}
+				}
+				throw new Error(name + ' already exists as a file');
+			});
+		});
+	}
+
+	function ensureDir(path) {
+		path = safeFolder(path);
+		if (!path || path === '/') {
+			return Promise.resolve();
+		}
+		var parts = path.split('/').filter(Boolean);
+		var parent = '/';
+		var chain = Promise.resolve();
+		parts.forEach(function (name) {
+			chain = chain.then(function () {
+				return mkdir(parent, name).then(function () {
+					parent = joinPath(parent, name);
+				});
+			});
+		});
+		return chain;
+	}
+
+	function identifierFor(file, dest) {
+		var raw = dest + '/' + file.name + '/' + file.size + '/' + file.lastModified;
+		var hash = 0;
+		for (var i = 0; i < raw.length; i++) {
+			hash = ((hash * 31) + raw.charCodeAt(i)) | 0;
+		}
+		return 'up' + Math.abs(hash).toString(36) + file.size.toString(36);
+	}
+
+	function askCollision(name) {
+		if (collisionPolicy) {
+			return Promise.resolve(collisionPolicy);
+		}
+		return new Promise(function (resolve) {
+			var root = document.createElement('div');
+			root.id = 'kloxo-upload-collision';
+			root.className = 'dialog-root';
+			root.setAttribute('role', 'dialog');
+			root.setAttribute('aria-modal', 'true');
+			var dialog = document.createElement('div');
+			dialog.className = 'dialog';
+			var title = document.createElement('h2');
+			title.className = 'dialog-title';
+			title.textContent = 'File exists';
+			var message = document.createElement('p');
+			message.className = 'dialog-message';
+			message.textContent = 'A file with this name already exists: ' + name;
+			var apply = document.createElement('label');
+			apply.className = 'kloxo-upload-apply';
+			var box = document.createElement('input');
+			box.type = 'checkbox';
+			var applyText = document.createElement('span');
+			applyText.textContent = 'Apply to the remaining files';
+			apply.appendChild(box);
+			apply.appendChild(applyText);
+			var actions = document.createElement('div');
+			actions.className = 'dialog-actions';
+			function finish(choice) {
+				if (choice && box.checked) {
+					collisionPolicy = choice;
+				}
+				if (root.parentNode) {
+					root.parentNode.removeChild(root);
+				}
+				resolve(choice);
+			}
+			function button(label, choice, cls) {
+				var btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = cls || 'button';
+				btn.textContent = label;
+				btn.addEventListener('click', function () { finish(choice); });
+				actions.appendChild(btn);
+			}
+			button('Skip', 'skip');
+			button('Keep both', 'upcount', 'button button-primary');
+			button('Replace', 'replace', 'button button-danger');
+			dialog.appendChild(title);
+			dialog.appendChild(message);
+			dialog.appendChild(apply);
+			dialog.appendChild(actions);
+			root.appendChild(dialog);
+			root.addEventListener('click', function (ev) {
+				if (ev.target === root) {
+					finish('skip');
+				}
+			});
+			document.body.appendChild(root);
+		});
+	}
+
+	function uploadOne(file, dest, chunkSize, maxSize, onBytes) {
+		if (maxSize > 0 && file.size > maxSize) {
+			return Promise.reject(new Error(file.name + ' is larger than the upload limit'));
+		}
+		var step = chunkSize > 0 ? chunkSize : 1048576;
+		var total = Math.max(1, Math.ceil(file.size / step));
+		var ident = identifierFor(file, dest);
+		var policy = '';
+		function send(chunk) {
+			var start = (chunk - 1) * step;
+			var end = Math.min(start + step, file.size);
+			var form = new FormData();
+			form.append('resumableFilename', file.name);
+			form.append('resumableRelativePath', dest);
+			form.append('resumableIdentifier', ident);
+			form.append('resumableChunkNumber', String(chunk));
+			form.append('resumableTotalChunks', String(total));
+			form.append('resumableTotalSize', String(file.size));
+			form.append('file', file.slice(start, end), file.name);
+			if (policy) {
+				form.append('resumableOnCollision', policy);
+			}
+			return request('POST', '/api/files/upload', form, true).then(function (res) {
+				if (res.status === 409 && !policy) {
+					return askCollision(file.name).then(function (choice) {
+						if (!choice || choice === 'skip') {
+							return 'skipped';
+						}
+						policy = choice;
+						return send(chunk);
+					});
+				}
+				if (!res.ok) {
+					throw new Error(res.message || 'Upload failed');
+				}
+				if (onBytes) {
+					onBytes(end);
+				}
+				if (chunk < total) {
+					return send(chunk + 1);
+				}
+				return 'stored';
+			});
+		}
+		return send(1);
+	}
+
+	function relativeOf(file) {
+		return safeRelative(file._kloxoRelative || file.webkitRelativePath || file.name || '');
+	}
+
+	function uploadSelection(fileList, dest, onProgress) {
+		dest = safeFolder(dest || currentFolder());
+		if (!dest) {
+			return Promise.reject(new Error('That folder cannot receive an upload.'));
+		}
+		var files = [];
+		Array.prototype.forEach.call(fileList || [], function (file) {
+			var rel = relativeOf(file);
+			if (rel) {
+				files.push({ file: file, rel: rel });
+			}
+		});
+		if (!files.length) {
+			return Promise.resolve({ stored: 0, skipped: 0, failed: 0 });
+		}
+		var dirs = {};
+		files.forEach(function (item) {
+			var dir = parentRel(item.rel);
+			while (dir) {
+				dirs[dir] = true;
+				dir = parentRel(dir);
+			}
+		});
+		var ordered = Object.keys(dirs).sort(function (a, b) {
+			return a.split('/').length - b.split('/').length || (a < b ? -1 : 1);
+		});
+		var result = { stored: 0, skipped: 0, failed: 0 };
+		var totalBytes = 0;
+		var sentBytes = 0;
+		files.forEach(function (item) {
+			totalBytes += item.file.size || 0;
+		});
+		collisionPolicy = '';
+		document.documentElement.setAttribute('data-kloxo-folder-upload', '1');
+		var chain = ensureCsrf().then(function () {
+			return request('GET', '/api/config');
+		}).then(function (res) {
+			var cfg = res.ok && res.data ? res.data : {};
+			return { chunk: cfg.upload_chunk_size || 1048576, max: cfg.upload_max_size || 0 };
+		}).catch(function () {
+			return { chunk: 1048576, max: 0 };
+		});
+		ordered.forEach(function (dir) {
+			chain = chain.then(function (cfg) {
+				return ensureDir(joinPath(dest, dir)).then(function () { return cfg; });
+			});
+		});
+		files.forEach(function (item, index) {
+			chain = chain.then(function (cfg) {
+				var folder = parentRel(item.rel);
+				var target = folder ? joinPath(dest, folder) : dest;
+				var fileStart = sentBytes;
+				if (onProgress) {
+					onProgress(index + 1, files.length, item.rel, totalBytes ? Math.round((sentBytes / totalBytes) * 100) : 0);
+				}
+				return uploadOne(item.file, target, cfg.chunk, cfg.max, function (sent) {
+					sentBytes = fileStart + sent;
+					if (onProgress) {
+						var pct = totalBytes ? Math.round((sentBytes / totalBytes) * 100) : 100;
+						onProgress(index + 1, files.length, item.rel, Math.min(100, pct));
+					}
+				}).then(function (state) {
+					sentBytes = fileStart + (item.file.size || 0);
+					if (state === 'skipped') {
+						result.skipped += 1;
+					} else {
+						result.stored += 1;
+					}
+					return cfg;
+				}).catch(function () {
+					sentBytes = fileStart + (item.file.size || 0);
+					result.failed += 1;
+					return cfg;
+				});
+			});
+		});
+		return chain.then(function () {
+			document.documentElement.removeAttribute('data-kloxo-folder-upload');
+			return result;
+		}, function (err) {
+			document.documentElement.removeAttribute('data-kloxo-folder-upload');
+			throw err;
+		});
+	}
+
+	function refreshList() {
+		var btn = document.getElementById('btn-refresh');
+		if (btn) {
+			btn.click();
+		}
+	}
+
+	var barTimer = null;
+	var panelWatch = null;
+
+	function ensureBar() {
+		var search = document.getElementById('header-search');
+		var bar = document.getElementById('kloxo-upload-bar');
+		if (bar || !search || !search.parentNode) {
+			return bar;
+		}
+		bar = document.createElement('div');
+		bar.id = 'kloxo-upload-bar';
+		bar.hidden = true;
+		bar.setAttribute('role', 'status');
+		bar.setAttribute('aria-live', 'polite');
+		var label = document.createElement('span');
+		label.className = 'kloxo-upload-label';
+		var track = document.createElement('span');
+		track.className = 'kloxo-upload-track';
+		var fill = document.createElement('span');
+		fill.className = 'kloxo-upload-fill';
+		track.appendChild(fill);
+		var pct = document.createElement('span');
+		pct.className = 'kloxo-upload-pct';
+		bar.appendChild(label);
+		bar.appendChild(track);
+		bar.appendChild(pct);
+		search.insertAdjacentElement('afterend', bar);
+		return bar;
+	}
+
+	function paintBar(pct, text, state) {
+		var bar = ensureBar();
+		if (!bar) {
+			return;
+		}
+		var value = Math.max(0, Math.min(100, Math.round(pct || 0)));
+		bar.hidden = false;
+		bar.classList.toggle('is-done', state === 'done');
+		bar.classList.toggle('is-failed', state === 'failed');
+		bar.querySelector('.kloxo-upload-label').textContent = text || '';
+		bar.querySelector('.kloxo-upload-fill').style.width = value + '%';
+		bar.querySelector('.kloxo-upload-pct').textContent = value + '%';
+		bar.setAttribute('aria-valuenow', String(value));
+	}
+
+	function hideBar() {
+		var bar = document.getElementById('kloxo-upload-bar');
+		if (bar) {
+			bar.hidden = true;
+			bar.classList.remove('is-done', 'is-failed');
+		}
+	}
+
+	function hideBarSoon() {
+		window.clearTimeout(barTimer);
+		barTimer = window.setTimeout(hideBar, 4000);
+	}
+
+	function showStatus(text, pct, state) {
+		if (!text) {
+			hideBar();
+			return;
+		}
+		paintBar(pct == null ? 0 : pct, text, state || '');
+	}
+
+	function finishUpload(result) {
+		var parts = [];
+		if (result.stored) {
+			parts.push(result.stored + (result.stored === 1 ? ' file uploaded' : ' files uploaded'));
+		}
+		if (result.skipped) {
+			parts.push(result.skipped + ' skipped');
+		}
+		if (result.failed) {
+			parts.push(result.failed + ' failed');
+		}
+		var failed = result.failed > 0 && result.stored === 0;
+		paintBar(failed ? 0 : 100, parts.join(', ') || 'Nothing uploaded', failed ? 'failed' : 'done');
+		refreshList();
+		hideBarSoon();
+	}
+
+	function runUpload(files, dest) {
+		if (busy || !files || !files.length) {
+			return Promise.resolve();
+		}
+		busy = true;
+		window.clearTimeout(barTimer);
+		paintBar(0, 'Uploading', '');
+		return uploadSelection(files, dest, function (n, total, name, pct) {
+			paintBar(pct || 0, 'Uploading ' + name, '');
+		}).then(finishUpload).catch(function (err) {
+			paintBar(0, err && err.message ? err.message : 'Upload failed', 'failed');
+			hideBarSoon();
+		}).then(function () {
+			busy = false;
+		});
+	}
+
+	function panelActive() {
+		var pause = document.getElementById('upload-pause');
+		return !!(pause && !pause.hidden);
+	}
+
+	var clearingPanel = false;
+
+	function syncPanelBar() {
+		if (busy || clearingPanel) {
+			return;
+		}
+		var panel = document.getElementById('upload-panel');
+		if (!panel || panel.classList.contains('hidden')) {
+			return;
+		}
+		var fill = document.getElementById('upload-overall-fill');
+		var pct = fill ? parseFloat(fill.style.width) || 0 : 0;
+		var failed = panel.querySelector('.upload-row[data-state="failed"]');
+		if (panelActive()) {
+			window.clearTimeout(barTimer);
+			paintBar(pct, 'Uploading', '');
+			return;
+		}
+		if (failed) {
+			paintBar(pct, 'Upload failed', 'failed');
+		} else {
+			paintBar(100, 'Upload complete', 'done');
+		}
+		hideBarSoon();
+		var close = document.getElementById('upload-close');
+		if (close) {
+			clearingPanel = true;
+			close.click();
+			clearingPanel = false;
+		}
+	}
+
+	function watchPanel() {
+		var panel = document.getElementById('upload-panel');
+		if (!panel || panelWatch) {
+			ensureBar();
+			return;
+		}
+		panelWatch = new MutationObserver(syncPanelBar);
+		panelWatch.observe(panel, { attributes: true, childList: true, subtree: true, attributeFilter: ['class', 'style', 'hidden'] });
+		ensureBar();
+	}
+
+	function gatorFileInput() {
+		var inputs = document.querySelectorAll('input[type="file"]');
+		for (var i = 0; i < inputs.length; i++) {
+			var input = inputs[i];
+			if (input.id === 'kloxo-upload-folder' || input.id === 'kloxo-upload-files') {
+				continue;
+			}
+			if (input.multiple && !input.webkitdirectory) {
+				return input;
+			}
+		}
+		return null;
+	}
+
+	function folderInput() {
+		var input = document.getElementById('kloxo-upload-folder');
+		if (input) {
+			return input;
+		}
+		input = document.createElement('input');
+		input.type = 'file';
+		input.id = 'kloxo-upload-folder';
+		input.multiple = true;
+		input.webkitdirectory = true;
+		input.setAttribute('webkitdirectory', '');
+		input.hidden = true;
+		input.addEventListener('change', function () {
+			var files = Array.prototype.slice.call(input.files || []);
+			input.value = '';
+			runUpload(files, currentFolder());
+		});
+		document.body.appendChild(input);
+		return input;
+	}
+
+	function closeChoice() {
+		var root = document.getElementById('kloxo-upload-choice');
+		if (root && root.parentNode) {
+			root.parentNode.removeChild(root);
+		}
+		document.removeEventListener('keydown', onChoiceKey, true);
+	}
+
+	function onChoiceKey(ev) {
+		if (ev.key === 'Escape') {
+			ev.preventDefault();
+			closeChoice();
+		}
+	}
+
+	function openChoice() {
+		closeChoice();
+		var root = document.createElement('div');
+		root.id = 'kloxo-upload-choice';
+		root.className = 'dialog-root';
+		root.setAttribute('role', 'dialog');
+		root.setAttribute('aria-modal', 'true');
+		root.setAttribute('aria-labelledby', 'kloxo-upload-title');
+		var dialog = document.createElement('div');
+		dialog.className = 'dialog';
+		var head = document.createElement('div');
+		head.className = 'dialog-header';
+		var title = document.createElement('h2');
+		title.id = 'kloxo-upload-title';
+		title.className = 'dialog-title';
+		title.textContent = 'Upload';
+		var close = document.createElement('button');
+		close.type = 'button';
+		close.className = 'dialog-close';
+		close.setAttribute('aria-label', 'Close');
+		close.textContent = '×';
+		close.addEventListener('click', closeChoice);
+		head.appendChild(title);
+		head.appendChild(close);
+		var hint = document.createElement('p');
+		hint.className = 'dialog-message';
+		hint.textContent = 'Choose files, or a folder to keep its subfolders.';
+		var choices = document.createElement('div');
+		choices.className = 'kloxo-upload-choices';
+		function choice(label, detail, run) {
+			var btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'button kloxo-upload-choice';
+			var strong = document.createElement('strong');
+			strong.textContent = label;
+			var span = document.createElement('span');
+			span.textContent = detail;
+			btn.appendChild(strong);
+			btn.appendChild(span);
+			btn.addEventListener('click', function () {
+				closeChoice();
+				run();
+			});
+			choices.appendChild(btn);
+		}
+		choice('Files', 'Pick one or more files', function () {
+			var input = gatorFileInput();
+			if (input) {
+				input.click();
+			}
+		});
+		choice('Folder', 'Pick a folder and its subfolders', function () {
+			folderInput().click();
+		});
+		dialog.appendChild(head);
+		dialog.appendChild(hint);
+		dialog.appendChild(choices);
+		root.appendChild(dialog);
+		root.addEventListener('click', function (ev) {
+			if (ev.target === root) {
+				closeChoice();
+			}
+		});
+		document.body.appendChild(root);
+		document.addEventListener('keydown', onChoiceKey, true);
+		choices.querySelector('button').focus();
+	}
+
+	function readEntry(entry, prefix) {
+		return new Promise(function (resolve) {
+			if (!entry) {
+				resolve([]);
+				return;
+			}
+			if (entry.isFile) {
+				entry.file(function (file) {
+					try {
+						file._kloxoRelative = prefix + file.name;
+					} catch (e) {}
+					resolve([file]);
+				}, function () { resolve([]); });
+				return;
+			}
+			if (!entry.isDirectory) {
+				resolve([]);
+				return;
+			}
+			var reader = entry.createReader();
+			var all = [];
+			function batch() {
+				reader.readEntries(function (children) {
+					if (!children.length) {
+						resolve(all);
+						return;
+					}
+					var chain = Promise.resolve();
+					Array.prototype.forEach.call(children, function (child) {
+						chain = chain.then(function () {
+							return readEntry(child, prefix + entry.name + '/').then(function (files) {
+								all = all.concat(files);
+							});
+						});
+					});
+					chain.then(batch);
+				}, function () { resolve(all); });
+			}
+			batch();
+		});
+	}
+
+	function onUploadClick(ev) {
+		var btn = ev.target && ev.target.closest ? ev.target.closest('#btn-upload') : null;
+		if (!btn || btn.classList.contains('hidden')) {
+			return;
+		}
+		ev.preventDefault();
+		ev.stopPropagation();
+		ev.stopImmediatePropagation();
+		openChoice();
+	}
+
+	function onDrop(ev) {
+		if (!document.getElementById('btn-upload') || !ev.dataTransfer || !ev.dataTransfer.items) {
+			return;
+		}
+		var entries = [];
+		var hasDir = false;
+		for (var i = 0; i < ev.dataTransfer.items.length; i++) {
+			var item = ev.dataTransfer.items[i];
+			var entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+			if (!entry) {
+				continue;
+			}
+			entries.push(entry);
+			if (entry.isDirectory) {
+				hasDir = true;
+			}
+		}
+		if (!hasDir) {
+			return;
+		}
+		ev.preventDefault();
+		ev.stopPropagation();
+		ev.stopImmediatePropagation();
+		var dest = currentFolder();
+		var chain = Promise.resolve([]);
+		entries.forEach(function (entry) {
+			chain = chain.then(function (files) {
+				return readEntry(entry, '').then(function (more) {
+					if (!entry.isDirectory) {
+						more.forEach(function (file) {
+							try { file._kloxoRelative = file.name; } catch (e) {}
+						});
+					}
+					return files.concat(more);
+				});
+			});
+		});
+		chain.then(function (files) {
+			runUpload(files, dest);
+		});
+	}
+
+	function startUpload() {
+		document.addEventListener('click', onUploadClick, true);
+		window.addEventListener('drop', onDrop, true);
+		folderInput();
+		watchPanel();
+		var ready = new MutationObserver(watchPanel);
+		ready.observe(document.documentElement, { childList: true, subtree: true });
+	}
+
+	window.KloxoFileUpload = {
+		uploadSelection: uploadSelection,
+		currentFolder: currentFolder
+	};
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', startUpload);
+	} else {
+		startUpload();
 	}
 })();

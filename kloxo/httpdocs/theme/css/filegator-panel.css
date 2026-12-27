@@ -201,6 +201,44 @@ body {
 	cursor: default;
 }
 
+.kloxo-move-hint {
+	margin: 0 0 8px;
+	color: var(--text-light);
+	font: 13px/1.4 var(--font-sans);
+}
+
+.tree-dialog .tree-name.kloxo-move-pick {
+	outline: 2px solid var(--primary);
+	outline-offset: -2px;
+	border-radius: 8px;
+}
+
+#kloxo-move-confirm:disabled {
+	opacity: .45;
+	cursor: default;
+}
+
+#kloxo-owner-modal .kloxo-owner-body {
+	display: grid;
+	gap: 8px;
+	margin: 4px 0 12px;
+}
+
+#kloxo-owner-modal .kloxo-owner-row {
+	display: grid;
+	grid-template-columns: 72px 1fr;
+	gap: 12px;
+	font: 14px/1.4 var(--font-sans);
+}
+
+#kloxo-owner-modal .kloxo-owner-key {
+	color: var(--text-light);
+}
+
+#kloxo-owner-modal .kloxo-owner-val {
+	overflow-wrap: anywhere;
+}
+
 .kloxo-fg-pager {
 	display: flex;
 	flex-wrap: wrap;
@@ -253,4 +291,174 @@ body {
 .kloxo-fg-pager-btn:disabled {
 	opacity: .45;
 	cursor: default;
+}
+
+#btn-tree.is-active,
+#btn-tree[aria-pressed="true"] {
+	background: var(--primary-light);
+	border-color: var(--primary);
+	color: var(--primary);
+}
+
+#btn-tree.is-active .icon-svg,
+#btn-tree[aria-pressed="true"] .icon-svg {
+	stroke: var(--primary);
+}
+
+#tree-panel:not(.hidden) {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	flex: 0 0 var(--kloxo-tree-width, 14rem);
+	width: var(--kloxo-tree-width, 14rem);
+	overflow: hidden;
+}
+
+#tree-panel .tree-panel-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+.kloxo-tree-split {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	width: 8px;
+	cursor: col-resize;
+	touch-action: none;
+	z-index: 2;
+}
+
+.kloxo-tree-split::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 3px;
+	width: 2px;
+	background: transparent;
+}
+
+.kloxo-tree-split:hover::after,
+.kloxo-tree-split:focus-visible::after,
+html.kloxo-tree-dragging .kloxo-tree-split::after {
+	background: var(--primary);
+}
+
+.kloxo-tree-split:focus-visible {
+	outline: none;
+}
+
+html.kloxo-tree-dragging,
+html.kloxo-tree-dragging * {
+	cursor: col-resize !important;
+	user-select: none !important;
+}
+
+#kloxo-upload-choice .kloxo-upload-choices {
+	display: grid;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+#kloxo-upload-choice .kloxo-upload-choice {
+	display: grid;
+	gap: 2px;
+	justify-items: start;
+	min-height: 52px;
+	padding: 8px 12px;
+	text-align: left;
+}
+
+#kloxo-upload-choice .kloxo-upload-choice span,
+.kloxo-upload-apply {
+	color: var(--text-light);
+	font: 13px/1.4 var(--font-sans);
+}
+
+.kloxo-upload-apply {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 8px 0;
+}
+
+#upload-panel {
+	display: none !important;
+}
+
+#kloxo-upload-bar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex: 1 1 180px;
+	min-width: 140px;
+	max-width: 280px;
+	margin-right: auto;
+	color: var(--text-light);
+	font: 12px/1.3 var(--font-sans);
+}
+
+#kloxo-upload-bar[hidden] {
+	display: none !important;
+}
+
+.kloxo-upload-label {
+	flex: 0 1 auto;
+	max-width: 9rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.kloxo-upload-track {
+	flex: 1 1 auto;
+	height: 6px;
+	border-radius: 999px;
+	background: var(--border-strong);
+	overflow: hidden;
+}
+
+.kloxo-upload-fill {
+	display: block;
+	height: 100%;
+	width: 0;
+	background: var(--primary);
+	transition: width 0.15s ease-out;
+}
+
+#kloxo-upload-bar.is-done .kloxo-upload-fill {
+	background: #1f8a4c;
+}
+
+#kloxo-upload-bar.is-failed .kloxo-upload-fill {
+	background: var(--danger);
+}
+
+.kloxo-upload-pct {
+	flex: none;
+	min-width: 2.4rem;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+	#kloxo-upload-bar {
+		flex: 1 1 100%;
+		max-width: none;
+		order: 3;
+	}
+
+	#tree-panel:not(.hidden) {
+		display: block;
+		flex: none;
+		width: min(18rem, 85vw);
+		overflow-y: auto;
+	}
+
+	.kloxo-tree-split {
+		display: none;
+	}
 }

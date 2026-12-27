@@ -391,6 +391,101 @@ final class KloxoFilegator
 	}
 
 	/**
+	 * A File Manager path: absolute, no parent segment, no NUL or backslash.
+	 */
+	public static function cleanEntryPath(string $path): ?string
+	{
+		$path = trim($path);
+		if ($path === '' || $path[0] !== '/' || strlen($path) > 1024) {
+			return null;
+		}
+		if (str_contains($path, "\0") || str_contains($path, '\\')) {
+			return null;
+		}
+		$path = preg_replace('#/+#', '/', $path) ?? '';
+		if ($path !== '/') {
+			$path = rtrim($path, '/');
+		}
+		if ($path === '' || $path[0] !== '/') {
+			return null;
+		}
+		foreach (explode('/', $path) as $seg) {
+			if ($seg === '.' || $seg === '..') {
+				return null;
+			}
+		}
+
+		return $path === '' ? null : $path;
+	}
+
+	/**
+	 * Owner and group of one item inside a File Manager root.
+	 *
+	 * @return array{ok:bool,error?:string,name?:string,path?:string,type?:string,owner?:string,group?:string,uid?:int,gid?:int,mode?:string}
+	 */
+	public static function ownership(string $home, string $path): array
+	{
+		$home = self::cleanHome($home);
+		$path = self::cleanEntryPath($path);
+		if ($home === null || $path === null) {
+			return array('ok' => false, 'error' => 'That path is not available.');
+		}
+		$homeReal = realpath($home);
+		if (!is_string($homeReal) || !is_dir($homeReal)) {
+			return array('ok' => false, 'error' => 'That folder is not available.');
+		}
+		$full = $homeReal === '/' ? $path : rtrim($homeReal, '/') . $path;
+		if (!file_exists($full) && !is_link($full)) {
+			return array('ok' => false, 'error' => 'That item is not available.');
+		}
+		$real = realpath($full);
+		if (!is_string($real)) {
+			$real = $full;
+		}
+		$inside = $homeReal === '/'
+			? str_starts_with($real, '/')
+			: ($real === $homeReal || str_starts_with($real, $homeReal . '/'));
+		if (!$inside) {
+			return array('ok' => false, 'error' => 'That path is not available.');
+		}
+		clearstatcache(true, $full);
+		$uid = @fileowner($full);
+		$gid = @filegroup($full);
+		$mode = @fileperms($full);
+		if (!is_int($uid) || !is_int($gid) || !is_int($mode)) {
+			return array('ok' => false, 'error' => 'Ownership is not available.');
+		}
+		$owner = (string) $uid;
+		$group = (string) $gid;
+		if (function_exists('posix_getpwuid')) {
+			$pw = @posix_getpwuid($uid);
+			if (is_array($pw) && isset($pw['name']) && is_string($pw['name']) && $pw['name'] !== '') {
+				$owner = $pw['name'];
+			}
+		}
+		if (function_exists('posix_getgrgid')) {
+			$gr = @posix_getgrgid($gid);
+			if (is_array($gr) && isset($gr['name']) && is_string($gr['name']) && $gr['name'] !== '') {
+				$group = $gr['name'];
+			}
+		}
+		$name = $path === '/' ? '/' : basename($path);
+		$type = is_link($full) ? 'link' : (is_dir($full) ? 'dir' : 'file');
+
+		return array(
+			'ok' => true,
+			'name' => $name,
+			'path' => $path,
+			'type' => $type,
+			'owner' => $owner,
+			'group' => $group,
+			'uid' => $uid,
+			'gid' => $gid,
+			'mode' => substr(sprintf('%o', $mode), -4),
+		);
+	}
+
+	/**
 	 * FileGator runs as root so it can open every account. Files it creates
 	 * under a customer home are given back to that home's owner.
 	 */

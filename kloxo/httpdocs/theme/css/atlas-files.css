@@ -465,6 +465,9 @@ html body.atlas .fm button.fm-save {
 html body.atlas .fm button.fm-save:hover { filter: brightness(1.05); }
 body.atlas .fm-up { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
 body.atlas .fm-up-card { min-width: 0; }
+body.atlas .fm-upload-choice { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+body.atlas .fm-upload-status { flex: 1 1 100%; margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+body.atlas .fm-upload-status[hidden] { display: none; }
 body.atlas .fm-up-card form { margin: 0; width: 100% !important; }
 body.atlas .fm-up-card form > div,
 body.atlas .fm-up-card form div[style*="width"] { width: 100% !important; max-width: 100% !important; box-sizing: border-box; border-color: transparent !important; background: transparent !important; }
