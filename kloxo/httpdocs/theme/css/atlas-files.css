@@ -39,7 +39,7 @@ body.atlas .fm-tree-x {
 	flex: none; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 0;
 	background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center;
 }
-body.atlas .fm-tree-x svg { width: 9px; height: 9px; transition: transform .12s ease; }
+body.atlas .fm-tree-x svg { width: 12px; height: 12px; transition: transform .12s ease; }
 body.atlas .fm-tree-x[aria-expanded="true"] svg { transform: rotate(90deg); }
 body.atlas .fm-tree-x[hidden] { visibility: hidden; display: grid !important; }
 body.atlas .fm-tree-f { display: grid; place-items: center; width: 16px; height: 16px; }

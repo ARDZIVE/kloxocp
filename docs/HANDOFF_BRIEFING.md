@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122710**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122711**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -342,7 +342,8 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     name of the single `web` object; the tree opens that object and
     lists its folders. The sidebar is a traditional tree: a closed folder
     when the branch is shut, an open folder when it is expanded, a
-    disclosure triangle, and dotted indent guides. Opening a folder keeps that tree on screen and
+    chevron that points right when the branch is shut and down when it
+    is open, and dotted indent guides. Opening a folder keeps that tree on screen and
     only replaces the file list. Opening a folder, the parent row, a path crumb, the
     tree, Refresh, Hidden, and the pager fetches that listing and
     rebuilds the File Manager in place; the address bar follows with
@@ -356,8 +357,10 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     stayed, with no Loading folders text) in light, dark, and 390px.
     The open and closed folder icons were checked on that same sandbox
     tree (Users expanded shows the open folder, Applications shows the
-    closed folder, collapsing Users switches it back) in light and dark;
-    live Ubuntu is UNVERIFIED. Content tabs and toolbar commands use human labels
+    closed folder, collapsing Users switches it back) in light and dark.
+    The disclosure chevron was checked on that tree: a shut node points
+    right, Users expanded points down, and collapsing Users points right
+    again, in light and dark. Live Ubuntu is UNVERIFIED. Content tabs and toolbar commands use human labels
     (File Manager, Permissions, Ownership, Disk Usage, Upload,
     Thumbnail; T Hidden, New dir, New file, Copy, Cut, Paste, Trash,
     Remove, Zip, Refresh, Show All), not `Update_perm`. The selection
@@ -949,7 +952,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122710 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122711 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1615,7 +1618,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122710**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122711**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

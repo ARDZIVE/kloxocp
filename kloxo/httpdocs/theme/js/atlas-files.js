@@ -334,7 +334,7 @@
 		var queued = false;
 		var rowsById = {};
 		function twistMark() {
-			return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4.2 11.2 8 6 11.8z" fill="currentColor"/></svg>';
+			return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.4 3.2 11.2 8 5.4 12.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 		}
 		function folderMarks() {
 			return svg('folder', 'fm-ic fm-ic-shut') + svg('folderOpen', 'fm-ic fm-ic-open');
