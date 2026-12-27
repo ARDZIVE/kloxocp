@@ -42,6 +42,11 @@ if ($domSrc !== '' && !preg_match('/\b(preg_replace|include_once)\s*\(/', $domSr
 } else {
 	$bad('apache domain template avoids parser-refused calls');
 }
+if (str_contains($domSrc, "preg_match('/^php[0-9]+\\.[0-9]+$/', \$phpselected)")) {
+	$ok('apache domain template validates phpselected before the socket path');
+} else {
+	$bad('apache domain template validates phpselected before the socket path');
+}
 
 $doc = $root . '/kloxo/httpdocs';
 $parse = $doc . '/lib/html/lib.php';
@@ -142,6 +147,60 @@ if (is_readable($sslSrc)) {
 	@rmdir($defaultdocroot . '/.well-known/acme-challenge');
 	@rmdir($defaultdocroot . '/.well-known');
 	@rmdir($defaultdocroot);
+}
+
+if (is_readable($parse)) {
+	if (!function_exists('log_log')) {
+		function log_log($a, $b = '')
+		{
+		}
+	}
+	require_once $parse;
+	$rendered = getParseInlinePhp($domSrc, array(
+		'domainname' => 'example.com',
+		'user' => 'bob',
+		'phpselected' => 'php8.3/../../tmp/evil',
+		'rootpath' => '/home/bob/example.com',
+		'webcache' => 'none',
+		'enablephp' => true,
+		'enablessl' => false,
+		'indexorder' => array('index.php'),
+		'serveraliases' => array(),
+		'parkdomains' => array(),
+		'certnamelist' => array('*' => 'default'),
+		'timeout' => '300',
+		'blockips' => array(),
+	));
+	$sock = '';
+	if (is_string($rendered) && preg_match('/proxy:unix:([^|]+)/', $rendered, $m)) {
+		$sock = $m[1];
+	}
+	if ($sock !== '' && !str_contains($sock, '..') && !str_contains($sock, '/tmp/')
+		&& preg_match('#^/run/php/example\\.com-php(\\.sock|[0-9]+\\.[0-9]+\\.sock)$#', $sock)) {
+		$ok('unsafe phpselected is not written into the Apache socket path');
+	} else {
+		$bad('unsafe phpselected is not written into the Apache socket path', $sock !== '' ? $sock : (string) $rendered);
+	}
+	$good = getParseInlinePhp($domSrc, array(
+		'domainname' => 'example.com',
+		'user' => 'bob',
+		'phpselected' => 'php8.3',
+		'rootpath' => '/home/bob/example.com',
+		'webcache' => 'none',
+		'enablephp' => true,
+		'enablessl' => false,
+		'indexorder' => array('index.php'),
+		'serveraliases' => array(),
+		'parkdomains' => array(),
+		'certnamelist' => array('*' => 'default'),
+		'timeout' => '300',
+		'blockips' => array(),
+	));
+	if (is_string($good) && str_contains($good, 'proxy:unix:/run/php/example.com-php8.3.sock|')) {
+		$ok('php8.3 stays in the Apache socket path');
+	} else {
+		$bad('php8.3 stays in the Apache socket path', (string) $good);
+	}
 }
 
 @unlink($tmpdir . '/default/index.html');

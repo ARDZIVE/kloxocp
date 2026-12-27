@@ -22,6 +22,10 @@ if ($domain === '' || $user === '') {
 if (!isset($phpselected) || !$phpselected) {
 	$phpselected = 'php';
 }
+$phpselected = strtolower(trim((string) $phpselected));
+if ($phpselected !== 'php' && !preg_match('/^php[0-9]+\.[0-9]+$/', $phpselected)) {
+	$phpselected = 'php';
+}
 if (!isset($timeout)) {
 	$timeout = '300';
 }
