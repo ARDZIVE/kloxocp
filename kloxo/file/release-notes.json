@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122719",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "File Manager: Add folder pagination, item count card, and undo functionality for file actions in the embedded FileGator interface",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122718",
         "date": "2026-12-27",
         "items": [

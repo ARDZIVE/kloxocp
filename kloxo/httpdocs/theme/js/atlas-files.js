@@ -1067,10 +1067,125 @@
 		if (first) { first.focus(); }
 	}
 
+	function crumbLabel(name) {
+		if (name === '/' || name === '' || name === 'Home') { return 'Home'; }
+		if (name === '__zip') { return 'Zipped files'; }
+		return name;
+	}
+	function folderCard(d, crumbs, count, gator) {
+		var hero = el('div', 'fm-hero');
+		hero.appendChild(el('div', 'fm-badge fm-badge-folder', svg('folder', 'fm-ic')));
+		var ht = el('div', 'fm-hero-txt');
+		var title = crumbs.length ? crumbs[crumbs.length - 1].name : (d.path || 'Files');
+		if (title === '/' || title === '' || (crumbs.length < 2 && (title === 'Home' || title === '/'))) {
+			title = d.parent ? d.parent : 'Home';
+		}
+		if (title === '__zip') { title = 'Zipped files'; }
+		ht.appendChild(txt('h2', null, title));
+		var crumb = el('nav', 'fm-crumbs');
+		crumb.setAttribute('aria-label', 'Path');
+		if (crumbs.length) {
+			crumbs.forEach(function (c, i) {
+				if (i) { crumb.appendChild(txt('span', 'fm-cr-s', '/')); }
+				var lab = crumbLabel(c.name);
+				if (i < crumbs.length - 1 && (c.href || gator)) {
+					var a = el('a', gator ? 'fm-cr fm-cr-gator' : 'fm-cr');
+					a.href = gator ? '#' : c.href;
+					a.setAttribute('data-kloxo-nobusy', '');
+					if (gator) { a.setAttribute('data-fm-path', c.path || '/'); }
+					a.textContent = lab;
+					crumb.appendChild(a);
+				} else {
+					crumb.appendChild(txt('span', 'fm-cr fm-cr-now', lab));
+				}
+			});
+		} else {
+			crumb.appendChild(txt('span', 'fm-cr fm-cr-now', title || d.path || '/'));
+		}
+		ht.appendChild(crumb);
+		hero.appendChild(ht);
+		var chips = el('div', 'fm-chips');
+		function chip(lab, val, on) {
+			var c = el('div', 'fm-chip' + (on ? ' fm-on' : ''));
+			c.appendChild(txt('em', null, lab));
+			c.appendChild(txt('b', null, String(val)));
+			chips.appendChild(c);
+		}
+		chip('Items', count, count > 0);
+		if (!gator && (d.base === '__zip' || /\/__zip$/.test(String(d.path || '')))) {
+			chip('Folder', '__zip', true);
+		}
+		if (!gator && d.clip && d.clip.names && d.clip.names.length) {
+			chip(d.clip.action === 'cut' ? 'Cut' : 'Copied', d.clip.names.length, true);
+		}
+		hero.appendChild(chips);
+		return hero;
+	}
+	function gatorCrumbs(frameDoc) {
+		var links = frameDoc.querySelectorAll('#breadcrumb a, .breadcrumb a');
+		var crumbs = [];
+		Array.prototype.forEach.call(links, function (a) {
+			var path = a.getAttribute('data-path') || '/';
+			var name = clean(a.textContent) || 'Home';
+			crumbs.push({ name: name, path: path, href: '#' });
+		});
+		if (!crumbs.length) {
+			crumbs.push({ name: 'Home', path: '/', href: '#' });
+		}
+		return crumbs;
+	}
+	function gatorCount(frameDoc) {
+		var rows = frameDoc.querySelectorAll('.file-table tbody tr');
+		var n = 0;
+		Array.prototype.forEach.call(rows, function (row) {
+			if (!row.classList.contains('is-back') && !row.classList.contains('kloxo-undo-row')) { n++; }
+		});
+		return n;
+	}
+	function openGatorPath(path) {
+		var frame = doc.querySelector('iframe.fm-gator-frame');
+		if (!frame) { return; }
+		var frameDoc = null;
+		try { frameDoc = frame.contentDocument; } catch (e) { frameDoc = null; }
+		if (!frameDoc) { return; }
+		var link = frameDoc.querySelector('#breadcrumb a[data-path="' + String(path).replace(/"/g, '') + '"]');
+		if (link) { link.click(); return; }
+		try {
+			frame.contentWindow.location.hash = path === '/' ? '' : path;
+		} catch (e2) {}
+	}
+	function watchGatorCard(frame, hero, d) {
+		var timer = 0;
+		function paint() {
+			var frameDoc = null;
+			try { frameDoc = frame.contentDocument; } catch (e) { frameDoc = null; }
+			if (!frameDoc || !frameDoc.querySelector('.file-table')) { return; }
+			var next = folderCard(d, gatorCrumbs(frameDoc), gatorCount(frameDoc), true);
+			if (hero.parentNode) { hero.parentNode.replaceChild(next, hero); }
+			hero = next;
+		}
+		function schedule() {
+			if (timer) { return; }
+			timer = win.setTimeout(function () {
+				timer = 0;
+				paint();
+			}, 40);
+		}
+		frame.addEventListener('load', function () {
+			paint();
+			try {
+				var watch = new MutationObserver(schedule);
+				watch.observe(frame.contentDocument.documentElement, { childList: true, subtree: true });
+			} catch (e) {}
+		});
+	}
 	function buildFilegator(url) {
 		var content = contentEl();
 		if (!content || content.querySelector('.fm')) { return; }
+		var d = data();
 		var sec = el('section', 'fm fm-gator');
+		var hero = folderCard(d, [{ name: 'Home', path: '/', href: '#' }], 0, true);
+		sec.appendChild(hero);
 		addTabs(sec);
 		var frame = el('iframe', 'fm-gator-frame');
 		frame.src = url;
@@ -1079,6 +1194,7 @@
 		sec.appendChild(frame);
 		mount(content, sec);
 		hideTabs();
+		watchGatorCard(frame, hero, d);
 	}
 	function buildList() {
 		closeRowMenu();
@@ -1097,41 +1213,16 @@
 			? content.querySelector('form input.filebox[type="file"]').form : null;
 
 		var sec = el('section', 'fm');
-		var hero = el('div', 'fm-hero fm-pathbar');
-		hero.appendChild(el('div', 'fm-badge fm-badge-folder', svg('folder', 'fm-ic')));
-		var ht = el('div', 'fm-hero-txt');
-		var crumbs = d.crumbs || [];
-		var title = crumbs.length ? crumbs[crumbs.length - 1].name : (d.path || 'Files');
-		if (title === '/' || title === '') { title = d.parent ? d.parent : 'Home'; }
-		if (title === '__zip') { title = 'Zipped files'; }
-		var crumb = el('nav', 'fm-crumbs');
-		crumb.setAttribute('aria-label', 'Path');
-		if (crumbs.length) {
-			crumbs.forEach(function (c, i) {
-				if (i) { crumb.appendChild(txt('span', 'fm-cr-s', '/')); }
-				var lab = c.name === '/' || c.name === '' ? 'Home' : (c.name === '__zip' ? 'Zipped files' : c.name);
-				if (c.href && i < crumbs.length - 1) {
-					var a = el('a', 'fm-cr');
-					a.href = c.href;
-					a.setAttribute('data-kloxo-nobusy', '');
-					a.textContent = lab;
-					crumb.appendChild(a);
-				} else {
-					crumb.appendChild(txt('span', 'fm-cr fm-cr-now', lab));
-				}
-			});
-		} else {
-			crumb.appendChild(txt('span', 'fm-cr fm-cr-now', title || d.path || '/'));
+		var hero = folderCard(d, d.crumbs || [], rows.length, false);
+		if (disk) {
+			var chips = hero.querySelector('.fm-chips');
+			if (chips) {
+				var diskChip = el('div', 'fm-chip fm-on');
+				diskChip.appendChild(txt('em', null, 'Disk usage'));
+				diskChip.appendChild(txt('b', null, 'On'));
+				chips.appendChild(diskChip);
+			}
 		}
-		ht.appendChild(crumb);
-		hero.appendChild(ht);
-		var bits = [rows.length + (rows.length === 1 ? ' item' : ' items')];
-		if (d.base === '__zip' || /\/__zip$/.test(String(d.path || ''))) { bits.push('Zipped files'); }
-		if (d.clip && d.clip.names && d.clip.names.length) {
-			bits.push((d.clip.action === 'cut' ? 'Cut ' : 'Copied ') + d.clip.names.length);
-		}
-		if (disk) { bits.push('Disk usage'); }
-		hero.appendChild(txt('span', 'fm-path-meta', bits.join(' · ')));
 		sec.appendChild(hero);
 		addTabs(sec);
 		var body = el('div', 'fm-body');
@@ -2235,6 +2326,11 @@
 			if (!form) { return; }
 			ev.preventDefault();
 			submitListingForm(form, true);
+			return;
+		}
+		if (a.classList.contains('fm-cr-gator')) {
+			ev.preventDefault();
+			openGatorPath(a.getAttribute('data-fm-path') || '/');
 			return;
 		}
 		if (a.classList.contains('fm-cr') || a.classList.contains('fm-name') && a.closest('.fm-k-folder, .fm-k-up, .fm-k-link')) {

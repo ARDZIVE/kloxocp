@@ -136,6 +136,10 @@ body {
 	padding: 8px 14px;
 }
 
+.browser-view .pathbar .breadcrumb {
+	display: none;
+}
+
 .breadcrumb,
 .breadcrumb a,
 .pathbar-actions .button {
@@ -178,4 +182,75 @@ body {
 .button-primary {
 	background: var(--primary);
 	border-color: var(--primary);
+}
+
+.file-table tbody tr.kloxo-page-off,
+.file-table tbody tr.kloxo-undo-row,
+.tree-node.kloxo-undo-node {
+	display: none !important;
+}
+
+#kloxo-fg-undo {
+	min-height: 32px;
+	border-radius: 10px;
+	font-weight: 600;
+}
+
+#kloxo-fg-undo:disabled {
+	opacity: .45;
+	cursor: default;
+}
+
+.kloxo-fg-pager {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+	padding: 10px 14px 14px;
+	color: var(--text-light);
+	font: 13px/1.4 var(--font-sans);
+}
+
+.kloxo-fg-pager[hidden] {
+	display: none !important;
+}
+
+.kloxo-fg-pager-size {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.kloxo-fg-pager-size select {
+	min-height: 32px;
+	padding: 4px 8px;
+	border: 1px solid var(--border-strong);
+	border-radius: 10px;
+	background: var(--surface);
+	color: var(--text);
+	font: 13px/1.4 var(--font-sans);
+}
+
+.kloxo-fg-pager-range,
+.kloxo-fg-pager-page {
+	font-variant-numeric: tabular-nums;
+}
+
+.kloxo-fg-pager-nav {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin-left: auto;
+}
+
+.kloxo-fg-pager-btn {
+	min-height: 32px;
+	padding: 4px 12px;
+	border-radius: 10px;
+	font-weight: 600;
+}
+
+.kloxo-fg-pager-btn:disabled {
+	opacity: .45;
+	cursor: default;
 }

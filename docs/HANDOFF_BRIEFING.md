@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122718**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122719**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -350,8 +350,12 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     The File Manager frame hides the FileGator logo and the account menu
     and uses the panel colours, Inter, and light or dark theme
     (`theme/css/filegator-panel.css`, `theme/js/filegator-panel.js`, added
-    by the proxy). Search and the file list stay. Live Ubuntu after this
-    change is UNVERIFIED.
+    by the proxy). Search and the file list stay. A folder longer than
+    20 items is paged (10, 20, 40, 80 or All); `..` stays on every page,
+    and Select all applies to the current page only. Undo reverses the
+    last delete, rename, move, copy, new folder or new file; a delete is
+    kept in a hidden folder until it is undone. Live Ubuntu after
+    this change is UNVERIFIED.
     Live Ubuntu is UNVERIFIED. The Atlas list has a folder tree on the left
     (`theme/lbin/file-tree.php`), rendered with the bundled Headless Tree
     1.8.1 (`theme/js/headless-tree/`, MIT). Domain File Manager URLs omit the
@@ -395,8 +399,10 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Cut and Paste use the legacy toolbar links, whose
     href is `javascript:storevalue` and whose action is on the form.
     Copy, Cut, Trash and Delete stay off until a row is checked.
-    The listing follows FileGator: a path bar instead of the large
-    folder card, select all, Name/Size/Modified sort with folders
+    The listing shows the open folder on the folder card again: the
+    folder name, the path (`Home / …`), and the Items count. The
+    FileGator frame uses that same card above the list. Select all,
+    Name/Size/Modified sort with folders
     first, a row ⋯ menu and right-click for Rename, Download and
     Permissions, and a footer `Selected: n of m`. The command row
     stays in place, and a row click still opens the item. Owner and
@@ -996,7 +1002,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122718 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122719 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1662,7 +1668,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122718**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122719**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

@@ -93,8 +93,14 @@ check(str_contains($panelCss, '.app-brand') && str_contains($panelCss, '#btn-use
 check(str_contains($panelCss, '--primary: #5b5f97') && str_contains($panelCss, 'Inter') && str_contains($panelCss, 'max-width: none'), 'the panel stylesheet uses the panel colour, type and width');
 $panelJs = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/js/filegator-panel.js');
 check(str_contains($panelJs, 'data-theme') && str_contains($panelJs, 'window.parent'), 'the File Manager frame follows the panel theme');
+check(str_contains($panelJs, 'kloxo-fg-pager') && str_contains($panelJs, 'DEFAULT_SIZE = 20') && str_contains($panelJs, 'kloxo-page-off') && str_contains($panelJs, 'is-back'), 'the File Manager frame pages a long folder and keeps the parent row');
+check(str_contains($panelJs, 'select-all') && str_contains($panelJs, 'visibleChecks') && str_contains($panelJs, 'trimHiddenSelection'), 'Select all and a hidden row stay on the current page');
+check(str_contains($panelCss, 'kloxo-page-off') && str_contains($panelCss, 'kloxo-fg-pager'), 'the panel stylesheet hides off-page rows and styles the pager');
 check(str_contains($proxy, 'panelHtml') && str_contains($proxy, 'text/html'), 'the proxy adds the panel stylesheet to the FileGator page');
-check(str_contains($js, 'buildFilegator') && str_contains($js, 'd.filegator'), 'the File Manager list opens FileGator when it is ready');
+check(str_contains($js, 'buildFilegator') && str_contains($js, 'd.filegator') && str_contains($js, 'watchGatorCard') && str_contains($js, 'folderCard'), 'the File Manager list opens FileGator under the open-folder card');
+check(str_contains($panelCss, '.pathbar .breadcrumb'), 'the FileGator frame leaves the folder path to the panel card');
+check(str_contains($panelJs, 'kloxo-fg-undo') && str_contains($panelJs, '/api/files/delete') && str_contains($panelJs, '.kloxo-undo') && str_contains($panelJs, 'function undoLast') && str_contains($panelJs, "on_collision: 'refuse'") && str_contains($panelJs, 'listing.entries') && str_contains($panelJs, 'function syncListingCount') && str_contains($panelJs, "toast.classList.add('is-info')"), 'the File Manager frame has an Undo button that can restore a deleted item');
+check(str_contains($panelCss, 'kloxo-undo-row') && str_contains($panelCss, 'kloxo-undo-node') && str_contains($panelCss, '#kloxo-fg-undo') && str_contains($panelJs, 'function hideUndoTree'), 'the panel stylesheet hides the undo folder and styles the Undo button');
 check(str_contains($hia, 'filegator_proxy') && str_contains($hia, 'filegator-proxy.php'), 'Hiawatha sends /filegator to the panel proxy');
 check(str_contains($ins, '3aef3403e829f6cd9617976135da6a35a0e451598c30b2e2d5df4ae48d8d888c') && str_contains($ins, 'hash_equals') && str_contains($ins, 'if root == sep'), 'install-filegator builds FileGator with the root path fix');
 check(is_file($repo . '/kloxo/file/filegator/within-root.patch'), 'the FileGator root path fix is kept next to the installer');
