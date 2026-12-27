@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122703",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "Atlas: Add collapsible folder tree sidebar to File Manager",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122702",
         "date": "2026-12-27",
         "items": [

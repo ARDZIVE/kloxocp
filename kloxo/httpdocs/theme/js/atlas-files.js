@@ -165,6 +165,123 @@
 	}
 
 	/* ---------- list ---------- */
+	function treeUrl(d, dir) {
+		var base = String((d && d.tree) || '/theme/lbin/file-tree.php');
+		var q = [];
+		var oo = (d && d.oo) || [];
+		oo.forEach(function (step, i) {
+			if (!step) { return; }
+			q.push('frm_o_o[' + i + '][class]=' + encodeURIComponent(step.class || ''));
+			q.push('frm_o_o[' + i + '][nname]=' + encodeURIComponent(step.nname || ''));
+		});
+		q.push('dir=' + encodeURIComponent(dir || '/'));
+		return base + (base.indexOf('?') >= 0 ? '&' : '?') + q.join('&');
+	}
+	function buildTree(d) {
+		var side = el('aside', 'fm-tree');
+		side.setAttribute('aria-label', 'Folders');
+		side.appendChild(txt('div', 'fm-tree-h', 'Folders'));
+		var root = el('ul', 'fm-tree-l');
+		side.appendChild(root);
+		var current = String((d && d.path) || '/');
+		if (current === '') { current = '/'; }
+		var cache = {};
+
+		function load(dir) {
+			if (cache[dir]) { return cache[dir]; }
+			cache[dir] = win.fetch(treeUrl(d, dir), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+				.then(function (res) { return res.json(); })
+				.then(function (body) {
+					if (!body || !body.ok || !Array.isArray(body.folders)) { return []; }
+					return body.folders.filter(function (f) { return f && f.name && f.path; });
+				})
+				.catch(function () { return []; });
+			return cache[dir];
+		}
+		function hrefOf(folder) {
+			if (folder.href) { return folder.href; }
+			var crumbs = (d && d.crumbs) || [];
+			if (crumbs.length && crumbs[0].href) {
+				return crumbs[0].href.replace(/([?&](?:frm_o_o\[[^\]]+\]|l)\[nname\]=)[^&]*/, '$1' + encodeURIComponent(folder.path));
+			}
+			return '';
+		}
+		function addNode(ul, folder, depth) {
+			var li = el('li', 'fm-tree-i');
+			var row = el('div', 'fm-tree-r');
+			row.style.paddingLeft = (6 + depth * 12) + 'px';
+			var twist = el('button', 'fm-tree-x');
+			twist.type = 'button';
+			twist.setAttribute('aria-label', 'Show folders in ' + folder.name);
+			twist.textContent = '+';
+			var link = el('a', 'fm-tree-a');
+			var href = hrefOf(folder);
+			if (href) { link.href = href; }
+			link.textContent = folder.name === '__zip' ? 'Zipped files' : folder.name;
+			if (folder.path === current) {
+				row.classList.add('fm-tree-on');
+				link.setAttribute('aria-current', 'page');
+			}
+			var kids = el('ul', 'fm-tree-l');
+			kids.hidden = true;
+			var open = false;
+			function setOpen(on) {
+				open = on;
+				kids.hidden = !on;
+				twist.textContent = on ? '−' : '+';
+				twist.setAttribute('aria-expanded', on ? 'true' : 'false');
+			}
+			function fill() {
+				return load(folder.path).then(function (folders) {
+					kids.textContent = '';
+					if (!folders.length) {
+						twist.hidden = true;
+						setOpen(false);
+						return;
+					}
+					twist.hidden = false;
+					folders.forEach(function (child) { addNode(kids, child, depth + 1); });
+				});
+			}
+			twist.addEventListener('click', function () {
+				if (open) { setOpen(false); return; }
+				fill().then(function () { setOpen(true); });
+			});
+			row.appendChild(twist);
+			row.appendChild(el('span', 'fm-tree-f', svg('folder')));
+			row.appendChild(link);
+			li.appendChild(row);
+			li.appendChild(kids);
+			ul.appendChild(li);
+			var prefix = folder.path === '/' ? '/' : folder.path + '/';
+			if (folder.path === current || current.indexOf(prefix) === 0) {
+				fill().then(function () { if (!twist.hidden) { setOpen(true); } });
+			}
+			return li;
+		}
+
+		var home = el('div', 'fm-tree-r fm-tree-home');
+		var homeA = el('a', 'fm-tree-a');
+		var crumbs = (d && d.crumbs) || [];
+		if (crumbs.length && crumbs[0].href) { homeA.href = crumbs[0].href; }
+		homeA.textContent = 'Home';
+		if (current === '/') {
+			home.classList.add('fm-tree-on');
+			homeA.setAttribute('aria-current', 'page');
+		}
+		home.appendChild(el('span', 'fm-tree-f', svg('folder')));
+		home.appendChild(homeA);
+		side.insertBefore(home, root);
+		load('/').then(function (folders) {
+			root.textContent = '';
+			if (!folders.length) {
+				side.appendChild(txt('p', 'fm-tree-empty', 'No folders'));
+				return;
+			}
+			folders.forEach(function (folder) { addNode(root, folder, 0); });
+		});
+		return side;
+	}
 	function parentUp(d) {
 		var path = String((d && d.path) || '');
 		if (path === '' || path === '/') { return null; }
@@ -480,6 +597,11 @@
 		hero.appendChild(chips);
 		sec.appendChild(hero);
 		addTabs(sec);
+		var body = el('div', 'fm-body');
+		var main = el('div', 'fm-main');
+		body.appendChild(buildTree(d));
+		body.appendChild(main);
+		sec.appendChild(body);
 
 		if (canWrite) {
 			var drop = el('label', 'fm-drop');
@@ -499,7 +621,7 @@
 			prog.appendChild(bar);
 			prog.appendChild(txt('span', 'fm-prog-lab', ''));
 			drop.appendChild(prog);
-			sec.appendChild(drop);
+			main.appendChild(drop);
 
 			function sendFile(file) {
 				if (!uploadForm) {
@@ -588,7 +710,7 @@
 		sin.placeholder = 'Filter this folder';
 		search.appendChild(sin);
 		bar.appendChild(search);
-		sec.appendChild(bar);
+		main.appendChild(bar);
 
 		var sel = el('div', 'fm-selbar');
 		sel.hidden = true;
@@ -612,7 +734,7 @@
 		});
 		sbtn('Copy', function () { clickLegacy(tools.copy); });
 		sbtn('Trash', function () { clickLegacy(tools.trash); }, true);
-		sec.appendChild(sel);
+		main.appendChild(sel);
 
 		function zippedName() {
 			var z = String((d.zipped || '')).trim();
@@ -646,14 +768,14 @@
 				za.textContent = 'Download';
 				ready.appendChild(za);
 			}
-			sec.appendChild(ready);
+			main.appendChild(ready);
 		}
 
 		var head = el('div', 'fm-head' + (disk ? ' fm-head-du' : ''));
 		['', '', 'Name', 'Size'].forEach(function (h) { head.appendChild(txt('span', null, h)); });
 		if (disk) { head.appendChild(txt('span', null, 'Of total')); }
 		['Modified', 'Owner', 'Perms', ''].forEach(function (h) { head.appendChild(txt('span', null, h)); });
-		sec.appendChild(head);
+		main.appendChild(head);
 
 		var up = parentUp(d);
 		var upRow = null;
@@ -791,8 +913,8 @@
 			}
 		}
 		if (upRow) { list.insertBefore(upRow, list.firstChild); }
-		sec.appendChild(list);
-		sec.appendChild(empty);
+		main.appendChild(list);
+		main.appendChild(empty);
 		sin.addEventListener('input', function () {
 			var q = sin.value.trim().toLowerCase();
 			var n = 0;
@@ -815,7 +937,7 @@
 		if (pagerTbl) {
 			var pager = el('div', 'fm-pager');
 			pager.appendChild(pagerTbl);
-			sec.appendChild(pager);
+			main.appendChild(pager);
 		}
 
 		mount(content, sec);

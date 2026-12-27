@@ -1718,6 +1718,28 @@ class Ffile extends Lxclass
 			}
 		}
 
+		$oo = array();
+		if (is_object($ghtml) && isset($ghtml->__http_vars['frm_o_o']) && is_array($ghtml->__http_vars['frm_o_o'])) {
+			foreach ($ghtml->__http_vars['frm_o_o'] as $step) {
+				if (!is_array($step)) {
+					continue;
+				}
+				$oo[] = array(
+					'class' => isset($step['class']) ? (string) $step['class'] : '',
+					'nname' => isset($step['nname']) ? (string) $step['nname'] : '',
+				);
+			}
+		}
+		$showDot = false;
+		if (is_object($gbl) && method_exists($gbl, 'getSessionV')) {
+			try {
+				$dot = $gbl->getSessionV('frm_show_dot');
+				$showDot = function_exists('isOn') ? (bool) isOn($dot) : ($dot === 'on' || $dot === true || $dot === 1 || $dot === '1');
+			} catch (Throwable $e) {
+				$showDot = false;
+			}
+		}
+
 		$images = array();
 		$sub = strtolower((string) $view);
 		if ($sub !== 'thumbnail') {
@@ -1744,6 +1766,9 @@ class Ffile extends Lxclass
 			'zipped' => $zipped,
 			'zippedDownload' => $zippedDownload,
 			'images' => $images,
+			'oo' => $oo,
+			'showDot' => $showDot,
+			'tree' => '/theme/lbin/file-tree.php',
 		);
 	}
 
