@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122723",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "File Manager: Use Font Awesome icons for the folder tree, menus, and Upload choices",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122722",
         "date": "2026-12-27",
         "items": [

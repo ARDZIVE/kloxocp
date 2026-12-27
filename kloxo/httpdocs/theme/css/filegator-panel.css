@@ -488,17 +488,100 @@ html.kloxo-tree-dragging * {
 
 #kloxo-upload-choice .kloxo-upload-choice {
 	display: grid;
-	gap: 2px;
-	justify-items: start;
+	grid-template-columns: 28px 1fr;
+	align-items: center;
+	gap: 10px;
 	min-height: 52px;
 	padding: 8px 12px;
 	text-align: left;
 }
 
-#kloxo-upload-choice .kloxo-upload-choice span,
+#kloxo-upload-choice .kloxo-upload-copy {
+	display: grid;
+	gap: 2px;
+	justify-items: start;
+}
+
+#kloxo-upload-choice .kloxo-upload-copy span,
 .kloxo-upload-apply {
 	color: var(--text-light);
 	font: 13px/1.4 var(--font-sans);
+}
+
+#kloxo-upload-choice .kloxo-upload-icon,
+.tree-icon,
+.row-menu .row-menu-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+}
+
+#kloxo-upload-choice .kloxo-upload-icon {
+	width: 22px;
+	height: 28px;
+}
+
+.tree-icon,
+.row-menu .row-menu-icon {
+	width: 18px;
+	height: 18px;
+	opacity: 1;
+}
+
+#kloxo-upload-choice .kloxo-upload-icon .kloxo-fic {
+	display: block;
+	width: 22px;
+	height: 28px;
+}
+
+.file-table .file-icon .kloxo-fa,
+.tree-icon .kloxo-fa,
+.row-menu .row-menu-icon .kloxo-fa,
+#kloxo-upload-choice .kloxo-upload-icon .kloxo-fa {
+	display: block;
+	width: 16px;
+	height: 16px;
+	fill: currentColor;
+}
+
+.file-table .file-icon .kloxo-fa-folder,
+.tree-icon .kloxo-fa-folder,
+.row-menu .row-menu-icon .kloxo-fa-folder,
+#kloxo-upload-choice .kloxo-upload-icon .kloxo-fa-folder {
+	color: #f59e0b;
+}
+
+.row-menu .row-menu-icon .kloxo-fa {
+	color: #5b6578;
+}
+
+.row-menu .row-menu-item.is-danger .kloxo-fa {
+	color: var(--danger);
+}
+
+:root[data-theme="dark"] .file-table .file-icon .kloxo-fa-folder,
+:root[data-theme="dark"] .tree-icon .kloxo-fa-folder,
+:root[data-theme="dark"] .row-menu .row-menu-icon .kloxo-fa-folder,
+:root[data-theme="dark"] #kloxo-upload-choice .kloxo-upload-icon .kloxo-fa-folder {
+	color: #fbbf24;
+}
+
+:root[data-theme="dark"] .row-menu .row-menu-icon .kloxo-fa {
+	color: #93a0b8;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .file-table .file-icon .kloxo-fa-folder,
+	:root:not([data-theme="light"]) .tree-icon .kloxo-fa-folder,
+	:root:not([data-theme="light"]) .row-menu .row-menu-icon .kloxo-fa-folder,
+	:root:not([data-theme="light"]) #kloxo-upload-choice .kloxo-upload-icon .kloxo-fa-folder {
+		color: #fbbf24;
+	}
+
+	:root:not([data-theme="light"]) .row-menu .row-menu-icon .kloxo-fa {
+		color: #93a0b8;
+	}
 }
 
 .kloxo-upload-apply {

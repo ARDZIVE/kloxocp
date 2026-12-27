@@ -2387,7 +2387,7 @@
 })();
 
 /*
- * The list icons are the panel file icons. FileGator draws emoji, and the
+ * File Manager icons are the panel file icons. FileGator draws emoji, and the
  * panel typeface leaves those glyphs cramped or showing the wrong mark.
  */
 (function () {
@@ -2519,7 +2519,7 @@
 			return;
 		}
 		var name = rowName(row);
-		var key = name + '|' + (link.classList.contains('is-dir') ? 'dir' : 'file') + '|' + (link.classList.contains('is-back') ? 'back' : '');
+		var key = name + '|' + (link.classList.contains('is-dir') ? 'dir' : 'file') + '|' + (link.classList.contains('is-back') ? 'back' : '') + '|fa';
 		if (icon.getAttribute('data-kloxo-icon') === key && icon.querySelector('svg')) {
 			return;
 		}
@@ -2527,7 +2527,7 @@
 		if (link.classList.contains('is-back') || name === '..') {
 			html = markSvg('up');
 		} else if (link.classList.contains('is-dir')) {
-			html = markSvg('folder');
+			html = faSvg('folder');
 		} else {
 			var info = fileInfo(name);
 			html = fileSvg(info[0], info[1]);
@@ -2536,14 +2536,105 @@
 		icon.innerHTML = html;
 	}
 
+	var FA = {
+		download: ['0 0 448 512', 'M256 32c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 210.7-41.4-41.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l96 96c12.5 12.5 32.8 12.5 45.3 0l96-96c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 242.7 256 32zM64 320c-35.3 0-64 28.7-64 64l0 32c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-32c0-35.3-28.7-64-64-64l-46.9 0-56.6 56.6c-31.2 31.2-81.9 31.2-113.1 0L110.9 320 64 320zm304 56a24 24 0 1 1 0 48 24 24 0 1 1 0-48z'],
+		copy: ['0 0 448 512', 'M192 0c-35.3 0-64 28.7-64 64l0 256c0 35.3 28.7 64 64 64l192 0c35.3 0 64-28.7 64-64l0-200.6c0-17.4-7.1-34.1-19.7-46.2L370.6 17.8C358.7 6.4 342.8 0 326.3 0L192 0zM64 128c-35.3 0-64 28.7-64 64L0 448c0 35.3 28.7 64 64 64l192 0c35.3 0 64-28.7 64-64l0-16-64 0 0 16-192 0 0-256 16 0 0-64-16 0z'],
+		rename: ['0 0 512 512', 'M471.6 21.7c-21.9-21.9-57.3-21.9-79.2 0L368 46.1 465.9 144 490.3 119.6c21.9-21.9 21.9-57.3 0-79.2L471.6 21.7zm-299.2 220c-6.1 6.1-10.8 13.6-13.5 21.9l-29.6 88.8c-2.9 8.6-.6 18.1 5.8 24.6s15.9 8.7 24.6 5.8l88.8-29.6c8.2-2.7 15.7-7.4 21.9-13.5L432 177.9 334.1 80 172.4 241.7zM96 64C43 64 0 107 0 160L0 416c0 53 43 96 96 96l256 0c53 0 96-43 96-96l0-96c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 96c0 17.7-14.3 32-32 32L96 448c-17.7 0-32-14.3-32-32l0-256c0-17.7 14.3-32 32-32l96 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L96 64z'],
+		delete: ['0 0 448 512', 'M136.7 5.9C141.1-7.2 153.3-16 167.1-16l113.9 0c13.8 0 26 8.8 30.4 21.9L320 32 416 32c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 96C14.3 96 0 81.7 0 64S14.3 32 32 32l96 0 8.7-26.1zM32 144l384 0 0 304c0 35.3-28.7 64-64 64L96 512c-35.3 0-64-28.7-64-64l0-304zm88 64c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24zm104 0c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24zm104 0c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24z'],
+		ownership: ['0 0 448 512', 'M224 248a120 120 0 1 0 0-240 120 120 0 1 0 0 240zm-29.7 56C95.8 304 16 383.8 16 482.3 16 498.7 29.3 512 45.7 512l356.6 0c16.4 0 29.7-13.3 29.7-29.7 0-98.5-79.8-178.3-178.3-178.3l-59.4 0z'],
+		folder: ['0 0 512 512', 'M64 448l384 0c35.3 0 64-28.7 64-64l0-240c0-35.3-28.7-64-64-64L298.7 80c-6.9 0-13.7-2.2-19.2-6.4L241.1 44.8C230 36.5 216.5 32 202.7 32L64 32C28.7 32 0 60.7 0 96L0 384c0 35.3 28.7 64 64 64z'],
+		folderOpen: ['0 0 576 512', 'M56 225.6L32.4 296.2 32.4 96c0-35.3 28.7-64 64-64l138.7 0c13.8 0 27.3 4.5 38.4 12.8l38.4 28.8c5.5 4.2 12.3 6.4 19.2 6.4l117.3 0c35.3 0 64 28.7 64 64l0 16-365.4 0c-41.3 0-78 26.4-91.1 65.6zM477.8 448L99 448c-32.8 0-55.9-32.1-45.5-63.2l48-144C108 221.2 126.4 208 147 208l378.8 0c32.8 0 55.9 32.1 45.5 63.2l-48 144c-6.5 19.6-24.9 32.8-45.5 32.8z'],
+		file: ['0 0 384 512', 'M64 0C28.7 0 0 28.7 0 64L0 448c0 35.3 28.7 64 64 64l256 0c35.3 0 64-28.7 64-64l0-277.5c0-17-6.7-33.3-18.7-45.3L258.7 18.7C246.7 6.7 230.5 0 213.5 0L64 0zM325.5 176L232 176c-13.3 0-24-10.7-24-24L208 58.5 325.5 176z'],
+		zip: ['0 0 384 512', 'M0 64C0 28.7 28.7 0 64 0L213.5 0c17 0 33.3 6.7 45.3 18.7L365.3 125.3c12 12 18.7 28.3 18.7 45.3L384 448c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 64zm208-5.5l0 93.5c0 13.3 10.7 24 24 24L325.5 176 208 58.5zM64 72c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24s-10.7-24-24-24L88 48C74.7 48 64 58.7 64 72zm0 96c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-48 0c-13.3 0-24 10.7-24 24zm64 72l-32 0c-17.7 0-32 14.3-32 32l0 48c0 26.5 21.5 48 48 48s48-21.5 48-48l0-48c0-17.7-14.3-32-32-32zm-16 64a16 16 0 1 1 0 32 16 16 0 1 1 0-32z'],
+		view: ['0 0 576 512', 'M288 32c-80.8 0-145.5 36.8-192.6 80.6-46.8 43.5-78.1 95.4-93 131.1-3.3 7.9-3.3 16.7 0 24.6 14.9 35.7 46.2 87.7 93 131.1 47.1 43.7 111.8 80.6 192.6 80.6s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1 3.3-7.9 3.3-16.7 0-24.6-14.9-35.7-46.2-87.7-93-131.1-47.1-43.7-111.8-80.6-192.6-80.6zM144 256a144 144 0 1 1 288 0 144 144 0 1 1 -288 0zm144-64c0 35.3-28.7 64-64 64-11.5 0-22.3-3-31.7-8.4-1 10.9-.1 22.1 2.9 33.2 13.7 51.2 66.4 81.6 117.6 67.9s81.6-66.4 67.9-117.6c-12.2-45.7-55.5-74.8-101.1-70.8 5.3 9.3 8.4 20.1 8.4 31.7z'],
+		share: ['0 0 576 512', 'M419.5 96c-16.6 0-32.7 4.5-46.8 12.7-15.8-16-34.2-29.4-54.5-39.5 28.2-24 64.1-37.2 101.3-37.2 86.4 0 156.5 70 156.5 156.5 0 41.5-16.5 81.3-45.8 110.6l-71.1 71.1c-29.3 29.3-69.1 45.8-110.6 45.8-86.4 0-156.5-70-156.5-156.5 0-1.5 0-3 .1-4.5 .5-17.7 15.2-31.6 32.9-31.1s31.6 15.2 31.1 32.9c0 .9 0 1.8 0 2.6 0 51.1 41.4 92.5 92.5 92.5 24.5 0 48-9.7 65.4-27.1l71.1-71.1c17.3-17.3 27.1-40.9 27.1-65.4 0-51.1-41.4-92.5-92.5-92.5zM275.2 173.3c-1.9-.8-3.8-1.9-5.5-3.1-12.6-6.5-27-10.2-42.1-10.2-24.5 0-48 9.7-65.4 27.1L91.1 258.2c-17.3 17.3-27.1 40.9-27.1 65.4 0 51.1 41.4 92.5 92.5 92.5 16.5 0 32.6-4.4 46.7-12.6 15.8 16 34.2 29.4 54.6 39.5-28.2 23.9-64 37.2-101.3 37.2-86.4 0-156.5-70-156.5-156.5 0-41.5 16.5-81.3 45.8-110.6l71.1-71.1c29.3-29.3 69.1-45.8 110.6-45.8 86.6 0 156.5 70.6 156.5 156.9 0 1.3 0 2.6 0 3.9-.4 17.7-15.1 31.6-32.8 31.2s-31.6-15.1-31.2-32.8c0-.8 0-1.5 0-2.3 0-33.7-18-63.3-44.8-79.6z'],
+		size: ['0 0 512 512', 'M32 32c17.7 0 32 14.3 32 32l0 336c0 8.8 7.2 16 16 16l400 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L80 480c-44.2 0-80-35.8-80-80L0 64C0 46.3 14.3 32 32 32zM144 224c17.7 0 32 14.3 32 32l0 64c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-64c0-17.7 14.3-32 32-32zm144-64l0 160c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-160c0-17.7 14.3-32 32-32s32 14.3 32 32zm80 32c17.7 0 32 14.3 32 32l0 96c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-96c0-17.7 14.3-32 32-32zM512 96l0 224c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-224c0-17.7 14.3-32 32-32s32 14.3 32 32z'],
+		move: ['0 0 448 512', 'M438.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L338.7 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l306.7 0L233.4 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z'],
+	};
+
+	function faSvg(name) {
+		var icon = FA[name] || FA.file;
+		var folder = name === 'folder' || name === 'folderOpen' ? ' kloxo-fa-folder' : '';
+		return '<svg class="kloxo-fa' + folder + '" viewBox="' + icon[0] + '" aria-hidden="true"><path fill="currentColor" d="' + icon[1] + '"/></svg>';
+	}
+
+	function menuSvg(action) {
+		var name = action === 'edit' ? 'rename' : (action === 'unzip' ? 'zip' : action);
+		return faSvg(FA[name] ? name : 'file');
+	}
+
+	function paintMark(host, key, html) {
+		if (!host) {
+			return;
+		}
+		if (host.getAttribute('data-kloxo-icon') === key && host.querySelector('svg')) {
+			return;
+		}
+		host.setAttribute('data-kloxo-icon', key);
+		host.innerHTML = html;
+	}
+
+	function paintTree(icon) {
+		var row = icon.closest('.tree-row');
+		var toggle = row ? row.querySelector('.tree-toggle') : null;
+		var open = !!(toggle && toggle.getAttribute('aria-expanded') === 'true');
+		paintMark(icon, open ? 'fa-folder-open' : 'fa-folder', faSvg(open ? 'folderOpen' : 'folder'));
+	}
+
+	function paintMenu(icon) {
+		var item = icon.closest('[data-action]');
+		var action = item ? (item.getAttribute('data-action') || '') : '';
+		if (!action) {
+			return;
+		}
+		paintMark(icon, 'fa:' + action, menuSvg(action));
+	}
+
+	function paintChoice(btn) {
+		var label = btn.querySelector('strong');
+		var kind = label && label.textContent.trim() === 'Folder' ? 'folder' : 'file';
+		var icon = btn.querySelector('.kloxo-upload-icon');
+		if (!icon) {
+			icon = document.createElement('span');
+			icon.className = 'kloxo-upload-icon';
+			btn.insertBefore(icon, btn.firstChild);
+		}
+		if (kind === 'folder') {
+			paintMark(icon, 'fa-folder', faSvg('folder'));
+		} else {
+			paintMark(icon, 'fa-file', faSvg('file'));
+		}
+		if (!btn.querySelector('.kloxo-upload-copy')) {
+			var copy = document.createElement('span');
+			copy.className = 'kloxo-upload-copy';
+			while (btn.childNodes.length > 1) {
+				copy.appendChild(btn.childNodes[1]);
+			}
+			btn.appendChild(copy);
+		}
+	}
+
 	function paintAll() {
 		if (painting) {
 			return;
 		}
 		painting = true;
 		var icons = document.querySelectorAll('.file-table .file-icon');
-		for (var i = 0; i < icons.length; i++) {
+		var i;
+		for (i = 0; i < icons.length; i++) {
 			paintIcon(icons[i]);
+		}
+		var trees = document.querySelectorAll('.tree-icon');
+		for (i = 0; i < trees.length; i++) {
+			paintTree(trees[i]);
+		}
+		var menus = document.querySelectorAll('.row-menu .row-menu-icon');
+		for (i = 0; i < menus.length; i++) {
+			paintMenu(menus[i]);
+		}
+		var choices = document.querySelectorAll('#kloxo-upload-choice .kloxo-upload-choice');
+		for (i = 0; i < choices.length; i++) {
+			paintChoice(choices[i]);
 		}
 		painting = false;
 	}
