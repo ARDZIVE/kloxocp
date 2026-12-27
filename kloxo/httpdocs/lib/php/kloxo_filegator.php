@@ -163,9 +163,9 @@ final class KloxoFilegator
 	}
 
 	/**
-	 * FileGator 8.2.0 treats a storage root of `/` as a prefix of `//`, so
-	 * every child path is refused. The panel therefore points FileGator at
-	 * the customer root and opens it only when the File Manager root is inside.
+	 * The installed FileGator is 8.2.0 with the root-path check fixed, so
+	 * storage may be `/`. A File Manager root is then the same path
+	 * FileGator uses as the account home.
 	 */
 	public static function storageRoot(): string
 	{
@@ -174,12 +174,12 @@ final class KloxoFilegator
 			$row = json_decode((string) file_get_contents($cfg), true);
 			$root = is_array($row) && isset($row['storage']['root']) ? (string) $row['storage']['root'] : '';
 			$clean = self::cleanHome($root);
-			if ($clean !== null && $clean !== '/') {
+			if ($clean !== null) {
 				return $clean;
 			}
 		}
 
-		return '/home';
+		return '/';
 	}
 
 	/**
@@ -190,13 +190,16 @@ final class KloxoFilegator
 	{
 		$home = self::cleanHome($home);
 		$storage = self::cleanHome(self::storageRoot());
-		if ($home === null || $storage === null || $storage === '/') {
+		if ($home === null || $storage === null) {
 			return null;
 		}
 		$homeReal = realpath($home);
 		$storageReal = realpath($storage);
 		if (!is_string($homeReal) || !is_string($storageReal) || !is_dir($homeReal)) {
 			return null;
+		}
+		if ($storageReal === '/') {
+			return $homeReal === '/' ? '/' : $homeReal;
 		}
 		if ($homeReal === $storageReal) {
 			return '/';

@@ -1,0 +1,15 @@
+--- a/internal/storage/local/path.go
++++ b/internal/storage/local/path.go
+@@ -435,7 +435,12 @@
+ func withinRoot(root, abs string) bool {
+ 	if abs == root {
+ 		return true
+ 	}
+-	return strings.HasPrefix(abs, root+string(os.PathSeparator))
++	sep := string(os.PathSeparator)
++	prefix := root + sep
++	if root == sep {
++		prefix = sep
++	}
++	return strings.HasPrefix(abs, prefix)
+ }

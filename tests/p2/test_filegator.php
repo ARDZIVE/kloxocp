@@ -64,8 +64,16 @@ if (is_array($users)) {
 	}
 }
 check(is_array($row) && ($row['homedir'] ?? '') === '/account' && ($row['role'] ?? '') === 'user', 'the FileGator account is confined to that home');
-check(KloxoFilegator::relativeHome('/') === null, 'a File Manager root of / stays outside FileGator');
+check(KloxoFilegator::relativeHome('/') === null, 'a File Manager root of / stays outside a storage root that is not /');
 check(KloxoFilegator::relativeHome($home) === '/account', 'a home inside the storage root is stored relative to it');
+file_put_contents($tmp . '/private/config.json', json_encode(array(
+	'storage' => array('type' => 'local', 'root' => '/'),
+)) . "\n");
+check(KloxoFilegator::relativeHome('/') === '/', 'a File Manager root of / is the FileGator home when storage is /');
+check(KloxoFilegator::relativeHome($home) === (realpath($home) ?: $home), 'a folder keeps its own path when storage is /');
+file_put_contents($tmp . '/private/config.json', json_encode(array(
+	'storage' => array('type' => 'local', 'root' => $tmp),
+)) . "\n");
 check(is_array($row) && isset($row['password']) && str_starts_with((string) $row['password'], '$2'), 'the FileGator account password is a hash');
 
 $open = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/lbin/filegator-open.php');
@@ -79,7 +87,8 @@ check(str_contains($open, 'KloxoFilegator::ssoUrl') && str_contains($open, 'isPa
 check(str_contains($proxy, 'loadScope') && str_contains($proxy, '127.0.0.1'), 'the proxy requires a panel File Manager scope and talks to loopback');
 check(str_contains($js, 'buildFilegator') && str_contains($js, 'd.filegator'), 'the File Manager list opens FileGator when it is ready');
 check(str_contains($hia, 'filegator_proxy') && str_contains($hia, 'filegator-proxy.php'), 'Hiawatha sends /filegator to the panel proxy');
-check(str_contains($ins, 'aac20ce075e452c32efed5297e50592125524751c8cd89eec9b42a10c4a84bb3') && str_contains($ins, 'hash_equals'), 'install-filegator pins the linux amd64 checksum');
+check(str_contains($ins, '3aef3403e829f6cd9617976135da6a35a0e451598c30b2e2d5df4ae48d8d888c') && str_contains($ins, 'hash_equals') && str_contains($ins, 'if root == sep'), 'install-filegator builds FileGator with the root path fix');
+check(is_file($repo . '/kloxo/file/filegator/within-root.patch'), 'the FileGator root path fix is kept next to the installer');
 check(str_contains($ins, 'fg_close_published_logins') && str_contains($ins, 'admin123'), 'install-filegator replaces the published FileGator password');
 check(!str_contains((string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_filegator.php'), '/tmp/kloxo-filegator'), 'the panel does not load FileGator state from a shared temp directory');
 check(str_contains($sh, 'prepare_filegator') && str_contains($up, 'ensureFilegator'), 'install and update both prepare FileGator');

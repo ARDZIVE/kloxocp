@@ -52,11 +52,14 @@ $httpdocs = is_file($root . '/httpdocs/lib/php/kloxo_filegator.php')
 require_once $httpdocs . '/lib/php/kloxo_filegator.php';
 
 const KLOXO_FG_VERSION = '8.2.0';
-const KLOXO_FG_SUMS = array(
-	'linux_amd64' => 'aac20ce075e452c32efed5297e50592125524751c8cd89eec9b42a10c4a84bb3',
-	'linux_arm64' => 'c8514e4d69076207fa50dca997e8c4d460fd292520121ec8fd052291d7b51023',
-	'darwin_arm64' => 'a654461fe3b0e23aac8f09f495ecb5e4b49ce274580992598d2a02df85f745da',
-	'darwin_amd64' => '3d66b46725d08df7baf330f63791da920088b5d53765eb50cb85a689d3859d48',
+const KLOXO_FG_BUILD = '8.2.0-root1';
+const KLOXO_FG_SRC_SUM = '3aef3403e829f6cd9617976135da6a35a0e451598c30b2e2d5df4ae48d8d888c';
+const KLOXO_FG_GO = '1.27.5';
+const KLOXO_FG_GO_SUMS = array(
+	'darwin_arm64' => 'fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0',
+	'darwin_amd64' => '830cfc7aa9cac957f03908131bee2a0e0e5d5b22f1596e2b5dcdd8740e1ee597',
+	'linux_arm64' => '6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb',
+	'linux_amd64' => '174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91',
 );
 
 function fg_log(string $msg): void
@@ -111,38 +114,118 @@ function fg_install_binary(string $dest, string $given): void
 		chmod($dest, 0755);
 		return;
 	}
-	if (is_executable($dest)) {
+	$stamp = $dest . '.kloxo-build';
+	if (is_executable($dest) && is_file($stamp) && trim((string) file_get_contents($stamp)) === KLOXO_FG_BUILD) {
 		return;
 	}
+	fg_build_binary($dest);
+	file_put_contents($stamp, KLOXO_FG_BUILD . "\n");
+}
+
+/**
+ * FileGator 8.2.0 refuses every child path when the storage root is `/`.
+ * The panel File Manager for the server is `/`, so the installed binary
+ * carries the one-line root check from file/filegator/within-root.patch.
+ */
+function fg_build_binary(string $dest): void
+{
 	$plat = fg_platform();
-	if (!isset(KLOXO_FG_SUMS[$plat])) {
-		fg_fail('no FileGator archive for this platform');
-	}
-	$asset = 'filegator_v' . KLOXO_FG_VERSION . '_' . $plat . '.tar.gz';
-	$url = 'https://github.com/filegator/filegator/releases/download/v' . KLOXO_FG_VERSION . '/' . $asset;
 	$tmp = sys_get_temp_dir() . '/kloxo-filegator-' . getmypid();
-	mkdir($tmp, 0700, true);
-	$archive = $tmp . '/' . $asset;
+	if (!is_dir($tmp) && !mkdir($tmp, 0700, true) && !is_dir($tmp)) {
+		fg_fail('cannot create build directory');
+	}
+	$archive = $tmp . '/filegator-src.tar.gz';
+	$url = 'https://github.com/filegator/filegator/archive/refs/tags/v' . KLOXO_FG_VERSION . '.tar.gz';
 	[$rc] = fg_run(array('curl', '-fsSL', '--retry', '2', '-o', $archive, $url));
 	if ($rc !== 0 || !is_file($archive)) {
-		fg_fail('FileGator download failed');
+		fg_fail('FileGator source download failed');
 	}
 	$hash = hash_file('sha256', $archive);
-	if (!is_string($hash) || !hash_equals(KLOXO_FG_SUMS[$plat], $hash)) {
-		fg_fail('FileGator checksum mismatch');
+	if (!is_string($hash) || !hash_equals(KLOXO_FG_SRC_SUM, $hash)) {
+		fg_fail('FileGator source checksum mismatch');
 	}
 	[$rc] = fg_run(array('tar', '-xzf', $archive, '-C', $tmp));
-	$extracted = $tmp . '/filegator';
-	if ($rc !== 0 || !is_file($extracted)) {
-		fg_fail('FileGator archive did not contain the binary');
+	$src = $tmp . '/filegator-' . KLOXO_FG_VERSION;
+	$pathFile = $src . '/internal/storage/local/path.go';
+	if ($rc !== 0 || !is_file($pathFile)) {
+		fg_fail('FileGator source did not contain the path check');
+	}
+	$code = (string) file_get_contents($pathFile);
+	$old = "\treturn strings.HasPrefix(abs, root+string(os.PathSeparator))\n";
+	$new = "\tsep := string(os.PathSeparator)\n\tprefix := root + sep\n\tif root == sep {\n\t\tprefix = sep\n\t}\n\treturn strings.HasPrefix(abs, prefix)\n";
+	if (!str_contains($code, $old)) {
+		fg_fail('FileGator path check did not match the expected source');
+	}
+	file_put_contents($pathFile, str_replace($old, $new, $code));
+
+	$go = fg_go_bin($tmp, $plat);
+	$out = $tmp . '/filegator';
+	$env = array(
+		'PATH' => getenv('PATH') ?: '/usr/bin:/bin',
+		'HOME' => $tmp,
+		'CGO_ENABLED' => '0',
+		'GOTOOLCHAIN' => 'local',
+	);
+	[$rc, $log] = fg_run_env(array($go, 'build', '-C', $src, '-o', $out, '.'), $env);
+	if ($rc !== 0 || !is_file($out)) {
+		fg_fail('FileGator build failed' . ($log !== '' ? ': ' . trim($log) : ''));
 	}
 	if (!is_dir(dirname($dest))) {
 		mkdir(dirname($dest), 0755, true);
 	}
-	if (!copy($extracted, $dest)) {
+	if (!copy($out, $dest)) {
 		fg_fail('cannot install binary');
 	}
 	chmod($dest, 0755);
+}
+
+function fg_go_bin(string $tmp, string $plat): string
+{
+	[$rc, $ver] = fg_run(array('go', 'env', 'GOVERSION'));
+	if ($rc === 0 && preg_match('/^go(\d+)\.(\d+)/', trim($ver), $m) === 1) {
+		if ((int) $m[1] > 1 || ((int) $m[1] === 1 && (int) $m[2] >= 27)) {
+			return 'go';
+		}
+	}
+	if (!isset(KLOXO_FG_GO_SUMS[$plat])) {
+		fg_fail('no Go toolchain for this platform');
+	}
+	$asset = 'go' . KLOXO_FG_GO . '.' . str_replace('_', '-', $plat) . '.tar.gz';
+	$archive = $tmp . '/' . $asset;
+	[$rc] = fg_run(array('curl', '-fsSL', '--retry', '2', '-o', $archive, 'https://go.dev/dl/' . $asset));
+	if ($rc !== 0 || !is_file($archive)) {
+		fg_fail('Go download failed');
+	}
+	$hash = hash_file('sha256', $archive);
+	if (!is_string($hash) || !hash_equals(KLOXO_FG_GO_SUMS[$plat], $hash)) {
+		fg_fail('Go checksum mismatch');
+	}
+	[$rc] = fg_run(array('tar', '-xzf', $archive, '-C', $tmp));
+	$go = $tmp . '/go/bin/go';
+	if ($rc !== 0 || !is_executable($go)) {
+		fg_fail('Go archive did not contain the compiler');
+	}
+
+	return $go;
+}
+
+/**
+ * @param list<string> $argv
+ * @param array<string,string> $env
+ * @return array{0:int,1:string}
+ */
+function fg_run_env(array $argv, array $env): array
+{
+	$desc = array(1 => array('pipe', 'w'), 2 => array('pipe', 'w'));
+	$proc = proc_open($argv, $desc, $pipes, null, $env);
+	if (!is_resource($proc)) {
+		return array(127, '');
+	}
+	$out = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
+	fclose($pipes[1]);
+	fclose($pipes[2]);
+
+	return array(proc_close($proc), $out);
 }
 
 /**
@@ -215,15 +298,11 @@ function fg_write_state(string $state, bool $secure): void
 		'upload_max_size' => 0,
 		'editable' => array('.txt', '.css', '.js', '.ts', '.html', '.htm', '.json', '.md', '.php', '.xml', '.yml', '.yaml', '.conf', '.ini'),
 	));
-	// FileGator 8.2.0 cannot list children when the storage root is `/`
-	// (withinRoot compares against `//`). Customer homes live under /home.
-	$storage = '/home';
-	if (!is_dir($storage)) {
-		$storage = is_dir('/Users') ? '/Users' : $state;
-	}
+	// The installed binary accepts storage `/`, so the server File Manager
+	// and every account home open in FileGator.
 	$config['storage'] = array(
 		'type' => 'local',
-		'root' => $storage,
+		'root' => '/',
 		'min_free_percent' => 1,
 	);
 	$config['auth'] = array(
