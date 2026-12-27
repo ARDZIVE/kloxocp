@@ -62,6 +62,7 @@ final class KloxoWatchdog
         'kloxo-php' => ['units' => ['kloxo-php'], 'ports' => [39000]],
         'kloxo-web' => ['units' => ['kloxo-web'], 'ports' => [7778]],
         'kloxo-backend' => ['units' => ['kloxo-backend'], 'ports' => [7776]],
+        'kloxo-filegator' => ['units' => ['kloxo-filegator'], 'ports' => [18081]],
     ];
 
     private string $root;

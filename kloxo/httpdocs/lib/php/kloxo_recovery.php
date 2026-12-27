@@ -47,6 +47,7 @@ final class KloxoRecovery
         'kloxo-webproxy' => 'kloxo-webproxy',
         'kloxo-backend' => 'kloxo-backend',
         'kloxo-watchdog' => 'kloxo-watchdog',
+        'kloxo-filegator' => 'kloxo-filegator',
         'kloxo-php' => 'kloxo-php',
         'kloxo-web' => 'kloxo-web',
     ];

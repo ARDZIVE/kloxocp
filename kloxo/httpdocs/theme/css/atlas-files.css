@@ -15,6 +15,10 @@ html.at-js.at-fm-page:not(.at-fm):not(.at-embed) body.atlas .div_tab_block {
 }
 @keyframes fm-reveal { to { visibility: visible; } }
 body.atlas .fm { margin: 4px 0 0; text-align: left; color: var(--ink); visibility: visible !important; }
+body.atlas .fm-gator-frame {
+	display: block; width: 100%; height: min(78vh, 920px); margin-top: 8px;
+	border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+}
 body.atlas .fm-body { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px; align-items: start; }
 body.atlas .fm-main { min-width: 0; }
 body.atlas .fm-main.fm-wait { opacity: .72; transition: opacity .12s ease; }

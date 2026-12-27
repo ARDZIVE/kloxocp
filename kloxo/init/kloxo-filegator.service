@@ -1,0 +1,16 @@
+[Unit]
+Description=Kloxo CP File Manager (FileGator)
+Documentation=https://docs.filegator.io/
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/lib/kloxo/filegator
+ExecStart=/usr/local/lib/kloxo/filegator -addr 127.0.0.1:18081 -base-path /filegator -config /var/lib/kloxo/filegator/private/config.json
+Restart=on-failure
+RestartSec=3
+User=root
+NoNewPrivileges=false
+
+[Install]
+WantedBy=multi-user.target

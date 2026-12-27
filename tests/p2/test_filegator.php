@@ -1,0 +1,99 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * FileGator panel plug: SSO ticket, home checks, proxy path, install wiring.
+ */
+
+$repo = dirname(__DIR__, 2);
+require_once $repo . '/kloxo/httpdocs/lib/php/kloxo_filegator.php';
+
+$fail = 0;
+$ok = 0;
+function check(bool $cond, string $msg): void
+{
+	global $fail, $ok;
+	if ($cond) {
+		echo "  ok   $msg\n";
+		$ok++;
+	} else {
+		echo "  FAIL $msg\n";
+		$fail++;
+	}
+}
+
+$tmp = sys_get_temp_dir() . '/kloxo-fg-test-' . getmypid();
+mkdir($tmp . '/private', 0700, true);
+KloxoFilegator::$homeOverride = $tmp;
+file_put_contents($tmp . '/sso.secret', str_repeat('ab', 32) . "\n");
+file_put_contents($tmp . '/private/config.json', json_encode(array(
+	'storage' => array('type' => 'local', 'root' => $tmp),
+)) . "\n");
+
+$secret = str_repeat('ab', 32);
+$url = KloxoFilegator::ssoUrl('alice', $secret, 1792933215, 'cf9683ba000000000000000000000000', 60);
+check(str_starts_with($url, '/filegator/auth/sso?'), 'SSO URL uses the FileGator base path');
+parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
+$payload = 'alice|panel|1792933275|cf9683ba000000000000000000000000';
+check(($q['sig'] ?? '') === hash_hmac('sha256', $payload, $secret), 'SSO signature is HMAC-SHA256 over user|app|exp|nonce');
+check(($q['user'] ?? '') === 'alice' && ($q['app'] ?? '') === 'panel' && (string) ($q['exp'] ?? '') === '1792933275', 'SSO query carries the signed fields');
+
+check(KloxoFilegator::cleanHome('/home/alice') === '/home/alice', 'a normal home is kept');
+check(KloxoFilegator::cleanHome('/home/../etc') === null, 'a parent segment is refused');
+check(KloxoFilegator::cleanHome('home/alice') === null, 'a relative home is refused');
+check(KloxoFilegator::usernameFor('bob', '/home/bob') === KloxoFilegator::usernameFor('bob', '/home/bob'), 'the FileGator user is stable for one login and root');
+check(KloxoFilegator::usernameFor('bob', '/home/bob') !== KloxoFilegator::usernameFor('bob', '/home/bob/site'), 'a different root gets a different FileGator user');
+check((bool) preg_match('/^p[a-f0-9]{16}$/', KloxoFilegator::usernameFor('bob', '/home/bob')), 'the FileGator user name is a short safe id');
+
+check(KloxoFilegator::proxyPath('/js/app.js') === '/js/app.js', 'a FileGator asset path is accepted');
+check(KloxoFilegator::proxyPath('/../etc/passwd') === null, 'a proxy path with .. is refused');
+check(KloxoFilegator::permissions(true) === 'read|download|batchdownload', 'a read-only File Manager cannot write');
+check(str_contains(KloxoFilegator::permissions(false), 'upload') && str_contains(KloxoFilegator::permissions(false), 'chmod'), 'a writable File Manager can upload and change permissions');
+
+$home = $tmp . '/account';
+mkdir($home, 0755);
+$ensured = KloxoFilegator::ensureUser(KloxoFilegator::usernameFor('bob', $home), 'bob', $home, KloxoFilegator::permissions(false));
+check(!empty($ensured['ok']), 'ensureUser writes the FileGator account');
+$users = json_decode((string) file_get_contents($tmp . '/private/users.json'), true);
+$row = null;
+if (is_array($users)) {
+	foreach ($users as $item) {
+		if (is_array($item) && ($item['username'] ?? '') === KloxoFilegator::usernameFor('bob', $home)) {
+			$row = $item;
+		}
+	}
+}
+check(is_array($row) && ($row['homedir'] ?? '') === '/account' && ($row['role'] ?? '') === 'user', 'the FileGator account is confined to that home');
+check(KloxoFilegator::relativeHome('/') === null, 'a File Manager root of / stays outside FileGator');
+check(KloxoFilegator::relativeHome($home) === '/account', 'a home inside the storage root is stored relative to it');
+check(is_array($row) && isset($row['password']) && str_starts_with((string) $row['password'], '$2'), 'the FileGator account password is a hash');
+
+$open = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/lbin/filegator-open.php');
+$proxy = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/lbin/filegator-proxy.php');
+$js = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/js/atlas-files.js');
+$hia = (string) file_get_contents($repo . '/kloxo/init/hiawatha.conf.base');
+$ins = (string) file_get_contents($repo . '/kloxo/bin/install/install-filegator');
+$sh = (string) file_get_contents($repo . '/install.sh');
+$up = (string) file_get_contents($repo . '/kloxo/bin/kloxocp');
+check(str_contains($open, 'KloxoFilegator::ssoUrl') && str_contains($open, 'isPanelFileManager'), 'the open endpoint signs in only a panel File Manager');
+check(str_contains($proxy, 'loadScope') && str_contains($proxy, '127.0.0.1'), 'the proxy requires a panel File Manager scope and talks to loopback');
+check(str_contains($js, 'buildFilegator') && str_contains($js, 'd.filegator'), 'the File Manager list opens FileGator when it is ready');
+check(str_contains($hia, 'filegator_proxy') && str_contains($hia, 'filegator-proxy.php'), 'Hiawatha sends /filegator to the panel proxy');
+check(str_contains($ins, 'aac20ce075e452c32efed5297e50592125524751c8cd89eec9b42a10c4a84bb3') && str_contains($ins, 'hash_equals'), 'install-filegator pins the linux amd64 checksum');
+check(str_contains($ins, 'fg_close_published_logins') && str_contains($ins, 'admin123'), 'install-filegator replaces the published FileGator password');
+check(!str_contains((string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_filegator.php'), '/tmp/kloxo-filegator'), 'the panel does not load FileGator state from a shared temp directory');
+check(str_contains($sh, 'prepare_filegator') && str_contains($up, 'ensureFilegator'), 'install and update both prepare FileGator');
+check(KloxoFilegator::PORT !== 8080 && KloxoFilegator::PORT !== 7777, 'FileGator does not take the panel or web cache port');
+
+foreach (glob($tmp . '/scopes/*') ?: array() as $f) {
+	@unlink($f);
+}
+@unlink($tmp . '/private/users.json');
+@unlink($tmp . '/private/config.json');
+@unlink($tmp . '/sso.secret');
+@rmdir($home);
+@rmdir($tmp . '/private');
+@rmdir($tmp);
+
+echo "\n$ok passed, $fail failed\n";
+exit($fail === 0 ? 0 : 1);

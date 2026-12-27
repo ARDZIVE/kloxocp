@@ -40,3 +40,7 @@ The marks remain trademarks of their projects.
 Headless Tree 1.8.1 (https://github.com/lukasbach/headless-tree): the File Manager
 folder tree uses kloxo/httpdocs/theme/js/headless-tree/headless-tree.js, MIT,
 Copyright (c) 2023 Lukas Bach; see theme/js/headless-tree/LICENSE.txt.
+FileGator 8.2.0 (https://github.com/filegator/filegator): the panel File Manager
+opens FileGator, MIT. The binary is downloaded at install from the pinned
+release and checked against the published SHA256SUMS. It is not stored in
+this repository.

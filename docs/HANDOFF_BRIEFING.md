@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122714**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122715**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -336,7 +336,15 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     `do_local_action` if that socket is down. File Manager listing
     skips unreadable entries, treats `/` as a directory, and the list
     toolbar keeps the Kloxo-MR search box (the left Find column stays
-    hidden). The Atlas list has a folder tree on the left
+    hidden).     When FileGator 8.2.0 is running on loopback and the File Manager
+    root is inside `/home`, the list opens FileGator in the panel.
+    The panel session mints a short SSO ticket. FileGator storage is
+    `/home`, because version 8.2.0 refuses child paths when the
+    storage root is `/`. Localhost File Manager therefore stays on
+    the Atlas list. The published FileGator password is replaced at
+    install and again on update if it is still the published one.
+    If FileGator is not answering, the Atlas list stays.
+    Live Ubuntu is UNVERIFIED. The Atlas list has a folder tree on the left
     (`theme/lbin/file-tree.php`), rendered with the bundled Headless Tree
     1.8.1 (`theme/js/headless-tree/`, MIT). Domain File Manager URLs omit the
     name of the single `web` object; the tree opens that object and
@@ -980,7 +988,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122714 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122715 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1646,7 +1654,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122714**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122715**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

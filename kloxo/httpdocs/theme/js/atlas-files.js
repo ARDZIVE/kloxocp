@@ -1067,11 +1067,28 @@
 		if (first) { first.focus(); }
 	}
 
+	function buildFilegator(url) {
+		var content = contentEl();
+		if (!content || content.querySelector('.fm')) { return; }
+		var sec = el('section', 'fm fm-gator');
+		addTabs(sec);
+		var frame = el('iframe', 'fm-gator-frame');
+		frame.src = url;
+		frame.title = 'File Manager';
+		frame.setAttribute('referrerpolicy', 'no-referrer');
+		sec.appendChild(frame);
+		mount(content, sec);
+		hideTabs();
+	}
 	function buildList() {
 		closeRowMenu();
 		var content = contentEl();
 		if (!content || content.querySelector('.fm')) { return; }
 		var d = data();
+		if (d.filegator) {
+			buildFilegator(String(d.filegator));
+			return;
+		}
 		var rows = scrapeRows();
 		var tools = toolMap();
 		var disk = !!d.disk || rows.some(function (r) { return r.pct; });

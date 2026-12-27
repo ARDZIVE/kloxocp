@@ -1593,6 +1593,29 @@ class Ffile extends Lxclass
 	}
 
 	/**
+	 * FileGator open URL for the panel list, or empty when the service is down.
+	 *
+	 * @param list<array{class:string,nname:string}> $oo
+	 */
+	static function filegatorOpenUrl($panel, $oo, $view, $root = '')
+	{
+		if (!$panel || !is_array($oo)) {
+			return '';
+		}
+		if (!class_exists('KloxoFilegator', false)) {
+			$lib = dirname(__DIR__, 2) . '/lib/php/kloxo_filegator.php';
+			if (is_file($lib)) {
+				include_once $lib;
+			}
+		}
+		if (!class_exists('KloxoFilegator', false)) {
+			return '';
+		}
+
+		return KloxoFilegator::boardOpenUrl($oo, (string) $view, (string) $root);
+	}
+
+	/**
 	 * JSON island for theme/js/atlas-files.js (plain data, JSON_HEX_*).
 	 */
 	static function printListExtra($parent)
@@ -1769,6 +1792,12 @@ class Ffile extends Lxclass
 			'oo' => $oo,
 			'showDot' => $showDot,
 			'tree' => '/theme/lbin/file-tree.php',
+			'filegator' => self::filegatorOpenUrl(
+				$panel,
+				$oo,
+				(string) $view,
+				is_object($ffile) && isset($ffile->root) ? (string) $ffile->root : ''
+			),
 		);
 	}
 

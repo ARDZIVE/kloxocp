@@ -57,7 +57,7 @@ KLOXO_GIT_URL="${KLOXO_GIT_URL:-https://github.com/ARDZIVE/kloxocp.git}"
 KLOXO_GIT_BRANCH="${KLOXO_GIT_BRANCH:-main}"
 KLOXO_SRC_DEFAULT="/usr/local/src/kloxo-cp"
 KLOXO_ROOT_DEFAULT="/opt/kloxo"
-KCP_VERSION="10.1-2026122714"
+KCP_VERSION="10.1-2026122715"
 
 # Default is full (Exim/Dovecot/Rspamd). Use --profile=core for a panel-only host.
 PROFILE="full"
@@ -1294,6 +1294,14 @@ prepare_fail2ban() {
 # LogWatch: package installed by default; schedule stays off until the admin
 # enables it under Security > LogWatch. Settings in etc/conf/logwatch.json;
 # saved reports under /var/log/logwatch/ (Log Manager → LogWatch).
+# FileGator serves the panel File Manager on loopback. The panel signs the
+# current user in; the FileGator login form is not used.
+prepare_filegator() {
+  chmod 0755 "$ROOT/bin/install/install-filegator" || true
+  run_panel_php "$ROOT/bin/install/install-filegator" --root="$ROOT" \
+    || log "warn: install-filegator failed; File Manager keeps the previous list until it is installed"
+}
+
 prepare_logwatch() {
   chmod 0755 "$ROOT/bin/install/install-logwatch" "$ROOT/bin/logwatch/kloxo-logwatch" || true
   if ! command -v logwatch >/dev/null 2>&1; then
@@ -1373,6 +1381,7 @@ if [[ "$INSTALL_TYPE" == "slave" ]]; then
   install_selfupdate_timer
   prepare_fail2ban
   prepare_logwatch
+  prepare_filegator
   prepare_nginx_sites
   host="$(hostname -f 2>/dev/null || hostname)"
   ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
@@ -1572,6 +1581,7 @@ install_stats_timer
 install_selfupdate_timer
 prepare_fail2ban
 prepare_logwatch
+prepare_filegator
 prepare_nginx_sites
 
 host="$(hostname -f 2>/dev/null || hostname)"

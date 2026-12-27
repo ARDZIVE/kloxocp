@@ -62,6 +62,13 @@ UrlToolkit {
 }
 
 UrlToolkit {
+	ToolkitID = filegator_proxy
+	Match ^/filegator$ Redirect 302 /filegator/
+	Match ^/filegator(/[^?]*)\?(.*)$ Rewrite /theme/lbin/filegator-proxy.php?fgpath=$1&$2
+	Match ^/filegator(/[^?]*)$ Rewrite /theme/lbin/filegator-proxy.php?fgpath=$1
+}
+
+UrlToolkit {
 	ToolkitID = findindexfile
 	Match ^([^?]*)/(\?.*)?$ Rewrite $1/index.php$2 Continue
 	RequestURI isfile Return
@@ -115,7 +122,7 @@ WebsiteRoot = /opt/kloxo/httpdocs
 StartFile = index.php
 SecureURL = no
 __fpmdisabled__UseFastCGI = PHP
-UseToolkit = block_shellshock, block_httpoxy, findindexfile
+UseToolkit = filegator_proxy, block_shellshock, block_httpoxy, findindexfile
 UseDirectory = static_file
 TimeForCGI = 14400
 UseLocalConfig = no

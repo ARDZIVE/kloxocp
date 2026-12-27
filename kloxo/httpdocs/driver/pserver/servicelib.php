@@ -503,7 +503,7 @@ class Service extends Lxdb
 			'nginx', 'apache2', 'bind9', 'knot', 'exim4', 'postfix', 'dovecot',
 			'rspamd', 'mariadb', 'php-fpm', 'kloxo-php', 'hiawatha', 'pure-ftpd',
 			'fail2ban', 'ufw', 'redis-server', 'kloxo-webcache', 'kloxo-webproxy',
-			'kloxo-backend', 'kloxo-watchdog',
+			'kloxo-backend', 'kloxo-watchdog', 'kloxo-filegator',
 		);
 	}
 

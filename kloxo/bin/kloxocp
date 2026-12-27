@@ -76,7 +76,7 @@ declare(strict_types=1);
 	}
 })();
 
-const KCP_VERSION = '10.1-2026122714';
+const KCP_VERSION = '10.1-2026122715';
 
 /**
  * Panel codebase copied by snapshot / rollback, relative to the program root.
@@ -1398,6 +1398,9 @@ TXT;
             $this->ulog($logFile, 'ensure nginx vhosts');
             $plan['nginx_vhosts'] = $this->ensureNginxVhosts();
 
+            $this->ulog($logFile, 'ensure filegator');
+            $plan['filegator'] = $this->ensureFilegator();
+
             // Reload panel PHP + backend so the in-memory version stamp matches
             // bin/kloxoversion (otherwise Fail2Ban/UFW hit slave_upgrading).
             $this->ulog($logFile, 'restart panel services');
@@ -1719,6 +1722,30 @@ TXT;
     }
 
     /**
+     * FileGator for the panel File Manager. A download failure leaves the
+     * previous File Manager list in place; the update itself still succeeds.
+     *
+     * @return array{ok:bool,detail:string}
+     */
+    private function ensureFilegator(): array
+    {
+        $script = $this->root . '/bin/install/install-filegator';
+        $uid = function_exists('posix_geteuid') ? (int) posix_geteuid() : -1;
+        if ($uid !== 0) {
+            return ['ok' => true, 'detail' => 'not root; skip'];
+        }
+        if (!is_file($script)) {
+            return ['ok' => false, 'detail' => 'install-filegator missing'];
+        }
+        [$rc, $out] = Proc::run([PHP_BINARY, $script, '--root=' . $this->root]);
+
+        return [
+            'ok' => $rc === 0,
+            'detail' => $rc === 0 ? 'ready' : trim($out),
+        ];
+    }
+
+    /**
      * Restart panel FPM and kloxo-backend after upcp so they reload the new
      * tree and version stamp. Best-effort; missing systemctl is fine in tests.
      *
@@ -1731,7 +1758,7 @@ TXT;
         if ($uid !== 0 || !Proc::exists('systemctl')) {
             return ['(skipped)'];
         }
-        foreach (['kloxo-backend', 'kloxo-php', 'kloxo-web', 'kloxo-watchdog'] as $unit) {
+        foreach (['kloxo-backend', 'kloxo-php', 'kloxo-web', 'kloxo-watchdog', 'kloxo-filegator'] as $unit) {
             [$rc] = Proc::run(['systemctl', 'try-restart', $unit]);
             $done[] = $unit . ($rc === 0 ? ': restarted' : ': try-restart rc=' . $rc);
         }
