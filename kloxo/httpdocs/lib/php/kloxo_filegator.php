@@ -264,6 +264,20 @@ final class KloxoFilegator
 		return self::BASE . '/auth/sso?' . $query;
 	}
 
+	/** Panel asset URL with the file time, so a cached stylesheet is not kept. */
+	public static function panelAsset(string $url): string
+	{
+		if ($url === '' || $url[0] !== '/' || str_contains($url, '..') || str_contains($url, "\0")) {
+			return $url;
+		}
+		$file = self::programRoot() . '/httpdocs' . $url;
+		if (!is_file($file)) {
+			return $url;
+		}
+
+		return $url . '?v=' . (string) filemtime($file);
+	}
+
 	/**
 	 * FileGator’s own header is not part of the panel File Manager.
 	 * The stylesheet follows the panel look and hides the FileGator logo
@@ -271,9 +285,9 @@ final class KloxoFilegator
 	 */
 	public static function panelHtml(string $html): string
 	{
-		$tags = '<link rel="stylesheet" href="/theme/fonts/panel-fonts.css">'
-			. '<link rel="stylesheet" href="/theme/css/filegator-panel.css">'
-			. '<script src="/theme/js/filegator-panel.js" defer></script>';
+		$tags = '<link rel="stylesheet" href="' . htmlspecialchars(self::panelAsset('/theme/fonts/panel-fonts.css'), ENT_QUOTES, 'UTF-8') . '">'
+			. '<link rel="stylesheet" href="' . htmlspecialchars(self::panelAsset('/theme/css/filegator-panel.css'), ENT_QUOTES, 'UTF-8') . '">'
+			. '<script src="' . htmlspecialchars(self::panelAsset('/theme/js/filegator-panel.js'), ENT_QUOTES, 'UTF-8') . '" defer></script>';
 		if (str_contains($html, 'filegator-panel.css')) {
 			return $html;
 		}

@@ -92,31 +92,54 @@ body {
 	font-size: 14px;
 	background: var(--surface);
 	color: var(--text);
-	height: auto;
-	min-height: 0;
-	overflow: visible;
+	height: auto !important;
+	min-height: 0 !important;
+	overflow: visible !important;
 }
 
-/* The panel page scrolls with the listing, the way the other pages do. */
+/* The panel page scrolls with the listing, the way the other pages do.
+   FileGator locks the view to the frame and scrolls the list inside it.
+   Those rules are more specific, so the listing rules below win with
+   !important and the frame can grow to the rows. */
 .browser-view {
-	height: auto;
-	min-height: 0;
+	height: auto !important;
+	min-height: 0 !important;
 }
 
 .browser-card,
 .browser-body,
+.browser-body .file-area,
 .file-area {
-	flex: none;
-	min-height: 0;
-	overflow: visible;
+	flex: none !important;
+	min-height: 0 !important;
+	overflow: visible !important;
 }
 
-#tree-panel,
-#tree-panel:not(.hidden),
-#tree-panel .tree-panel-body,
-.tree-panel {
-	height: auto;
-	overflow: visible;
+/* The folder column follows the listing body. FileGator caps the tree at
+   60dvh, which leaves the column shorter than the container. */
+.browser-body {
+	align-items: stretch !important;
+}
+
+#tree-panel:not(.hidden) {
+	align-self: stretch;
+	min-height: 0 !important;
+	overflow: hidden !important;
+}
+
+#tree-panel .tree-panel-body {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto !important;
+	min-height: 0 !important;
+	overflow: hidden !important;
+}
+
+#tree-panel .tree-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	max-height: none !important;
+	overflow-y: auto !important;
 }
 
 .browser-card {
@@ -175,6 +198,58 @@ body {
 	min-height: 32px;
 	border-radius: 10px;
 	font-weight: 600;
+}
+
+.file-table .file-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 28px;
+	flex: none;
+}
+
+.file-table .file-icon .kloxo-fic {
+	display: block;
+	width: 22px;
+	height: 28px;
+}
+
+.file-table .file-icon .kloxo-fic-mark {
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.file-table .file-name.is-dir .file-icon {
+	color: #9a3412;
+}
+
+.file-table .file-name.is-dir .file-icon .kloxo-fic-mark {
+	fill: #f59e0b;
+	stroke: #9a3412;
+}
+
+:root[data-theme="dark"] .file-table .file-name.is-dir .file-icon {
+	color: #fdba74;
+}
+
+:root[data-theme="dark"] .file-table .file-name.is-dir .file-icon .kloxo-fic-mark {
+	stroke: #fdba74;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .file-table .file-name.is-dir .file-icon {
+		color: #fdba74;
+	}
+
+	:root:not([data-theme="light"]) .file-table .file-name.is-dir .file-icon .kloxo-fic-mark {
+		stroke: #fdba74;
+	}
 }
 
 .file-name.is-dir {
@@ -364,13 +439,8 @@ body {
 	flex-direction: column;
 	flex: 0 0 var(--kloxo-tree-width, 14rem);
 	width: var(--kloxo-tree-width, 14rem);
-	overflow: visible;
-}
-
-#tree-panel .tree-panel-body {
-	flex: none;
 	min-height: 0;
-	overflow: visible;
+	overflow: hidden;
 }
 
 .kloxo-tree-split {

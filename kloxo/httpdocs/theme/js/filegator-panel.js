@@ -992,18 +992,34 @@
 })();
 
 /*
- * The row Actions menu gets Ownership. The modal shows the owner and group
- * of that file or folder.
+ * The row Actions menu replaces Mode with Ownership. The modal shows the
+ * owner and group of that file or folder. New uses the same menu class, so
+ * Folder and File stay on their own.
  */
 (function () {
 	var lastPath = '';
 
-	function pathFromEvent(ev) {
-		var row = ev.target && ev.target.closest ? ev.target.closest('tr') : null;
-		var box = row ? row.querySelector('.row-check') : null;
-		var path = box ? (box.getAttribute('data-path') || '') : '';
+	function keepPath(path) {
+		path = String(path || '');
 		if (path.charAt(0) === '/' && path.indexOf('..') === -1) {
 			lastPath = path;
+		}
+	}
+
+	function pathFromEvent(ev) {
+		var target = ev.target && ev.target.closest ? ev.target : null;
+		if (!target) {
+			return;
+		}
+		var row = target.closest('tr');
+		var box = row ? row.querySelector('.row-check') : null;
+		if (box) {
+			keepPath(box.getAttribute('data-path') || '');
+			return;
+		}
+		var node = target.closest('[data-path]');
+		if (node) {
+			keepPath(node.getAttribute('data-path') || '');
 		}
 	}
 
@@ -1200,10 +1216,22 @@
 		});
 	}
 
-	function addOwnership(menu) {
-		if (!menu || menu.querySelector('[data-action="ownership"]') || !lastPath) {
-			return;
+	function isCreateMenu(menu) {
+		return !!(menu && menu.querySelector('[data-action="folder"]') && menu.querySelector('[data-action="file"]'));
+	}
+
+	function isActionMenu(menu) {
+		return !!(menu && !isCreateMenu(menu) && menu.querySelector('[data-action="delete"], [data-action="chmod"], [data-action="download"], [data-action="rename"], [data-action="copy"]'));
+	}
+
+	function dropOwnership(menu) {
+		var item = menu ? menu.querySelector('[data-action="ownership"]') : null;
+		if (item && item.parentNode) {
+			item.parentNode.removeChild(item);
 		}
+	}
+
+	function ownershipItem(menu) {
 		var item = document.createElement('button');
 		item.type = 'button';
 		item.className = 'row-menu-item';
@@ -1223,8 +1251,35 @@
 			if (menu.parentNode) {
 				menu.parentNode.removeChild(menu);
 			}
-			openOwner(path);
+			if (path) {
+				openOwner(path);
+			}
 		});
+		return item;
+	}
+
+	function addOwnership(menu) {
+		if (isCreateMenu(menu)) {
+			dropOwnership(menu);
+			return;
+		}
+		if (!isActionMenu(menu) || !lastPath) {
+			return;
+		}
+		var chmod = menu.querySelector('[data-action="chmod"]');
+		var owned = menu.querySelector('[data-action="ownership"]');
+		if (owned && chmod && chmod.parentNode) {
+			chmod.parentNode.removeChild(chmod);
+			return;
+		}
+		if (owned) {
+			return;
+		}
+		var item = ownershipItem(menu);
+		if (chmod && chmod.parentNode) {
+			chmod.parentNode.replaceChild(item, chmod);
+			return;
+		}
 		var del = menu.querySelector('[data-action="delete"]');
 		if (del) {
 			menu.insertBefore(item, del);
@@ -1237,9 +1292,9 @@
 	document.addEventListener('contextmenu', pathFromEvent, true);
 
 	function watch() {
-		var menu = document.querySelector('.row-menu');
-		if (menu) {
-			addOwnership(menu);
+		var menus = document.querySelectorAll('.row-menu');
+		for (var i = 0; i < menus.length; i++) {
+			addOwnership(menus[i]);
 		}
 	}
 
@@ -2322,6 +2377,181 @@
 			window.parent.addEventListener('scroll', placeAll, true);
 			window.parent.addEventListener('resize', placeAll);
 		} catch (e) {}
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', start);
+	} else {
+		start();
+	}
+})();
+
+/*
+ * The list icons are the panel file icons. FileGator draws emoji, and the
+ * panel typeface leaves those glyphs cramped or showing the wrong mark.
+ */
+(function () {
+	var EXT = {
+		doc: ['word', 'DOC'], docx: ['word', 'DOCX'], odt: ['word', 'ODT'], rtf: ['word', 'RTF'],
+		xls: ['excel', 'XLS'], xlsx: ['excel', 'XLSX'], xlsm: ['excel', 'XLSM'], ods: ['excel', 'ODS'], csv: ['excel', 'CSV'],
+		ppt: ['slide', 'PPT'], pptx: ['slide', 'PPTX'], odp: ['slide', 'ODP'],
+		txt: ['text', 'TXT'], text: ['text', 'TXT'], md: ['text', 'MD'], markdown: ['text', 'MD'], log: ['text', 'LOG'],
+		php: ['php', 'PHP'], phtml: ['php', 'PHP'],
+		c: ['c', 'C'], h: ['c', 'H'],
+		cc: ['cpp', 'C++'], cpp: ['cpp', 'C++'], cxx: ['cpp', 'C++'], hpp: ['cpp', 'H++'],
+		html: ['html', 'HTML'], htm: ['html', 'HTM'], xhtml: ['html', 'HTML'],
+		css: ['css', 'CSS'], scss: ['css', 'SCSS'], sass: ['css', 'SASS'], less: ['css', 'LESS'],
+		js: ['js', 'JS'], mjs: ['js', 'JS'], cjs: ['js', 'JS'], jsx: ['js', 'JSX'],
+		ts: ['ts', 'TS'], tsx: ['ts', 'TSX'],
+		json: ['json', 'JSON'], xml: ['xml', 'XML'], sql: ['sql', 'SQL'],
+		py: ['py', 'PY'], rb: ['code', 'RB'], pl: ['code', 'PL'],
+		sh: ['sh', 'SH'], bash: ['sh', 'SH'], zsh: ['sh', 'SH'],
+		java: ['code', 'JAVA'], go: ['code', 'GO'], rs: ['code', 'RS'],
+		yml: ['conf', 'YAML'], yaml: ['conf', 'YAML'], ini: ['conf', 'INI'], conf: ['conf', 'CONF'],
+		cfg: ['conf', 'CFG'], cnf: ['conf', 'CNF'], env: ['conf', 'ENV'], htaccess: ['conf', 'CONF'],
+		zip: ['zip', 'ZIP'], jar: ['zip', 'JAR'], gz: ['gz', 'GZ'], tgz: ['zip', 'TGZ'], tar: ['zip', 'TAR'],
+		bz2: ['zip', 'BZ2'], xz: ['zip', 'XZ'], '7z': ['zip', '7Z'], rar: ['rar', 'RAR'],
+		png: ['image', 'PNG'], jpg: ['image', 'JPG'], jpeg: ['image', 'JPG'], gif: ['image', 'GIF'],
+		webp: ['image', 'WEBP'], svg: ['image', 'SVG'], ico: ['image', 'ICO'], bmp: ['image', 'BMP'],
+		mp3: ['audio', 'MP3'], wav: ['audio', 'WAV'], ogg: ['audio', 'OGG'], flac: ['audio', 'FLAC'],
+		mp4: ['video', 'MP4'], webm: ['video', 'WEBM'], mov: ['video', 'MOV'], avi: ['video', 'AVI'], mkv: ['video', 'MKV'],
+		ttf: ['font', 'TTF'], otf: ['font', 'OTF'], woff: ['font', 'WOFF'], woff2: ['font', 'WOFF2'],
+		pdf: ['pdf', 'PDF']
+	};
+	var LOOK = {
+		word: ['#2b579a', '#ffffff', 'W'],
+		excel: ['#217346', '#ffffff', 'X'],
+		slide: ['#c43e1c', '#ffffff', 'P'],
+		pdf: ['#d32f2f', '#ffffff', 'PDF'],
+		text: ['#5f6b7a', '#ffffff', 'TXT'],
+		php: ['#777bb4', '#ffffff', 'PHP'],
+		c: ['#5c6bc0', '#ffffff', 'C'],
+		cpp: ['#00599c', '#ffffff', 'C++'],
+		html: ['#e34f26', '#ffffff', 'HTML'],
+		css: ['#1572b6', '#ffffff', 'CSS'],
+		js: ['#f7df1e', '#1c1c1c', 'JS'],
+		ts: ['#3178c6', '#ffffff', 'TS'],
+		json: ['#5b8c2a', '#ffffff', '{}'],
+		xml: ['#0e7490', '#ffffff', 'XML'],
+		sql: ['#0f766e', '#ffffff', 'SQL'],
+		py: ['#3776ab', '#ffffff', 'PY'],
+		sh: ['#3f3f46', '#ffffff', 'SH'],
+		code: ['#4338ca', '#ffffff', '</>'],
+		conf: ['#667085', '#ffffff', 'CFG'],
+		image: ['#15803d', '#ffffff', 'IMG'],
+		audio: ['#7e22ce', '#ffffff', 'AUD'],
+		video: ['#be185d', '#ffffff', 'VID'],
+		font: ['#9f1239', '#ffffff', 'Aa'],
+		zip: ['#c2410c', '#ffffff', 'ZIP'],
+		rar: ['#6d28d9', '#ffffff', 'RAR'],
+		gz: ['#1d4ed8', '#ffffff', 'GZ'],
+		file: ['#667085', '#ffffff', '']
+	};
+	var painting = false;
+
+	function fileExt(name) {
+		var base = String(name || '').toLowerCase();
+		if (base === '.htaccess' || base === 'htaccess') {
+			return 'htaccess';
+		}
+		if (base.charAt(0) === '.' && base.indexOf('.', 1) < 0) {
+			return base.slice(1);
+		}
+		var dot = base.lastIndexOf('.');
+		if (dot <= 0 || dot === base.length - 1) {
+			return '';
+		}
+		return base.slice(dot + 1);
+	}
+
+	function fileInfo(name) {
+		var ext = fileExt(name);
+		if (ext && EXT[ext]) {
+			return EXT[ext];
+		}
+		if (ext && /^[a-z0-9]{1,5}$/.test(ext)) {
+			return ['file', ext.toUpperCase()];
+		}
+		return ['file', ''];
+	}
+
+	function xmlText(value) {
+		return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+			return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+		});
+	}
+
+	function markSvg(kind) {
+		var path = kind === 'up'
+			? '<path d="M12 19V5M6 11l6-6 6 6"/>'
+			: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
+		return '<svg class="kloxo-fic kloxo-fic-mark" viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg>';
+	}
+
+	function fileSvg(kind, label) {
+		var look = LOOK[kind] || LOOK.file;
+		var text = label || look[2] || '';
+		var size = text.length > 4 ? 6.2 : (text.length > 3 ? 6.8 : (text.length > 2 ? 7.4 : 8.2));
+		var archive = kind === 'zip' || kind === 'rar' || kind === 'gz';
+		var body = archive
+			? '<rect x="6" y="2" width="20" height="40" rx="3" fill="#fff" stroke="#d0d5dd"/>'
+				+ '<rect x="13.2" y="6" width="5.6" height="3.2" rx=".6" fill="' + look[0] + '"/>'
+				+ '<rect x="13.2" y="10.4" width="5.6" height="3.2" rx=".6" fill="#fff" stroke="' + look[0] + '"/>'
+				+ '<rect x="13.2" y="14.8" width="5.6" height="3.2" rx=".6" fill="' + look[0] + '"/>'
+				+ '<rect x="13.2" y="19.2" width="5.6" height="3.2" rx=".6" fill="#fff" stroke="' + look[0] + '"/>'
+			: '<path d="M7 2h13.2L29 10.2V40a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#fff" stroke="#d0d5dd"/>'
+				+ '<path d="M20.2 2v6.4A1.8 1.8 0 0 0 22 10.2H29" fill="#eef2f6" stroke="#d0d5dd"/>';
+		return '<svg class="kloxo-fic" viewBox="0 0 32 44" aria-hidden="true">' + body
+			+ '<rect x="5" y="30.5" width="22" height="10" rx="1.5" fill="' + look[0] + '"/>'
+			+ '<text x="16" y="38" text-anchor="middle" fill="' + look[1] + '" font-size="' + size + '" font-weight="700" font-family="Inter, sans-serif">' + xmlText(text) + '</text>'
+			+ '</svg>';
+	}
+
+	function rowName(row) {
+		var name = row.querySelector('.file-name span:last-child');
+		return name ? name.textContent.trim() : '';
+	}
+
+	function paintIcon(icon) {
+		var row = icon.closest('tr');
+		var link = icon.closest('.file-name');
+		if (!row || !link) {
+			return;
+		}
+		var name = rowName(row);
+		var key = name + '|' + (link.classList.contains('is-dir') ? 'dir' : 'file') + '|' + (link.classList.contains('is-back') ? 'back' : '');
+		if (icon.getAttribute('data-kloxo-icon') === key && icon.querySelector('svg')) {
+			return;
+		}
+		var html;
+		if (link.classList.contains('is-back') || name === '..') {
+			html = markSvg('up');
+		} else if (link.classList.contains('is-dir')) {
+			html = markSvg('folder');
+		} else {
+			var info = fileInfo(name);
+			html = fileSvg(info[0], info[1]);
+		}
+		icon.setAttribute('data-kloxo-icon', key);
+		icon.innerHTML = html;
+	}
+
+	function paintAll() {
+		if (painting) {
+			return;
+		}
+		painting = true;
+		var icons = document.querySelectorAll('.file-table .file-icon');
+		for (var i = 0; i < icons.length; i++) {
+			paintIcon(icons[i]);
+		}
+		painting = false;
+	}
+
+	function start() {
+		var observer = new MutationObserver(paintAll);
+		observer.observe(document.documentElement, { childList: true, subtree: true });
+		paintAll();
 	}
 
 	if (document.readyState === 'loading') {

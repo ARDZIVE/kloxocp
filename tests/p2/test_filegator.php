@@ -88,6 +88,8 @@ check(str_contains($proxy, 'loadScope') && str_contains($proxy, '127.0.0.1'), 't
 $panelCss = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/css/filegator-panel.css');
 $sample = KloxoFilegator::panelHtml("<html><head><title>FileGator</title></head><body></body></html>");
 check(str_contains($sample, '/theme/css/filegator-panel.css') && str_contains($sample, '/theme/fonts/panel-fonts.css') && str_contains($sample, '/theme/js/filegator-panel.js') && str_contains($sample, '</head>'), 'the FileGator page loads the panel fonts, stylesheet and theme script');
+$cssFile = $repo . '/kloxo/httpdocs/theme/css/filegator-panel.css';
+check(str_contains($sample, '/theme/css/filegator-panel.css?v=' . (string) filemtime($cssFile)), 'the File Manager stylesheet URL changes when the file changes');
 check(KloxoFilegator::panelHtml($sample) === $sample, 'the panel stylesheet is added only once');
 check(str_contains($panelCss, '.app-brand') && str_contains($panelCss, '#btn-user-menu') && str_contains($panelCss, '#user-menu'), 'the panel stylesheet hides the FileGator logo and account menu');
 check(str_contains($panelCss, '--primary: #5b5f97') && str_contains($panelCss, 'Inter') && str_contains($panelCss, 'max-width: none'), 'the panel stylesheet uses the panel colour, type and width');
@@ -109,7 +111,7 @@ check(!empty($owned['ok']) && ($owned['name'] ?? '') === 'owned.txt' && ($owned[
 check(empty(KloxoFilegator::ownership($tmp, '/../owned.txt')['ok']), 'ownership refuses a parent path');
 check(empty(KloxoFilegator::ownership($tmp, '/missing.txt')['ok']), 'ownership refuses a missing item');
 $ownerPhp = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/lbin/file-owner.php');
-check(str_contains($panelJs, "data-action', 'ownership'") && str_contains($panelJs, 'file-owner.php') && str_contains($panelJs, 'kloxo-owner-modal'), 'the Actions menu has Ownership and opens it in a modal');
+check(str_contains($panelJs, "data-action', 'ownership'") && str_contains($panelJs, 'file-owner.php') && str_contains($panelJs, 'kloxo-owner-modal') && str_contains($panelJs, 'replaceChild(item, chmod)') && str_contains($panelJs, 'isCreateMenu'), 'the Actions menu replaces Mode with Ownership and opens it in a modal');
 check(str_contains($ownerPhp, 'loadScope') && str_contains($ownerPhp, "array('KloxoFilegator', 'ownership')") && str_contains($ownerPhp, "array('KloxoFilegator', 'changeOwnership')") && str_contains($panelCss, 'kloxo-owner-modal'), 'ownership is read for an open File Manager and an administrator can change it');
 check(str_contains($panelJs, 'kloxo-owner-change') && str_contains($panelJs, 'Change Ownership Recursively') && str_contains($panelJs, 'can_change'), 'the Ownership modal lets an administrator pick a user and a group');
 $who = function_exists('posix_getpwuid') ? posix_getpwuid(posix_geteuid()) : null;
@@ -144,8 +146,11 @@ check(str_contains($panelJs, 'kloxo-upload-bar') && str_contains($panelJs, "inse
 $filesCss = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/css/atlas-files.css');
 $filesJs = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/js/atlas-files.js');
 check(str_contains($filesCss, '.fm-gator-frame') && !str_contains($filesCss, '100vh - 168px') && !str_contains($filesCss, 'min-height: 520px'), 'the File Manager frame is not locked to the window height');
-check(str_contains($filesJs, 'function fitGatorFrame') && str_contains($filesJs, 'frame.style.height') && str_contains($filesJs, 'body.scrollHeight') && !str_contains($filesJs, 'documentElement.scrollHeight'), 'the File Manager frame height follows the listing');
-check(str_contains($panelCss, '.browser-view') && str_contains($panelCss, 'height: auto') && str_contains($panelCss, '.file-area'), 'the File Manager listing grows with its rows');
+check(str_contains($filesJs, 'function fitGatorFrame') && str_contains($filesJs, 'function gatorListingHeight') && str_contains($filesJs, 'file-area') && str_contains($filesJs, 'file-table') && str_contains($filesJs, 'frame.style.height') && str_contains($filesJs, 'fitGatorFrame(frame); }, 160)') && !str_contains($filesJs, 'documentElement.scrollHeight') && !str_contains($filesJs, 'body.scrollHeight'), 'the File Manager frame height follows the listing');
+check(str_contains($filesJs, 'function fitTreeColumn') && str_contains($filesJs, "tree.style.height = '0px'") && str_contains($filesJs, 'tree.style.height') && str_contains($panelCss, '#tree-panel .tree-body') && str_contains($panelCss, 'max-height: none !important'), 'the folder column height follows the listing container');
+check(str_contains($filesJs, 'function gatorListFloor') && str_contains($filesJs, 'function fitListFloor') && str_contains($filesJs, '10 * rowH') && str_contains($filesJs, 'area.style.minHeight'), 'the items list stays at least ten rows tall');
+check(str_contains($panelJs, 'function paintIcon') && str_contains($panelJs, 'kloxo-fic') && str_contains($panelJs, "html: ['html', 'HTML']") && str_contains($panelCss, '.file-table .file-icon .kloxo-fic'), 'the file list uses the panel file icons');
+check(str_contains($panelCss, '.browser-view') && str_contains($panelCss, 'height: auto !important') && str_contains($panelCss, '.browser-body .file-area') && str_contains($panelCss, 'overflow: visible !important'), 'the File Manager listing grows with its rows');
 check(str_contains($panelJs, 'function visibleBand') && str_contains($panelJs, 'dialog-root'), 'a File Manager dialog stays in the part of the frame that is on screen');
 $usageRoot = $tmp . '/usage';
 mkdir($usageRoot . '/sub', 0700, true);

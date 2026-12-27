@@ -1286,19 +1286,93 @@
 			frame.contentWindow.location.hash = path === '/' ? '' : path;
 		} catch (e2) {}
 	}
+	function gatorShown(node) {
+		if (!node || node.hidden || (node.classList && node.classList.contains('hidden'))) { return false; }
+		var style = node.ownerDocument.defaultView.getComputedStyle(node);
+		return style.display !== 'none' && style.visibility !== 'hidden';
+	}
+	function gatorBlock(node) {
+		if (!gatorShown(node)) { return 0; }
+		return Math.max(node.scrollHeight || 0, Math.ceil(node.getBoundingClientRect().height));
+	}
+	function gatorListFloor(frameDoc) {
+		var table = frameDoc.querySelector('.file-table');
+		var head = table ? table.querySelector('thead') : null;
+		var row = null;
+		var rows = frameDoc.querySelectorAll('.file-table tbody tr');
+		for (var i = 0; i < rows.length; i++) {
+			if (gatorShown(rows[i])) { row = rows[i]; break; }
+		}
+		var headH = head ? head.getBoundingClientRect().height : 0;
+		var rowH = row ? row.getBoundingClientRect().height : 52;
+		if (!(rowH > 0)) { rowH = 52; }
+		return Math.ceil(headH + (10 * rowH));
+	}
+	function fitListFloor(frameDoc) {
+		var area = frameDoc.querySelector('.file-area');
+		var table = frameDoc.querySelector('.file-table');
+		if (!area || !table) { return; }
+		// Measure the natural row height before the floor is applied.
+		table.style.minHeight = '';
+		area.style.minHeight = '';
+		var floor = gatorListFloor(frameDoc);
+		var pager = frameDoc.querySelector('.kloxo-fg-pager');
+		if (pager && area.contains(pager) && gatorShown(pager)) {
+			floor += Math.ceil(pager.getBoundingClientRect().height);
+		}
+		if (area.style.minHeight !== floor + 'px') {
+			area.style.minHeight = floor + 'px';
+		}
+	}
+	function gatorListingHeight(frameDoc) {
+		var card = frameDoc.querySelector('.browser-card');
+		var area = frameDoc.querySelector('.file-area');
+		var height = 0;
+		if (card) {
+			Array.prototype.forEach.call(card.children, function (child) {
+				if (child.classList && child.classList.contains('browser-body')) { return; }
+				height += gatorBlock(child);
+			});
+		}
+		var list = area ? gatorBlock(area) : 0;
+		var table = frameDoc.querySelector('.file-table');
+		if (table) { list = Math.max(list, gatorBlock(table)); }
+		var pager = frameDoc.querySelector('.kloxo-fg-pager');
+		if (pager && area && !area.contains(pager)) { list += gatorBlock(pager); }
+		height += list;
+		return height;
+	}
+	function treeColumnOpen(frameDoc) {
+		var tree = frameDoc.querySelector('#tree-panel');
+		var narrow = frameDoc.defaultView.matchMedia && frameDoc.defaultView.matchMedia('(max-width: 720px)').matches;
+		return tree && !narrow && gatorShown(tree) ? tree : null;
+	}
+	function fitTreeColumn(frameDoc, height) {
+		var tree = frameDoc.querySelector('#tree-panel');
+		if (!tree) { return; }
+		if (!treeColumnOpen(frameDoc)) {
+			tree.style.height = '';
+			return;
+		}
+		if (height > 0 && tree.style.height !== height + 'px') {
+			tree.style.height = height + 'px';
+		}
+	}
 	function fitGatorFrame(frame) {
 		var frameDoc = null;
 		try { frameDoc = frame.contentDocument; } catch (e) { frameDoc = null; }
 		if (!frameDoc || !frameDoc.body) { return; }
-		var view = frameDoc.querySelector('.browser-view');
-		// The root scroll height stays at least the frame height, so it cannot size the frame.
-		var height = Math.max(
-			frameDoc.body.scrollHeight || 0,
-			view ? Math.ceil(view.getBoundingClientRect().height) : 0
-		);
-		if (height > 0) {
+		var tree = treeColumnOpen(frameDoc);
+		// A tall folder tree would stretch the listing body. Measure the
+		// listing with the column collapsed, then give the column that height.
+		if (tree) { tree.style.height = '0px'; }
+		fitListFloor(frameDoc);
+		var height = gatorListingHeight(frameDoc);
+		if (height > 0 && frame.style.height !== height + 'px') {
 			frame.style.height = height + 'px';
 		}
+		var area = frameDoc.querySelector('.file-area');
+		fitTreeColumn(frameDoc, area ? Math.ceil(area.getBoundingClientRect().height) : 0);
 	}
 	function watchGatorCard(frame, hero, d) {
 		var timer = 0;
@@ -1314,6 +1388,9 @@
 			syncUploadTab(openPath);
 			requestFolderUsage(hero, openPath, gatorCount(frameDoc));
 			fitGatorFrame(frame);
+			// The rows can finish laying out after this paint. Fit again so a
+			// shorter folder does not keep the previous frame height.
+			win.setTimeout(function () { fitGatorFrame(frame); }, 160);
 		}
 		function schedule() {
 			if (timer) { return; }

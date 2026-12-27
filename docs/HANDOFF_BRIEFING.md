@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122721**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122722**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -350,14 +350,16 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     The File Manager frame hides the FileGator logo and the account menu
     and uses the panel colours, Inter, and light or dark theme
     (`theme/css/filegator-panel.css`, `theme/js/filegator-panel.js`, added
-    by the proxy). Search and the file list stay. A folder longer than
+    by the proxy). Search and the file list stay. The list icons are the
+    panel file icons: a folder mark, and a typed file mark with the
+    extension. A folder longer than
     20 items is paged (10, 20, 40, 80 or All); `..` stays on every page,
     and Select all applies to the current page only. Undo reverses the
     last delete, rename, move, copy, new folder or new file; a delete is
     kept in a hidden folder until it is undone. Move opens the folder
     picker, a click only selects the destination, and Confirm moves the
-    files. The row Actions menu has Ownership, which opens a modal with
-    the owner and group. An administrator can change the user and
+    files. The row Actions menu replaces Mode with Ownership, which opens a
+    modal with the owner and group. New keeps Folder and File only. An administrator can change the user and
     the group there, with the same choices as the Ownership form
     (account, www-data or apache, root) and a recursive change for
     a folder. A client still sees the owner and group only. The folder
@@ -368,7 +370,13 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     success bar sits to the right of the File Manager search field.
     The File Manager frame is as tall as the listing, the way the other
     pages end with their content. A long folder grows the page, and the
-    page scrolls. A dialog stays in the part of the frame that is on screen.
+    page scrolls. The frame reads the file table and the pager, so a clipped
+    inner list cannot shrink it. A short folder keeps the items list
+    at least ten rows tall. The folder column is as tall as
+    that listing body, and a longer tree scrolls inside the column. The panel
+    stylesheet and script are loaded with the file time, because the
+    panel keeps a cached copy of an unversioned stylesheet. A dialog
+    stays in the part of the frame that is on screen.
     The folder card shows the disk usage of the open folder to the right
     of the Items count (`theme/lbin/file-usage.php`).
     Live Ubuntu after this change is UNVERIFIED.
@@ -1018,7 +1026,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122721 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122722 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1684,7 +1692,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122721**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122722**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
