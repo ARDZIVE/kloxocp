@@ -209,7 +209,11 @@
 		tgz: ['zip', 'TGZ'], tar: ['zip', 'TAR'],
 		bz2: ['zip', 'BZ2'], tbz: ['zip', 'TBZ'], tbz2: ['zip', 'TBZ'],
 		xz: ['zip', 'XZ'], txz: ['zip', 'TXZ'],
-		'7z': ['zip', '7Z'], rar: ['zip', 'RAR'],
+		'7z': ['zip', '7Z'], rar: ['rar', 'RAR'],
+		iso: ['zip', 'ISO'], deb: ['pkg', 'DEB'], rpm: ['pkg', 'RPM'],
+		exe: ['pkg', 'EXE'], msi: ['pkg', 'MSI'], dmg: ['pkg', 'DMG'], apk: ['pkg', 'APK'],
+		psd: ['image', 'PSD'], ai: ['image', 'AI'], eps: ['image', 'EPS'],
+		eml: ['text', 'EML'], torrent: ['zip', 'TOR'], bat: ['sh', 'BAT'], cmd: ['sh', 'CMD'],
 		png: ['image', 'PNG'], jpg: ['image', 'JPG'], jpeg: ['image', 'JPG'], gif: ['image', 'GIF'],
 		webp: ['image', 'WEBP'], svg: ['image', 'SVG'], ico: ['image', 'ICO'], bmp: ['image', 'BMP'],
 		tif: ['image', 'TIF'], tiff: ['image', 'TIF'], avif: ['image', 'AVIF'],
@@ -241,6 +245,68 @@
 		var info = extInfo(name);
 		return info ? info[1] : '';
 	}
+	function xmlText(s) {
+		return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+			return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+		});
+	}
+	/* Conventional colors and marks. The extension label is drawn on the icon. */
+	var LOOK = {
+		word: { band: '#2b579a', ink: '#2b579a', mark: 'W' },
+		excel: { band: '#217346', ink: '#217346', mark: 'X' },
+		slide: { band: '#c43e1c', ink: '#c43e1c', mark: 'P' },
+		pdf: { band: '#d32f2f', ink: '#d32f2f', mark: 'PDF' },
+		text: { band: '#5f6b7a', ink: '#5f6b7a', mark: 'TXT' },
+		php: { band: '#777bb4', ink: '#4f5b93', mark: 'PHP' },
+		c: { band: '#5c6bc0', ink: '#3949ab', mark: 'C' },
+		cpp: { band: '#00599c', ink: '#00599c', mark: 'C++' },
+		html: { band: '#e34f26', ink: '#e34f26', mark: 'HTML' },
+		css: { band: '#1572b6', ink: '#1572b6', mark: 'CSS' },
+		js: { band: '#f7df1e', ink: '#1c1c1c', mark: 'JS', bandInk: '#1c1c1c' },
+		ts: { band: '#3178c6', ink: '#3178c6', mark: 'TS' },
+		json: { band: '#5b8c2a', ink: '#3f6212', mark: '{}' },
+		xml: { band: '#0e7490', ink: '#0e7490', mark: 'XML' },
+		sql: { band: '#0f766e', ink: '#0f766e', mark: 'SQL' },
+		py: { band: '#3776ab', ink: '#3776ab', mark: 'PY' },
+		sh: { band: '#3f3f46', ink: '#3f3f46', mark: 'SH' },
+		code: { band: '#4338ca', ink: '#4338ca', mark: '</>' },
+		conf: { band: '#667085', ink: '#475467', mark: 'CFG' },
+		image: { band: '#15803d', ink: '#15803d', mark: 'IMG' },
+		audio: { band: '#7e22ce', ink: '#7e22ce', mark: 'AUD' },
+		video: { band: '#be185d', ink: '#be185d', mark: 'VID' },
+		font: { band: '#9f1239', ink: '#9f1239', mark: 'Aa' },
+		db: { band: '#0369a1', ink: '#0369a1', mark: 'DB' },
+		cert: { band: '#a16207', ink: '#a16207', mark: 'KEY' },
+		pkg: { band: '#9a3412', ink: '#9a3412', mark: 'PKG' },
+		zip: { band: '#c2410c', ink: '#c2410c', mark: 'ZIP' },
+		rar: { band: '#6d28d9', ink: '#6d28d9', mark: 'RAR' },
+		gz: { band: '#1d4ed8', ink: '#1d4ed8', mark: 'GZ' },
+		file: { band: '#667085', ink: '#667085', mark: '' }
+	};
+	function fileIcon(kind, name) {
+		var look = LOOK[kind] || LOOK.file;
+		var label = fileLabel(kind, name) || look.mark || '';
+		var bandInk = look.bandInk || '#ffffff';
+		var size = label.length > 4 ? 6.2 : (label.length > 3 ? 6.8 : (label.length > 2 ? 7.4 : 8.2));
+		var archive = kind === 'zip' || kind === 'rar' || kind === 'gz';
+		var glyph = (!archive && look.mark && look.mark.length <= 2)
+			? '<text x="16" y="20.5" text-anchor="middle" fill="' + look.ink + '" font-size="12" font-weight="700" font-family="Inter, sans-serif">' + xmlText(look.mark) + '</text>'
+			: '';
+		var body = archive
+			? '<rect x="6" y="2" width="20" height="40" rx="3" fill="#fff" stroke="#d0d5dd"/>'
+				+ '<rect x="13.2" y="6" width="5.6" height="3.2" rx=".6" fill="' + look.ink + '"/>'
+				+ '<rect x="13.2" y="10.4" width="5.6" height="3.2" rx=".6" fill="#fff" stroke="' + look.ink + '"/>'
+				+ '<rect x="13.2" y="14.8" width="5.6" height="3.2" rx=".6" fill="' + look.ink + '"/>'
+				+ '<rect x="13.2" y="19.2" width="5.6" height="3.2" rx=".6" fill="#fff" stroke="' + look.ink + '"/>'
+			: '<path d="M7 2h13.2L29 10.2V40a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#fff" stroke="#d0d5dd"/>'
+				+ '<path d="M20.2 2v6.4A1.8 1.8 0 0 0 22 10.2H29" fill="#eef2f6" stroke="#d0d5dd"/>'
+				+ glyph;
+		return '<svg class="fm-ic fm-fic" viewBox="0 0 32 44" aria-hidden="true">'
+			+ body
+			+ '<rect x="5" y="30.5" width="22" height="10" rx="1.5" fill="' + look.band + '"/>'
+			+ '<text x="16" y="38" text-anchor="middle" fill="' + bandInk + '" font-size="' + size + '" font-weight="700" font-family="Inter, sans-serif">' + xmlText(label) + '</text>'
+			+ '</svg>';
+	}
 	function fileKind(title, name) {
 		var t = typeWord(title);
 		var n = (name || '').toLowerCase();
@@ -251,7 +317,8 @@
 		var info = extInfo(name);
 		if (info) { return info[0]; }
 		if (t === 'gz' || /\.gz$/.test(n)) { return 'gz'; }
-		if (/^(zip|tgz|tbz2|tbz|tar|bz2|xz|txz|p7z|rar)$/.test(t)) { return 'zip'; }
+		if (t === 'rar' || /\.rar$/.test(n)) { return 'rar'; }
+		if (/^(zip|tgz|tbz2|tbz|tar|bz2|xz|txz|p7z)$/.test(t)) { return 'zip'; }
 		if (t === 'file_(html)' || t.indexOf('html') >= 0) { return 'html'; }
 		if (/image/.test(t)) { return 'image'; }
 		return 'file';
@@ -638,8 +705,10 @@
 			lab.appendChild(el('span', 'fm-tick-i', svg('check')));
 			cb.addEventListener('change', function () { r.cb.checked = cb.checked; updateSel(); });
 			row.appendChild(lab);
-			var icon = r.kind === 'folder' ? 'folder' : (r.kind === 'up' ? 'up' : (IC[r.kind] ? r.kind : 'file'));
-			var mark = el('span', 'fm-type', svg(icon));
+			var iconHtml = (r.kind === 'folder' || r.kind === 'up' || r.kind === 'trash' || r.kind === 'link')
+				? svg(r.kind === 'folder' ? 'folder' : r.kind)
+				: fileIcon(r.kind, r.name);
+			var mark = el('span', 'fm-type', iconHtml);
 			var tip = fileLabel(r.kind, r.name);
 			if (tip) { mark.title = tip; }
 			row.appendChild(mark);

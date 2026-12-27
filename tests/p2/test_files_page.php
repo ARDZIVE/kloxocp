@@ -80,14 +80,14 @@ check(str_contains($css, '.fm-modal') && str_contains($js, 'function bindFileMod
 check(str_contains($js, "tbtn('dot', 'eye', 'Hidden')") && str_contains($js, 'fill="currentColor" stroke="none"') && !str_contains($js, 's4-7 10-7'), 'the Hidden button uses an eye, not the mark that looked like @');
 check(str_contains($js, 'function parentUp') && str_contains($js, "upA.textContent = '..'") && str_contains($js, 'list.insertBefore(upRow, list.firstChild)') && str_contains($css, '.fm-k-up'), 'the first list line goes up when the folder has a parent');
 check(str_contains($js, 'A click on the row opens the folder or file. Only the checkbox selects it.') && str_contains($js, 'win.location = r.href') && !str_contains($js, 'cb.checked = want'), 'a row click opens the folder or file and only the checkbox selects it');
-check(str_contains($js, "return 'gz'") && str_contains($js, 'gz:') && str_contains($css, '.fm-k-gz') && str_contains($css, 'btn-primary-tint'), 'files ending in .gz use the gzip icon');
+check(str_contains($js, "return 'gz'") && str_contains($js, "gz: { band:") && str_contains($js, "fileIcon(r.kind, r.name)"), 'files ending in .gz use the gzip icon');
 check(str_contains($js, 'function typeWord') && !str_contains($js, '/previous|up|back/'), 'the up icon uses the type word, not a path that contains up or back');
 check(str_contains($js, "el('a', 'fm-act', svg('download'))") && !str_contains($js, 'fm-dl') && !str_contains($css, 'a.fm-dl'), 'zip and gz rows use the same download icon as other files');
 $csrfLib = (string) file_get_contents(dirname(__DIR__, 2) . '/kloxo/httpdocs/lib/html/lib.php');
 check(str_contains($csrfLib, 'kloxo_csrf_allows_get_download') && str_contains($busy, 'frm_subaction=download'), 'File Manager download stays a GET the browser can save');
 check(str_contains($js, "dn.setAttribute('download', r.name || '')") && str_contains($js, 'function startDownload') && str_contains($js, "za.setAttribute('download', zname)"), 'download links save the file and leave File Manager on screen');
-check(str_contains($js, "gz: '") && str_contains($js, 'rect x="9" y="8.2" width="2.2" height="2.2"') && str_contains($js, 'M8 18.6h8') && !str_contains($js, 'M10 8v.01') && !preg_match("/gz: '[^']*rect x=\"8\" y=\"12\"/", $js), 'the gzip icon is a zipper archive, not a lock');
-check(str_contains($js, 'M8.3 18.6V12.2h2.7a2.1 2.1 0 1 1 0 4.2H8.3') && str_contains($css, 'width: 22px; height: 22px; stroke-width: 2'), 'PHP uses a P mark and type icons are drawn large enough to read');
+check(str_contains($js, "gz: { band: '#1d4ed8'") && str_contains($js, 'rect x="13.2" y="6" width="5.6" height="3.2"') && str_contains($js, "kind === 'gz'") && !str_contains($js, 'M10 8v.01'), 'the gzip icon is a zipper archive, not a lock');
+check(str_contains($js, "php: { band: '#777bb4'") && str_contains($js, "mark: 'PHP'") && str_contains($css, '.fm-type .fm-fic') && str_contains($css, 'width: 32px; height: 40px'), 'PHP uses the PHP mark and type icons are drawn large enough to read');
 if ($node !== '') {
 	$kindJs = <<<'JS'
 const fs = require('fs');
@@ -115,6 +115,10 @@ const cases = [
   ['file ->  main.c', 'main.c', 'c', 'C'],
   ['file ->  main.cpp', 'main.cpp', 'cpp', 'C++'],
   ['file ->  dump.sql', 'dump.sql', 'sql', 'SQL'],
+  ['file ->  deck.pptx', 'deck.pptx', 'slide', 'PPTX'],
+  ['file ->  site.css', 'site.css', 'css', 'CSS'],
+  ['file ->  app.js', 'app.js', 'js', 'JS'],
+  ['file ->  pack.rar', 'pack.rar', 'rar', 'RAR'],
   ['file ->  site.tar.gz', 'site.tar.gz', 'gz', 'GZ'],
   ['file ->  photo.PNG', 'photo.PNG', 'image', 'PNG'],
   ['file ->  .htaccess', '.htaccess', 'conf', 'CONF'],
@@ -134,7 +138,7 @@ JS;
 	@unlink($kindFile);
 	check($kindRc === 0, 'dbbackup and backup .gz names keep folder and gzip icons' . ($kindRc === 0 ? '' : ': ' . implode(' ', $kindOut)));
 }
-check(str_contains($js, "pdf: '<path") && str_contains($js, "word: '<path") && str_contains($js, "excel: '<path") && str_contains($js, "php: '<path") && str_contains($js, "sql: '<ellipse") && str_contains($js, 'svg(icon)') && !str_contains($js, "mark.appendChild(txt('span', 'fm-ext'") && str_contains($css, '.fm-k-pdf') && str_contains($css, '.fm-type .fm-ic'), 'File Manager draws a type icon for PDF, Word, Excel, PHP, SQL and the other known types');
+check(str_contains($js, 'function fileIcon') && str_contains($js, "word: { band: '#2b579a'") && str_contains($js, "excel: { band: '#217346'") && str_contains($js, "slide: { band: '#c43e1c'") && str_contains($js, "html: { band: '#e34f26'") && str_contains($js, "css: { band: '#1572b6'") && str_contains($js, "js: { band: '#f7df1e'") && str_contains($js, "rar: { band: '#6d28d9'") && str_contains($js, "fileIcon(r.kind, r.name)") && str_contains($css, '.fm-type .fm-fic'), 'File Manager draws a type icon for Word, Excel, PowerPoint, HTML, PHP, CSS, JS, RAR and the other known types');
 
 echo "\n$ok passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122702",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "Atlas: Enhance File Manager file type icons with extension badges and custom styling",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122701",
         "date": "2026-12-27",
         "items": [
