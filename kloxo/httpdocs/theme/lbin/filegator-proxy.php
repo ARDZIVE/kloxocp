@@ -105,6 +105,8 @@ $ch = curl_init($target);
 if ($ch === false) {
 	kloxo_filegator_proxy_fail(502, 'File Manager is not ready.');
 }
+$htmlPage = false;
+$htmlBody = '';
 curl_setopt_array($ch, array(
 	CURLOPT_CUSTOMREQUEST => $method,
 	CURLOPT_HTTPHEADER => $headers,
@@ -115,7 +117,11 @@ curl_setopt_array($ch, array(
 	CURLOPT_CONNECTTIMEOUT => 3,
 	CURLOPT_POSTFIELDS => ($method === 'GET' || $method === 'HEAD') ? null : $body,
 	CURLOPT_NOBODY => $method === 'HEAD',
-	CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk): int {
+	CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$htmlBody, &$htmlPage): int {
+		if ($htmlPage) {
+			$htmlBody .= $chunk;
+			return strlen($chunk);
+		}
 		echo $chunk;
 		return strlen($chunk);
 	},
@@ -128,7 +134,7 @@ header('X-Content-Type-Options: nosniff');
 header('Cache-Control: private, no-store');
 
 $started = false;
-curl_setopt($ch, CURLOPT_HEADERFUNCTION, static function ($ch, string $line) use (&$started): int {
+curl_setopt($ch, CURLOPT_HEADERFUNCTION, static function ($ch, string $line) use (&$started, &$htmlPage): int {
 	$len = strlen($line);
 	$trim = trim($line);
 	if ($trim === '' || !str_contains($trim, ':')) {
@@ -138,6 +144,9 @@ curl_setopt($ch, CURLOPT_HEADERFUNCTION, static function ($ch, string $line) use
 	$name = trim($name);
 	$value = trim($value);
 	$lower = strtolower($name);
+	if ($lower === 'content-type' && str_contains(strtolower($value), 'text/html')) {
+		$htmlPage = true;
+	}
 	if (in_array($lower, array('transfer-encoding', 'connection', 'keep-alive', 'content-length', 'strict-transport-security'), true)) {
 		return $len;
 	}
@@ -166,6 +175,9 @@ if ($ok === false || $code < 100) {
 	exit;
 }
 http_response_code($code);
+if ($htmlPage && $method === 'GET') {
+	echo KloxoFilegator::panelHtml($htmlBody);
+}
 
 if (!in_array($method, array('GET', 'HEAD'), true) && empty($scope['admin'])) {
 	try {

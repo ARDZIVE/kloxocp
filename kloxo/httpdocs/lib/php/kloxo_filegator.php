@@ -264,6 +264,27 @@ final class KloxoFilegator
 		return self::BASE . '/auth/sso?' . $query;
 	}
 
+	/**
+	 * FileGator’s own header is not part of the panel File Manager.
+	 * The stylesheet follows the panel look and hides the FileGator logo
+	 * and the account menu. The script keeps the frame on the panel theme.
+	 */
+	public static function panelHtml(string $html): string
+	{
+		$tags = '<link rel="stylesheet" href="/theme/fonts/panel-fonts.css">'
+			. '<link rel="stylesheet" href="/theme/css/filegator-panel.css">'
+			. '<script src="/theme/js/filegator-panel.js" defer></script>';
+		if (str_contains($html, 'filegator-panel.css')) {
+			return $html;
+		}
+		$at = stripos($html, '</head>');
+		if ($at === false) {
+			return $html;
+		}
+
+		return substr($html, 0, $at) . $tags . substr($html, $at);
+	}
+
 	public static function proxyPath(?string $path): ?string
 	{
 		if (!is_string($path) || $path === '') {
