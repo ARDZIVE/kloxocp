@@ -25,6 +25,7 @@
 
 	var IC = {
 		folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+		folderOpen: '<path d="M3 8V7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1"/><path d="M3 10h18l-2 8H5z"/>',
 		file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
 		zip: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><rect x="9" y="8.2" width="2.2" height="2.2" rx=".4"/><rect x="9" y="11.4" width="2.2" height="2.2" rx=".4"/><rect x="9" y="14.6" width="2.2" height="2.2" rx=".4"/><path d="M8 18.6h8"/>',
 		gz: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><rect x="9" y="8.2" width="2.2" height="2.2" rx=".4"/><rect x="9" y="11.4" width="2.2" height="2.2" rx=".4"/><rect x="9" y="14.6" width="2.2" height="2.2" rx=".4"/><path d="M8 18.6h8"/>',
@@ -285,7 +286,8 @@
 			homeA.setAttribute('aria-current', 'page');
 		}
 		home.appendChild(homeTwist);
-		home.appendChild(el('span', 'fm-tree-f', svg('folder')));
+		home.appendChild(el('span', 'fm-tree-f', svg('folder', 'fm-ic fm-ic-shut') + svg('folderOpen', 'fm-ic fm-ic-open')));
+		home.classList.add('fm-tree-open');
 		home.appendChild(homeA);
 		side.appendChild(home);
 
@@ -332,7 +334,10 @@
 		var queued = false;
 		var rowsById = {};
 		function twistMark() {
-			return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 11 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+			return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4.2 11.2 8 6 11.8z" fill="currentColor"/></svg>';
+		}
+		function folderMarks() {
+			return svg('folder', 'fm-ic fm-ic-shut') + svg('folderOpen', 'fm-ic fm-ic-open');
 		}
 		function clearEmpty() {
 			Array.prototype.forEach.call(side.querySelectorAll('.fm-tree-empty, .fm-tree-skel'), function (n) {
@@ -373,15 +378,19 @@
 			var id = item.getId();
 			row.setAttribute('data-fm-tree-id', id);
 			row.setAttribute('data-fm-path', path);
-			row.style.paddingLeft = (2 + item.getItemMeta().level * 12) + 'px';
+			var level = item.getItemMeta().level;
+			row.style.paddingLeft = (2 + level * 14) + 'px';
+			row.style.setProperty('--fm-depth', String(level));
 			row.classList.toggle('fm-tree-on', !!path && path === current);
 			row.classList.toggle('fm-tree-wait', !path || item.getItemName() === 'Loading…');
 			var twist = row.querySelector('.fm-tree-x');
 			var link = row.querySelector('.fm-tree-a');
+			var open = !!(item.isFolder() && path && item.isExpanded());
+			row.classList.toggle('fm-tree-open', open);
 			if (item.isFolder() && path) {
 				twist.hidden = false;
-				twist.setAttribute('aria-label', 'Show folders in ' + item.getItemName());
-				twist.setAttribute('aria-expanded', item.isExpanded() ? 'true' : 'false');
+				twist.setAttribute('aria-label', (open ? 'Hide' : 'Show') + ' folders in ' + item.getItemName());
+				twist.setAttribute('aria-expanded', open ? 'true' : 'false');
 			} else {
 				twist.hidden = true;
 				twist.removeAttribute('aria-expanded');
@@ -423,7 +432,7 @@
 				openFolder(href, true);
 			});
 			row.appendChild(twist);
-			row.appendChild(el('span', 'fm-tree-f', svg('folder')));
+			row.appendChild(el('span', 'fm-tree-f', folderMarks()));
 			row.appendChild(link);
 			fillRow(row, item);
 			var props = item.getProps();
