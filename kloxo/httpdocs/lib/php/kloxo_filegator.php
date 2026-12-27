@@ -422,6 +422,9 @@ final class KloxoFilegator
 		if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
 			return null;
 		}
+		if (!is_writable($dir)) {
+			return null;
+		}
 
 		return $dir . '/' . hash('sha256', $sessionId) . '.json';
 	}

@@ -90,6 +90,8 @@ check(str_contains($hia, 'filegator_proxy') && str_contains($hia, 'filegator-pro
 check(str_contains($ins, '3aef3403e829f6cd9617976135da6a35a0e451598c30b2e2d5df4ae48d8d888c') && str_contains($ins, 'hash_equals') && str_contains($ins, 'if root == sep'), 'install-filegator builds FileGator with the root path fix');
 check(is_file($repo . '/kloxo/file/filegator/within-root.patch'), 'the FileGator root path fix is kept next to the installer');
 check(str_contains($ins, 'fg_close_published_logins') && str_contains($ins, 'admin123'), 'install-filegator replaces the published FileGator password');
+check(str_contains($ins, 'chmod($private, 0750)') && str_contains($ins, "@chgrp(\$configFile, 'lxlabs')") && str_contains($ins, "@chown(\$scopes, 'lxlabs')"), 'install-filegator lets the panel user read the config and write the scope');
+check(str_contains($ins, 'chmod($usersFile, 0600)') && str_contains($ins, "@chown(\$usersFile, 'root')"), 'the FileGator user database stays root-only');
 check(!str_contains((string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_filegator.php'), '/tmp/kloxo-filegator'), 'the panel does not load FileGator state from a shared temp directory');
 check(str_contains($sh, 'prepare_filegator') && str_contains($up, 'ensureFilegator'), 'install and update both prepare FileGator');
 check(KloxoFilegator::PORT !== 8080 && KloxoFilegator::PORT !== 7777, 'FileGator does not take the panel or web cache port');

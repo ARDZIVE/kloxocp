@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122717",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "FileGator: Adjust permissions and group ownership to allow the panel user to read the config and write scopes while keeping the user database root-only",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122716",
         "date": "2026-12-27",
         "items": [

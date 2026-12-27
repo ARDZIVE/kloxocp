@@ -267,11 +267,13 @@ function fg_close_published_logins(string $usersFile): void
 function fg_write_state(string $state, bool $secure): void
 {
 	$private = $state . '/private';
-	if (!is_dir($private) && !mkdir($private, 0700, true) && !is_dir($private)) {
+	if (!is_dir($private) && !mkdir($private, 0750, true) && !is_dir($private)) {
 		fg_fail('cannot create ' . $private);
 	}
+	// The panel runs as lxlabs. It must read the SSO secret and config,
+	// and write the short File Manager scope. The user database stays root-only.
 	chmod($state, 0750);
-	chmod($private, 0700);
+	chmod($private, 0750);
 
 	$secretFile = $state . '/sso.secret';
 	if (!is_file($secretFile) || strlen(trim((string) file_get_contents($secretFile))) < 32) {
@@ -373,9 +375,33 @@ function fg_write_state(string $state, bool $secure): void
 	}
 	fg_close_published_logins($usersFile);
 	chmod($usersFile, 0600);
+	$scopes = $state . '/scopes';
+	if (!is_dir($scopes) && !mkdir($scopes, 0700, true) && !is_dir($scopes)) {
+		fg_fail('cannot create ' . $scopes);
+	}
+	chmod($scopes, 0700);
+	if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+		@chown($usersFile, 'root');
+		@chgrp($usersFile, 'root');
+		@chown($private, 'root');
+		@chown($configFile, 'root');
+		@chown($state, 'root');
+		@chown($secretFile, 'root');
+	}
 	if (function_exists('posix_getpwnam') && posix_getpwnam('lxlabs')) {
-		@chgrp($secretFile, 'lxlabs');
 		@chgrp($state, 'lxlabs');
+		@chgrp($private, 'lxlabs');
+		@chgrp($secretFile, 'lxlabs');
+		@chgrp($configFile, 'lxlabs');
+		if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+			@chown($scopes, 'lxlabs');
+		}
+		@chgrp($scopes, 'lxlabs');
+	}
+	if (function_exists('posix_getpwnam') && posix_getpwnam('lxlabs')
+		&& ((fileperms($private) & 0050) !== 0050 || (fileperms($configFile) & 0040) !== 0040
+			|| (fileperms($secretFile) & 0040) !== 0040)) {
+		fg_fail('panel user cannot read the FileGator config');
 	}
 }
 
