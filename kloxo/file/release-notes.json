@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122708",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "Atlas: Optimize File Manager folder tree navigation to persist state and update in place",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122707",
         "date": "2026-12-27",
         "items": [

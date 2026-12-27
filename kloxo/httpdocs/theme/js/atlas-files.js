@@ -217,15 +217,58 @@
 		var i = p.lastIndexOf('/');
 		return i <= 0 ? '/' : p.slice(0, i);
 	}
+	var liveTree = null;
+	var treeReload = false;
+	function treeKey(d) {
+		var oo = (d && d.oo) || [];
+		var parts = [];
+		oo.forEach(function (step) {
+			if (!step) { return; }
+			var name = step.class === 'ffile' ? '' : String(step.nname || '');
+			parts.push(String(step.class || '') + ':' + name);
+		});
+		parts.push('dot:' + (d && d.showDot ? '1' : '0'));
+		parts.push('tree:' + String((d && d.tree) || ''));
+		return parts.join('|');
+	}
+	function folderPathFromHref(href) {
+		try {
+			var u = new URL(absUrl(href));
+			var found = '';
+			u.searchParams.forEach(function (v, k) {
+				if (/\[nname\]$/.test(k)) { found = v; }
+			});
+			return found;
+		} catch (e) { return ''; }
+	}
+	function holdTree() {
+		if (liveTree && liveTree.el && liveTree.el.parentNode) {
+			liveTree.el.parentNode.removeChild(liveTree.el);
+		}
+	}
+	function dropTree() {
+		if (!liveTree) { return; }
+		try { liveTree.destroy(); } catch (e) {}
+		liveTree = null;
+	}
 	function buildTree(d) {
 		var side = el('aside', 'fm-tree');
 		side.setAttribute('aria-label', 'Folders');
 		side.appendChild(txt('div', 'fm-tree-h', 'Folders'));
+		var key = treeKey(d);
+		if (liveTree && liveTree.key === key && liveTree.el) {
+			liveTree.sync(d);
+			return liveTree.el;
+		}
+		dropTree();
 		var current = String((d && d.path) || '/');
 		if (current === '') { current = '/'; }
 		var crumbs = (d && d.crumbs) || [];
 		var homeHref = (crumbs.length && crumbs[0].href) ? crumbs[0].href : '';
 		var home = el('div', 'fm-tree-r fm-tree-home');
+		home.setAttribute('data-fm-path', '/');
+		var homeTwist = el('span', 'fm-tree-x');
+		homeTwist.setAttribute('aria-hidden', 'true');
 		var homeA = el('a', 'fm-tree-a');
 		if (homeHref) {
 			homeA.href = homeHref;
@@ -241,6 +284,7 @@
 			home.classList.add('fm-tree-on');
 			homeA.setAttribute('aria-current', 'page');
 		}
+		home.appendChild(homeTwist);
 		home.appendChild(el('span', 'fm-tree-f', svg('folder')));
 		home.appendChild(homeA);
 		side.appendChild(home);
@@ -286,87 +330,180 @@
 		var tree = null;
 		var painting = false;
 		var queued = false;
+		var rowsById = {};
+		function twistMark() {
+			return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 11 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+		}
+		function clearEmpty() {
+			Array.prototype.forEach.call(side.querySelectorAll('.fm-tree-empty, .fm-tree-skel'), function (n) {
+				if (n.parentNode) { n.parentNode.removeChild(n); }
+			});
+		}
+		function showNote(text) {
+			clearEmpty();
+			list.textContent = '';
+			rowsById = {};
+			list.appendChild(txt('p', 'fm-tree-empty', text));
+		}
+		function showWait() {
+			if (list.querySelector('.fm-tree-skel')) { return; }
+			clearEmpty();
+			for (var i = 0; i < 5; i++) {
+				list.appendChild(el('div', 'fm-tree-skel'));
+			}
+		}
+		function point(path) {
+			var want = String(path || '');
+			home.classList.toggle('fm-tree-on', want === '/');
+			if (want === '/') { homeA.setAttribute('aria-current', 'page'); }
+			else { homeA.removeAttribute('aria-current'); }
+			Object.keys(rowsById).forEach(function (id) {
+				var row = rowsById[id];
+				var on = row.getAttribute('data-fm-path') === want;
+				row.classList.toggle('fm-tree-on', on);
+				var link = row.querySelector('.fm-tree-a');
+				if (!link) { return; }
+				if (on) { link.setAttribute('aria-current', 'page'); }
+				else { link.removeAttribute('aria-current'); }
+			});
+		}
+		function fillRow(row, item) {
+			var data = item.getItemData() || {};
+			var path = data.path || '';
+			var id = item.getId();
+			row.setAttribute('data-fm-tree-id', id);
+			row.setAttribute('data-fm-path', path);
+			row.style.paddingLeft = (2 + item.getItemMeta().level * 12) + 'px';
+			row.classList.toggle('fm-tree-on', !!path && path === current);
+			row.classList.toggle('fm-tree-wait', !path || item.getItemName() === 'Loading…');
+			var twist = row.querySelector('.fm-tree-x');
+			var link = row.querySelector('.fm-tree-a');
+			if (item.isFolder() && path) {
+				twist.hidden = false;
+				twist.setAttribute('aria-label', 'Show folders in ' + item.getItemName());
+				twist.setAttribute('aria-expanded', item.isExpanded() ? 'true' : 'false');
+			} else {
+				twist.hidden = true;
+				twist.removeAttribute('aria-expanded');
+			}
+			var href = hrefOf(data);
+			if (href) {
+				link.href = href;
+				link.setAttribute('data-kloxo-nobusy', '');
+			} else {
+				link.removeAttribute('href');
+			}
+			link.textContent = (!path || item.getItemName() === 'Loading…') ? '' : item.getItemName();
+			if (path && path === current) { link.setAttribute('aria-current', 'page'); }
+			else { link.removeAttribute('aria-current'); }
+		}
+		function makeRow(item) {
+			var row = el('div', 'fm-tree-r');
+			var twist = el('button', 'fm-tree-x');
+			twist.type = 'button';
+			twist.tabIndex = -1;
+			twist.appendChild(el('span', null, twistMark()));
+			twist.addEventListener('click', function (e) {
+				e.preventDefault();
+				e.stopPropagation();
+				var id = row.getAttribute('data-fm-tree-id');
+				var inst = id ? tree.getItemInstance(id) : null;
+				if (!inst) { return; }
+				inst.setFocused();
+				if (inst.isExpanded()) { inst.collapse(); }
+				else { inst.expand(); }
+			});
+			var link = el('a', 'fm-tree-a');
+			link.addEventListener('click', function (e) {
+				e.stopPropagation();
+				if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) { return; }
+				var href = link.getAttribute('href') || '';
+				if (!href) { return; }
+				e.preventDefault();
+				openFolder(href, true);
+			});
+			row.appendChild(twist);
+			row.appendChild(el('span', 'fm-tree-f', svg('folder')));
+			row.appendChild(link);
+			fillRow(row, item);
+			var props = item.getProps();
+			var click = props.onClick;
+			props.onClick = function (e) {
+				if (e.target && e.target.closest && e.target.closest('.fm-tree-x')) { return; }
+				if (click) { click(e); }
+			};
+			applyHtProps(row, props);
+			return row;
+		}
 		function paint() {
 			if (!tree) { return; }
 			if (painting) { queued = true; return; }
 			painting = true;
 			try {
-				Array.prototype.forEach.call(list.querySelectorAll('[data-fm-tree-id]'), function (n) {
-					var id = n.getAttribute('data-fm-tree-id');
-					try { tree.getItemInstance(id).registerElement(null); } catch (e) {}
-				});
-				list.textContent = '';
 				var items = tree.getItems();
 				var loading = (tree.getState().loadingItemChildrens || []).indexOf('/') >= 0;
 				if (rootFailed) {
-					side.querySelectorAll('.fm-tree-empty').forEach(function (n) { n.remove(); });
-					list.appendChild(txt('p', 'fm-tree-empty', 'Folders unavailable'));
+					showNote('Folders unavailable');
 					return;
 				}
 				if (!items.length && (loading || !rootReady)) {
-					list.appendChild(txt('p', 'fm-tree-empty', 'Loading folders'));
+					showWait();
 					return;
 				}
 				if (!items.length) {
-					list.appendChild(txt('p', 'fm-tree-empty', 'No folders'));
+					showNote('No folders');
 					return;
 				}
-				side.querySelectorAll('.fm-tree-empty').forEach(function (n) { n.remove(); });
+				clearEmpty();
+				var seen = {};
+				var order = [];
 				items.forEach(function (item) {
-					var data = item.getItemData() || {};
-					var path = data.path || item.getId();
-					var row = el('div', 'fm-tree-r');
-					row.setAttribute('data-fm-tree-id', item.getId());
-					row.style.paddingLeft = (6 + item.getItemMeta().level * 12) + 'px';
-					if (path === current) { row.classList.add('fm-tree-on'); }
-					var props = item.getProps();
-					var click = props.onClick;
-					props.onClick = function (e) {
-						if (e.target && e.target.closest && e.target.closest('.fm-tree-x')) { return; }
-						if (click) { click(e); }
-					};
-					applyHtProps(row, props);
-					var twist = el('button', 'fm-tree-x');
-					twist.type = 'button';
-					twist.tabIndex = -1;
-					if (item.isFolder()) {
-						twist.setAttribute('aria-label', 'Show folders in ' + item.getItemName());
-						twist.setAttribute('aria-expanded', item.isExpanded() ? 'true' : 'false');
-						twist.textContent = item.isExpanded() ? '−' : '+';
-						twist.addEventListener('click', function (e) {
-							e.preventDefault();
-							e.stopPropagation();
-							item.setFocused();
-							if (item.isExpanded()) { item.collapse(); }
-							else { item.expand(); }
-						});
+					var id = item.getId();
+					seen[id] = true;
+					var row = rowsById[id];
+					if (!row) {
+						row = makeRow(item);
+						rowsById[id] = row;
 					} else {
-						twist.hidden = true;
+						fillRow(row, item);
 					}
-					var link = el('a', 'fm-tree-a');
-					var href = hrefOf(data);
-					if (href) {
-						link.href = href;
-						link.setAttribute('data-kloxo-nobusy', '');
-					}
-					link.textContent = (!data.path || item.getItemName() === 'Loading…') ? 'Loading…' : item.getItemName();
-					if (path === current) { link.setAttribute('aria-current', 'page'); }
-					link.addEventListener('click', function (e) {
-						e.stopPropagation();
-						if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) { return; }
-						if (!href) { return; }
-						e.preventDefault();
-						openFolder(href, true);
-					});
-					row.appendChild(twist);
-					row.appendChild(el('span', 'fm-tree-f', svg('folder')));
-					row.appendChild(link);
-					list.appendChild(row);
+					order.push(row);
 				});
+				Object.keys(rowsById).forEach(function (id) {
+					if (seen[id]) { return; }
+					var gone = rowsById[id];
+					if (gone && gone.parentNode) { gone.parentNode.removeChild(gone); }
+					delete rowsById[id];
+				});
+				order.forEach(function (row, i) {
+					if (list.children[i] !== row) { list.insertBefore(row, list.children[i] || null); }
+				});
+				point(current);
+				var on = side.querySelector('.fm-tree-on');
+				if (on && typeof on.scrollIntoView === 'function') {
+					on.scrollIntoView({ block: 'nearest' });
+				}
 			} finally {
 				painting = false;
 				if (queued) { queued = false; paint(); }
 			}
+		}
+		function reveal(path) {
+			expandPath(path).forEach(function (id) {
+				try {
+					var item = tree.getItemInstance(id);
+					if (item && item.isFolder() && !item.isExpanded()) { item.expand(); }
+				} catch (e) {}
+			});
+		}
+		function reloadDir(dir) {
+			delete cache[dir];
+			try {
+				var item = tree.getItemInstance(dir);
+				if (item && typeof item.invalidateChildrenIds === 'function') {
+					item.invalidateChildrenIds();
+				}
+			} catch (e) {}
 		}
 
 		var features = [HT.asyncDataLoaderFeature];
@@ -425,6 +562,31 @@
 		tree.setMounted(true);
 		tree.rebuildTree();
 		paint();
+		liveTree = {
+			key: key,
+			el: side,
+			point: point,
+			sync: function (next) {
+				d = next || d;
+				var path = String((d && d.path) || '/');
+				if (path === '') { path = '/'; }
+				current = path;
+				crumbs = (d && d.crumbs) || [];
+				homeHref = (crumbs.length && crumbs[0].href) ? crumbs[0].href : homeHref;
+				if (homeHref) { homeA.href = homeHref; }
+				known['/'] = { name: 'Home', path: '/', href: homeHref, isFolder: true };
+				reveal(current);
+				if (treeReload) {
+					treeReload = false;
+					reloadDir(current);
+				}
+				paint();
+			},
+			destroy: function () {
+				try { tree.setMounted(false); } catch (e) {}
+				if (side.parentNode) { side.parentNode.removeChild(side); }
+			}
+		};
 		return side;
 	}
 	var navGen = 0;
@@ -453,6 +615,7 @@
 		var host = content ? hostOf(content) : null;
 		var nextHost = hostOf(pack.content);
 		if (!host || !nextHost) { throw new Error('host'); }
+		holdTree();
 		host.textContent = '';
 		Array.prototype.forEach.call(nextHost.childNodes, function (n) {
 			host.appendChild(doc.importNode(n, true));
@@ -477,19 +640,16 @@
 			try { win.AtlasChrome.markActive(); } catch (e) {}
 		}
 	}
-	function busySoon(text) {
-		var shown = false;
+	function waitSoon() {
+		var main = doc.querySelector('.fm .fm-main');
 		var timer = win.setTimeout(function () {
-			shown = true;
-			if (win.KloxoBusy && typeof win.KloxoBusy.show === 'function') {
-				win.KloxoBusy.show(text || 'Opening folder...');
-			}
-		}, 300);
+			if (main) { main.classList.add('fm-wait'); }
+		}, 180);
 		return function () {
 			win.clearTimeout(timer);
-			if (shown && win.KloxoBusy && typeof win.KloxoBusy.hide === 'function') {
-				win.KloxoBusy.hide();
-			}
+			if (main) { main.classList.remove('fm-wait'); }
+			var next = doc.querySelector('.fm .fm-main');
+			if (next) { next.classList.remove('fm-wait'); }
 		};
 	}
 	function listingUrl(gotUrl, requested) {
@@ -513,7 +673,7 @@
 	}
 	function fetchListing(url, init) {
 		var gen = ++navGen;
-		var done = busySoon('Opening folder...');
+		var done = waitSoon();
 		var opts = init || {};
 		opts.credentials = 'same-origin';
 		opts.headers = { Accept: 'text/html' };
@@ -548,6 +708,8 @@
 	function openFolder(href, push) {
 		var url = absUrl(href);
 		if (!url) { return; }
+		var path = folderPathFromHref(url);
+		if (path && liveTree && typeof liveTree.point === 'function') { liveTree.point(path); }
 		fetchListing(url).then(function (finalUrl) {
 			if (!finalUrl || push === false) { return; }
 			try { win.history.pushState({ kloxoFm: 1 }, '', finalUrl); } catch (e) {}
@@ -992,6 +1154,7 @@
 			else if (key === 'refresh' || key === 'dot') {
 				b.addEventListener('click', function () {
 					var form = key === 'refresh' ? doc.forms.form_refresh : doc.forms.formffile_update_toggle_dot;
+					if (key === 'refresh') { treeReload = true; }
 					if (form) { submitListingForm(form, key !== 'refresh'); }
 					else { clickLegacy(src); }
 				});
@@ -1853,6 +2016,7 @@
 
 	function showLegacy() {
 		doc.documentElement.classList.remove('at-fm-page');
+		if (liveTree && liveTree.el && !liveTree.el.parentNode) { dropTree(); }
 	}
 	function onListingClick(ev) {
 		if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) { return; }

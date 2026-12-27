@@ -71,6 +71,8 @@ $lic = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/headless-tre
 $html = (string) file_get_contents($root . '/kloxo/httpdocs/theme/htmllib.php');
 $notice = (string) file_get_contents($root . '/NOTICE');
 check(str_contains($js, 'function buildTree') && str_contains($js, 'fm-tree') && str_contains($css, '.fm-tree'), 'the File Manager list mounts a folder tree');
+check(str_contains($js, 'function holdTree') && str_contains($js, 'liveTree.sync') && str_contains($js, 'rowsById') && !str_contains($js, 'Loading folders'), 'folder navigation keeps the loaded tree instead of rebuilding it');
+check(str_contains($css, 'border-right: 1px solid var(--line)') && str_contains($css, 'fill: none') && str_contains($js, 'aria-expanded') && str_contains($css, 'rotate(90deg)'), 'the folder tree uses a light sidebar and a chevron');
 check(str_contains($js, 'HeadlessTree') && str_contains($js, 'createTree') && str_contains($js, 'asyncDataLoaderFeature') && str_contains($js, 'getChildrenWithData'), 'the folder tree is rendered with Headless Tree');
 check(str_contains($ht, 'Headless Tree 1.8.1') && str_contains($ht, 'global.HeadlessTree') && str_contains($ht, 'createTree'), 'Headless Tree 1.8.1 is bundled as a local script');
 check(str_contains($lic, 'MIT License') && str_contains($lic, 'Lukas Bach'), 'the Headless Tree MIT licence is bundled');
