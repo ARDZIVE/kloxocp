@@ -66,7 +66,16 @@ check(!KloxoFileTree::insideRoot($tmp, sys_get_temp_dir()), 'a folder outside th
 $js = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/atlas-files.js');
 $css = (string) file_get_contents($root . '/kloxo/httpdocs/theme/css/atlas-files.css');
 $php = (string) file_get_contents($root . '/kloxo/httpdocs/theme/lbin/file-tree.php');
+$ht = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/headless-tree/headless-tree.js');
+$lic = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/headless-tree/LICENSE.txt');
+$html = (string) file_get_contents($root . '/kloxo/httpdocs/theme/htmllib.php');
+$notice = (string) file_get_contents($root . '/NOTICE');
 check(str_contains($js, 'function buildTree') && str_contains($js, 'fm-tree') && str_contains($css, '.fm-tree'), 'the File Manager list mounts a folder tree');
+check(str_contains($js, 'HeadlessTree') && str_contains($js, 'createTree') && str_contains($js, 'asyncDataLoaderFeature') && str_contains($js, 'getChildrenWithData'), 'the folder tree is rendered with Headless Tree');
+check(str_contains($ht, 'Headless Tree 1.8.1') && str_contains($ht, 'global.HeadlessTree') && str_contains($ht, 'createTree'), 'Headless Tree 1.8.1 is bundled as a local script');
+check(str_contains($lic, 'MIT License') && str_contains($lic, 'Lukas Bach'), 'the Headless Tree MIT licence is bundled');
+check(str_contains($html, 'headless-tree.js') && strpos($html, 'headless-tree.js') < strpos($html, 'atlas-files.js'), 'Headless Tree loads before the File Manager script');
+check(str_contains($notice, 'Headless Tree 1.8.1') && str_contains($notice, 'MIT'), 'NOTICE credits Headless Tree');
 check(str_contains($php, "ttype'] ?? '')") || str_contains($php, 'foldersFromStat'), 'the tree endpoint asks for folders only');
 check(str_contains($php, 'isPanelFileManager'), 'the tree endpoint stays on the panel File Manager');
 check(str_contains($php, 'childObject'), 'the tree endpoint opens a single object that has no name in the URL');

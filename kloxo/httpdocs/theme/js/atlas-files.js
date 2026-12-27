@@ -179,16 +179,85 @@
 		q.push('dir=' + encodeURIComponent(dir || '/'));
 		return base + (base.indexOf('?') >= 0 ? '&' : '?') + q.join('&');
 	}
+	function applyHtProps(node, props) {
+		if (!node || !props) { return; }
+		Object.keys(props).forEach(function (k) {
+			var v = props[k];
+			if (k === 'ref') {
+				if (typeof v === 'function') { v(node); }
+				else if (v && typeof v === 'object') { v.current = node; }
+				return;
+			}
+			if (k === 'children' || k === 'key' || typeof v === 'function') {
+				if (typeof v === 'function' && k.indexOf('on') === 0) {
+					node.addEventListener(k.slice(2).toLowerCase(), v);
+				}
+				return;
+			}
+			if (k === 'className') { node.className = String(v || ''); return; }
+			if (v == null) { return; }
+			var attr = k === 'tabIndex' ? 'tabindex' : k;
+			if (v === true || v === false) { node.setAttribute(attr, v ? 'true' : 'false'); return; }
+			node.setAttribute(attr, String(v));
+		});
+	}
+	function expandPath(path) {
+		var out = [];
+		var parts = String(path || '/').split('/').filter(Boolean);
+		var acc = '';
+		parts.forEach(function (part) {
+			acc += '/' + part;
+			out.push(acc);
+		});
+		return out;
+	}
+	function parentPath(path) {
+		var p = String(path || '/');
+		if (p === '/' || p === '') { return '/'; }
+		var i = p.lastIndexOf('/');
+		return i <= 0 ? '/' : p.slice(0, i);
+	}
 	function buildTree(d) {
 		var side = el('aside', 'fm-tree');
 		side.setAttribute('aria-label', 'Folders');
 		side.appendChild(txt('div', 'fm-tree-h', 'Folders'));
-		var root = el('ul', 'fm-tree-l');
-		side.appendChild(root);
 		var current = String((d && d.path) || '/');
 		if (current === '') { current = '/'; }
-		var cache = {};
+		var crumbs = (d && d.crumbs) || [];
+		var homeHref = (crumbs.length && crumbs[0].href) ? crumbs[0].href : '';
+		var home = el('div', 'fm-tree-r fm-tree-home');
+		var homeA = el('a', 'fm-tree-a');
+		if (homeHref) { homeA.href = homeHref; }
+		homeA.textContent = 'Home';
+		if (current === '/') {
+			home.classList.add('fm-tree-on');
+			homeA.setAttribute('aria-current', 'page');
+		}
+		home.appendChild(el('span', 'fm-tree-f', svg('folder')));
+		home.appendChild(homeA);
+		side.appendChild(home);
 
+		var HT = win.HeadlessTree;
+		if (!HT || typeof HT.createTree !== 'function' || !HT.asyncDataLoaderFeature) {
+			side.appendChild(txt('p', 'fm-tree-empty', 'Folders unavailable'));
+			return side;
+		}
+
+		var list = el('div', 'fm-tree-l');
+		side.appendChild(list);
+		var cache = {};
+		var known = { '/': { name: 'Home', path: '/', href: homeHref, isFolder: true } };
+		var emptyKids = {};
+		var rootFailed = false;
+		var rootReady = false;
+
+		function hrefOf(folder) {
+			if (folder && folder.href) { return folder.href; }
+			if (homeHref && folder && folder.path) {
+				return homeHref.replace(/([?&](?:frm_o_o\[[^\]]+\]|l)\[nname\]=)[^&]*/, '$1' + encodeURIComponent(folder.path));
+			}
+			return '';
+		}
 		function load(dir) {
 			if (cache[dir]) { return cache[dir]; }
 			cache[dir] = win.fetch(treeUrl(d, dir), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
@@ -197,99 +266,148 @@
 					if (!body || !body.ok || !Array.isArray(body.folders)) {
 						throw new Error('tree');
 					}
-					return body.folders.filter(function (f) { return f && f.name && f.path; });
+					return body.folders.filter(function (f) { return f && f.name && f.path; }).map(function (f) {
+						var row = { name: f.name, path: f.path, href: hrefOf(f), isFolder: true };
+						known[f.path] = row;
+						return row;
+					});
 				});
 			return cache[dir];
 		}
-		function hrefOf(folder) {
-			if (folder.href) { return folder.href; }
-			var crumbs = (d && d.crumbs) || [];
-			if (crumbs.length && crumbs[0].href) {
-				return crumbs[0].href.replace(/([?&](?:frm_o_o\[[^\]]+\]|l)\[nname\]=)[^&]*/, '$1' + encodeURIComponent(folder.path));
-			}
-			return '';
-		}
-		function addNode(ul, folder, depth) {
-			var li = el('li', 'fm-tree-i');
-			var row = el('div', 'fm-tree-r');
-			row.style.paddingLeft = (6 + depth * 12) + 'px';
-			var twist = el('button', 'fm-tree-x');
-			twist.type = 'button';
-			twist.setAttribute('aria-label', 'Show folders in ' + folder.name);
-			twist.textContent = '+';
-			var link = el('a', 'fm-tree-a');
-			var href = hrefOf(folder);
-			if (href) { link.href = href; }
-			link.textContent = folder.name === '__zip' ? 'Zipped files' : folder.name;
-			if (folder.path === current) {
-				row.classList.add('fm-tree-on');
-				link.setAttribute('aria-current', 'page');
-			}
-			var kids = el('ul', 'fm-tree-l');
-			kids.hidden = true;
-			var open = false;
-			function setOpen(on) {
-				open = on;
-				kids.hidden = !on;
-				twist.textContent = on ? '−' : '+';
-				twist.setAttribute('aria-expanded', on ? 'true' : 'false');
-			}
-			function fill() {
-				return load(folder.path).then(function (folders) {
-					kids.textContent = '';
-					if (!folders.length) {
-						twist.hidden = true;
-						setOpen(false);
-						return;
-					}
-					twist.hidden = false;
-					folders.forEach(function (child) { addNode(kids, child, depth + 1); });
-				}).catch(function () {
-					kids.textContent = '';
-					twist.hidden = true;
-					setOpen(false);
+
+		var tree = null;
+		var painting = false;
+		var queued = false;
+		function paint() {
+			if (!tree) { return; }
+			if (painting) { queued = true; return; }
+			painting = true;
+			try {
+				Array.prototype.forEach.call(list.querySelectorAll('[data-fm-tree-id]'), function (n) {
+					var id = n.getAttribute('data-fm-tree-id');
+					try { tree.getItemInstance(id).registerElement(null); } catch (e) {}
 				});
+				list.textContent = '';
+				var items = tree.getItems();
+				var loading = (tree.getState().loadingItemChildrens || []).indexOf('/') >= 0;
+				if (rootFailed) {
+					side.querySelectorAll('.fm-tree-empty').forEach(function (n) { n.remove(); });
+					list.appendChild(txt('p', 'fm-tree-empty', 'Folders unavailable'));
+					return;
+				}
+				if (!items.length && (loading || !rootReady)) {
+					list.appendChild(txt('p', 'fm-tree-empty', 'Loading folders'));
+					return;
+				}
+				if (!items.length) {
+					list.appendChild(txt('p', 'fm-tree-empty', 'No folders'));
+					return;
+				}
+				side.querySelectorAll('.fm-tree-empty').forEach(function (n) { n.remove(); });
+				items.forEach(function (item) {
+					var data = item.getItemData() || {};
+					var path = data.path || item.getId();
+					var row = el('div', 'fm-tree-r');
+					row.setAttribute('data-fm-tree-id', item.getId());
+					row.style.paddingLeft = (6 + item.getItemMeta().level * 12) + 'px';
+					if (path === current) { row.classList.add('fm-tree-on'); }
+					var props = item.getProps();
+					var click = props.onClick;
+					props.onClick = function (e) {
+						if (e.target && e.target.closest && e.target.closest('.fm-tree-x')) { return; }
+						if (click) { click(e); }
+					};
+					applyHtProps(row, props);
+					var twist = el('button', 'fm-tree-x');
+					twist.type = 'button';
+					twist.tabIndex = -1;
+					if (item.isFolder()) {
+						twist.setAttribute('aria-label', 'Show folders in ' + item.getItemName());
+						twist.setAttribute('aria-expanded', item.isExpanded() ? 'true' : 'false');
+						twist.textContent = item.isExpanded() ? '−' : '+';
+						twist.addEventListener('click', function (e) {
+							e.preventDefault();
+							e.stopPropagation();
+							item.setFocused();
+							if (item.isExpanded()) { item.collapse(); }
+							else { item.expand(); }
+						});
+					} else {
+						twist.hidden = true;
+					}
+					var link = el('a', 'fm-tree-a');
+					var href = hrefOf(data);
+					if (href) { link.href = href; }
+					link.textContent = (!data.path || item.getItemName() === 'Loading…') ? 'Loading…' : item.getItemName();
+					if (path === current) { link.setAttribute('aria-current', 'page'); }
+					link.addEventListener('click', function (e) { e.stopPropagation(); });
+					row.appendChild(twist);
+					row.appendChild(el('span', 'fm-tree-f', svg('folder')));
+					row.appendChild(link);
+					list.appendChild(row);
+				});
+			} finally {
+				painting = false;
+				if (queued) { queued = false; paint(); }
 			}
-			twist.addEventListener('click', function () {
-				if (open) { setOpen(false); return; }
-				fill().then(function () { setOpen(true); });
-			});
-			row.appendChild(twist);
-			row.appendChild(el('span', 'fm-tree-f', svg('folder')));
-			row.appendChild(link);
-			li.appendChild(row);
-			li.appendChild(kids);
-			ul.appendChild(li);
-			var prefix = folder.path === '/' ? '/' : folder.path + '/';
-			if (folder.path === current || current.indexOf(prefix) === 0) {
-				fill().then(function () { if (!twist.hidden) { setOpen(true); } });
-			}
-			return li;
 		}
 
-		var home = el('div', 'fm-tree-r fm-tree-home');
-		var homeA = el('a', 'fm-tree-a');
-		var crumbs = (d && d.crumbs) || [];
-		if (crumbs.length && crumbs[0].href) { homeA.href = crumbs[0].href; }
-		homeA.textContent = 'Home';
-		if (current === '/') {
-			home.classList.add('fm-tree-on');
-			homeA.setAttribute('aria-current', 'page');
-		}
-		home.appendChild(el('span', 'fm-tree-f', svg('folder')));
-		home.appendChild(homeA);
-		side.insertBefore(home, root);
-		load('/').then(function (folders) {
-			root.textContent = '';
-			if (!folders.length) {
-				side.appendChild(txt('p', 'fm-tree-empty', 'No folders'));
-				return;
+		var features = [HT.asyncDataLoaderFeature];
+		if (HT.hotkeysCoreFeature) { features.push(HT.hotkeysCoreFeature); }
+		tree = HT.createTree({
+			rootItemId: '/',
+			features: features,
+			initialState: { expandedItems: expandPath(current) },
+			setState: function () { paint(); },
+			getItemName: function (item) {
+				var data = item.getItemData() || {};
+				var name = data.name || item.getId();
+				return name === '__zip' ? 'Zipped files' : String(name);
+			},
+			isItemFolder: function (item) {
+				return !emptyKids[item.getId()];
+			},
+			createLoadingItemData: function () {
+				return { name: 'Loading…', path: '', href: '', isFolder: true };
+			},
+			onPrimaryAction: function (item) {
+				var data = item.getItemData() || {};
+				var href = hrefOf(data);
+				if (href) { win.location.href = href; }
+			},
+			dataLoader: {
+				getItem: function (itemId) {
+					if (known[itemId]) { return Promise.resolve(known[itemId]); }
+					return load(parentPath(itemId)).then(function (folders) {
+						var hit = folders.filter(function (f) { return f.path === itemId; })[0];
+						if (!hit) {
+							hit = { name: itemId.split('/').pop() || itemId, path: itemId, href: '', isFolder: true };
+						}
+						known[itemId] = hit;
+						return hit;
+					});
+				},
+				getChildrenWithData: function (itemId) {
+					return load(itemId).then(function (folders) {
+						if (itemId === '/') { rootReady = true; rootFailed = false; }
+						emptyKids[itemId] = folders.length === 0;
+						return folders.map(function (f) { return { id: f.path, data: f }; });
+					}).catch(function () {
+						if (itemId === '/') { rootFailed = true; rootReady = true; }
+						emptyKids[itemId] = true;
+						return [];
+					});
+				}
+			},
+			onLoadedChildren: function (itemId, ids) {
+				emptyKids[itemId] = !ids || !ids.length;
+				if (itemId === '/') { rootReady = true; }
 			}
-			folders.forEach(function (folder) { addNode(root, folder, 0); });
-		}).catch(function () {
-			root.textContent = '';
-			side.appendChild(txt('p', 'fm-tree-empty', 'Folders unavailable'));
 		});
+		applyHtProps(list, tree.getContainerProps('Folders'));
+		tree.setMounted(true);
+		tree.rebuildTree();
+		paint();
 		return side;
 	}
 	function parentUp(d) {

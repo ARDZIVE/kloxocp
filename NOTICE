@@ -37,3 +37,6 @@ WordPress, Joomla, Drupal, phpBB, Nextcloud, Matomo, PrestaShop and Moodle marks
 are from Simple Icons (CC0 1.0); MediaWiki and DokuWiki marks are from Wikimedia
 Commons (CC BY-SA 4.0 and GPL-2.0). Credits are in theme/img/apps/SOURCES.txt.
 The marks remain trademarks of their projects.
+Headless Tree 1.8.1 (https://github.com/lukasbach/headless-tree): the File Manager
+folder tree uses kloxo/httpdocs/theme/js/headless-tree/headless-tree.js, MIT,
+Copyright (c) 2023 Lukas Bach; see theme/js/headless-tree/LICENSE.txt.

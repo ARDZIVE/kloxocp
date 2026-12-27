@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122706",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "Atlas: Integrate bundled Headless Tree 1.8.1 for File Manager folder navigation",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122705",
         "date": "2026-12-27",
         "items": [

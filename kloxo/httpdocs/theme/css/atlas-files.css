@@ -22,8 +22,9 @@ body.atlas .fm-tree {
 	padding: 8px 6px 10px; max-height: min(70vh, 720px); overflow: auto;
 }
 body.atlas .fm-tree-h { margin: 2px 8px 8px; font: 700 12px/1.2 var(--font); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-body.atlas .fm-tree-l { list-style: none; margin: 0; padding: 0; }
+body.atlas .fm-tree-l { list-style: none; margin: 0; padding: 0; outline: none; }
 body.atlas .fm-tree-r { display: flex; align-items: center; gap: 4px; min-height: 30px; border-radius: 8px; }
+body.atlas .fm-tree-r:focus { outline: 2px solid color-mix(in srgb, var(--btn-primary) 55%, transparent); outline-offset: 1px; }
 body.atlas .fm-tree-r:hover { background: color-mix(in srgb, var(--btn-primary) 6%, var(--surface)); }
 body.atlas .fm-tree-on { background: var(--btn-primary-tint); }
 body.atlas .fm-tree-x {

@@ -31,6 +31,7 @@ $busy = (string) file_get_contents($root . 'theme/js/kloxo-busy.js');
 
 echo "== assets\n";
 check(str_contains($html, 'atlas-files.css') && str_contains($html, 'atlas-files.js'), 'assets are loaded in the Atlas block');
+check(str_contains($html, 'headless-tree.js') && strpos($html, 'headless-tree.js') < strpos($html, 'atlas-files.js'), 'Headless Tree is loaded before the File Manager script');
 $node = trim((string) @shell_exec('command -v node 2>/dev/null'));
 if ($node !== '') {
 	exec(escapeshellarg($node) . ' --check ' . escapeshellarg($root . 'theme/js/atlas-files.js') . ' 2>&1', $out, $rc);
