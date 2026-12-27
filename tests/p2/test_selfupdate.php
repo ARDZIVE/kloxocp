@@ -239,6 +239,8 @@ check(!str_contains($js, 'innerHTML') && str_contains($js, 'KloxoToast.show') &&
 	'JS: result is a sticky toast with Close, no acknowledge modal');
 check(str_contains($js, 'function hideProgressStatus') && str_contains($js, 'hideProgressStatus();'),
 	'JS: the Close toast hides the leftover Updating status toast');
+check(str_contains($js, 'function onUpdatePage') && str_contains($js, 'if (onUpdatePage())') && str_contains($js, 'removeBanner();'),
+	'JS: the Update page does not repeat the running update in a second banner');
 check(str_contains(file_get_contents($repo . '/kloxo/httpdocs/theme/htmllib.php'), "\$cgi_frm_smessage === 'update_started'")
 	&& str_contains(file_get_contents($repo . '/kloxo/httpdocs/theme/htmllib.php'), "\$ust['job']['state'] === 'running'"),
 	'a finished update does not reprint the Updating status toast from the leftover URL');

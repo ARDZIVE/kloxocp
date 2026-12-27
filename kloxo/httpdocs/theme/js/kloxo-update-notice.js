@@ -3,7 +3,8 @@
  *
  * The repository check and `kloxocp upcp` run in the background as root (kloxo-selfupdate).
  * This script polls /theme/lbin/update-status.php:
- *   - while an update is running: a slim banner "Updating Kloxo CP from X to Y ...". The panel
+ *   - while an update is running: a slim banner "Updating Kloxo CP from X to Y ...", except on
+ *     the Update page, which already shows the same progress. The panel
  *     restarts during an update, so failed polls are ignored and retried;
  *   - when it has finished and nobody has closed the notice: a toast with the from/to versions
  *     and the result (updated / failed and rolled back / failed). It stays until Close is pressed.
@@ -59,6 +60,15 @@
 			banner.parentNode.removeChild(banner);
 		}
 		banner = null;
+	}
+
+	// The Update page already shows Updating… with the from/to versions.
+	function onUpdatePage() {
+		if (doc.querySelector('section.up, .up-hero, form[data-up], input[name="frm_lxupdate_c_saveauto"]')) {
+			return true;
+		}
+		var href = String(win.location.href || '');
+		return /lxupdate/i.test(href) && !/releasenote/i.test(href);
 	}
 
 	function showBanner(job) {
@@ -242,7 +252,12 @@
 		var job = j.job || {};
 		if (job.state === 'running') {
 			closeToast();
-			showBanner(job);
+			hideProgressStatus();
+			if (onUpdatePage()) {
+				removeBanner();
+			} else {
+				showBanner(job);
+			}
 			schedule(POLL_RUNNING);
 			return;
 		}

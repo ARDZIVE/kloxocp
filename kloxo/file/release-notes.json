@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122704",
+        "date": "2026-12-27",
+        "items": [
+            {
+                "subject": "Theme: suppress update running banner on the Update page to avoid duplication and add corresponding test",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122703",
         "date": "2026-12-27",
         "items": [
