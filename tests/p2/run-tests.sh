@@ -296,6 +296,11 @@ if php "$HERE/test_no_lxguard.php"; then
 else
   bad "test_no_lxguard.php"
 fi
+if php "$HERE/test_no_sendmailban.php"; then
+  ok "test_no_sendmailban.php"
+else
+  bad "test_no_sendmailban.php"
+fi
 if php "$HERE/test_login_atlas_only.php"; then
   ok "test_login_atlas_only.php"
 else

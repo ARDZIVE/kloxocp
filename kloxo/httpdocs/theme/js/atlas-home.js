@@ -133,7 +133,6 @@
 		'Disable Policy': 'What happens to disabled accounts',
 		'Login Options': 'How people sign in to the panel',
 		'Secondary/Slave DNS Configures': 'Set up a backup DNS server',
-		'Sendmail to bans': 'Email alerts when an IP is banned',
 		'Domains': 'Create and manage this account\'s websites',
 		'Subdomains': 'Create and manage subdomains',
 		'Pointer Domains': 'Point extra names at a site',

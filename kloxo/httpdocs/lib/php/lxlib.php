@@ -1704,6 +1704,7 @@ function kloxo_refuse_removed_page($class)
 		'lxguardhitdisplay' => true,
 		'rawlxguardhit' => true,
 		'lxguardwhitelist' => true,
+		'sendmailban' => true,
 	);
 	if (isset($gone[$c])) {
 		throw new lxException('This page has been removed.', '');

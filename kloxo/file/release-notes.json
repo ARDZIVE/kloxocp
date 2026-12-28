@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122820",
+        "date": "2026-12-28",
+        "items": [
+            {
+                "subject": "Security: Remove deprecated Sendmail Ban feature",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122819",
         "date": "2026-12-28",
         "items": [
