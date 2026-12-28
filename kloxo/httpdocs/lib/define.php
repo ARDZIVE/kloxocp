@@ -11,7 +11,6 @@ $gl_class_array["dirindexlist_a"] = "lib/genlistlib.php";
 $gl_class_array["genlist"] = "lib/genlistlib.php";
 
 $gl_class_array["domaina"] = "lib/domain/domainlib.php";
-$gl_class_array["domaindefault"] = "lib/domain/domaindefault.php";
 $gl_class_array["all_domaina"] = "lib/domain/domainlib.php";
 $gl_class_array["all_domain"] = "lib/domain/domainlib.php";
 $gl_class_array["maindomain"] = "lib/domain/domainlib.php";

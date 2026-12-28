@@ -301,6 +301,11 @@ if php "$HERE/test_no_sendmailban.php"; then
 else
   bad "test_no_sendmailban.php"
 fi
+if php "$HERE/test_no_domaindefault.php"; then
+  ok "test_no_domaindefault.php"
+else
+  bad "test_no_domaindefault.php"
+fi
 if php "$HERE/test_login_atlas_only.php"; then
   ok "test_login_atlas_only.php"
 else

@@ -423,28 +423,16 @@ try {
 }
 
 try {
-	$ddDesc = get_classvar_description('domaindefault');
-	$ddKey = is_array($ddDesc) && isset($ddDesc[2]) ? (string) $ddDesc[2] : '';
-	$ddUrl = 'display.php?frm_action=updateform&frm_subaction=update'
-		. '&frm_o_o[0][class]=domaindefault&frm_o_o[0][nname]=admin';
-	$ddTab = kloxo_content_tab_label('domain_defaults', $ddUrl);
-	$ddHome = kloxo_content_tab_label('Home', $ddUrl);
-	$ddOld = kloxo_content_tab_label('Client Processed Logs', $ddUrl);
 	$descSrc = (string) file_get_contents($doc . '/lang/en-us/desclib.php');
-	$ddOk = $ddKey === 'domain_defaults'
-		&& $ddTab === 'Client Processing Logs'
-		&& $ddHome === 'Client Processing Logs'
-		&& $ddOld === 'Client Processing Logs'
-		&& str_contains($descSrc, '"Client Processing Logs"')
-		&& !str_contains($descSrc, '"Client Processed Logs"');
-	if ($ddOk) {
-		ok('Client Processing Logs tab label');
+	$ddGone = !str_contains($descSrc, '"Client Processing Logs"')
+		&& !str_contains($descSrc, 'domain_defaults');
+	if ($ddGone) {
+		ok('Domain Defaults label is gone');
 	} else {
-		bad('Client Processing Logs tab label',
-			'key=' . $ddKey . ' tab=' . $ddTab . ' home=' . $ddHome . ' old=' . $ddOld);
+		bad('Domain Defaults label is gone', 'desclib still names Domain Defaults');
 	}
 } catch (Throwable $e) {
-	bad('Client Processing Logs tab label',
+	bad('Domain Defaults label is gone',
 		$e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
 }
 

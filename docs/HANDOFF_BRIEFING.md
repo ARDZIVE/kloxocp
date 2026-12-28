@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122820**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122821**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -781,6 +781,13 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     A typed-in Sendmail Ban URL answers "This page has been removed."
     Leftover `sendmailban` table in `db-structure-update.sql` stays.
     `tests/p2/test_no_sendmailban.php`. Live client Home after deploy is **UNVERIFIED**.
+    **Domain Defaults** (`domaindefault`, labelled Client Processing Logs) is
+    **removed**: the only field was Remove Processed Logs from the old AWStats
+    run, and Visitor Stats does not use it. Client **Default Domain** stays.
+    A typed-in Domain Defaults URL answers "This page has been removed."
+    Leftover `domaindefault` table stays for schema compatibility.
+    `tests/p2/test_no_domaindefault.php`. Live Home / Other menu after deploy
+    is **UNVERIFIED**.
     Security has a **UFW Firewall** tile (`a=show&o=ufwfirewall`).
     `install.sh` **enables UFW by default** (`enable_ufw` /
     `KloxoUfw::enable`, panel ports first). When inactive, show offers an
@@ -1095,7 +1102,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122820 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122821 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1227,7 +1234,7 @@ Mail Account Auto Responders is one reply desk: Mail Account stays the way back,
 
 ### Deliberately NOT changed (do not "fix" these blindly)
 
-* Internal `lx*` identifiers (`lxclass`, `lxlib`, `lxshell_*`, leftover DB tables `lxguard*` / `hostdeny` / `sendmailban`, column `ser_lxadminconfig_b`, program name `lxlabsclient`). The DB stores PHP-serialized data; renames need tests first. The LxGuard and Sendmail Ban UIs are gone; do not drop those tables without a migration.
+* Internal `lx*` identifiers (`lxclass`, `lxlib`, `lxshell_*`, leftover DB tables `lxguard*` / `hostdeny` / `sendmailban` / `domaindefault`, column `ser_lxadminconfig_b`, program name `lxlabsclient`). The DB stores PHP-serialized data; renames need tests first. The LxGuard, Sendmail Ban and Domain Defaults UIs are gone; do not drop those tables without a migration.
 * The service account **`lxlabs`** (system user/group) and DB replication user `lxlabsslave`. Some code uses the literal as a user name; a blind rename broke things in an early attempt. Plan: introduce one constant for the service account, then rename.
 * CentOS installer (`kloxo/install/`), yum/rpm drivers and CentOS-only pscripts removed; Ubuntu apt/systemd only.
 * Copyright/authorship lines (AGPL requirement).
@@ -1304,7 +1311,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
 
 ### P1: shrink the tree (phase 1b)
 1. **DONE for web/DNS.** Lighttpd, Varnish, Squid, ATS, Hiawatha-as-site-server, Monkey, OpenLiteSpeed drivers/templates removed. Selectable web: `none`, `nginx`, `apache` (Nginx default; Apache 2.4 + PHP-FPM packaged, disabled). Webcache: `none`. DNS: `none`, `bind`, `knot` (BIND default; Knot DNS packaged, disabled). Panel Hiawatha kept in `init/`. **Rails Apps** UI/drivers removed (Kloxo-MR stub with empty `ror.conf` and no Nginx/Apache wiring; Domain Home tile, resource-plan rails quotas, `rubyrails` class map gone; DB quota columns left for schema compatibility). Tests: `tests/p1/`, `tests/p2/test_domain_home.php`.
-2. **PARTLY DONE.** qmail/courier/ezmlm/bogofilter/SpamAssassin drivers deleted; Switch Program Spam is none/rspamd only. LxGuard / Host Deny (vpopmail log regex, `/etc/hosts.deny`) removed. Sendmail Ban removed (panel-only list; Exim had no control file). Left on purpose: mailing-list UI without a backend, `mailtrafficlib` qmail-format log parser (needs an Exim parser), leftover `lxguard*` / `hostdeny` / `sendmailban` tables, legacy CentOS `kloxo/install/**` deleted.
+2. **PARTLY DONE.** qmail/courier/ezmlm/bogofilter/SpamAssassin drivers deleted; Switch Program Spam is none/rspamd only. LxGuard / Host Deny (vpopmail log regex, `/etc/hosts.deny`) removed. Sendmail Ban removed (panel-only list; Exim had no control file). Domain Defaults removed (AWStats processed-log flag; Visitor Stats does not use it). Left on purpose: mailing-list UI without a backend, `mailtrafficlib` qmail-format log parser (needs an Exim parser), leftover `lxguard*` / `hostdeny` / `sendmailban` / `domaindefault` tables, legacy CentOS `kloxo/install/**` deleted.
 3. **PARTIAL.** No Ubuntu package; `install-hiawatha` builds pinned 12.4
    (sha256 in the script). Config check is `hiawatha -k -c <init>`. **UNVERIFIED**
    on a real 24.04 VM. `lib.php` still contains dead Apache install/chown
@@ -1321,9 +1328,8 @@ Work in this order. Keep every change small, tested and committed separately. Do
    `generalmisc_b`, Login Message
    (`<p> Welcome to <%programname%>  </p>…`), and
    `etc/flag/enablecronforall.flg` (Enable Cron For All Users checked by
-   default). General Settings content tab is labelled **General Settings**.
-   Client Processing Logs (`domaindefault`) beige tab is **Client Processing
-   Logs** (not “Client Processed Logs”).
+   default).    General Settings content tab is labelled **General Settings**.
+   Domain Defaults (`domaindefault`) is removed; client Default Domain stays.
    Webmail System Default is **Roundcube** only
    (`Mmail::getWebmailProgList` / `getAvailableWebmailProgList`; Afterlogic,
    Rainloop, Roundcube-mobile, Squirrelmail, Telaen and `--chooser--` dropped;
@@ -1809,7 +1815,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122820**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122821**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

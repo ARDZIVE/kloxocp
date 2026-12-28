@@ -27,7 +27,6 @@ class Client extends ClientBase
 	static $__desc_mailaccount_l = array("R", "", "");
 	static $__desc_mailforward_l = array("", "", "");
 	static $__desc_mailinglist_l = array("", "", "");
-	static $__desc_domaindefault_o = array("db", "", "");
 	static $__desc_domain_name = array("", "", "domain_name");
 	// Information form: Domain Name (replaces Fax) and the Business Information tab; all optional text columns.
 	static $__desc_add_domain = array("", "", "domain_name");
@@ -181,8 +180,6 @@ class Client extends ClientBase
 			// Two tabs: Personal Information / Business Information (labels in kloxo_content_tab_label).
 			$alist['property'][] = "a=updateform&sa=information";
 			$alist['property'][] = "a=updateform&sa=business";
-		} elseif (($ghtml->frm_subaction === 'update') && ($ghtml->frm_o_o['0']['class'] === 'domaindefault')) {
-			$alist['property'][] = "a=updateform&sa=update&n=domaindefault";
 		} elseif ($ghtml->frm_subaction === 'shell_access') {
 			$alist['property'][] = "a=updateform&sa=shell_access";
 		} elseif ($ghtml->frm_subaction === 'default_domain') {
@@ -920,7 +917,6 @@ class Client extends ClientBase
 
 		$alist[] = "a=show&o=phpini";
 
-		$alist[] = "a=updateform&sa=update&o=domaindefault";
 		$alist[] = "a=list&c=auxiliary";
 
 		$alist[] = "a=list&c=utmp";

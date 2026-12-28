@@ -643,18 +643,9 @@ class Domaind extends DomainBase
 		$gen = $login->getObject('general')->generalmisc_b;
 
 		$parent = $this->getParentO();
-		$domdefault = null;
-		try {
-			$domdefault = is_object($parent) ? $parent->getObject('domaindefault') : null;
-		} catch (Throwable $e) {
-			$domdefault = null;
-		}
 		$web = $this->getObject("web");
 		$mmail = $this->getObject('mmail');
 		$dns = $this->getObject("dns");
-
-		$web->remove_processed_stats = (is_object($domdefault) && isset($domdefault->remove_processed_stats))
-			? $domdefault->remove_processed_stats : '';
 
 		$dname = $this->nname;
 

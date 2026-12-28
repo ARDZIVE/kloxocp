@@ -1705,6 +1705,7 @@ function kloxo_refuse_removed_page($class)
 		'rawlxguardhit' => true,
 		'lxguardwhitelist' => true,
 		'sendmailban' => true,
+		'domaindefault' => true,
 	);
 	if (isset($gone[$c])) {
 		throw new lxException('This page has been removed.', '');
@@ -7019,17 +7020,6 @@ function kloxo_content_tab_label($str, $url = '')
 		|| $str === 'sshconfig' || $str === 'Sshconfig') {
 		return 'SSH Configure';
 	}
-	if ($str === 'domain_defaults' || $str === 'Client Processed Logs'
-		|| $str === 'Client Processing Logs'
-		|| strcasecmp($str, 'client processed logs') === 0
-		|| strcasecmp($str, 'client processing logs') === 0) {
-		return 'Client Processing Logs';
-	}
-	if (kloxo_url_has_object_class($urlStr, 'domaindefault') && !$isFfile
-		&& ($act === 'updateform' || $act === 'update' || $act === 'show' || $act === ''
-			|| $str === 'Home' || $str === 'Show')) {
-		return 'Client Processing Logs';
-	}
 	if ($str === 'PHP_config' || $str === 'php_configuration' || $str === 'php_config'
 		|| $str === 'PHP_configuration' || $str === 'configure_php' || $str === 'PHP Configure') {
 		return 'Advanced PHP Configure';
@@ -7055,9 +7045,6 @@ function kloxo_content_tab_label($str, $url = '')
 			}
 			if ($cur === 'servermail') {
 				return 'Mail Server Settings';
-			}
-			if ($cur === 'domaindefault') {
-				return 'Client Processing Logs';
 			}
 			if ($cur === 'ffile') {
 				return 'File Manager';

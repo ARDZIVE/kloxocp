@@ -613,17 +613,12 @@ if (strpos($loginas, "@") !== false) {
 <?php
 	if ($clientquery === "") {
 ?>
-						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=update&frm_o_o[0][class]=domaindefault"><?=kloxo_menu_title("a=updateform&sa=update&o=domaindefault");?></a><br/>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$localhostquery;?>frm_o_cname=ftpsession"><?=kloxo_menu_title("a=list&c=ftpsession");?></a><br/>
 
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=shell_access"><?=kloxo_menu_title("a=updateform&sa=shell_access&o=client");?></a><br/>
 <?php
 	} else {
 ?>
-						&#x00bb;&nbsp;<?=kloxo_menu_title("a=updateform&sa=update&o=domaindefault");?>
-
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=update&frm_o_o[0][class]=domaindefault"><?=$loginasEsc;?></a>
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=updateform&frm_subaction=update&<?=$clientquery;?>frm_o_o[1][class]=domaindefault"><?=$clientidEsc;?></a><br/>
 						&#x00bb;&nbsp;<?=kloxo_menu_title("a=list&c=ftpsession");?>
 
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$localhostquery;?>frm_o_cname=ftpsession"><?=$loginasEsc;?></a>

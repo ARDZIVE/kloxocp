@@ -76,7 +76,6 @@
 		'Information': 'Details about your panel and server',
 		'Update': 'Update the panel software',
 		'Advanced PHP Configure': 'Fine-tune PHP settings',
-		'Client Processing Logs': 'Logs of background jobs for clients',
 		'Auxiliary Logins': 'Extra logins with limited access',
 		'Login History': 'Who logged in, and when',
 		'Shell Access': 'Allow or restrict command-line access',

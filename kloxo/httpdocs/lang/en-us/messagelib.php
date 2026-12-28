@@ -762,9 +762,6 @@ $__information['ffile_updateform_download_from_ftp_pre'] = "<p>Setup for remote 
 
 // $__information['ffile_show__pre'] = "<p>No information...</p>";
 
-// MR -- it's for 'processed log'
-$__information['domaindefault_updateform_update_pre'] = "<p>Click 'Update' to remove log in <b>'/home/[%_client_%]/__processed_stats/'</b>.</p>";
-
 // $__information['utmp_list__pre'] = "<p>No information...</p>";
 
 // $__information['ftpsession_list__pre'] = "<p>No information...</p>";
