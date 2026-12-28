@@ -1314,14 +1314,16 @@
 		if (!area || !table) { return; }
 		// Measure the natural row height before the floor is applied.
 		table.style.minHeight = '';
-		area.style.minHeight = '';
+		area.style.removeProperty('min-height');
 		var floor = gatorListFloor(frameDoc);
 		var pager = frameDoc.querySelector('.kloxo-fg-pager');
 		if (pager && area.contains(pager) && gatorShown(pager)) {
 			floor += Math.ceil(pager.getBoundingClientRect().height);
 		}
-		if (area.style.minHeight !== floor + 'px') {
-			area.style.minHeight = floor + 'px';
+		// The panel stylesheet sets min-height: 0 !important so the old
+		// locked frame could shrink. The floor has to win over that rule.
+		if (area.style.getPropertyValue('min-height') !== floor + 'px') {
+			area.style.setProperty('min-height', floor + 'px', 'important');
 		}
 	}
 	function gatorListingHeight(frameDoc) {
@@ -1358,6 +1360,14 @@
 			tree.style.height = height + 'px';
 		}
 	}
+	function gatorFrameChrome(frame) {
+		var style = win.getComputedStyle(frame);
+		// The frame is border-box, so the height has to include the border.
+		// Without those pixels the listing is a couple of pixels taller than
+		// the frame and a vertical scrollbar appears beside the rows.
+		if (!style || style.boxSizing !== 'border-box') { return 0; }
+		return Math.ceil((parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0) + (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0));
+	}
 	function fitGatorFrame(frame) {
 		var frameDoc = null;
 		try { frameDoc = frame.contentDocument; } catch (e) { frameDoc = null; }
@@ -1368,6 +1378,7 @@
 		if (tree) { tree.style.height = '0px'; }
 		fitListFloor(frameDoc);
 		var height = gatorListingHeight(frameDoc);
+		if (height > 0) { height += gatorFrameChrome(frame); }
 		if (height > 0 && frame.style.height !== height + 'px') {
 			frame.style.height = height + 'px';
 		}

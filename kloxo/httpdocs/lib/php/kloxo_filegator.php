@@ -311,11 +311,40 @@ final class KloxoFilegator
 	{
 		$show = 'treeView.show(currentPath).catch(() => {});';
 		$sync = 'Promise.resolve(typeof treeView.refresh === "function" ? treeView.refresh(currentPath) : null).catch(() => {}).then(() => { treeView.show(currentPath).catch(() => {}); });';
-		if ($js === '' || str_contains($js, $sync) || !str_contains($js, $show) || !str_contains($js, 'treeView.show(currentPath)')) {
-			return $js;
+		if ($js !== '' && !str_contains($js, $sync) && str_contains($js, $show) && str_contains($js, 'treeView.show(currentPath)')) {
+			$js = str_replace($show, $sync, $js);
 		}
 
-		return str_replace($show, $sync, $js);
+		return self::panelBrowserDeleteUp($js);
+	}
+
+	/**
+	 * Deleting the open folder from the sidebar left the listing on that
+	 * missing path. The rewritten script opens the folder above it instead.
+	 */
+	private static function panelBrowserDeleteUp(string $js): string
+	{
+		$single = 'run(() => api.remove([entry.path]), t("Done"));';
+		$batch = 'await api.remove(paths);';
+		$anchor = 'async function deleteEntry(entry) {';
+		if ($js === '' || str_contains($js, 'kloxoLeaveDeleted') || !str_contains($js, $single) || !str_contains($js, $batch) || !str_contains($js, $anchor)) {
+			return $js;
+		}
+		$helper = "function kloxoLeaveDeleted(deleted) {\n"
+			. "    deleted = String(deleted || '').replace(/\\/+$/, '') || '/';\n"
+			. "    if (deleted === '/' || deleted.indexOf('..') !== -1 || deleted.indexOf('\\\\') !== -1) {\n"
+			. "      return;\n"
+			. "    }\n"
+			. "    if (currentPath === deleted || currentPath.indexOf(deleted + '/') === 0) {\n"
+			. "      var at = deleted.lastIndexOf('/');\n"
+			. "      currentPath = at <= 0 ? '/' : deleted.slice(0, at);\n"
+			. "    }\n"
+			. "  }\n\n  ";
+		$js = str_replace($anchor, $helper . $anchor, $js);
+		$js = str_replace($single, 'run(() => api.remove([entry.path]).then(() => { kloxoLeaveDeleted(entry.path); }), t("Done"));', $js);
+		$js = str_replace($batch, "await api.remove(paths);\n      paths.forEach((p) => { kloxoLeaveDeleted(p); });", $js);
+
+		return $js;
 	}
 
 	public static function proxyPath(?string $path): ?string

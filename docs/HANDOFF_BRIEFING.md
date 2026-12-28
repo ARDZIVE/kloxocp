@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122801**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122802**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -367,7 +367,15 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     the group there, with the same choices as the Ownership form
     (account, www-data or apache, root) and a recursive change for
     a folder. A client still sees the owner and group only. The folder
-    column is open by default, and its width can be dragged. The folder button above the list stays active
+    column is open by default, and its width can be dragged. The list columns
+    share the width that is left: Name takes the leftover space, and Name,
+    Size, Modified, Owner and Perms can be dragged. The chosen widths are
+    remembered. Checked on the local File Manager; live Ubuntu is UNVERIFIED.
+    Deleting the folder that is open from the sidebar left the listing on
+    that missing path with “path not found”. The File Manager script now
+    opens the folder above it, and the listing shows that folder’s items.
+    Checked on the local File Manager; live Ubuntu is UNVERIFIED.
+    The folder button above the list stays active
     while that column is open. Upload uses the folder that is open, and
     returning from Upload opens that same folder. Upload asks for files
     or a folder; a folder keeps its subfolders. A file upload is stored in
@@ -375,11 +383,21 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     leaves `php://input` empty for that content type, and it sends
     FileGator's HTTP status before the response body. The upload progress and
     success bar sits beside the File Manager search field.
+    Dropping files used to leave the dashed upload border on screen: the panel
+    drop handler stops FileGator's own drop listener, which is the one that
+    removes `body.is-dragging`. The panel now clears that border when the drop
+    is accepted and again when the upload finishes. Checked on the local
+    File Manager with a simulated drop; live Ubuntu is UNVERIFIED.
     The File Manager frame is as tall as the listing, the way the other
     pages end with their content. A long folder grows the page, and the
     page scrolls. The frame reads the file table and the pager, so a clipped
-    inner list cannot shrink it. A short folder keeps the items list
-    at least ten rows tall. The folder column is as tall as
+    inner list cannot shrink it. The frame is border-box, so that height
+    also includes the top and bottom border; without those pixels the
+    listing sat 2px taller than the frame and a vertical scrollbar stayed
+    beside the rows. A short folder keeps the items list
+    at least ten rows tall. The panel stylesheet had kept the list
+    minimum at 0, so that floor did not apply; the floor is now set
+    over that rule. Checked in a local frame; live Ubuntu is UNVERIFIED. The folder column is as tall as
     that listing body, and a longer tree scrolls inside the column. The panel
     stylesheet and script are loaded with the file time, because the
     panel keeps a cached copy of an unversioned stylesheet. A dialog
@@ -1046,7 +1064,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122801 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122802 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1712,7 +1730,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122801**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122802**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

@@ -1981,6 +1981,7 @@
 		}
 		var failed = result.failed > 0 && result.stored === 0;
 		paintBar(failed ? 0 : 100, parts.join(', ') || 'Nothing uploaded', failed ? 'failed' : 'done');
+		clearDropShadow();
 		refreshList();
 		hideBarSoon();
 	}
@@ -2223,6 +2224,10 @@
 		openChoice();
 	}
 
+	function clearDropShadow() {
+		document.body.classList.remove('is-dragging');
+	}
+
 	function onDrop(ev) {
 		if (!document.getElementById('btn-upload') || !ev.dataTransfer || !ev.dataTransfer.items) {
 			return;
@@ -2242,6 +2247,7 @@
 		ev.preventDefault();
 		ev.stopPropagation();
 		ev.stopImmediatePropagation();
+		clearDropShadow();
 		var dest = currentFolder();
 		var chain = Promise.resolve([]);
 		entries.forEach(function (entry) {
@@ -3159,6 +3165,359 @@
 		watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
 		window.addEventListener('hashchange', schedule);
 		paint();
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', start);
+	} else {
+		start();
+	}
+})();
+
+
+/*
+ * The folder sidebar can be dragged, so the list columns share the width
+ * that is left. Name, Size, Modified, Owner and Perms can each be dragged,
+ * and the chosen widths are remembered. Name takes the leftover space.
+ */
+(function () {
+	var STORE = 'kloxo.fm.colwidths';
+	var KEYS = ['name', 'size', 'time', 'owner', 'perm'];
+	var CLASS = {
+		name: 'col-name',
+		size: 'col-size',
+		time: 'col-time',
+		owner: 'col-owner',
+		perm: 'col-perm'
+	};
+	var LABEL = {
+		name: 'Name column width',
+		size: 'Size column width',
+		time: 'Modified column width',
+		owner: 'Owner column width',
+		perm: 'Perms column width'
+	};
+	var DEFAULTS = { size: 72, time: 176, owner: 76, perm: 64 };
+	var MIN = { name: 124, size: 52, time: 120, owner: 52, perm: 48 };
+	var MAX = { name: 720, size: 180, time: 260, owner: 220, perm: 140 };
+	var widths = readStored();
+	var fitting = false;
+	var drag = null;
+
+	function narrow() {
+		return Boolean(window.matchMedia && window.matchMedia('(max-width: 560px)').matches);
+	}
+
+	function readStored() {
+		var out = {};
+		try {
+			var raw = localStorage.getItem(STORE);
+			var parsed = raw ? JSON.parse(raw) : null;
+			if (parsed && typeof parsed === 'object') {
+				KEYS.forEach(function (key) {
+					var n = parseInt(parsed[key], 10);
+					if (n > 0) {
+						out[key] = n;
+					}
+				});
+			}
+		} catch (e) {}
+		return out;
+	}
+
+	function save() {
+		try {
+			localStorage.setItem(STORE, JSON.stringify(widths));
+		} catch (e) {}
+	}
+
+	function clamp(key, width) {
+		var n = Math.round(width);
+		if (n < MIN[key]) {
+			return MIN[key];
+		}
+		if (n > MAX[key]) {
+			return MAX[key];
+		}
+		return n;
+	}
+
+	function headCell(key) {
+		return document.querySelector('.file-table thead .' + CLASS[key]);
+	}
+
+	function preferred(key) {
+		if (widths[key]) {
+			return clamp(key, widths[key]);
+		}
+		if (key === 'name') {
+			return 0;
+		}
+		return DEFAULTS[key];
+	}
+
+	function cellWidth(selector, fallback) {
+		var cell = document.querySelector('.file-table thead ' + selector);
+		if (!cell || cell.offsetWidth < 1) {
+			return fallback;
+		}
+		return cell.offsetWidth;
+	}
+
+	function lockEdge(selector, fallback) {
+		var cell = document.querySelector('.file-table thead ' + selector);
+		if (!cell) {
+			return fallback;
+		}
+		var locked = parseInt(cell.getAttribute('data-kloxo-edge') || '', 10);
+		if (locked > 0) {
+			cell.style.width = locked + 'px';
+			return locked;
+		}
+		var width = cell.offsetWidth > 0 ? cell.offsetWidth : fallback;
+		cell.setAttribute('data-kloxo-edge', String(width));
+		cell.style.width = width + 'px';
+		return width;
+	}
+
+	function shrink(keys, chosen, overflow) {
+		keys.forEach(function (key) {
+			if (overflow <= 0) {
+				return;
+			}
+			var room = chosen[key] - MIN[key];
+			if (room <= 0) {
+				return;
+			}
+			var cut = Math.min(room, overflow);
+			chosen[key] -= cut;
+			overflow -= cut;
+		});
+		return overflow;
+	}
+
+	function fit() {
+		var table = document.querySelector('.file-table');
+		if (!table || fitting) {
+			return;
+		}
+		if (narrow()) {
+			table.style.width = '';
+			KEYS.forEach(function (key) {
+				var head = headCell(key);
+				if (head) {
+					head.style.width = '';
+				}
+			});
+			return;
+		}
+		fitting = true;
+		var body = document.querySelector('.browser-body');
+		var tree = document.getElementById('tree-panel');
+		var treeW = tree && !tree.classList.contains('hidden') ? Math.round(tree.getBoundingClientRect().width) : 0;
+		var avail = body ? Math.max(0, body.clientWidth - treeW) : table.clientWidth;
+		table.style.width = avail + 'px';
+		var selectW = lockEdge('.col-select', 44);
+		var actionsW = lockEdge('.col-actions', 56);
+		var budget = Math.max(0, avail - selectW - actionsW);
+		var keys = ['size', 'time', 'owner', 'perm'];
+		var chosen = {};
+		var used = 0;
+		keys.forEach(function (key) {
+			chosen[key] = preferred(key);
+			used += chosen[key];
+		});
+		var nameMin = MIN.name;
+		if (used + nameMin > budget) {
+			shrink(keys, chosen, used + nameMin - budget);
+			used = 0;
+			keys.forEach(function (key) {
+				used += chosen[key];
+			});
+		}
+		chosen.name = Math.max(nameMin, budget - used);
+		KEYS.forEach(function (key) {
+			var head = headCell(key);
+			if (!head) {
+				return;
+			}
+			head.style.width = chosen[key] + 'px';
+			var split = head.querySelector('.kloxo-col-split');
+			if (split) {
+				split.setAttribute('aria-valuenow', String(chosen[key]));
+				split.setAttribute('aria-valuemin', String(MIN[key]));
+				split.setAttribute('aria-valuemax', String(MAX[key]));
+			}
+		});
+		fitting = false;
+	}
+
+	function setWidth(key, width) {
+		widths[key] = clamp(key, width);
+		fit();
+	}
+
+	function reset(key) {
+		delete widths[key];
+		save();
+		fit();
+	}
+
+	function endDrag(ev) {
+		if (!drag) {
+			return;
+		}
+		var split = drag.split;
+		drag = null;
+		document.documentElement.classList.remove('kloxo-col-dragging');
+		if (split) {
+			split.classList.remove('is-dragging');
+			if (ev && split.hasPointerCapture && ev.pointerId != null && split.hasPointerCapture(ev.pointerId)) {
+				split.releasePointerCapture(ev.pointerId);
+			}
+		}
+		save();
+		fit();
+	}
+
+	function bindSplit(split, key) {
+		if (split.getAttribute('data-kloxo-bound') === '1') {
+			return;
+		}
+		split.setAttribute('data-kloxo-bound', '1');
+		split.addEventListener('pointerdown', function (ev) {
+			if (narrow() || ev.button !== 0) {
+				return;
+			}
+			ev.preventDefault();
+			ev.stopPropagation();
+			var head = headCell(key);
+			var sizeHead = headCell('size');
+			drag = {
+				key: key,
+				split: split,
+				startX: ev.clientX,
+				startW: head ? head.offsetWidth : preferred(key) || MIN[key],
+				sizeStart: sizeHead ? sizeHead.offsetWidth : preferred('size')
+			};
+			split.setPointerCapture(ev.pointerId);
+			split.classList.add('is-dragging');
+			document.documentElement.classList.add('kloxo-col-dragging');
+		});
+		split.addEventListener('pointermove', function (ev) {
+			if (!drag || drag.key !== key) {
+				return;
+			}
+			var delta = ev.clientX - drag.startX;
+			if (key === 'name') {
+				setWidth('size', drag.sizeStart - delta);
+			} else {
+				setWidth(key, drag.startW + delta);
+			}
+		});
+		split.addEventListener('pointerup', endDrag);
+		split.addEventListener('pointercancel', endDrag);
+		split.addEventListener('click', function (ev) {
+			ev.preventDefault();
+			ev.stopPropagation();
+		});
+		split.addEventListener('dblclick', function (ev) {
+			ev.preventDefault();
+			ev.stopPropagation();
+			if (key === 'name') {
+				reset('size');
+				return;
+			}
+			reset(key);
+		});
+		split.addEventListener('keydown', function (ev) {
+			var head = headCell(key === 'name' ? 'size' : key);
+			var width = head ? head.offsetWidth : preferred(key === 'name' ? 'size' : key);
+			if (ev.key === 'ArrowLeft') {
+				width += key === 'name' ? 16 : -16;
+			} else if (ev.key === 'ArrowRight') {
+				width += key === 'name' ? -16 : 16;
+			} else if (ev.key === 'Home') {
+				ev.preventDefault();
+				reset(key === 'name' ? 'size' : key);
+				return;
+			} else {
+				return;
+			}
+			ev.preventDefault();
+			setWidth(key === 'name' ? 'size' : key, width);
+			save();
+		});
+	}
+
+	function ensureSplits() {
+		if (narrow()) {
+			return;
+		}
+		KEYS.forEach(function (key) {
+			var head = headCell(key);
+			if (!head || head.querySelector('.kloxo-col-split')) {
+				return;
+			}
+			var split = document.createElement('span');
+			split.className = 'kloxo-col-split';
+			split.setAttribute('role', 'separator');
+			split.setAttribute('aria-orientation', 'vertical');
+			split.setAttribute('aria-label', LABEL[key]);
+			split.tabIndex = 0;
+			head.appendChild(split);
+			bindSplit(split, key);
+		});
+	}
+
+	function sync() {
+		ensureSplits();
+		fit();
+	}
+
+	function start() {
+		var root = document.body || document.documentElement;
+		var watch = new MutationObserver(function () {
+			if (fitting || drag) {
+				return;
+			}
+			sync();
+		});
+		watch.observe(root, { childList: true, subtree: true });
+		if (window.ResizeObserver) {
+			var sizeWatch = new ResizeObserver(function () {
+				if (!drag) {
+					fit();
+				}
+			});
+			var watched = null;
+			var watchedTree = null;
+			function watchSize() {
+				var area = document.querySelector('.browser-body') || document.querySelector('.file-area');
+				if (area && area !== watched) {
+					if (watched) {
+						sizeWatch.unobserve(watched);
+					}
+					watched = area;
+					sizeWatch.observe(area);
+				}
+				var tree = document.getElementById('tree-panel');
+				if (tree && tree !== watchedTree) {
+					if (watchedTree) {
+						sizeWatch.unobserve(watchedTree);
+					}
+					watchedTree = tree;
+					sizeWatch.observe(tree);
+				}
+			}
+			watchSize();
+			var areaWatch = new MutationObserver(watchSize);
+			areaWatch.observe(root, { childList: true, subtree: true });
+		}
+		window.addEventListener('resize', function () {
+			fit();
+		});
+		sync();
 	}
 
 	if (document.readyState === 'loading') {
