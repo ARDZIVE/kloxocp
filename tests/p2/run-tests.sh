@@ -331,6 +331,16 @@ if php "$HERE/test_quota_text.php"; then
 else
   bad "test_quota_text.php"
 fi
+if php "$HERE/test_limit_cleanup.php"; then
+  ok "test_limit_cleanup.php"
+else
+  bad "test_limit_cleanup.php"
+fi
+if php "$HERE/test_limits_page.php"; then
+  ok "test_limits_page.php"
+else
+  bad "test_limits_page.php"
+fi
 if php "$HERE/test_client_home.php"; then
   ok "test_client_home.php"
 else

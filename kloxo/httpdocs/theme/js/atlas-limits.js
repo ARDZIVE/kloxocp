@@ -75,19 +75,13 @@
 		traffic_usage:      { icon: 'activity',  g: 'hosting',  help: 'Data served per month.', size: 'traffic' },
 		totaldisk_usage:    { icon: 'disk',      g: 'hosting',  help: 'Disk space for sites, mail and databases.', size: 'disk' },
 		ftpuser_num:        { icon: 'upload',    g: 'hosting',  help: 'FTP accounts.' },
-		phpfcgiprocess_num: { icon: 'cpu',       g: 'hosting',  help: 'PHP worker processes per site.' },
 		mysqldb_num:        { icon: 'db',        g: 'hosting',  help: 'MariaDB databases.' },
 		maildisk_usage:     { icon: 'inbox',     g: 'mail',     help: 'Disk space for mailboxes.', size: 'disk' },
-		mailaccount_num:    { icon: 'mail',      g: 'mail',     help: 'Mailboxes.' },
-		mailinglist_num:    { icon: 'list',      g: 'mail',     help: 'Mailing lists.' }
+		mailaccount_num:    { icon: 'mail',      g: 'mail',     help: 'Mailboxes.' }
 	};
 	var FMETA = {
 		webhosting_flag:          { icon: 'power',    g: 'hosting', help: 'Client can host websites.' },
-		php_flag:                 { icon: 'code',     g: 'hosting', help: 'PHP on the client\'s sites.' },
-		cgi_flag:                 { icon: 'term',     g: 'hosting', help: 'CGI scripts on the client\'s sites.' },
 		ssl_flag:                 { icon: 'shield',   g: 'hosting', help: 'SSL certificates and Let\'s Encrypt.' },
-		awstats_flag:             { icon: 'chart',    g: 'hosting', help: 'Visitor statistics for the client\'s domains.' },
-		runstats_flag:            { icon: 'chart',    g: 'hosting', help: 'Client can run the statistics program by hand.' },
 		dns_manage_flag:          { icon: 'dns',      g: 'hosting', help: 'Client can edit its DNS records.' },
 		cron_manage_flag:         { icon: 'clock',    g: 'auto',    help: 'Client gets Cron Tasks. Off hides the Cron tile and pages.' },
 		cron_minute_flag:         { icon: 'timer',    g: 'auto',    help: 'Client can set the minutes of a Cron Task.' },

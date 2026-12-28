@@ -49,6 +49,12 @@ class resourceplan extends resourcecore
 	{
 		global $sgbl;
 
+		if (!isset($this->priv) || !is_object($this->priv)) {
+			$this->priv = new Priv(null, null, $this->nname);
+			$this->priv->__parent_o = $this;
+		}
+		kloxo_limit_apply_hidden_defaults($this->priv);
+
 		if (!$sgbl->isKloxo()) {
 			return;
 		}

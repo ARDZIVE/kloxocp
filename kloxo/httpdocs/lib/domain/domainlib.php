@@ -9,7 +9,7 @@ class Domaind extends DomainBase
 	static $__desc_status = array("e", "", "s:status");
 	static $__desc_status_v_on = array("", "", "enabled");
 	static $__desc_status_v_off = array("", "", "disabled");
-	static $__desc_disable_reason = array("", "", "st", 'a=updateform&sa=limit');
+	static $__desc_disable_reason = array("", "", "st", URL_SHOW);
 
 	static $__desc_ttype = array("e", "", "t:type_of_hosting", URL_SHOW);
 //	static $__desc_ttype_v_dedicated  = array("", "",  "s");
@@ -20,7 +20,7 @@ class Domaind extends DomainBase
 	static $__desc_dtype_v_domain = array("", "", "domain");
 	static $__desc_dtype_v_maindomain = array("", "", "domain");
 	static $__desc_dtype_v_subdomain = array("", "", "subdomain");
-	static $__desc_state = array("e", "", "ST:State", 'a=updateform&sa=limit');
+	static $__desc_state = array("e", "", "ST:State", URL_SHOW);
 	static $__desc_state_v_ok = array("", "", "alright");
 	static $__desc_state_v_exceed = array("", "", "exceeded");
 	static $__desc_uuser_dummy = array("n", "", "primary_ftp_user");
@@ -629,6 +629,13 @@ class Domaind extends DomainBase
 		return $var;
 	}
 
+	function updateLimit($param)
+	{
+		global $login;
+
+		throw new lxException($login->getThrow('domain_features_removed'));
+	}
+
 	function postAdd()
 	{
 		global $gbl, $sgbl, $login, $ghtml;
@@ -717,6 +724,8 @@ class Domaind extends DomainBase
 				}
 			}
 		}
+
+		kloxo_limit_apply_hidden_defaults($this->priv);
 
 		if (!$this->docroot) {
 			$this->docroot = $this->nname;
@@ -1264,7 +1273,7 @@ class Domaind extends DomainBase
 		}
 
 		// Add Domain copies SSL, statistics, CGI and PHP from the parent account.
-		// Those switches stay on Domain Features.
+		// Domain Features is no longer a page; those stored flags stay as copied.
 		// EasyInstaller privilege removed from Add Domain (security OO1).
 
 		$ret['variable'] = $vlist;
@@ -1428,9 +1437,7 @@ class Domaind extends DomainBase
 			$alist['property'][] = 'a=show&sa=config';
 		}
 	*/
-		if ($ghtml->frm_subaction === 'limit') {
-			$alist['property'][] = "a=updateform&sa=limit";
-		} elseif ($ghtml->frm_subaction === 'changeowner' && $this->offersChangeOwner()) {
+		if ($ghtml->frm_subaction === 'changeowner' && $this->offersChangeOwner()) {
 			$alist['property'][] = "a=updateform&sa=changeowner";
 		} elseif ($ghtml->frm_subaction === 'preview_config') {
 			$alist['property'][] = "a=updateform&sa=preview_config";
@@ -1525,7 +1532,7 @@ class Domaind extends DomainBase
 			if (!is_array($alist) || count($alist) === 0) {
 				// Never return a totally empty Domain Home (white right column).
 				$alist['__title_domain'] = 'Domain';
-				$alist[] = 'a=updateform&sa=limit';
+				$alist[] = 'n=web&a=show&l[class]=ffile&l[nname]=/';
 			}
 			return $alist;
 		}
@@ -1588,8 +1595,6 @@ class Domaind extends DomainBase
 		}
 
 	//	$this->getLxclientActions($alist);
-
-		$alist['__v_dialog_limit'] = "a=updateform&sa=limit";
 
 	//	$alist['__title_next'] = $login->getKeywordUc('general');
 
@@ -1913,7 +1918,6 @@ class Domaind extends DomainBase
 
 	//	$this->getLxclientActions($alist);
 
-		$alist[] = "a=updateform&sa=limit";
 	//	$alist[] = "a=updateform&sa=change_plan";
 
 	//	$alist['__title_next'] = $login->getKeywordUc('general');

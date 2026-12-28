@@ -398,6 +398,7 @@ $__throw["could_not_unzip_file"] = "Could not unzip file";
 $__throw["could_not_zip_file"] = "Could not create the zip file";
 $__throw["please_select_an_entry"] = "Please select a file or folder";
 $__throw["cannot_change_owner_of_subdomain"] = "Change Owner is for a domain, not a subdomain";
+$__throw["domain_features_removed"] = "Domain Features has been removed. Domain permissions come from the account Limit.";
 $__throw["could_not_download_here"] = "Could not download here";
 
 $__throw["need_to_select_pserver"] = "Need to select pserver";

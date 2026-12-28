@@ -83,9 +83,8 @@ if ((!$nalist || $nalist === array()) && method_exists($object, 'getClass')) {
 	if ($oclass === 'domain') {
 		$nalist = array(
 			'__title_resource' => 'Actions',
-			0 => $ghtml->getFullUrl('a=updateform&sa=limit'),
-			1 => $ghtml->getFullUrl('n=web&a=show&l[class]=ffile&l[nname]=/'),
-			2 => $ghtml->getFullUrl('a=show&o=dns'),
+			0 => $ghtml->getFullUrl('n=web&a=show&l[class]=ffile&l[nname]=/'),
+			1 => $ghtml->getFullUrl('a=show&o=dns'),
 		);
 	}
 }

@@ -934,7 +934,10 @@ abstract class Lxclient extends Lxdb
 					$class = strtil($this->get__table(), "template");
 					$vlist = getQuotaListForClass($class);
 				} else {
-					$vlist = $this->getQuotaVariableList();
+					$vlist = kloxo_limit_form_list($this->getQuotaVariableList());
+				}
+				if (method_exists($this, 'isCustomer') && $this->isCustomer()) {
+					unset($vlist['can_change_limit_flag']);
 				}
 			
 				// This is patently wrong. In update, the object is inititialized properly and we are suppsed to 

@@ -729,6 +729,8 @@ class ClientBase extends ClientCore
 			$this->listpriv->__parent_o = $this;
 		}
 
+		kloxo_limit_apply_hidden_defaults($this->priv);
+
 		$this->setClientSyncServer();
 
 		$this->disable_url = is_object($parent) ? ($parent->disable_url ?? null) : null;

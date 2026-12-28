@@ -61,6 +61,7 @@ check(str_contains($html, '$cbValJs = htmlspecialchars($cbValJs') && str_contain
 check(str_contains($html, "checkBoxTextToggle('<?= \$formJs ?>'"), 'the handler call itself is unchanged (JJJ2)');
 check(str_contains($busy, 'if (ev.defaultPrevented)') && str_contains($busy, 'clearBusyNow();'), 'busy modal is cleared when a later handler cancels the submit');
 check(!str_contains($desc, 'ChildrenNumber Of FastCGI') && str_contains($desc, 'PHPfcgi:Number Of FastCGI Children (Unlimited=4)'), 'FastCGI label is not doubled');
+check(!str_contains($js, 'mailinglist_num:') && !str_contains($js, 'php_flag:') && !str_contains($js, 'cgi_flag:'), 'leftover mailing-list, PHP and CGI fields are not in the plan builder metadata');
 
 echo "\n$ok passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

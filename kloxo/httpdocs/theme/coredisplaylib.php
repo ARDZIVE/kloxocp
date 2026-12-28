@@ -495,13 +495,15 @@ function __ac_desc_show($object)
 			}
 			$nalist = array(
 				'__title_resource' => 'Actions',
-				0 => is_object($ghtml) ? $ghtml->getFullUrl('a=updateform&sa=limit') : 'a=updateform&sa=limit',
 			);
+			if ($oclass === 'client') {
+				$nalist[0] = is_object($ghtml) ? $ghtml->getFullUrl('a=updateform&sa=limit') : 'a=updateform&sa=limit';
+			}
 			if ($oclass === 'domain' || $oclass === 'domaina' || $oclass === 'subdomain') {
-				$nalist[1] = is_object($ghtml)
+				$nalist[0] = is_object($ghtml)
 					? $ghtml->getFullUrl('n=web&a=show&l[class]=ffile&l[nname]=/')
 					: 'n=web&a=show&l[class]=ffile&l[nname]=/';
-				$nalist[2] = is_object($ghtml) ? $ghtml->getFullUrl('a=show&o=dns') : 'a=show&o=dns';
+				$nalist[1] = is_object($ghtml) ? $ghtml->getFullUrl('a=show&o=dns') : 'a=show&o=dns';
 			}
 		}
 	}

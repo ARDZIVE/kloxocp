@@ -138,6 +138,10 @@ abstract class DomainBase extends DomainCore
 			throw new lxException($login->getThrow('cannot_change_owner_of_subdomain'));
 		}
 
+		if ($subaction === 'limit' || $subaction === 'limit_s') {
+			throw new lxException($login->getThrow('domain_features_removed'));
+		}
+
 		switch($subaction) {
 			case "preview_config":
 				// For template Only... For domain, the ip address is kept in web.

@@ -2225,6 +2225,64 @@ function kloxo_quota_num($v)
 	return $n;
 }
 
+/**
+ * Limit fields that stay stored but are no longer offered on Resource Plan,
+ * client Limit, or Add Client. PHP, SSL, statistics and CGI stay on as defaults
+ * when a new plan or account does not carry them.
+ *
+ * @return list<string>
+ */
+function kloxo_limit_hidden_fields(): array
+{
+	return array(
+		'mailinglist_num',
+		'phpfcgiprocess_num',
+		'runstats_flag',
+		'cgi_flag',
+		'php_flag',
+		'awstats_flag',
+	);
+}
+
+/**
+ * @param mixed $list
+ * @return array<string, mixed>
+ */
+function kloxo_limit_form_list($list): array
+{
+	if (!is_array($list)) {
+		return array();
+	}
+	foreach (kloxo_limit_hidden_fields() as $k) {
+		unset($list[$k]);
+	}
+
+	return $list;
+}
+
+/**
+ * Fill hidden site permissions and leftover counts when they were not posted.
+ * An explicit stored value is left alone.
+ *
+ * @param mixed $priv
+ */
+function kloxo_limit_apply_hidden_defaults($priv): void
+{
+	if (!is_object($priv)) {
+		return;
+	}
+	foreach (array('php_flag', 'ssl_flag', 'awstats_flag', 'cgi_flag') as $k) {
+		if (!isset($priv->$k) || $priv->$k === '' || $priv->$k === null) {
+			$priv->$k = 'on';
+		}
+	}
+	foreach (array('mailinglist_num', 'phpfcgiprocess_num') as $k) {
+		if (!isset($priv->$k) || $priv->$k === '' || $priv->$k === null) {
+			$priv->$k = 'Unlimited';
+		}
+	}
+}
+
 /** Usage as a percentage of the limit, or null when the limit does not apply. */
 function kloxo_quota_usage_percent($used, $priv): ?float
 {
@@ -7871,7 +7929,7 @@ function getQuotaListForClass($stuff, $res = null)
 	} catch (Throwable $e) {
 		$list = array();
 	}
-	return is_array($list) ? $list : array();
+	return kloxo_limit_form_list(is_array($list) ? $list : array());
 }
 
 function lx_xdebug_break()
