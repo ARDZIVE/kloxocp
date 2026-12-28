@@ -217,7 +217,7 @@ class Sgbl
 		$verfile = $root . '/bin/kloxoversion';
 		$t = is_file($verfile) ? trim((string) file_get_contents($verfile)) : '';
 		if ($t === '') {
-			$t = '10.1-2026122806';
+			$t = '10.1-2026122807';
 		}
 
 		$this->__ver_name = 'Kloxo CP';

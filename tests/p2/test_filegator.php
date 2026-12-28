@@ -206,6 +206,7 @@ $usagePhp = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/lbin/file-
 check(str_contains($usagePhp, 'loadScope') && str_contains($usagePhp, "array('KloxoFilegator', 'folderUsage')"), 'folder usage is read only for an open File Manager');
 check(str_contains($filesJs, 'file-usage.php') && str_contains($filesJs, 'fm-chip-size') && str_contains($filesJs, "chip('Items'"), 'the folder card shows the open folder size beside the item count');
 check(str_contains($panelJs, '/api/files/size?path=') && str_contains($panelJs, 'function formatSize') && str_contains($panelJs, "paintRow(rows[i], '…')") && str_contains($panelJs, '.col-size') && str_contains($panelJs, "href.charAt(0) === '#'"), 'a folder row shows its size in place of the word Folder');
+check(str_contains($panelCss, ".file-table td.col-size {\n\tfont-size: 12px;\n}"), 'the Size column uses a smaller 12px font');
 @unlink($ownerFile);
 check(str_contains($hia, 'filegator_proxy') && str_contains($hia, 'filegator-proxy.php'), 'Hiawatha sends /filegator to the panel proxy');
 check(str_contains($ins, '3aef3403e829f6cd9617976135da6a35a0e451598c30b2e2d5df4ae48d8d888c') && str_contains($ins, 'hash_equals') && str_contains($ins, 'if root == sep'), 'install-filegator builds FileGator with the root path fix');

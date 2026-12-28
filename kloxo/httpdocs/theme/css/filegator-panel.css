@@ -792,6 +792,10 @@ html.kloxo-tree-dragging * {
 	font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
 }
 
+.file-table td.col-size {
+	font-size: 12px;
+}
+
 @media (max-width: 560px) {
 	.file-table thead th.col-owner,
 	.file-table tbody .col-owner,
