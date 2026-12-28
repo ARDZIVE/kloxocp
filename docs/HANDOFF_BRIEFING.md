@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122803**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122804**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -1075,7 +1075,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122803 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122804 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1154,10 +1154,12 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   Settings. Header: brand, server crumb, command bar, health chip, clock, Message/Ticket icons with counts,
   Status bell, Resource gauge, help, theme, Logout (legacy chips stay in the DOM, hidden under `html.at-js`).
   Logout in the top bar is a filled red pill with the logout icon and white label; the phone flyout footer
-  chip uses the same treatment. Clicking it still opens the confirm dialog. Checked in the sandbox panel
+  chip uses the same treatment. The red is mixed with white so the pill is a little softer than the
+  alert red. Clicking it still opens the confirm dialog. Checked in the sandbox panel
   (1440 light and dark: 32px pill fits the 40px bar; click opens the dialog, Cancel stays logged in;
   phone Menu: same red chip, dialog then Cancel). Live Ubuntu, Safari/Firefox and a real logout
-  round-trip are UNVERIFIED.
+  round-trip are UNVERIFIED. The softer red was checked on a local header fixture; the signed-in
+  panel was not open.
   Admin pages are more compact: content starts 8px under the 40px top bar, breadcrumbs use 8px 16px
   padding, list rows 4px 8px, form fields 32px on desktop, and tighter help / UFW / PHP Configure /
   Backup / Limits / File Manager spacing. Phone fields stay 42px. Checked in the sandbox panel at
@@ -1741,7 +1743,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122803**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122804**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

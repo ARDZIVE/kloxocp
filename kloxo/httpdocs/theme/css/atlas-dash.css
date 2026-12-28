@@ -44,12 +44,12 @@ body.atlas .at-btn { display: inline-flex; align-items: center; height: 34px; pa
 body.atlas .at-btn:hover { border-color: var(--line-2); background: var(--surface-2); }
 body.atlas .at-btn.at-logout {
 	gap: 6px; height: 32px; padding: 0 12px 0 10px; border: 0; border-radius: 999px;
-	background: var(--bad); color: #fff; font-weight: 700; letter-spacing: .01em;
-	box-shadow: 0 6px 14px -8px var(--bad);
+	background: color-mix(in srgb, var(--bad) 78%, #fff); color: #fff; font-weight: 600; letter-spacing: .01em;
+	box-shadow: 0 4px 10px -8px color-mix(in srgb, var(--bad) 55%, transparent);
 }
 body.atlas .at-btn.at-logout svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-body.atlas .at-btn.at-logout:hover { background: color-mix(in srgb, var(--bad) 82%, #000); color: #fff; border-color: transparent; box-shadow: 0 8px 16px -8px var(--bad); }
-body.atlas .at-btn.at-logout:focus-visible { outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 35%, transparent); }
+body.atlas .at-btn.at-logout:hover { background: color-mix(in srgb, var(--bad) 86%, #000); color: #fff; border-color: transparent; box-shadow: 0 6px 12px -8px color-mix(in srgb, var(--bad) 60%, transparent); }
+body.atlas .at-btn.at-logout:focus-visible { outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 28%, transparent); }
 body.atlas .at-btn.at-logout:active { transform: translateY(1px); }
 body.atlas .at-res-btn[aria-expanded="true"], body.atlas .at-res-btn.on { background: var(--accent-soft); color: var(--accent); }
 
