@@ -60,20 +60,26 @@ try {
 	bad('autores form lists the existing autoresponder', $e->getMessage());
 }
 
-// Set / Disable Auto Responder keep all five Auto Responder tabs.
+// Add / Set / Enable live on the Auto Responders screen: Mail Account + Auto Responders.
 global $ghtml;
 $ghtml = new HtmlLib();
-$expect = array('a=show', 'a=list&c=autoresponder', 'a=addform&c=autoresponder', 'a=updateform&sa=autores');
+$expect = array('a=show', 'a=list&c=autoresponder');
 foreach (array('autores', 'enable_autorespond', 'disable_autorespond') as $sa) {
 	$ghtml->__http_vars['frm_subaction'] = $sa;
 	$pl = array('property' => array());
 	$m->createShowPropertyList($pl);
 	$tabs = $pl['property'];
-	if (count($tabs) === 5 && array_slice($tabs, 0, 4) === $expect && str_contains((string)$tabs[4], 'autorespond')) {
-		ok("sa=$sa shows Mail Account, Auto Responders, Add, Set and Enable/Disable tabs");
+	if ($tabs === $expect) {
+		ok("sa=$sa shows Mail Account and Auto Responders");
 	} else {
-		bad("sa=$sa shows all five Auto Responder tabs", json_encode($tabs));
+		bad("sa=$sa shows Mail Account and Auto Responders", json_encode($tabs));
 	}
+}
+$listTabs = Autoresponder::createListAlist($m, 'autoresponder');
+if ($listTabs === $expect) {
+	ok('Auto Responders list keeps Mail Account and drops Add, Set and Enable tabs');
+} else {
+	bad('Auto Responders list keeps Mail Account and drops Add, Set and Enable tabs', json_encode($listTabs));
 }
 $ghtml->__http_vars['frm_subaction'] = 'password';
 $pl = array('property' => array());

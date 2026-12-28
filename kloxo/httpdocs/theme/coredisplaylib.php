@@ -1760,6 +1760,27 @@ function __ac_desc_list($object, $cname = null)
 
 	$ghtml->print_message();
 
+	// Auto Responders: one screen replaces the list, add, set and enable pages.
+	if ($cname === 'autoresponder') {
+		if (!class_exists('Autoresponder', false)) {
+			$arLib = dirname(__DIR__) . '/driver/mmail/autoresponderlib.php';
+			if (is_file($arLib)) {
+				include_once $arLib;
+			}
+		}
+	}
+	if ($cname === 'autoresponder' && is_callable(array('Autoresponder', 'printStudio'))) {
+		try {
+			Autoresponder::printStudio($object);
+		} catch (Throwable $e) {
+			log_log("error", "printStudio autoresponder: " . $e->getMessage());
+			$ghtml->print_inline_alert('The auto responder screen could not be loaded.', 'error');
+		}
+		$ghtml->print_content_end();
+
+		return;
+	}
+
 	try {
 		$updatelist = exec_class_method($rclass, "createListUpdateForm", $object, $cname);
 	} catch (Throwable $e) {
@@ -3576,6 +3597,16 @@ function do_display_init()
 	}
 
 	createPrincipleObject();
+
+	if (!class_exists('Autoresponder', false)) {
+		$arLib = dirname(__DIR__) . '/driver/mmail/autoresponderlib.php';
+		if (is_file($arLib)) {
+			include_once $arLib;
+		}
+	}
+	if (class_exists('Autoresponder', false) && is_callable(array('Autoresponder', 'redirectLegacyPages'))) {
+		Autoresponder::redirectLegacyPages();
+	}
 
 	if (function_exists('kloxo_is_file_download') && kloxo_is_file_download()) {
 		$gbl->__this_redirect = null;

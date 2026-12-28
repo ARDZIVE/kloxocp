@@ -1,0 +1,287 @@
+/* Auto Responders: one reply desk. Mail Account stays the way back. */
+
+body.atlas .kloxo-ar {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	color: var(--ink);
+	font-family: var(--font);
+}
+
+body.atlas .kar-hero {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 14px 16px;
+	border: 1px solid var(--line);
+	border-radius: 16px;
+	background:
+		radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 46%),
+		var(--surface);
+	box-shadow: var(--shadow);
+}
+
+body.atlas .kar-kicker {
+	margin: 0 0 2px;
+	font-size: 11px;
+	font-weight: 650;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
+body.atlas .kar-title {
+	margin: 0;
+	font-size: 20px;
+	line-height: 1.2;
+	font-weight: 700;
+	letter-spacing: -.02em;
+}
+
+body.atlas .kar-state {
+	margin: 4px 0 0;
+	font-size: 13px;
+	color: var(--muted);
+}
+
+body.atlas .kar-state.is-on { color: var(--ok); }
+body.atlas .kar-state b { color: inherit; font-weight: 700; }
+
+body.atlas .kar-switch {
+	display: inline-flex;
+	padding: 3px;
+	border-radius: 999px;
+	background: var(--surface-2);
+	border: 1px solid var(--line);
+	flex: none;
+}
+
+body.atlas .kar-switch-form { margin: 0; }
+
+body.atlas .kar-switch-btn {
+	min-width: 58px;
+	height: 32px;
+	padding: 0 14px;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--muted);
+	font: 650 13px/1 var(--font);
+	cursor: pointer;
+}
+
+body.atlas .kar-switch-btn.is-current {
+	background: var(--btn-primary);
+	color: var(--btn-primary-ink);
+	cursor: default;
+}
+
+body.atlas .kar-switch-btn:disabled:not(.is-current) {
+	opacity: .45;
+	cursor: not-allowed;
+}
+
+body.atlas .kar-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(260px, .85fr);
+	gap: 14px;
+	align-items: start;
+}
+
+body.atlas .kar-stage,
+body.atlas .kar-compose {
+	min-width: 0;
+	padding: 14px;
+	border: 1px solid var(--line);
+	border-radius: 16px;
+	background: var(--surface);
+	box-shadow: var(--shadow);
+}
+
+body.atlas .kar-air {
+	padding: 12px 14px 14px;
+	border-radius: 12px;
+	background: var(--surface-2);
+	border: 1px solid var(--line);
+}
+
+body.atlas .kar-air.is-empty { border-style: dashed; }
+
+body.atlas .kar-air-label {
+	margin: 0 0 4px;
+	font-size: 11px;
+	font-weight: 650;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	color: var(--accent);
+}
+
+body.atlas .kar-air h2,
+body.atlas .kar-compose h2 {
+	margin: 0;
+	font-size: 16px;
+	line-height: 1.25;
+}
+
+body.atlas .kar-subject {
+	margin: 4px 0 0;
+	font-size: 13px;
+	color: var(--muted);
+}
+
+body.atlas .kar-body {
+	margin-top: 10px;
+	max-height: 9.5em;
+	overflow: auto;
+	font-size: 13.5px;
+	line-height: 1.45;
+	white-space: normal;
+}
+
+body.atlas .kar-when {
+	margin: 10px 0 0;
+	font-size: 12px;
+	color: var(--muted);
+}
+
+body.atlas .kar-list {
+	list-style: none;
+	margin: 12px 0 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+body.atlas .kar-card {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 8px 10px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--surface);
+}
+
+body.atlas .kar-card.is-active {
+	border-color: color-mix(in srgb, var(--btn-primary) 45%, var(--line));
+	background: var(--btn-primary-tint);
+}
+
+body.atlas .kar-card-copy {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+body.atlas .kar-card-copy strong {
+	font-size: 13.5px;
+	font-weight: 650;
+}
+
+body.atlas .kar-card-copy span,
+body.atlas .kar-card-copy em {
+	font-size: 12px;
+	font-style: normal;
+	color: var(--muted);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+body.atlas .kar-card-actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex: none;
+}
+
+body.atlas .kar-use-form,
+body.atlas .kar-del-form { margin: 0; }
+
+body.atlas .kar-inuse {
+	font-size: 12px;
+	font-weight: 650;
+	color: var(--btn-primary);
+}
+
+body.atlas .kar-use,
+body.atlas .kar-del,
+body.atlas .kar-save {
+	height: 30px;
+	padding: 0 12px;
+	border-radius: 8px;
+	font: 650 12.5px/1 var(--font);
+	cursor: pointer;
+}
+
+body.atlas .kar-use {
+	border: 1px solid var(--line-2);
+	background: var(--surface);
+	color: var(--ink);
+}
+
+body.atlas .kar-del {
+	border: 0;
+	background: transparent;
+	color: var(--btn-danger);
+}
+
+body.atlas .kar-compose h2 { margin-bottom: 10px; }
+
+body.atlas .kar-form {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+body.atlas .kar-form label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 12px;
+	font-weight: 650;
+	color: var(--muted);
+}
+
+body.atlas .kar-form input,
+body.atlas .kar-form textarea {
+	width: 100%;
+	box-sizing: border-box;
+	border: 1px solid var(--line-2);
+	border-radius: 8px;
+	background: var(--field-bg);
+	color: var(--ink);
+	font: 400 13.5px/1.4 var(--font);
+	padding: 7px 10px;
+}
+
+body.atlas .kar-form textarea { resize: vertical; min-height: 96px; }
+
+body.atlas .kar-save {
+	align-self: flex-end;
+	border: 0;
+	background: var(--btn-primary);
+	color: var(--btn-primary-ink);
+	height: 34px;
+	padding: 0 14px;
+}
+
+body.atlas .kar-switch-btn:focus-visible,
+body.atlas .kar-use:focus-visible,
+body.atlas .kar-del:focus-visible,
+body.atlas .kar-save:focus-visible,
+body.atlas .kar-form input:focus-visible,
+body.atlas .kar-form textarea:focus-visible {
+	outline: 2px solid var(--btn-primary);
+	outline-offset: 2px;
+}
+
+@media (max-width: 860px) {
+	body.atlas .kar-hero { align-items: flex-start; flex-direction: column; }
+	body.atlas .kar-grid { grid-template-columns: 1fr; }
+	body.atlas .kar-card { align-items: flex-start; flex-direction: column; }
+}

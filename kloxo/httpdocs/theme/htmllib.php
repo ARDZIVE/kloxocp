@@ -5764,6 +5764,7 @@ class HtmlLib
 			$atlasUpCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-update.css"));
 			$atlasUpJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-update.js"));
 			$atlasFmCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-files.css"));
+			$atlasArCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-autores.css"));
 			$atlasHtJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js/headless-tree", "headless-tree.js"));
 			$atlasFmJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-files.js"));
 			$this->print_css_source($atlasFontCss);
@@ -5776,6 +5777,7 @@ class HtmlLib
 			$this->print_css_source($atlasLmCss);
 			$this->print_css_source($atlasUpCss);
 			$this->print_css_source($atlasFmCss);
+			$this->print_css_source($atlasArCss);
 			$this->print_jscript_source($atlasIconsJs);
 			$this->print_jscript_source($atlasHomeJs);
 			$this->print_jscript_source($atlasMsgJs);

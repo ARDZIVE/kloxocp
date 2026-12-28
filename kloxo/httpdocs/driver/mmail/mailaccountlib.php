@@ -477,9 +477,9 @@ class Mailaccount extends Lxclient
 		} elseif ($ghtml->frm_o_cname === 'mailcontent') {
 			$alist['property'][] = "a=list&c=mailcontent";
 		} elseif ($ghtml->frm_o_cname === 'autoresponder') {
-			$alist['property'][] = "a=list&c=autoresponder";
+			$alist['property'] = Autoresponder::createListAlist($this, 'autoresponder');
 		} elseif (in_array($ghtml->frm_subaction, array('autores', 'enable_autorespond', 'disable_autorespond', 'toggle_autorespond'), true)) {
-			// Set / Disable Auto Responder keep the same tabs as the Auto Responders pages.
+			// Add, set and enable live on the Auto Responders screen.
 			$alist['property'] = Autoresponder::createListAlist($this, 'autoresponder');
 		} else {
 			$alist['property'][] = "a=show";

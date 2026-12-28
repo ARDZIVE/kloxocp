@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122809",
+        "date": "2026-12-28",
+        "items": [
+            {
+                "subject": "Mail Account: Consolidate Auto Responders into a single reply desk interface",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122808",
         "date": "2026-12-28",
         "items": [
