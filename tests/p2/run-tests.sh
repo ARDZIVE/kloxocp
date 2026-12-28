@@ -356,6 +356,11 @@ if php "$HERE/test_domain_fast_add.php"; then
 else
   bad "test_domain_fast_add.php"
 fi
+if php "$HERE/test_no_cgibin.php"; then
+  ok "test_no_cgibin.php"
+else
+  bad "test_no_cgibin.php"
+fi
 if php "$HERE/test_domain_home.php"; then
   ok "test_domain_home.php"
 else

@@ -1271,7 +1271,6 @@ class Web extends Lxdb
 		$user_home = $this->getFullDocRoot();
 
 		$log_path = "{$web_home}/{$this->nname}/stats";
-		$cgi_path = "{$this->getFullDocRoot()}/cgi-bin/";
 		$log_path1 = "{$log_path}/";
 
 		$cust_log = "{$log_path1}/{$this->nname}-custom_log";
@@ -1302,7 +1301,6 @@ class Web extends Lxdb
 		lfile_put_contents("{$web_home}/{$domname}/webstats/index.html", $wsstring);
 
 		lxfile_mkdir($user_home);
-		lxfile_mkdir($cgi_path);
 
 		// Sort of hack.. Changes the domain.com/domain.com to domain.com/httpdocs.
 		// Which is easier to remember. Slowly we need to change all the code from dom/dom to dom/httpdocs..

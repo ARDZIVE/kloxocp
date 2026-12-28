@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122814",
+        "date": "2026-12-28",
+        "items": [
+            {
+                "subject": "Web: Create new domain and subdomain document roots without cgi-bin folder and add regression test",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122813",
         "date": "2026-12-28",
         "items": [
