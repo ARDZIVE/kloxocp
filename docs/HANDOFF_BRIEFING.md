@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122811**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122812**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -290,8 +290,15 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     not a checkbox; defaults match Kloxo-MR screenshots (execution 600, input
     180, post/upload 1024M, allow_url_include on, PHP-fpm Type static,
     extensions `.php .php3 .php4 .php5`); a client session path is
-    `/home/kloxo/client/{user}/session`. Live PHP Configure after deploy
-    is **UNVERIFIED**. The panel top-right logo is the Kloxo CP wordmark
+    `/home/kloxo/client/{user}/session`. A client Advanced PHP Configure save
+    used to write the client row and then reload with the localhost values,
+    because `setUpInitialValues()` copied every non-empty server field over
+    the saved client field. The reload now keeps a saved client or domain
+    value and uses the server value only when that field is empty
+    (`phpiniSavedOrInherited`, `tests/p2/test_phpini_save.php`). Checked in
+    the local sandbox: client Memory Limit 384M survived Save and a later
+    localhost change to 320M; localhost saved 320M and execution time 120.
+    Live PHP Configure after deploy is **UNVERIFIED**. The panel top-right logo is the Kloxo CP wordmark
     (`login/images/kloxo.png`), not Kloxo-MR. Live logo after deploy is
     **UNVERIFIED**. Watchdog list matches Kloxo-MR (Switch To Another,
     add form, eight default services); mail action is `__driver_mail`
@@ -1076,7 +1083,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122811 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122812 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1745,7 +1752,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122811**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122812**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

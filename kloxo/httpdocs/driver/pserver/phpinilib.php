@@ -406,10 +406,10 @@ class phpini extends lxdb
 			$this->phpini_flag_b = new phpini_flag_b(null, null, $this->nname);
 		}
 
-		$this->initialValuesBasic();
-
 		$parentClass = $this->phpiniParentClass();
 		if ($parentClass === 'pserver' || $parentClass === '') {
+			$this->initialValuesBasic();
+
 			return;
 		}
 
@@ -427,6 +427,8 @@ class phpini extends lxdb
 		}
 
 		if (!$this->phpiniCanReadPanelDb()) {
+			$this->initialValuesBasic();
+
 			return;
 		}
 
@@ -435,9 +437,13 @@ class phpini extends lxdb
 			$p = new phpini(null, $sync, createParentName('pserver', $sync));
 			$p->get();
 		} catch (Throwable $e) {
+			$this->initialValuesBasic();
+
 			return;
 		}
 		if (!isset($p->phpini_flag_b) || lget_class($p->phpini_flag_b) !== 'phpini_flag_b') {
+			$this->initialValuesBasic();
+
 			return;
 		}
 
@@ -448,10 +454,29 @@ class phpini extends lxdb
 			if ($v === 'session_save_path_flag') {
 				continue;
 			}
-			if (isset($b->$v) && $b->$v !== '' && $b->$v !== null) {
-				$this->phpini_flag_b->$v = $b->$v;
-			}
+			$cur = isset($this->phpini_flag_b->$v) ? $this->phpini_flag_b->$v : null;
+			$server = isset($b->$v) ? $b->$v : null;
+			$this->phpini_flag_b->$v = self::phpiniSavedOrInherited($cur, $server);
 		}
+
+		// Defaults only for fields the account and the server both left empty.
+		$this->initialValuesBasic();
+	}
+
+	/**
+	 * A client (or domain) value that was saved stays. The server value fills the field only when nothing is stored.
+	 * Copying every server value on reload made Advanced PHP Configure look unsaved.
+	 */
+	static function phpiniSavedOrInherited($current, $server)
+	{
+		if ($current !== null && $current !== '') {
+			return $current;
+		}
+		if ($server !== null && $server !== '') {
+			return $server;
+		}
+
+		return $current;
 	}
 
 	function initialValuesBasic()

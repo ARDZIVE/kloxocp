@@ -341,6 +341,11 @@ if php "$HERE/test_quota_math.php"; then
 else
   bad "test_quota_math.php"
 fi
+if php "$HERE/test_phpini_save.php"; then
+  ok "test_phpini_save.php"
+else
+  bad "test_phpini_save.php"
+fi
 if php "$HERE/test_domain_sync_unserialize.php"; then
   ok "test_domain_sync_unserialize.php"
 else
