@@ -76,8 +76,9 @@ expect(
 	str_contains($scav, 'security FF6')
 	&& str_contains($iwdb, 'security FF6') && !str_contains($iwdb, 'system("sh /script/setup-roundcube")')
 	&& str_contains($fcb, 'security FF6') && !str_contains($fcb, "exec(\"'rm' -f /etc/cron.d/backup*\")")
-	&& str_contains($lprog, 'security FF6') && !str_contains($lprog, 'system("echo > /etc/hosts.deny")'),
-	'FF6 scavenge/installWebmail/fix-cron/hosts.deny'
+	&& !str_contains($lprog, 'hosts.deny')
+	&& !str_contains($lprog, 'system("echo > /etc/hosts.deny")'),
+	'FF6 scavenge/installWebmail/fix-cron; hosts.deny writer gone'
 );
 
 echo "\n{$passed} passed, {$failed} failed\n";

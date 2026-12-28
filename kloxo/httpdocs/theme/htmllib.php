@@ -7007,10 +7007,8 @@ html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block
 					$x = "f0c5";
 				} elseif ($a[0] === 'watchdog') {
 					$x = "f67f";
-				} elseif ($a[0] === 'lxguard') {
-					$x = "f02e";
 				} elseif ($a[0] === 'ufwfirewall') {
-					// WebHostingHub glyph "firewall" (distinct from LxGuard shield f02e).
+					// WebHostingHub glyph "firewall".
 					$x = "f021";
 				} elseif ($a[0] === 'fail2ban') {
 					// WebHostingHub glyph "banuser".
@@ -7068,8 +7066,6 @@ html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block
 				} elseif (strpos($a[0], 'ssh') !== false) {
 					$x = "f04e";
 				} elseif (strpos($a[0], 'block') !== false) {
-					$x = "f313";
-				} elseif (strpos($a[0], 'hostdeny') !== false) {
 					$x = "f313";
 				} elseif (strpos($a[0], 'log') !== false) {
 					$x = "f0c1";

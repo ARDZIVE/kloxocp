@@ -30,14 +30,15 @@ function expect(bool $ok, string $msg): void
 $lib = (string) file_get_contents($root . '/kloxo/httpdocs/lib/html/lib.php');
 $lxclient = (string) file_get_contents($root . '/kloxo/httpdocs/lib/client/lxclient.php');
 $ip = (string) file_get_contents($root . '/kloxo/httpdocs/lib/html/ippoollib.php');
-$lxguard = (string) file_get_contents($root . '/kloxo/httpdocs/driver/pserver/lxguardlib.php');
+$lxguardPath = $root . '/kloxo/httpdocs/driver/pserver/lxguardlib.php';
+$lxguard = is_file($lxguardPath) ? (string) file_get_contents($lxguardPath) : '';
 $web = (string) file_get_contents($root . '/kloxo/httpdocs/driver/web/weblib.php');
 $lxlib = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/lxlib.php');
 expect(
 	str_contains($lib, 'db_set_default refused unsafe extra (security TT1)')
 	&& str_contains($lxclient, 'Quoted parent_clname (security TT1)')
 	&& str_contains($ip, 'security LL3 / TT1')
-	&& str_contains($lxguard, 'security LL3 / TT1')
+	&& ($lxguard === '' || str_contains($lxguard, 'security LL3 / TT1'))
 	&& str_contains($web, 'Quoted syncserver (security TT1)')
 	&& str_contains($lxlib, 'Identifier allow-list (security TT1)'),
 	'TT1 rawQuery interpolations hardened'

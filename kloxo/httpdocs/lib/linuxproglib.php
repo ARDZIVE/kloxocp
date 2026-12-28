@@ -106,9 +106,3 @@ function remove_ssh_self_host_key()
 		remove_line("/root/.ssh/authorized_keys2", "root@self.lxlabs.com");
 	}
 }
-
-function remove_host_deny()
-{
-	// Truncate via PHP — never system echo (security FF6).
-	@file_put_contents('/etc/hosts.deny', '');
-}

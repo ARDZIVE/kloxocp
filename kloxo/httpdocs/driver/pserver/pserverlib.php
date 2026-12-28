@@ -18,7 +18,6 @@ class pserver extends pservercore {
 	static $__desc_sshconfig_l = array('', '', '', '');
 	static $__desc_phpini_o = array("db", "", "");
 	static $__desc_serverweb_o = array("db", "", "");
-	static $__desc_lxguard_o = array("db", "", "");
 	static $__desc_ufwfirewall_o = array("d", "", "");
 	static $__desc_fail2ban_o = array("d", "", "");
 	static $__desc_logwatch_o = array("d", "", "");
@@ -599,11 +598,9 @@ class pserver extends pservercore {
 		$alist['__title_security'] = "Security";
 		$alist[] = "a=show&o=sshconfig";
 		$alist[] = "a=list&c=watchdog";
-		$alist[] = "a=show&o=lxguard";
 		$alist[] = "a=show&o=ufwfirewall";
 		$alist[] = "a=show&o=fail2ban";
 		$alist[] = "a=show&o=logwatch";
-		$alist[] = "a=list&c=hostdeny";
 		$alist[] = "a=list&c=sshauthorizedkey";
 
 	//	$alist[] = "a=show&o=jailed";

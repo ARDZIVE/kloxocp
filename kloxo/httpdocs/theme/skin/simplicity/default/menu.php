@@ -902,38 +902,6 @@ if (strpos($loginas, "@") !== false) {
 		<li data-at="security"><a href="javascript://"><?=kloxo_menu_kw('security');?></a>
 			<div class="drop decor2_2" style="width:<?=$genwidth;?>px">
 				<div class='left rightborder'>
-					<b><?=kloxo_menu_kw('lxguard');?></b>
-					<div class="dropmenu">
-<?php
-		if ((check_if_many_server()) && ($syncserver !== 'localhost')) {	
-?>
-						&#x00bb;&nbsp;<?=kloxo_menu_title("a=show&o=lxguard");?>
-
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=show&<?=$localhostquery;?>frm_o_o[1][class]=lxguard">localhost</a>
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=show&<?=$serverquery;?>frm_o_o[1][class]=lxguard"><?=$syncserverEsc;?></a><br/>
-						&#x00bb;&nbsp;<?=kloxo_menu_title("a=list&o=lxguard&c=lxguardhitdisplay");?>
-
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$localhostquery;?>frm_o_o[1][class]=lxguard&frm_o_cname=lxguardhitdisplay">localhost</a>
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$serverquery;?>frm_o_o[1][class]=lxguard&frm_o_cname=lxguardhitdisplay"><?=$syncserverEsc;?></a><br/>
-						&#x00bb;&nbsp;<?=kloxo_menu_title("a=list&o=lxguard&c=rawlxguardhit");?>
-
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$localhostquery;?>frm_o_o[1][class]=lxguard&frm_o_cname=rawlxguardhit">localhost</a>
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$serverquery;?>frm_o_o[1][class]=lxguard&frm_o_cname=rawlxguardhit"><?=$syncserverEsc;?></a><br/>
-						&#x00bb;&nbsp;<?=kloxo_menu_title("a=list&o=lxguard&c=lxguardwhitelist");?>
-
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$localhostquery;?>frm_o_o[1][class]=lxguard&frm_o_cname=lxguardwhitelist">localhost</a>
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$serverquery;?>frm_o_o[1][class]=lxguard&frm_o_cname=lxguardwhitelist"><?=$syncserverEsc;?></a><br/>
-
-<?php
-		} else {
-?>
-						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=show&<?=$serverquery;?>frm_o_o[1][class]=lxguard"><?=kloxo_menu_title("a=show&o=lxguard");?></a><br/>
-						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$serverquery;?>frm_o_o[1][class]=lxguard&frm_o_cname=lxguardhitdisplay"><?=kloxo_menu_title("a=list&o=lxguard&c=lxguardhitdisplay");?></a><br/>
-						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$serverquery;?>frm_o_o[1][class]=lxguard&frm_o_cname=rawlxguardhit"><?=kloxo_menu_title("a=list&o=lxguard&c=rawlxguardhit");?></a><br/>
-						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$serverquery;?>frm_o_o[1][class]=lxguard&frm_o_cname=lxguardwhitelist"><?=kloxo_menu_title("a=list&o=lxguard&c=lxguardwhitelist");?></a><br/>
-<?php
-		}
-?>					</div>
 					<b><?=kloxo_menu_kw('ufwfirewall');?></b>
 					<div class="dropmenu">
 <?php
@@ -997,10 +965,6 @@ if (strpos($loginas, "@") !== false) {
 
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$localhostquery;?>frm_o_cname=watchdog">localhost</a>
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$serverquery;?>frm_o_cname=watchdog"><?=$syncserverEsc;?></a><br/>
-						&#x00bb;&nbsp;<?=kloxo_menu_title("a=list&c=hostdeny");?>
-
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$localhostquery;?>frm_o_cname=hostdeny">localhost</a>
-							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$serverquery;?>frm_o_cname=hostdeny"><?=$syncserverEsc;?></a><br/>
 						&#x00bb;&nbsp;<?=kloxo_menu_title("a=list&c=sshauthorizedkey");?>
 
 							&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$localhostquery;?>frm_o_cname=sshauthorizedkey">localhost</a>
@@ -1010,7 +974,6 @@ if (strpos($loginas, "@") !== false) {
 ?>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=show&<?=$serverquery;?>frm_o_o[1][class]=sshconfig"><?=kloxo_menu_title("a=show&o=sshconfig");?></a><br/>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$serverquery;?>frm_o_cname=watchdog"><?=kloxo_menu_title("a=list&c=watchdog");?></a><br/>
-						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$serverquery;?>frm_o_cname=hostdeny"><?=kloxo_menu_title("a=list&c=hostdeny");?></a><br/>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&<?=$serverquery;?>frm_o_cname=sshauthorizedkey"><?=kloxo_menu_title("a=list&c=sshauthorizedkey");?></a><br/>
 <?php
 		}

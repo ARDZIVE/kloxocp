@@ -86,8 +86,6 @@ function scavenge_main() {
 	    watchdog::addDefaultWatchdog($r);
 	}
 
-	log_shell("Scavenge: Collect LxGuard info");
-	lxguard::collect_lxguard();
 	log_shell("Scavenge: Fix MySQL root password");
 	fix_all_mysql_root_password();
 	// Updates are handled by kloxo-selfupdate (Update page); only keep the panel timezone here.

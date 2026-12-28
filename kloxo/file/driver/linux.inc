@@ -1,6 +1,5 @@
 <?php 
 
-$driver['hostdeny'] = "linux";
 $driver['dns'] = array("none", "bind", "knot");
 $driver['pop3'] = array("none", "dovecot");
 $driver['smtp'] = array("none", "exim", "postfix");

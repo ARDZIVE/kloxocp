@@ -1,7 +1,6 @@
 <?php 
 
 include_once "lib/html/include.php"; 
-include_once "lib/html/lxguardincludelib.php";
 $global_dontlogshell = true;
 exit_if_secondary_master();
 exit_if_another_instance_running();
@@ -17,7 +16,6 @@ if ($sgbl->is_this_master()) {
 
 monitor_load();
 collect_traffic();
-lxguard_main();
 
 //	add_to_log("/var/log/kloxo/smtp.log");
 //	add_to_log("/var/log/kloxo/courier");

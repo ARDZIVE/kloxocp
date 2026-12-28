@@ -38,8 +38,6 @@ $gl_class_array["mimetype__apache"] = "driver/web/mimehandler__apachelib.php";
 $gl_class_array['cron__linux'] = "driver/pserver/cron__linuxlib.php";
 //--// $gl_class_array['cron__windows'] = "driver/pserver/cron__windowslib.php";
 $gl_class_array['ddatabase__sync'] = "driver/pserver/ddatabase__synclib.php";
-$gl_class_array['hostdeny__linux'] = "driver/pserver/hostdeny__linuxlib.php";
-//--// $gl_class_array['hostdeny__windows'] = "driver/pserver/hostdeny__windowslib.php";
 //--// $gl_class_array["aspnet__windows"] = "driver/pserver/aspnet__windowslib.php";
 $gl_class_array['llog__linux'] = "driver/pserver/llog__linuxlib.php";
 //$gl_class_array['llog__windows'] = "driver/pserver/llog__windowslib.php";
@@ -58,8 +56,6 @@ $gl_class_array['ftpusertraffic__pureftp'] = "driver/ftp/ftpusertraffic__pureftp
 $gl_class_array['ftpsession__pureftp'] = "driver/ftp/ftpsession__pureftplib.php";
 $gl_class_array['dhcp__dhcpd'] = "driver/pserver/dhcp__dhcpdlib.php";
 $gl_class_array['watchdog__sync'] = "driver/pserver/watchdog__synclib.php";
-$gl_class_array['lxguard__sync'] = "driver/pserver/lxguard__synclib.php";
-$gl_class_array['lxguardwhitelist__sync'] = "driver/pserver/lxguardwhitelist__synclib.php";
 $gl_class_array['sshconfig__linux'] = "driver/pserver/sshconfig__linuxlib.php";
 
 $gl_class_array['phpmodule__linux'] = "driver/pserver/phpmodule__linuxlib.php";

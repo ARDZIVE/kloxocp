@@ -1172,6 +1172,10 @@ abstract class Lxclass
 
 	final protected function initObjectIfUndef($class)
 	{
+		if (function_exists('kloxo_refuse_removed_page')) {
+			kloxo_refuse_removed_page($class);
+		}
+
 		$objectname = $class . "_o";
 
 		$this->__object_list = array_push_unique($this->__object_list, $class);
@@ -1447,6 +1451,10 @@ abstract class Lxclass
 
 	final protected function initListIfUndef($class)
 	{
+		if (function_exists('kloxo_refuse_removed_page')) {
+			kloxo_refuse_removed_page($class);
+		}
+
 		$list = $class . "_l";
 		$typevar = "__listtype_{$class}";
 		$totalvar = "__virtualtotal_{$class}";
@@ -1944,6 +1952,10 @@ abstract class Lxclass
 
 	final protected function setListFromArray($masterserver, $readserver, $class, $result, $force = false)
 	{
+		if (function_exists('kloxo_refuse_removed_page')) {
+			kloxo_refuse_removed_page($class);
+		}
+
 	//	list($iclass, $mclass, $rclass) = get_composite($class);
 		$rclass = $class;
 		$list = "{$class}_l";
@@ -2384,6 +2396,10 @@ abstract class Lxclass
 			return $this->{$list}[$name];
 		}
 
+		if (function_exists('kloxo_refuse_removed_page')) {
+			kloxo_refuse_removed_page($class);
+		}
+
 		$ob = new $class($master, $master, $name);
 		$ob->get();
 
@@ -2452,6 +2468,10 @@ abstract class Lxclass
 		}
 
 		$name = str_replace("'", "", $name);
+
+		if (function_exists('kloxo_refuse_removed_page')) {
+			kloxo_refuse_removed_page($class);
+		}
 
 		$list = "{$class}_l";
 

@@ -88,7 +88,6 @@ $__keyword["maintenance"] = "Maintenance";
 
 $__keyword["show"] = "Show";
 
-$__keyword["lxguard"] = "LxGuard";
 $__keyword["ufwfirewall"] = "UFW Firewall";
 $__keyword["fail2ban"] = "Fail2Ban";
 $__keyword["logwatch"] = "LogWatch";

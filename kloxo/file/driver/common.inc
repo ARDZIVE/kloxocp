@@ -31,6 +31,4 @@ $driver['autoresponder'] = '__v_mmail';
 $driver['mailforward'] = '__v_mmail';
 $driver['dirprotect'] = '__v_web';
 $driver['watchdog'] = 'sync';
-$driver['lxguard'] = 'sync';
-$driver['lxguardwhitelist'] = 'sync';
 

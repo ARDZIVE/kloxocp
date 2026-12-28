@@ -158,7 +158,7 @@ You can still re-run the install one-liner (keeps the admin password unless
 - **Webserver Configure** — default PHP, extra `phpX.Y` install/remove
 - **Switch Program** — Nginx/Apache, BIND/Knot, Exim/Postfix, Dovecot, Rspamd (spam; enable/disable only here)
 - **SSL Certificates** — Let's Encrypt (default names: domain, www, webmail), self-signed, paste
-- **Security** — UFW Firewall, Fail2Ban (jails, ban list, **Whitelist IPs**), LogWatch, SSH, LxGuard
+- **Security** — UFW Firewall, Fail2Ban (jails, ban list, **Whitelist IPs**), LogWatch, SSH
 - **Backup / Restore** — Backup Now, Restore From File, File Manager, Upload (browser up to **64 GB**).
   Archives live under `/home/kloxo/client/<name>/__backup/` (admin:
   `/home/kloxo/client/admin/__backup/`). Each client has its own folder.

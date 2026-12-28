@@ -887,10 +887,6 @@ function kloxo_print_object_property_tabs($object)
 		$prlist['property'] = sshconfig::sshconfigPropertyTabs();
 	}
 
-	if ($class === 'lxguard' && class_exists('lxguard') && is_callable(array('lxguard', 'lxguardPropertyTabs'))) {
-		$prlist['property'] = lxguard::lxguardPropertyTabs();
-	}
-
 	$ufwSa = in_array($sa, array(
 		'ufwenable', 'ufwdisable', 'ufwdefaults', 'addrule', 'editrule',
 		'deleterule', 'deleterules', 'suspendrule', 'unsuspendrule',
@@ -966,7 +962,7 @@ function kloxo_print_object_property_tabs($object)
 	}
 
 	if (!$prlist['property'] && $class !== 'phpini' && !$phpiniUrl && $class !== 'sshconfig'
-		&& $class !== 'lxguard' && $class !== 'ufwfirewall' && $class !== 'fail2ban' && $class !== 'logwatch'
+		&& $class !== 'ufwfirewall' && $class !== 'fail2ban' && $class !== 'logwatch'
 		&& $class !== 'lxbackup' && !$isBackupPage && !$backupUrl
 		&& $class !== 'servermail' && $class !== 'mail_graylist_wlist_a' && !$mailUrl
 		&& !$generalForced && !$disablePolicyForced) {

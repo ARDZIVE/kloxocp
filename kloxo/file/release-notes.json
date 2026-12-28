@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122819",
+        "date": "2026-12-28",
+        "items": [
+            {
+                "subject": "Security: Remove deprecated LxGuard and Host Deny features in favor of Fail2Ban and UFW",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122817",
         "date": "2026-12-28",
         "items": [

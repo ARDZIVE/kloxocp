@@ -123,7 +123,6 @@ class pservercore extends Lxclient
 
 //Objects
 // Lists
-	static $__desc_hostdeny_l = array("d", "", "virtual");
 	static $__desc_process_l = array("v", "", "virtual");
 	static $__desc_ipaddress_l = array("R", "", "virtual");
 	static $__desc_component_l = array("v", "", "virtual");

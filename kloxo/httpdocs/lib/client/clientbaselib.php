@@ -211,12 +211,6 @@ class ClientBase extends ClientCore
 					}
 				}
 
-				$v = db_get_value("lxguard", "localhost", "configure_flag");
-				$this->__t_check_var = $v;
-				if (!$this->isOn('__t_check_var')) {
-					$ghtml->__http_vars['frm_emessage'] = "lxguard_not_configured";
-				}
-
 				// MR -- need this trick to make sure driver info sync between slavedb and kloxo database
 				// if going to 'switch program' sync will be processed.
 				if (!$gbl->getSyncClass($this->__masterserver, $this->syncserver, 'web')) {

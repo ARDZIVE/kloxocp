@@ -23,7 +23,6 @@ $__emessage['quota_exceeded'] = 'Quota exceeded for [%s].';
 $__emessage['license_no_ipaddress'] = 'License has no entry for IP [%s].';
 $__emessage['ssh_root_password_access'] = 'Root SSH password login is still enabled.';
 $__emessage['already_exists'] = '[%s] already exists.';
-$__emessage['lxguard_not_configured'] = 'LxGuard is not configured on this server.';
 $__emessage['root_cannot_extract_to_existing_dir'] = 'Choose a new directory name to extract into.';
 $__emessage['no_imagemagick'] = 'ImageMagick is not installed (apt install imagemagick).';
 $__emessage['cannot_control_critical_service'] = 'Cannot stop or disable panel service [%s].';
@@ -162,19 +161,6 @@ $__information['sshauthorizedkey_addform_lxlabs_pre'] = "<p>This will add lxlabs
 	"to login to your server without password.</p>".
 	"<p>It is recommended that you do this if you have opted for assistance from your provider.</p>";
 
-$__information['lxguardhitdisplay_list__pre'] = "<p>This is the list of blocked/allowed connections.</p>";
-
-$__information['rawlxguardhit_list__pre'] = "<p>This is the list of raw connections. ".
-	"This is primarily useful to trace an IP if you know the user account.</p>".
-	"<p>For instance, your own customers trying to login to the server, if they attempt too many times, will get blocked.</p>".
-	"<p>This page has an <b>advanced search</b> where you can search the list by the <b>user login</b>, ".
-	"and thus you will be able to find out the client's ipaddress, which you can remove from the main connections page.</p>";
-
-$__information['lxguardwhitelist_addform__pre'] = "<p>It is recommended that you use the <b>whitelist</b> button on top of ".
-	"the <url:a=list&c=lxguardhitdisplay>Connections Page</url>, to whitelist an Ipaddress.</p>".
-	"<p>Manually entering the IP is bound to lead to spelling mistakes, and you will be left confused.</p>".
-	"<p>If you are entering your IP here, please double check that it is correct.</p>";
-
 $__information['login_pre'] = "<p> Welcome to <%programname%>  </p>".
 	"<p>Use a valid username and password to gain access to the console. </p>";
 
@@ -267,13 +253,6 @@ $__information['logwatch_show__pre'] = "<p><b>LogWatch</b> summarises system log
 
 $__information['logwatch_updateform_emaillast_pre'] = "<p>Send the newest saved report under <code>/var/log/logwatch/</code> to the <b>To Email</b> from the settings above. ".
 	"Works even when Mail Reports is off. Set a real To Email first if it is still blank or only <code>root</code>.</p>";
-
-$__information['lxguard_updateform_update_pre'] = "<p>Lxguard protects you against brute force attacks by monitoring the ssh and ftp log messages, ".
-	"and blocking ipaddresses that have too many failed attempts at logging into the server.</p>".
-	"<p>Lxguard is <b>default turned on</b>, and will automatically block hosts, and <b>cannot be turned off</b>.</p>".
-	"<p>You can configure Lxguard by specifying the <b>threshold of failed attempts</b> or by adding certain ipaddresses to the whitelist.</p>".
-	"<p>If an IP is found in the whitelist, it won't be blocked, even if it has crossed the threshold of failed attempts.</p>".
-	"<p>To remove the warnings you get about Lxguard please click on the agreement checkbox below. </p>";
 
 $__information['custombutton_addform__pre'] = "<p>In 'URL', you can use %nname%, which will be substituted with the name of the client.</p>".
 	"<p>You can use %default_domain% for the default domain of the client.</p>";

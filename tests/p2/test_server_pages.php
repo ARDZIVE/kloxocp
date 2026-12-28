@@ -814,20 +814,23 @@ if (is_array($rows)
 }
 
 $src = file_get_contents($doc . '/lib/php/lxlib.php');
+$skipFn = '';
+if (is_string($src) && preg_match('/function kloxo_skip_find_class\(\$class\)\s*\{(.*?)\n\}/s', $src, $skipMatch) === 1) {
+	$skipFn = $skipMatch[1];
+}
 if (is_string($src) && str_contains($src, 'function kloxo_skip_find_class')
-	&& str_contains($src, "'sshconfig', 'lxguard', 'ufwfirewall', 'fail2ban', 'sshclient', 'ffile', 'ticket', 'notification'")
+	&& str_contains($src, "'sshconfig', 'ufwfirewall', 'fail2ban', 'logwatch', 'sshclient', 'ffile', 'ticket', 'notification'")
 	&& str_contains($src, "'lxupdate', 'dns', 'dnstemplate', 'dns_record_a', 'web', 'mmail', 'servermail', 'mail_graylist_wlist_a'")
-	&& str_contains($src, "'lxguardhitdisplay', 'rawlxguardhit', 'lxguardwhitelist'")) {
-	ok('Find column is skipped on log/driver/php/backup/webserver/ssh/lxguard/file/ticket/notification/update/dns/mail show pages');
+	&& $skipFn !== ''
+	&& !str_contains($skipFn, 'lxguard')
+	&& !str_contains($skipFn, 'hostdeny')) {
+	ok('Find column is skipped on log/driver/php/backup/webserver/ssh/file/ticket/notification/update/dns/mail show pages');
 } else {
-	bad('Find column is skipped on log/driver/php/backup/webserver/ssh/lxguard/file/ticket/notification/update/dns/mail show pages');
+	bad('Find column is skipped on log/driver/php/backup/webserver/ssh/file/ticket/notification/update/dns/mail show pages');
 }
 if (function_exists('kloxo_skip_find_class')
-	&& kloxo_skip_find_class('lxguard')
 	&& kloxo_skip_find_class('ufwfirewall')
-	&& kloxo_skip_find_class('lxguardhitdisplay')
-	&& kloxo_skip_find_class('rawlxguardhit')
-	&& kloxo_skip_find_class('lxguardwhitelist')
+	&& kloxo_skip_find_class('fail2ban')
 	&& kloxo_skip_find_class('ticket')
 	&& kloxo_skip_find_class('notification')
 	&& kloxo_skip_find_class('lxupdate')
@@ -840,9 +843,9 @@ if (function_exists('kloxo_skip_find_class')
 	&& kloxo_skip_find_class('mailqueue')
 	&& !kloxo_skip_find_class('tickethistory')
 	&& !kloxo_skip_find_class('client')) {
-	ok('LxGuard, UFW Firewall, HelpDesk ticket, Notification, Update, Manage DNS, Mail, Mail Queue and PHPinfo pages skip the Find input');
+	ok('UFW Firewall, Fail2Ban, HelpDesk ticket, Notification, Update, Manage DNS, Mail, Mail Queue and PHPinfo pages skip the Find input');
 } else {
-	bad('LxGuard, UFW Firewall, HelpDesk ticket, Notification, Update, Manage DNS, Mail, Mail Queue and PHPinfo pages skip the Find input');
+	bad('UFW Firewall, Fail2Ban, HelpDesk ticket, Notification, Update, Manage DNS, Mail, Mail Queue and PHPinfo pages skip the Find input');
 }
 
 $showSrc = (string) file_get_contents($doc . '/theme/coredisplaylib.php');
@@ -3608,7 +3611,7 @@ $login->syncserver = 'localhost';
 $html = (is_object($ghtml) && method_exists($ghtml, 'format_message')) ? $ghtml : new HtmlLib();
 $html->__http_vars['frm_o_o'] = array();
 $src = (string)file_get_contents($doc . '/lang/en-us/messagelib.php');
-$msg = 'Click <url:k[class]=pserver&k[nname]=[%_server_%]&a=show&o=lxguard>[here]</url> to configure Lxguard.';
+$msg = 'Click <url:k[class]=pserver&k[nname]=[%_server_%]&a=show&o=fail2ban>[here]</url> to open Fail2Ban.';
 $htmlOut = '';
 try {
 	$htmlOut = (string)$html->format_message($msg, null, false);
@@ -3616,75 +3619,28 @@ try {
 	$htmlOut = $e->getMessage();
 }
 $login = $prevLogin;
-if (str_contains($src, 'lxguard_not_configured')
+if (!str_contains($src, 'lxguard_not_configured')
 	&& str_contains($htmlOut, 'frm_action=show')
 	&& str_contains($htmlOut, 'frm_o_o')
 	&& str_contains($htmlOut, 'pserver')
 	&& str_contains($htmlOut, 'localhost')
-	&& str_contains($htmlOut, 'lxguard')
+	&& str_contains($htmlOut, 'fail2ban')
 	&& str_contains($htmlOut, 'href=')
 	&& !str_contains($htmlOut, '%_server_%')
 	&& !str_contains($htmlOut, '%25_server_')) {
-	ok('LxGuard alert [here] points at pserver/localhost/lxguard');
+	ok('alert [here] url tags still convert via format_message');
 } else {
-	bad('LxGuard alert [here] points at pserver/localhost/lxguard', $htmlOut);
+	bad('alert [here] url tags still convert via format_message', $htmlOut);
 }
 
-$lgParent = new pserver(null, 'localhost', 'localhost');
-$lgParent->nname = 'localhost';
-$lg = new lxguard(null, 'localhost', 'localhost');
-$lg->nname = 'localhost';
-$lg->syncserver = 'localhost';
-$lg->__parent_o = $lgParent;
-$lgSwitch = null;
-$lgSwitchErr = '';
-try {
-	$lgSwitch = $lg->getSelfList();
-} catch (Throwable $e) {
-	$lgSwitchErr = $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine();
-}
-$lgTabs = array('property' => array());
-$lg->createShowPropertyList($lgTabs);
-$lgForm = null;
-try {
-	$lgForm = $lg->updateform('update', array());
-} catch (Throwable $e) {
-	$lgSwitchErr = $lgSwitchErr !== '' ? $lgSwitchErr : $e->getMessage();
-}
-$lgSrc = (string) file_get_contents($doc . '/driver/pserver/lxguardlib.php');
-$lgTabOk = is_array($lgTabs['property'] ?? null)
-	&& in_array('a=show', $lgTabs['property'], true)
-	&& in_array('a=list&c=lxguardhitdisplay', $lgTabs['property'], true)
-	&& in_array('a=list&c=rawlxguardhit', $lgTabs['property'], true)
-	&& in_array('a=list&c=lxguardwhitelist', $lgTabs['property'], true);
-$lgSwitchOk = is_array($lgSwitch) && isset($lgSwitch['localhost'])
-	&& is_object($lgSwitch['localhost']) && method_exists($lgSwitch['localhost'], 'getId')
-	&& (string) $lgSwitch['localhost']->getId() === 'localhost';
-$lgFormOk = is_array($lgForm) && array_key_exists('disablehit', $lgForm)
-	&& array_key_exists('configure_flag', $lgForm);
-$lgHomeTab = kloxo_content_tab_label('Home',
-	'display.php?frm_action=show&frm_o_o[0][class]=pserver&frm_o_o[0][nname]=localhost&frm_o_o[1][class]=lxguard');
-$lgShowTab = kloxo_content_tab_label('Lxguard', 'a=show&o=lxguard');
-$lgHitTab = kloxo_content_tab_label('connection', 'a=list&c=lxguardhitdisplay');
-if ($lgSwitchOk && $lgTabOk && $lgFormOk && str_contains($lgSrc, 'function getSelfList')
-	&& str_contains($lgSrc, 'adminServerSwitchList')
-	&& $lgHomeTab === 'LxGuard'
-	&& $lgShowTab === 'LxGuard'
-	&& $lgHitTab !== 'LxGuard'
-	&& function_exists('kloxo_url_has_lxguard') && kloxo_url_has_lxguard('a=show&o=lxguard')
-	&& kloxo_url_has_lxguard('display.php?frm_o_o%5B1%5D%5Bclass%5D=lxguard')
-	&& !kloxo_url_has_lxguard('a=list&c=lxguardhitdisplay')
-	&& function_exists('kloxo_url_has_ffile')
+if (function_exists('kloxo_url_has_ffile')
 	&& kloxo_url_has_ffile('display.php?frm_o_o%5B1%5D%5Bclass%5D=ffile')
 	&& function_exists('kloxo_url_has_serverftp')
-	&& kloxo_url_has_serverftp('display.php?frm_o_o%5B1%5D%5Bclass%5D=serverftp')) {
-	ok('LxGuard show has Switch To Another and Kloxo-MR tabs');
+	&& kloxo_url_has_serverftp('display.php?frm_o_o%5B1%5D%5Bclass%5D=serverftp')
+	&& !function_exists('kloxo_url_has_lxguard')) {
+	ok('File Manager and FTP Configure URL helpers stay; LxGuard helper is gone');
 } else {
-	bad('LxGuard show has Switch To Another and Kloxo-MR tabs',
-		$lgSwitchErr !== '' ? $lgSwitchErr
-			: ('keys=' . implode(',', is_array($lgSwitch) ? array_keys($lgSwitch) : array())
-				. ' tabs=' . implode(',', (array) ($lgTabs['property'] ?? array()))
-				. ' form=' . implode(',', is_array($lgForm) ? array_keys($lgForm) : array())));
+	bad('File Manager and FTP Configure URL helpers stay; LxGuard helper is gone');
 }
 
 $prevLogin2 = $login;

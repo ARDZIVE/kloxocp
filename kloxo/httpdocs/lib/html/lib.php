@@ -3167,7 +3167,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2026122817';
+	return '10.1-2026122819';
 }
 
 function getDownloadServer()
@@ -6085,180 +6085,6 @@ function remove_scpid($cont)
 	lfile_put_contents($file, implode("\n", $nlist) . "\n");
 }
 
-function lxguard_clear($list)
-{
-
-}
-
-function lxguard_main($clearflag = false, $since = false)
-{
-	global $sgbl;
-
-	$lxgpath = "{$sgbl->__path_home_root}/lxguard";
-
-	if (!file_exists($lxgpath)) {
-		lxfile_mkdir($lxgpath);
-	}
-
-	$hl_file = "{$lxgpath}/hitlist.info";
-
-	if ((file_exists($hl_file)) && (strpos(file_get_contents($hl_file), "\n\"") !== false)) {
-		if (function_exists('kloxo_exec_argv')) {
-			kloxo_exec_argv(array('sh', '/script/fix-lxguardhit-db'));
-		}
-
-	}
-
-	include "./lib/html/lxguardincludelib.php";
-
-	$newtime = time();
-
-	if ($since !== false) {
-		$oldtime = time() - intval($since);
-	} else {
-		if (file_exists("{$lxgpath}/hitlist.info")) {
-			// MR -- since 10 minutes
-			$oldtime = time() - (60 * 10);
-		} else {
-			// MR -- 3 months -- change 1 month
-			$oldtime = time() - (60 * 60 * 24 * 30 * 1);
-		}
-	}
-
-	// hitlist.info is a Remote object (hl + ddate). Missing on a fresh install.
-	$rmt = lfile_get_unserialize("{$lxgpath}/hitlist.info");
-	if (is_object($rmt) && isset($rmt->ddate)) {
-		$oldtime = max((int)$oldtime, (int)$rmt->ddate);
-	}
-
-	$list = lfile_get_unserialize("{$lxgpath}/access.info");
-	if (!is_array($list)) {
-		$list = array();
-	}
-
-	$type = array('sshd' => '/var/log/secure', 'pure-ftpd' => '/var/log/messages', 'vpopmail' => '/var/log/maillog');
-	if (is_file('/var/log/auth.log')) {
-		$type['sshd'] = '/var/log/auth.log';
-	}
-	if (is_file('/var/log/mail.log')) {
-		$type['vpopmail'] = '/var/log/mail.log';
-	}
-
-	foreach ($type as $key => $file) {
-		if (file_exists($file)) {
-			$fp = fopen($file, "r");
-			if (!is_resource($fp)) {
-				continue;
-			}
-			$fsize = filesize($file);
-
-			$ret = FindRightPosition($fp, $fsize, $oldtime, $newtime, "getTimeFromSysLogString");
-
-			if ($ret) {
-				if ($key === 'sshd') {
-					parse_ssh_log($fp, $list);
-				} elseif ($key === 'pure-ftpd') {
-					parse_ftp_log($fp, $list);
-				} elseif ($key === 'vpopmail') {
-					parse_smtp_log($fp, $list);
-				}
-
-				lfile_put_serialize("{$lxgpath}/access.info", $list);
-			}
-		}
-	}
-
-	$total = array();
-	get_total($list, $total);
-	if (!is_array($total)) {
-		$total = array();
-	}
-
-//	dprintr($list['192.168.1.11']);
-
-	dprint_r("Debug: Total: " . count($total) . "\n");
-
-	$deny = get_deny_list($total);
-	if (!is_array($deny)) {
-		$deny = array();
-	}
-	$hdn = lfile_get_unserialize("{$lxgpath}/hostdeny.info");
-	if (!is_array($hdn)) {
-		$hdn = array();
-	} else {
-		$hdn = array_map('trim', $hdn);
-	}
-	$deny = lx_array_merge(array($deny, $hdn));
-
-	$str_host = null;
-
-//	$note = "## blocked IP enough to use 'null routing'\n";
-
-	// MR -- remove blackhole blocked (CentOS helper; absent on Ubuntu)
-	if (is_file('/script/remove-blackhole-block')) {
-		kloxo_exec_argv(array('sh', '/script/remove-blackhole-block'));
-	}
-
-	foreach ($deny as $k => $v) {
-		if (csb($k, "127")) {
-			continue;
-		}
-
-		// MR -- make sure no LF
-		$k = str_replace("\n", "", $k);
-		// IP only before any helper call (security BB4).
-		if (filter_var($k, FILTER_VALIDATE_IP) === false) {
-			continue;
-		}
-
-		// MR -- add blackhole blocked (CentOS helper; absent on Ubuntu)
-		if (is_file('/script/add-blackhole-block')) {
-			kloxo_exec_argv(array('sh', '/script/add-blackhole-block', $k));
-		}
-
-		$str_host .= "ALL : $k\n";
-	}
-
-	dprint("Debug: \str_host is:\n$str_host\n");
-
-	$start_host[] = "###Start Program Hostdeny config Area";
-	$start_str_host = $start_host[0];
-	$end_host[] = "###End Program HostDeny config Area";
-	$end_str_host = $end_host[0];
-
-	if (is_file('/etc/hosts.deny')) {
-		file_put_between_comments("root", $start_host, $end_host, $start_str_host, $end_str_host, "/etc/hosts.deny", $str_host);
-	}
-
-	if ($clearflag) {
-		lxfile_rm("{$lxgpath}/access.info");
-		$rmt = new Remote();
-		$rmt->hl = $total;
-		$rmt->ddate = time();
-		lfile_put_serialize("{$lxgpath}/hitlist.info", $rmt);
-	}
-
-	return $list;
-}
-
-function lxguard_save_hitlist($hl)
-{
-	global $sgbl;
-
-	include "./lib/html/lxguardincludelib.php";
-
-	$lxgpath = "{$sgbl->__path_home_root}/lxguard";
-	lxfile_mkdir($lxgpath);
-
-	$rmt = new Remote();
-	$rmt->hl = $hl;
-	$rmt->ddate = time();
-
-	lfile_put_serialize("{$lxgpath}/hitlist.info", $rmt);
-
-	lxguard_main();
-}
-
 // --- move from kloxo/httpdocs/lib/html/updatelib.php
 
 function fix_domainkey($nolog = null)
@@ -8507,10 +8333,6 @@ function updatecleanup($nolog = null)
 	log_cleanup("Fix the secure logfile", $nolog);
 	log_cleanup("- Fix process", $nolog);
 	call_with_flag("fix_secure_log");
-
-	log_cleanup("Clean hosts.deny", $nolog);
-	log_cleanup("- Clean process", $nolog);
-	call_with_flag("remove_host_deny");
 
 	if (isServiceExists('gpm')) {
 		log_cleanup("Turn off mouse daemon", $nolog);

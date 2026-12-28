@@ -291,6 +291,11 @@ if php "$HERE/test_no_appearance.php"; then
 else
   bad "test_no_appearance.php"
 fi
+if php "$HERE/test_no_lxguard.php"; then
+  ok "test_no_lxguard.php"
+else
+  bad "test_no_lxguard.php"
+fi
 if php "$HERE/test_login_atlas_only.php"; then
   ok "test_login_atlas_only.php"
 else
@@ -730,10 +735,10 @@ if sed -n '/^function lget_class(/,/^}/p' "$ROOT/kloxo/httpdocs/lib/php/lxlib.ph
 else
   bad "lget_class does not call get_class on null"
 fi
-if sed -n '/^function lxguard_main(/,/^function lxguard_save_hitlist(/p' "$ROOT/kloxo/httpdocs/lib/html/lib.php" | grep -q 'toArray(lfile_get_unserialize'; then
-  bad "lxguard_main does not toArray a missing hitlist"
+if grep -q 'function lxguard_main' "$ROOT/kloxo/httpdocs/lib/html/lib.php"; then
+  bad "lxguard_main scanner is gone"
 else
-  ok "lxguard_main does not toArray a missing hitlist"
+  ok "lxguard_main scanner is gone"
 fi
 if sed -n '/^function getLatestVersion(/,/^function getInstalledVersion(/p' "$ROOT/kloxo/httpdocs/lib/html/lib.php" | grep -qE 'exec\(|yum check-update|yum list'; then
   bad "getLatestVersion does not call yum"
@@ -766,13 +771,14 @@ if grep -q 'initialValuesBasic()' "$ROOT/kloxo/httpdocs/driver/pserver/phpinilib
 else
   bad "phpini forms apply initialValuesBasic and merge into one Advanced PHP Configure tab"
 fi
-if grep -q 'function lxguardPropertyTabs' "$ROOT/kloxo/httpdocs/driver/pserver/lxguardlib.php" \
-  && grep -q 'function kloxo_url_has_lxguard' "$ROOT/kloxo/httpdocs/lib/php/lxlib.php" \
-  && grep -q "return 'LxGuard'" "$ROOT/kloxo/httpdocs/lib/php/lxlib.php" \
-  && grep -q 'lxguard::lxguardPropertyTabs()' "$ROOT/kloxo/httpdocs/theme/coredisplaylib.php"; then
-  ok "LxGuard page first tab is labelled LxGuard"
+if [ ! -f "$ROOT/kloxo/httpdocs/driver/pserver/lxguardlib.php" ] \
+  && [ ! -f "$ROOT/kloxo/httpdocs/driver/pserver/hostdenylib.php" ] \
+  && ! grep -q 'function kloxo_url_has_lxguard' "$ROOT/kloxo/httpdocs/lib/php/lxlib.php" \
+  && ! grep -q "return 'LxGuard'" "$ROOT/kloxo/httpdocs/lib/php/lxlib.php" \
+  && ! grep -q 'lxguard::lxguardPropertyTabs()' "$ROOT/kloxo/httpdocs/theme/coredisplaylib.php"; then
+  ok "LxGuard and Host Deny pages are gone"
 else
-  bad "LxGuard page first tab is labelled LxGuard"
+  bad "LxGuard and Host Deny pages are gone"
 fi
 if grep -q 'function sshconfigPropertyTabs' "$ROOT/kloxo/httpdocs/driver/pserver/sshconfiglib.php" \
   && grep -q 'function kloxo_url_has_sshconfig' "$ROOT/kloxo/httpdocs/lib/php/lxlib.php" \
@@ -1229,11 +1235,11 @@ else
 fi
 if grep -q 'function url_tag_href' "$ROOT/kloxo/httpdocs/theme/htmllib.php" \
   && grep -A 8 'function format_message' "$ROOT/kloxo/httpdocs/theme/htmllib.php" | grep -q 'convert_message' \
-  && grep -q "lxguard_not_configured" "$ROOT/kloxo/httpdocs/lang/en-us/messagelib.php" \
+  && ! grep -q "lxguard_not_configured" "$ROOT/kloxo/httpdocs/lang/en-us/messagelib.php" \
   && grep -q 'kloxo_toast_plain' "$ROOT/kloxo/httpdocs/lib/php/lxlib.php"; then
-  ok "LxGuard toast key exists; url tags still convert via format_message"
+  ok "LxGuard toast key is gone; url tags still convert via format_message"
 else
-  bad "LxGuard toast key exists; url tags still convert via format_message"
+  bad "LxGuard toast key is gone; url tags still convert via format_message"
 fi
 if grep -A 40 'static function addform' "$ROOT/kloxo/httpdocs/lib/domain/domainlib.php" | grep -q 'domain_owned_flag' \
   && grep -A 40 'static function addform' "$ROOT/kloxo/httpdocs/lib/domain/domainlib.php" | grep -q 'simple_add_f' \

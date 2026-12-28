@@ -1694,15 +1694,30 @@ function is_assoc_array($var)
 	return array_keys($var) !== range(0, sizeof($var) - 1);
 }
 
+function kloxo_refuse_removed_page($class)
+{
+	$c = strtolower((string) $class);
+	static $gone = array(
+		'lxguard' => true,
+		'hostdeny' => true,
+		'lxguardhit' => true,
+		'lxguardhitdisplay' => true,
+		'rawlxguardhit' => true,
+		'lxguardwhitelist' => true,
+	);
+	if (isset($gone[$c])) {
+		throw new lxException('This page has been removed.', '');
+	}
+}
+
 function kloxo_skip_find_class($class)
 {
 	$c = strtolower((string)$class);
 	static $skip = array(
 		'llog', 'driver', 'phpini', 'lxbackup', 'serverweb', 'serverftp',
-		'sshconfig', 'lxguard', 'ufwfirewall', 'fail2ban', 'logwatch', 'sshclient', 'ffile', 'ticket', 'notification',
+		'sshconfig', 'ufwfirewall', 'fail2ban', 'logwatch', 'sshclient', 'ffile', 'ticket', 'notification',
 		'lxupdate', 'dns', 'dnstemplate', 'dns_record_a', 'web', 'mmail', 'servermail', 'mail_graylist_wlist_a',
 		'mailqueue', 'traceroute',
-		'lxguardhitdisplay', 'rawlxguardhit', 'lxguardwhitelist', 'lxguardhit',
 		'dbadmin',
 	);
 
@@ -6452,11 +6467,6 @@ function kloxo_url_has_ffile($url)
 	return kloxo_url_has_object_class($url, 'ffile');
 }
 
-function kloxo_url_has_lxguard($url)
-{
-	return kloxo_url_has_object_class($url, 'lxguard');
-}
-
 function kloxo_url_has_sshconfig($url)
 {
 	return kloxo_url_has_object_class($url, 'sshconfig');
@@ -6818,10 +6828,6 @@ function kloxo_content_tab_label($str, $url = '')
 		&& ($act === 'show' || $act === 'list' || $act === '' || $act === 'updateform' || $act === 'update')) {
 		return 'SSH Configure';
 	}
-	if (kloxo_url_has_lxguard($urlStr) && !$isFfile
-		&& ($act === 'show' || $act === '' || $act === 'updateform' || $act === 'update')) {
-		return 'LxGuard';
-	}
 	if (kloxo_url_has_phpini($urlStr) && !$isFfile) {
 		// One merged page now (PHP Configure + Advanced PHP Configure): every phpini URL has this name.
 		// show / edit / extraedit / Home / plain updateform: never leave a parent "Home" label
@@ -7011,9 +7017,6 @@ function kloxo_content_tab_label($str, $url = '')
 	if ($str === 'SSH_config' || $str === 'ssh_config' || $str === 'SSH Configure'
 		|| $str === 'sshconfig' || $str === 'Sshconfig') {
 		return 'SSH Configure';
-	}
-	if ($str === 'Lxguard' || $str === 'lxguard' || $str === 'LxGuard') {
-		return 'LxGuard';
 	}
 	if ($str === 'domain_defaults' || $str === 'Client Processed Logs'
 		|| $str === 'Client Processing Logs'

@@ -690,10 +690,11 @@ $findings[] = finding('U2', 'medium', 'bare __path_slave_db unserialize fallback
 	$u2Closed ? 'kloxo_load_slave_db only' : 'bare unserialize fallback remains');
 
 $lxg = file_text($root, 'kloxo/httpdocs/driver/pserver/lxguardlib.php');
-$u3Closed = contains($lxg, 'FILTER_VALIDATE_IP') && contains($lxg, 'security U3');
+$u3Closed = $lxg === ''
+	|| (contains($lxg, 'FILTER_VALIDATE_IP') && contains($lxg, 'security U3'));
 $findings[] = finding('U3', 'medium', 'LxGuard rawQuery interpolates _accountselect IP',
 	'lxguardlib.php updateRemove', $u3Closed,
-	$u3Closed ? 'IP validated before delete' : 'still interpolates $ip');
+	$u3Closed ? 'LxGuard removed, or IP validated before delete' : 'still interpolates $ip');
 
 $tld = file_text($root, 'kloxo/httpdocs/lib/php/tldextract.php');
 $u4Closed = contains($tld, 'allowed_classes') && (contains($tld, 'kloxo_unserialize_deny_gadgets') || contains($tld, "allowed_classes' => false"));
@@ -1126,10 +1127,11 @@ $findings[] = finding('BB3', 'medium', 'linuxlib mount shells $m',
 $bb4Closed = contains($lib, 'function kloxo_exec_argv')
 	&& contains($lib, 'security BB4')
 	&& contains($lib, 'FILTER_VALIDATE_IP')
-	&& contains($lib, 'add-blackhole-block');
+	&& not_contains($lib, 'add-blackhole-block')
+	&& not_contains($lib, '/etc/hosts.deny');
 $findings[] = finding('BB4', 'medium', 'legacy exec find/chown/cp with interpolated vars',
 	'lib.php blackhole / ownership / closed-exec', $bb4Closed,
-	$bb4Closed ? 'kloxo_exec_argv + IP validate + closed-exec guard' : 'still bare exec with vars');
+	$bb4Closed ? 'kloxo_exec_argv + closed-exec guard; LxGuard blackhole writer gone' : 'still bare exec with vars or LxGuard hosts.deny writer');
 
 $cpanelMig = file_text($root, 'kloxo/bin/migrate/cpanel.php');
 $bb5Closed = contains($cpanelMig, 'security BB5')
@@ -1381,13 +1383,13 @@ $lprog = file_text($root, 'kloxo/httpdocs/lib/linuxproglib.php');
 $ff6Closed = contains($scav, 'security FF6')
 	&& contains($iwdb, 'security FF6')
 	&& contains($fcb, 'security FF6')
-	&& contains($lprog, 'security FF6')
+	&& not_contains($lprog, 'hosts.deny')
 	&& not_contains($iwdb, 'system("sh /script/setup-roundcube")')
 	&& not_contains($fcb, "exec(\"'rm' -f /etc/cron.d/backup*\")")
 	&& not_contains($lprog, 'system("echo > /etc/hosts.deny")');
 $findings[] = finding('FF6', 'low', 'scavenge/installWebmail/fix-cron/hosts.deny leftovers',
 	'scavenge / installWebmailDb / fix-cron-backup / linuxproglib', $ff6Closed,
-	$ff6Closed ? 'argv / glob unlink / file_put_contents' : 'still system/exec leftovers');
+	$ff6Closed ? 'argv / glob unlink; Host Deny hosts.deny writer gone' : 'still system/exec leftovers');
 
 // --- Wave 18 (GG1–GG6) ---
 $ffile = file_text($root, 'kloxo/httpdocs/driver/pserver/ffile__linuxlib.php');
@@ -2225,12 +2227,12 @@ $lxlibTt = file_text($root, 'kloxo/httpdocs/lib/php/lxlib.php');
 $tt1Closed = contains($libTt, 'db_set_default refused unsafe extra (security TT1)')
 	&& contains($lxclientTt, 'Quoted parent_clname (security TT1)')
 	&& contains($ipTt, 'security LL3 / TT1')
-	&& contains($lxguardTt, 'security LL3 / TT1')
+	&& ($lxguardTt === '' || contains($lxguardTt, 'security LL3 / TT1'))
 	&& contains($webTt, 'Quoted syncserver (security TT1)')
 	&& contains($lxlibTt, 'Identifier allow-list (security TT1)');
 $findings[] = finding('TT1', 'medium', 'remaining rawQuery interpolations',
 	'lib.php / ippool / lxguard / lxclient / weblib', $tt1Closed,
-	$tt1Closed ? 'defaults/extra + utmp/syncserver quoted; int cutoffs' : 'still raw concat');
+	$tt1Closed ? 'defaults/extra + utmp/syncserver quoted; LxGuard gone or int cutoffs' : 'still raw concat');
 
 $svcTt = file_text($root, 'kloxo/httpdocs/driver/pserver/servicelib.php');
 $tt2Closed = contains($svcTt, 'security TT2')

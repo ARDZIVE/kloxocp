@@ -104,7 +104,6 @@
 		'Poweroff': 'Shut the server down',
 		'SSH Configure': 'Settings for secure remote access',
 		'Watchdog': 'Restart services if they stop',
-		'LxGuard': 'Blocks repeated failed logins',
 		'UFW Firewall': 'Allow or block network connections',
 		'Fail2Ban': 'Auto-ban IPs that attack your server',
 		'LogWatch': 'Daily summary of server activity',
