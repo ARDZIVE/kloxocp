@@ -664,6 +664,12 @@ if grep -q 'function seedAdminHome' "$ROOT/kloxo/bin/install/init-panel-db" \
 else
   bad "init-panel-db seeds /home/admin for File Manager"
 fi
+if ! grep -q 'kloxoscript' "$ROOT/kloxo/bin/install/init-panel-db" \
+  && ! grep -q '__processed_stats' "$ROOT/kloxo/bin/install/init-panel-db"; then
+  ok "init-panel-db does not create kloxoscript or __processed_stats"
+else
+  bad "init-panel-db does not create kloxoscript or __processed_stats"
+fi
 if grep -q 'max_execution_time_flag' "$ROOT/kloxo/bin/install/init-panel-db" && grep -q 'function phpiniFlagDefaults' "$ROOT/kloxo/bin/install/init-panel-db"; then
   ok "init-panel-db seeds full phpini defaults"
 else

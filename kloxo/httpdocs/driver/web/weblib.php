@@ -1240,17 +1240,7 @@ class Web extends Lxdb
 
 	function createPhpInfo()
 	{
-		global $sgbl;
-	
-		$domname = $this->nname;
-
-		$path = "{$sgbl->__path_customer_root}/{$this->username}/kloxoscript";
-
-		if (!lxfile_exists($path)) {
-			lxfile_mkdir($path);
-			lxfile_cp("../file/script/phpinfo.php", "{$path}/phpinfo.php");
-			lxfile_unix_chown_rec($path, "{$this->username}:{$this->username}");
-		}
+		// PHPinfo is the in-panel page. New account homes stay without kloxoscript.
 	}
 
 	function createDir()

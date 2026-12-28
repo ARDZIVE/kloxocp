@@ -75,8 +75,7 @@ class webtraffic extends lxclass
 
 		$log_path = "$web_home/$name/stats";
 		$processedir = "$sgbl->__path_customer_root/$customer_name/__processed_stats/";
-
-		lxfile_mkdir($processedir);
+		$haveProcessed = is_dir($processedir);
 
 		$dir1 = "$log_path/";
 
@@ -92,7 +91,7 @@ class webtraffic extends lxclass
 				if ($stat['size'] >= 50 * 1024 * 1024) {
 					if (isOn($d->remove_processed_stats)) {
 						lxfile_rm("$dir1/$file");
-					} else {
+					} elseif ($haveProcessed) {
 						lxfile_mv("$dir1/$file", getNotexistingFile($processedir, $file));
 					}
 				}

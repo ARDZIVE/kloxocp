@@ -1007,12 +1007,6 @@ TXT;
                 @chgrp($home, (int)$pw['gid']);
             }
         }
-        foreach (['kloxoscript', '__processed_stats'] as $sub) {
-            $d = $home . '/' . $sub;
-            if (!is_dir($d)) {
-                @mkdir($d, 0751, true);
-            }
-        }
     }
 
     private function seedAdminPriv(PDO $pdo): void

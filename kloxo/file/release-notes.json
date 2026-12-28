@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122817",
+        "date": "2026-12-28",
+        "items": [
+            {
+                "subject": "Accounts: Create new admin, reseller, and client home directories without kloxoscript and __processed_stats folders",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122816",
         "date": "2026-12-28",
         "items": [
