@@ -225,6 +225,11 @@ check(str_contains($lxclass, 'Mailcontent::$paged') && str_contains($mc, 'listMa
 	'a paged Spam Training list is not sliced a second time');
 $htmlLib = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/htmllib.php');
 check(str_contains($htmlLib, 'kloxo-mail-view.js'), 'panel pages load the Spam Training modal script');
+$mailCss = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/css/atlas.css');
+check(str_contains($mailCss, "body.atlas .kloxo-mail-modal .kmv-card {\n\twidth: min(52rem, 100%); max-height: 100%;")
+	&& str_contains($mailCss, '.kmv-body { flex: 1 1 auto; min-height: 0;')
+	&& str_contains($mailCss, 'body.atlas .kloxo-mail-modal { padding-bottom: 96px; }'),
+	'a long Spam Training message scrolls inside a modal that stays on screen');
 
 exec('rm -rf ' . escapeshellarg($base));
 printf("%d passed, %d failed\n", $pass, $fail);
