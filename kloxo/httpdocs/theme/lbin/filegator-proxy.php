@@ -116,6 +116,7 @@ if ($ch === false) {
 $htmlPage = false;
 $htmlBody = '';
 $scriptPage = ($method === 'GET' && is_string($path) && str_ends_with($path, '/js/views/browser.js'));
+$appPage = ($method === 'GET' && is_string($path) && str_ends_with($path, '/js/app.js'));
 $scriptBody = '';
 curl_setopt_array($ch, array(
 	CURLOPT_CUSTOMREQUEST => $method,
@@ -127,8 +128,8 @@ curl_setopt_array($ch, array(
 	CURLOPT_CONNECTTIMEOUT => 3,
 	CURLOPT_POSTFIELDS => ($method === 'GET' || $method === 'HEAD') ? null : $body,
 	CURLOPT_NOBODY => $method === 'HEAD',
-	CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$htmlBody, &$htmlPage, &$scriptBody, &$scriptPage): int {
-		if ($scriptPage) {
+	CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$htmlBody, &$htmlPage, &$scriptBody, &$scriptPage, &$appPage): int {
+		if ($scriptPage || $appPage) {
 			$scriptBody .= $chunk;
 			return strlen($chunk);
 		}
@@ -193,8 +194,15 @@ if ($ok === false || $code < 100) {
 	exit;
 }
 http_response_code($code);
+if (($scriptPage || $appPage || $htmlPage) && $method === 'GET') {
+	// FileGator's own cache header would otherwise replace the no-store
+	// set above, and the browser kept the previous module.
+	header('Cache-Control: private, no-store');
+}
 if ($scriptPage && $method === 'GET') {
 	echo KloxoFilegator::panelBrowserJs($scriptBody);
+} elseif ($appPage && $method === 'GET') {
+	echo KloxoFilegator::panelAppJs($scriptBody);
 } elseif ($htmlPage && $method === 'GET') {
 	echo KloxoFilegator::panelHtml($htmlBody);
 }

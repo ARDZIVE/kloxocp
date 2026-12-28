@@ -600,13 +600,6 @@ html.kloxo-tree-dragging * {
 	fill: currentColor;
 }
 
-.file-table .file-icon .kloxo-fa-folder,
-.tree-icon .kloxo-fa-folder,
-.row-menu .row-menu-icon .kloxo-fa-folder,
-#kloxo-upload-choice .kloxo-upload-icon .kloxo-fa-folder {
-	color: #f59e0b;
-}
-
 .row-menu .row-menu-icon .kloxo-fa {
 	color: #5b6578;
 }
@@ -615,27 +608,36 @@ html.kloxo-tree-dragging * {
 	color: var(--danger);
 }
 
-:root[data-theme="dark"] .file-table .file-icon .kloxo-fa-folder,
-:root[data-theme="dark"] .tree-icon .kloxo-fa-folder,
-:root[data-theme="dark"] .row-menu .row-menu-icon .kloxo-fa-folder,
-:root[data-theme="dark"] #kloxo-upload-choice .kloxo-upload-icon .kloxo-fa-folder {
-	color: #fbbf24;
+/* The menu icon colour is as specific as the folder colour and used to
+   come last, so the New menu Folder icon stayed gray. */
+.file-table .file-icon .kloxo-fa-folder,
+.tree-icon .kloxo-fa-folder,
+.row-menu .row-menu-icon .kloxo-fa.kloxo-fa-folder,
+#kloxo-upload-choice .kloxo-upload-icon .kloxo-fa-folder {
+	color: #f59e0b;
 }
 
 :root[data-theme="dark"] .row-menu .row-menu-icon .kloxo-fa {
 	color: #93a0b8;
 }
 
-@media (prefers-color-scheme: dark) {
-	:root:not([data-theme="light"]) .file-table .file-icon .kloxo-fa-folder,
-	:root:not([data-theme="light"]) .tree-icon .kloxo-fa-folder,
-	:root:not([data-theme="light"]) .row-menu .row-menu-icon .kloxo-fa-folder,
-	:root:not([data-theme="light"]) #kloxo-upload-choice .kloxo-upload-icon .kloxo-fa-folder {
-		color: #fbbf24;
-	}
+:root[data-theme="dark"] .file-table .file-icon .kloxo-fa-folder,
+:root[data-theme="dark"] .tree-icon .kloxo-fa-folder,
+:root[data-theme="dark"] .row-menu .row-menu-icon .kloxo-fa.kloxo-fa-folder,
+:root[data-theme="dark"] #kloxo-upload-choice .kloxo-upload-icon .kloxo-fa-folder {
+	color: #fbbf24;
+}
 
+@media (prefers-color-scheme: dark) {
 	:root:not([data-theme="light"]) .row-menu .row-menu-icon .kloxo-fa {
 		color: #93a0b8;
+	}
+
+	:root:not([data-theme="light"]) .file-table .file-icon .kloxo-fa-folder,
+	:root:not([data-theme="light"]) .tree-icon .kloxo-fa-folder,
+	:root:not([data-theme="light"]) .row-menu .row-menu-icon .kloxo-fa.kloxo-fa-folder,
+	:root:not([data-theme="light"]) #kloxo-upload-choice .kloxo-upload-icon .kloxo-fa-folder {
+		color: #fbbf24;
 	}
 }
 
@@ -821,6 +823,12 @@ html.kloxo-tree-dragging * {
 	.file-table th.col-perm {
 		position: sticky;
 		overflow: visible;
+	}
+
+	/* A short vertical rule between the header labels. The drag handle
+	   stays on the same edge and turns accent while a column is resized. */
+	.file-table thead th + th {
+		border-left: 1px solid var(--border-strong);
 	}
 
 	.file-table td.col-name,

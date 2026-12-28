@@ -285,9 +285,13 @@ final class KloxoFilegator
 	 * FileGator’s own header is not part of the panel File Manager.
 	 * The stylesheet follows the panel look and hides the FileGator logo
 	 * and the account menu. The script keeps the frame on the panel theme.
+	 * The FileGator module URL carries a version, because the browser kept
+	 * an older copy of that module and Refresh then left the folder tree
+	 * on the folders it had already loaded.
 	 */
 	public static function panelHtml(string $html): string
 	{
+		$html = self::panelVersionModules($html);
 		$tags = '<link rel="stylesheet" href="' . htmlspecialchars(self::panelAsset('/theme/fonts/panel-fonts.css'), ENT_QUOTES, 'UTF-8') . '">'
 			. '<link rel="stylesheet" href="' . htmlspecialchars(self::panelAsset('/theme/css/filegator-panel.css'), ENT_QUOTES, 'UTF-8') . '">'
 			. '<script src="' . htmlspecialchars(self::panelAsset('/theme/js/filegator-panel.js'), ENT_QUOTES, 'UTF-8') . '" defer></script>';
@@ -300,6 +304,57 @@ final class KloxoFilegator
 		}
 
 		return substr($html, 0, $at) . $tags . substr($html, $at);
+	}
+
+	/**
+	 * Version stamp for the FileGator modules the panel rewrites.
+	 * It changes when the panel rewrite or the FileGator binary changes.
+	 */
+	public static function panelModuleVersion(): string
+	{
+		$stamp = array(
+			(string) (@filemtime(__FILE__) ?: 0),
+			(string) (@filemtime(self::programRoot() . '/httpdocs/theme/js/filegator-panel.js') ?: 0),
+			(string) (@filemtime(self::programRoot() . '/httpdocs/theme/lbin/filegator-proxy.php') ?: 0),
+		);
+		$bin = self::binary();
+		if ($bin !== '') {
+			$stamp[] = (string) (@filemtime($bin) ?: 0);
+		}
+
+		return substr(hash('sha256', implode('|', $stamp)), 0, 16);
+	}
+
+	/** Put the version on the FileGator entry module so a cached copy is not reused. */
+	private static function panelVersionModules(string $html): string
+	{
+		$version = self::panelModuleVersion();
+		if ($html === '' || !preg_match('/^[a-f0-9]{16}$/', $version)) {
+			return $html;
+		}
+		$next = preg_replace(
+			'/(<script\b[^>]*\bsrc=["\'])((?:\/filegator\/)?js\/app\.js)(["\'])/i',
+			'${1}${2}?v=' . $version . '${3}',
+			$html,
+			1
+		);
+
+		return is_string($next) ? $next : $html;
+	}
+
+	/**
+	 * The entry module imports the browser script by a bare path. The same
+	 * version on that import makes Refresh load the rewritten tree reload.
+	 */
+	public static function panelAppJs(string $js): string
+	{
+		$version = self::panelModuleVersion();
+		if ($js === '' || !preg_match('/^[a-f0-9]{16}$/', $version) || !str_contains($js, './views/browser.js')) {
+			return $js;
+		}
+		$next = preg_replace('/\.\/views\/browser\.js(?!\?)/', './views/browser.js?v=' . $version, $js, 1);
+
+		return is_string($next) ? $next : $js;
 	}
 
 	/**

@@ -1429,7 +1429,6 @@
 		var hero = folderCard(d, [{ name: 'Home', path: '/', href: '#' }], 0, true);
 		sec.appendChild(hero);
 		requestFolderUsage(hero, '/', 0);
-		addTabs(sec);
 		var frame = el('iframe', 'fm-gator-frame');
 		frame.src = url;
 		frame.title = 'File Manager';

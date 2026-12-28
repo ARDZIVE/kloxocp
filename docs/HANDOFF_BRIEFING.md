@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122802**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122803**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -338,6 +338,9 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     toolbar keeps the Kloxo-MR search box (the left Find column stays
     hidden).     When FileGator is running on loopback, the File Manager list
     opens FileGator in the panel, including localhost whose root is `/`.
+    That list no longer shows the File Manager / Permissions / Ownership /
+    Disk Usage / Upload / Thumbnail strip. Permissions and Ownership stay
+    on the row Actions menu, and Upload stays on the File Manager toolbar.
     The panel session mints a short SSO ticket. Stock FileGator 8.2.0
     refuses child paths when storage is `/`, so install builds that
     release with the root-path check fixed and sets storage to `/`.
@@ -354,7 +357,10 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     button and Refresh, aligned to the right. The file list stays. The list icons are the
     panel file icons: a folder mark, and a typed file mark with the
     extension. The folder tree, the New and Actions menus, and the
-    Upload choices use the bundled Font Awesome icons. A folder longer than
+    Upload choices use the bundled Font Awesome icons. The New menu
+    Folder icon uses the same orange as the folders in the file list;
+    the menu icon colour had been applied after that orange and kept
+    the Folder icon gray. A folder longer than
     20 items is paged (10, 20, 40, 80 or All); `..` stays on every page,
     and Select all applies to the current page only. A leftover
     `.kloxo-undo` folder stays hidden. Move opens the folder
@@ -370,7 +376,8 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     column is open by default, and its width can be dragged. The list columns
     share the width that is left: Name takes the leftover space, and Name,
     Size, Modified, Owner and Perms can be dragged. The chosen widths are
-    remembered. Checked on the local File Manager; live Ubuntu is UNVERIFIED.
+    remembered. The list header shows a vertical line between those columns.
+    Checked on the local File Manager; live Ubuntu is UNVERIFIED.
     Deleting the folder that is open from the sidebar left the listing on
     that missing path with “path not found”. The File Manager script now
     opens the folder above it, and the listing shows that folder’s items.
@@ -415,7 +422,11 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     A change in the items list is shown in the folder tree: the proxy
     reloads the open folder in the FileGator tree before the tree is
     drawn again, so Refresh, Upload, and the other listing changes
-    update the tree. The Atlas list reloads that folder in its tree
+    update the tree. The browser had kept an older copy of that FileGator
+    module, and Refresh then updated the list and left the tree behind.
+    The File Manager page and the entry module now load that script with
+    a version, and the proxy sends the script with no-store after
+    FileGator's own headers. The Atlas list reloads that folder in its tree
     when the listing is rebuilt.
     Live Ubuntu after this change is UNVERIFIED.
     Live Ubuntu is UNVERIFIED. The Atlas list has a folder tree on the left
@@ -1064,7 +1075,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122802 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122803 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1730,7 +1741,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122802**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122803**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
