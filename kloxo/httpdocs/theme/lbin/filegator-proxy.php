@@ -96,10 +96,18 @@ foreach (array('CONTENT_TYPE' => 'Content-Type', 'HTTP_X_CSRF_TOKEN' => 'X-CSRF-
 	}
 }
 
-$body = '';
+$raw = '';
 if ($method !== 'GET' && $method !== 'HEAD') {
-	$body = (string) file_get_contents('php://input');
+	$got = file_get_contents('php://input');
+	$raw = is_string($got) ? $got : '';
 }
+$contentType = '';
+if (!empty($_SERVER['CONTENT_TYPE']) && is_string($_SERVER['CONTENT_TYPE'])) {
+	$contentType = $_SERVER['CONTENT_TYPE'];
+} elseif (!empty($_SERVER['HTTP_CONTENT_TYPE']) && is_string($_SERVER['HTTP_CONTENT_TYPE'])) {
+	$contentType = $_SERVER['HTTP_CONTENT_TYPE'];
+}
+$body = KloxoFilegator::proxyRequestBody($method, $raw, $contentType, $_POST, $_FILES);
 
 $ch = curl_init($target);
 if ($ch === false) {
@@ -107,6 +115,8 @@ if ($ch === false) {
 }
 $htmlPage = false;
 $htmlBody = '';
+$scriptPage = ($method === 'GET' && is_string($path) && str_ends_with($path, '/js/views/browser.js'));
+$scriptBody = '';
 curl_setopt_array($ch, array(
 	CURLOPT_CUSTOMREQUEST => $method,
 	CURLOPT_HTTPHEADER => $headers,
@@ -117,7 +127,11 @@ curl_setopt_array($ch, array(
 	CURLOPT_CONNECTTIMEOUT => 3,
 	CURLOPT_POSTFIELDS => ($method === 'GET' || $method === 'HEAD') ? null : $body,
 	CURLOPT_NOBODY => $method === 'HEAD',
-	CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$htmlBody, &$htmlPage): int {
+	CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$htmlBody, &$htmlPage, &$scriptBody, &$scriptPage): int {
+		if ($scriptPage) {
+			$scriptBody .= $chunk;
+			return strlen($chunk);
+		}
 		if ($htmlPage) {
 			$htmlBody .= $chunk;
 			return strlen($chunk);
@@ -137,6 +151,10 @@ $started = false;
 curl_setopt($ch, CURLOPT_HEADERFUNCTION, static function ($ch, string $line) use (&$started, &$htmlPage): int {
 	$len = strlen($line);
 	$trim = trim($line);
+	if (preg_match('#^HTTP/\S+\s+(\d{3})\b#', $trim, $statusMatch)) {
+		http_response_code((int) $statusMatch[1]);
+		return $len;
+	}
 	if ($trim === '' || !str_contains($trim, ':')) {
 		return $len;
 	}
@@ -175,7 +193,9 @@ if ($ok === false || $code < 100) {
 	exit;
 }
 http_response_code($code);
-if ($htmlPage && $method === 'GET') {
+if ($scriptPage && $method === 'GET') {
+	echo KloxoFilegator::panelBrowserJs($scriptBody);
+} elseif ($htmlPage && $method === 'GET') {
 	echo KloxoFilegator::panelHtml($htmlBody);
 }
 

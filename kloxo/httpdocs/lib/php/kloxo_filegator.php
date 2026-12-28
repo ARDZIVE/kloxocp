@@ -27,6 +27,9 @@ final class KloxoFilegator
 	/** @var null|bool Test override for reachability. */
 	public static $reachableOverride = null;
 
+	/** @var bool Test override so a local temp file can stand in for an upload. */
+	public static $allowLocalUploadFiles = false;
+
 	public static function programRoot(): string
 	{
 		$env = getenv('KLOXO_ROOT');
@@ -299,6 +302,22 @@ final class KloxoFilegator
 		return substr($html, 0, $at) . $tags . substr($html, $at);
 	}
 
+	/**
+	 * FileGator keeps the folder tree it already loaded. A refresh or an
+	 * upload redraws the listing and leaves that tree behind. Reloading the
+	 * open folder before the tree is shown again puts the new folders in it.
+	 */
+	public static function panelBrowserJs(string $js): string
+	{
+		$show = 'treeView.show(currentPath).catch(() => {});';
+		$sync = 'Promise.resolve(typeof treeView.refresh === "function" ? treeView.refresh(currentPath) : null).catch(() => {}).then(() => { treeView.show(currentPath).catch(() => {}); });';
+		if ($js === '' || str_contains($js, $sync) || !str_contains($js, $show) || !str_contains($js, 'treeView.show(currentPath)')) {
+			return $js;
+		}
+
+		return str_replace($show, $sync, $js);
+	}
+
 	public static function proxyPath(?string $path): ?string
 	{
 		if (!is_string($path) || $path === '') {
@@ -312,6 +331,138 @@ final class KloxoFilegator
 		}
 
 		return $path;
+	}
+
+	/**
+	 * Body to forward to FileGator.
+	 *
+	 * PHP empties php://input for multipart/form-data and fills $_POST and
+	 * $_FILES instead. An empty raw body is rebuilt so a file upload still
+	 * reaches FileGator.
+	 *
+	 * @param array<string, mixed> $post
+	 * @param array<string, mixed> $files
+	 */
+	public static function proxyRequestBody(string $method, ?string $raw, string $contentType, array $post, array $files): string
+	{
+		$method = strtoupper($method);
+		if ($method === 'GET' || $method === 'HEAD') {
+			return '';
+		}
+		if (is_string($raw) && $raw !== '') {
+			return $raw;
+		}
+		if (stripos($contentType, 'multipart/form-data') === false) {
+			return is_string($raw) ? $raw : '';
+		}
+
+		return self::rebuildMultipart($contentType, $post, $files);
+	}
+
+	/**
+	 * Rebuild a multipart body with the boundary from Content-Type.
+	 *
+	 * @param array<string, mixed> $post
+	 * @param array<string, mixed> $files
+	 */
+	public static function rebuildMultipart(string $contentType, array $post, array $files): string
+	{
+		$boundary = self::multipartBoundary($contentType);
+		if ($boundary === null) {
+			return '';
+		}
+		$body = '';
+		foreach ($post as $name => $value) {
+			if (!is_string($name) || !is_string($value) || !self::multipartNameOk($name)) {
+				continue;
+			}
+			$body .= '--' . $boundary . "\r\n";
+			$body .= 'Content-Disposition: form-data; name="' . $name . "\"\r\n\r\n";
+			$body .= $value . "\r\n";
+		}
+		foreach ($files as $name => $file) {
+			if (!is_string($name) || !is_array($file) || !self::multipartNameOk($name)) {
+				continue;
+			}
+			foreach (self::multipartFileParts($file) as $part) {
+				$body .= '--' . $boundary . "\r\n";
+				$body .= 'Content-Disposition: form-data; name="' . $name . '"; filename="' . $part['filename'] . "\"\r\n";
+				$body .= 'Content-Type: ' . $part['type'] . "\r\n\r\n";
+				$body .= $part['data'] . "\r\n";
+			}
+		}
+		if ($body === '') {
+			return '';
+		}
+
+		return $body . '--' . $boundary . "--\r\n";
+	}
+
+	private static function multipartBoundary(string $contentType): ?string
+	{
+		if (!preg_match('/boundary=(?:"([^"]+)"|([^;\\s]+))/i', $contentType, $m)) {
+			return null;
+		}
+		$boundary = trim(($m[1] ?? '') !== '' ? (string) $m[1] : (string) ($m[2] ?? ''));
+		if ($boundary === '' || strlen($boundary) > 200 || str_contains($boundary, "\r") || str_contains($boundary, "\n") || str_contains($boundary, '"')) {
+			return null;
+		}
+
+		return $boundary;
+	}
+
+	private static function multipartNameOk(string $name): bool
+	{
+		return $name !== '' && strlen($name) <= 80 && (bool) preg_match('/^[A-Za-z0-9._-]+$/', $name);
+	}
+
+	/**
+	 * @param array<string, mixed> $file
+	 * @return list<array{filename:string,type:string,data:string}>
+	 */
+	private static function multipartFileParts(array $file): array
+	{
+		if (isset($file['tmp_name']) && is_array($file['tmp_name'])) {
+			$parts = array();
+			foreach ($file['tmp_name'] as $i => $tmp) {
+				$one = array(
+					'name' => is_array($file['name'] ?? null) ? ($file['name'][$i] ?? '') : '',
+					'type' => is_array($file['type'] ?? null) ? ($file['type'][$i] ?? '') : '',
+					'tmp_name' => $tmp,
+					'error' => is_array($file['error'] ?? null) ? ($file['error'][$i] ?? UPLOAD_ERR_NO_FILE) : UPLOAD_ERR_NO_FILE,
+				);
+				$parts = array_merge($parts, self::multipartFileParts($one));
+			}
+
+			return $parts;
+		}
+		$error = isset($file['error']) ? (int) $file['error'] : UPLOAD_ERR_NO_FILE;
+		$tmp = isset($file['tmp_name']) && is_string($file['tmp_name']) ? $file['tmp_name'] : '';
+		if ($error !== UPLOAD_ERR_OK || $tmp === '' || !is_file($tmp)) {
+			return array();
+		}
+		$uploaded = is_uploaded_file($tmp);
+		$tmpReal = realpath($tmp);
+		$sysReal = realpath(sys_get_temp_dir());
+		$localOk = self::$allowLocalUploadFiles && is_string($tmpReal) && is_string($sysReal) && str_starts_with($tmpReal, rtrim($sysReal, '/') . '/');
+		if (!$uploaded && !$localOk) {
+			return array();
+		}
+		$data = file_get_contents($tmp);
+		if (!is_string($data)) {
+			return array();
+		}
+		$filename = isset($file['name']) && is_string($file['name']) ? basename(str_replace('\\', '/', $file['name'])) : 'file';
+		$filename = str_replace(array('"', "\r", "\n", "\0"), '', $filename);
+		if ($filename === '' || $filename === '.' || $filename === '..') {
+			$filename = 'file';
+		}
+		$type = isset($file['type']) && is_string($file['type']) ? $file['type'] : '';
+		if ($type === '' || strlen($type) > 200 || str_contains($type, "\r") || str_contains($type, "\n") || !str_contains($type, '/')) {
+			$type = 'application/octet-stream';
+		}
+
+		return array(array('filename' => $filename, 'type' => $type, 'data' => $data));
 	}
 
 	/**
@@ -497,6 +648,50 @@ final class KloxoFilegator
 			'gid' => $gid,
 			'mode' => substr(sprintf('%o', $mode), -4),
 		);
+	}
+
+	/**
+	 * Owner name of each listed item in one File Manager folder.
+	 *
+	 * @param list<string> $names
+	 * @return array{ok:bool,error?:string,dir?:string,owners?:array<string,string>,modes?:array<string,string>}
+	 */
+	public static function ownershipList(string $home, string $dir, array $names): array
+	{
+		$dir = self::cleanEntryPath($dir === '' ? '/' : $dir);
+		if ($dir === null) {
+			return array('ok' => false, 'error' => 'That path is not available.');
+		}
+		if (count($names) > 80) {
+			return array('ok' => false, 'error' => 'Too many items.');
+		}
+		$owners = array();
+		$modes = array();
+		foreach ($names as $name) {
+			if (!is_string($name)) {
+				continue;
+			}
+			$name = trim($name);
+			if ($name === '' || $name === '.' || $name === '..' || strlen($name) > 255) {
+				continue;
+			}
+			if (str_contains($name, '/') || str_contains($name, '\\') || str_contains($name, "\0")) {
+				continue;
+			}
+			$path = $dir === '/' ? '/' . $name : $dir . '/' . $name;
+			$info = self::ownership($home, $path);
+			if (empty($info['ok'])) {
+				continue;
+			}
+			if (isset($info['owner']) && is_string($info['owner']) && $info['owner'] !== '') {
+				$owners[$name] = $info['owner'];
+			}
+			if (isset($info['mode']) && is_string($info['mode']) && preg_match('/^[0-7]{3,4}$/', $info['mode'])) {
+				$modes[$name] = $info['mode'];
+			}
+		}
+
+		return array('ok' => true, 'dir' => $dir, 'owners' => $owners, 'modes' => $modes);
 	}
 
 	/**

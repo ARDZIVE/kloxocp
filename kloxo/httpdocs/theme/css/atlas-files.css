@@ -193,6 +193,7 @@ body.atlas .fm-head {
 	min-height: 28px; margin-bottom: 2px; font-size: 11px; font-weight: 650; letter-spacing: .04em;
 	text-transform: uppercase; color: var(--muted);
 }
+body.atlas .fm-head .fm-head-plain { letter-spacing: 0; text-transform: none; }
 body.atlas .fm-list { display: flex; flex-direction: column; gap: 0; }
 body.atlas .fm-row {
 	min-height: 36px; padding: 2px 8px; background: var(--surface); border: 1px solid transparent;

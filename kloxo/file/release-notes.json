@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122801",
+        "date": "2026-12-28",
+        "items": [
+            {
+                "subject": "File Manager: Add Owner and Perms columns to listing, permissions modal, multipart upload proxy support, folder tree sync, and remove undo feature",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122724",
         "date": "2026-12-27",
         "items": [

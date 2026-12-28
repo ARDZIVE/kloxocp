@@ -85,6 +85,7 @@ $sh = (string) file_get_contents($repo . '/install.sh');
 $up = (string) file_get_contents($repo . '/kloxo/bin/kloxocp');
 check(str_contains($open, 'KloxoFilegator::ssoUrl') && str_contains($open, 'isPanelFileManager'), 'the open endpoint signs in only a panel File Manager');
 check(str_contains($proxy, 'loadScope') && str_contains($proxy, '127.0.0.1'), 'the proxy requires a panel File Manager scope and talks to loopback');
+check(str_contains($proxy, 'proxyRequestBody') && str_contains($proxy, 'HTTP/\\S+') && str_contains($proxy, 'http_response_code((int) $statusMatch[1])'), 'the proxy rebuilds a multipart upload and sends FileGator status before the body');
 $panelCss = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/css/filegator-panel.css');
 $sample = KloxoFilegator::panelHtml("<html><head><title>FileGator</title></head><body></body></html>");
 check(str_contains($sample, '/theme/css/filegator-panel.css') && str_contains($sample, '/theme/fonts/panel-fonts.css') && str_contains($sample, '/theme/js/filegator-panel.js') && str_contains($sample, '</head>'), 'the FileGator page loads the panel fonts, stylesheet and theme script');
@@ -99,10 +100,16 @@ check(str_contains($panelJs, 'kloxo-fg-pager') && str_contains($panelJs, 'DEFAUL
 check(str_contains($panelJs, 'select-all') && str_contains($panelJs, 'visibleChecks') && str_contains($panelJs, 'trimHiddenSelection'), 'Select all and a hidden row stay on the current page');
 check(str_contains($panelCss, 'kloxo-page-off') && str_contains($panelCss, 'kloxo-fg-pager'), 'the panel stylesheet hides off-page rows and styles the pager');
 check(str_contains($proxy, 'panelHtml') && str_contains($proxy, 'text/html'), 'the proxy adds the panel stylesheet to the FileGator page');
+$stockShow = 'treeView.show(currentPath).catch(() => {});';
+$patchedJs = KloxoFilegator::panelBrowserJs("navigate();\n" . $stockShow . "\n" . $stockShow . "\n");
+check(substr_count($patchedJs, 'treeView.refresh(currentPath)') === 2 && substr_count($patchedJs, 'treeView.show(currentPath)') === 2, 'the File Manager script reloads the open folder in the tree before showing it');
+check(KloxoFilegator::panelBrowserJs($patchedJs) === $patchedJs, 'the tree reload is added to the File Manager script only once');
+check(KloxoFilegator::panelBrowserJs('treeView.show("/other");') === 'treeView.show("/other");', 'an unexpected File Manager script is left unchanged');
+check(str_contains($proxy, 'panelBrowserJs') && str_contains($proxy, '/js/views/browser.js'), 'the proxy reloads the folder tree when the listing is shown again');
 check(str_contains($js, 'buildFilegator') && str_contains($js, 'd.filegator') && str_contains($js, 'watchGatorCard') && str_contains($js, 'folderCard'), 'the File Manager list opens FileGator under the open-folder card');
 check(str_contains($panelCss, '.pathbar .breadcrumb'), 'the FileGator frame leaves the folder path to the panel card');
-check(str_contains($panelJs, 'kloxo-fg-undo') && str_contains($panelJs, '/api/files/delete') && str_contains($panelJs, '.kloxo-undo') && str_contains($panelJs, 'function undoLast') && str_contains($panelJs, "on_collision: 'refuse'") && str_contains($panelJs, 'listing.entries') && str_contains($panelJs, 'function syncListingCount') && str_contains($panelJs, "toast.classList.add('is-info')"), 'the File Manager frame has an Undo button that can restore a deleted item');
-check(str_contains($panelCss, 'kloxo-undo-row') && str_contains($panelCss, 'kloxo-undo-node') && str_contains($panelCss, '#kloxo-fg-undo') && str_contains($panelJs, 'function hideUndoTree'), 'the panel stylesheet hides the undo folder and styles the Undo button');
+check(!str_contains($panelJs, 'kloxo-fg-undo') && !str_contains($panelJs, 'function undoLast') && !str_contains($panelJs, 'stashDelete') && !str_contains($panelCss, '#kloxo-fg-undo'), 'the File Manager frame has no Undo button');
+check(str_contains($panelCss, 'kloxo-undo-row') && str_contains($panelCss, 'kloxo-undo-node') && str_contains($panelJs, 'function hideUndoTree') && str_contains($panelJs, 'function syncListingCount'), 'a leftover undo folder stays hidden from the listing');
 check(str_contains($panelJs, 'kloxo-move-confirm') && str_contains($panelJs, "data-action') === 'move'") && str_contains($panelJs, 'Select a folder, then confirm.'), 'Move waits for a folder choice and a Confirm click');
 $ownerFile = $tmp . '/owned.txt';
 file_put_contents($ownerFile, "owner\n");
@@ -110,9 +117,20 @@ $owned = KloxoFilegator::ownership($tmp, '/owned.txt');
 check(!empty($owned['ok']) && ($owned['name'] ?? '') === 'owned.txt' && ($owned['owner'] ?? '') !== '' && ($owned['group'] ?? '') !== '', 'ownership reports the owner and group of a file in the File Manager root');
 check(empty(KloxoFilegator::ownership($tmp, '/../owned.txt')['ok']), 'ownership refuses a parent path');
 check(empty(KloxoFilegator::ownership($tmp, '/missing.txt')['ok']), 'ownership refuses a missing item');
+$listed = KloxoFilegator::ownershipList($tmp, '/', array('owned.txt', '../owned.txt', 'missing.txt'));
+check(!empty($listed['ok']) && ($listed['owners']['owned.txt'] ?? '') === ($owned['owner'] ?? '') && !isset($listed['owners']['../owned.txt']) && !isset($listed['owners']['missing.txt']), 'the owner list names a file in the folder and skips a parent path');
+chmod($ownerFile, 0640);
+$listedMode = KloxoFilegator::ownershipList($tmp, '/', array('owned.txt'));
+$ownedMode = KloxoFilegator::ownership($tmp, '/owned.txt');
+check(($listedMode['modes']['owned.txt'] ?? '') === '0640' && ($ownedMode['mode'] ?? '') === '0640', 'the owner list reports the permission of a file in the folder');
+check(empty(KloxoFilegator::ownershipList($tmp, '/../', array('owned.txt'))['ok']), 'the owner list refuses a parent folder');
 $ownerPhp = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/lbin/file-owner.php');
-check(str_contains($panelJs, "data-action', 'ownership'") && str_contains($panelJs, 'file-owner.php') && str_contains($panelJs, 'kloxo-owner-modal') && str_contains($panelJs, 'replaceChild(item, chmod)') && str_contains($panelJs, 'isCreateMenu'), 'the Actions menu replaces Mode with Ownership and opens it in a modal');
-check(str_contains($ownerPhp, 'loadScope') && str_contains($ownerPhp, "array('KloxoFilegator', 'ownership')") && str_contains($ownerPhp, "array('KloxoFilegator', 'changeOwnership')") && str_contains($panelCss, 'kloxo-owner-modal'), 'ownership is read for an open File Manager and an administrator can change it');
+check(str_contains($panelJs, "data-action', 'ownership'") && str_contains($panelJs, 'file-owner.php') && str_contains($panelJs, 'kloxo-owner-modal') && str_contains($panelJs, 'isCreateMenu'), 'the Actions menu has Ownership and opens it in a modal');
+check(str_contains($panelJs, "data-action', 'permissions'") && str_contains($panelJs, 'kloxo-perm-modal') && str_contains($panelJs, '/api/files/chmod') && str_contains($panelJs, 'Change Permissions Recursively') && str_contains($panelJs, "label.textContent = 'Permissions'") && str_contains($panelCss, 'kloxo-perm-modal'), 'the Actions menu has Permissions and opens it in a modal');
+check(str_contains($ownerPhp, 'loadScope') && str_contains($ownerPhp, "array('KloxoFilegator', 'ownership')") && str_contains($ownerPhp, "array('KloxoFilegator', 'changeOwnership')") && str_contains($ownerPhp, "array('KloxoFilegator', 'ownershipList')") && str_contains($panelCss, 'kloxo-owner-modal'), 'ownership is read for an open File Manager and an administrator can change it');
+check(str_contains($panelJs, 'col-owner') && str_contains($panelJs, "ownerHead.textContent = 'Owner'") && str_contains($panelJs, 'file-owner.php?dir=') && str_contains($panelCss, '.file-table td.col-owner'), 'the items list has an Owner column');
+check(str_contains($panelJs, 'col-owner') && str_contains($panelJs, "ownerHead.textContent = 'Owner'") && str_contains($panelCss, 'th.col-owner') && str_contains($panelCss, 'text-transform: none'), 'the Owner column header is Owner');
+check(str_contains($panelJs, 'col-perm') && str_contains($panelJs, "permHead.textContent = 'Perms'") && str_contains($panelJs, 'info.modes') && str_contains($panelJs, 'data-kloxo-perm') && str_contains($panelCss, '.file-table td.col-perm') && str_contains($panelCss, 'th.col-perm'), 'the items list has a Perms column');
 check(str_contains($panelJs, 'kloxo-owner-change') && str_contains($panelJs, 'Change Ownership Recursively') && str_contains($panelJs, 'can_change'), 'the Ownership modal lets an administrator pick a user and a group');
 $who = function_exists('posix_getpwuid') ? posix_getpwuid(posix_geteuid()) : null;
 $me = is_array($who) && isset($who['name']) ? (string) $who['name'] : '';
@@ -141,8 +159,9 @@ $inside = KloxoFilegator::ownership($tmp, '/owndir/sub/inside.txt');
 check(!empty($rec['ok']) && !empty($inside['ok']) && ($inside['owner'] ?? '') === $me, 'a recursive change keeps the folder and the files inside it');
 check(str_contains($panelJs, 'kloxo.fm.folders') && str_contains($panelJs, 'kloxo-tree-split') && str_contains($panelJs, 'btn.click()') && str_contains($panelCss, '--kloxo-tree-width') && str_contains($panelCss, 'col-resize'), 'the folder column opens by default and its width can be dragged');
 check(str_contains($panelJs, 'function syncTreeButton') && str_contains($panelJs, "aria-pressed") && str_contains($panelCss, '#btn-tree.is-active'), 'the folder button stays active while the folder column is open');
-check(str_contains($panelJs, 'kloxo-upload-choice') && str_contains($panelJs, 'webkitdirectory') && str_contains($panelJs, 'uploadSelection') && str_contains($panelJs, 'webkitRelativePath') && str_contains($panelCss, 'kloxo-upload-choice'), 'Upload offers files or a folder and keeps the folder path');
-check(str_contains($panelJs, 'kloxo-upload-bar') && str_contains($panelJs, "insertAdjacentElement('afterend'") && str_contains($panelJs, 'Upload complete') && str_contains($panelCss, '#kloxo-upload-bar') && str_contains($panelCss, '#upload-panel'), 'the upload progress and success bar sits beside the search field');
+check(str_contains($panelJs, 'kloxo-upload-choice') && str_contains($panelJs, 'webkitdirectory') && str_contains($panelJs, 'uploadSelection') && str_contains($panelJs, 'webkitRelativePath') && str_contains($panelJs, 'kloxo-upload-files') && str_contains($panelJs, 'filesInput().click()') && str_contains($panelJs, "res.data.status !== 'stored'") && str_contains($panelJs, 'payload.error') && str_contains($panelCss, 'kloxo-upload-choice'), 'Upload offers files or a folder and keeps the folder path');
+check(str_contains($panelJs, 'kloxo-upload-bar') && str_contains($panelJs, 'insertBefore(bar, search)') && str_contains($panelJs, 'Upload complete') && str_contains($panelCss, '#kloxo-upload-bar') && str_contains($panelCss, '#upload-panel'), 'the upload progress and success bar sits beside the search field');
+check(str_contains($panelJs, 'function placeSearch') && str_contains($panelJs, "pathbar.appendChild(search)") && str_contains($panelCss, '.pathbar .header-search') && str_contains($panelCss, 'margin-left: auto') && str_contains($panelCss, 'kloxo-search-moved'), 'the search field sits on the Upload row and is aligned right');
 $filesCss = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/css/atlas-files.css');
 $filesJs = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/js/atlas-files.js');
 check(str_contains($filesCss, '.fm-gator-frame') && !str_contains($filesCss, '100vh - 168px') && !str_contains($filesCss, 'min-height: 520px'), 'the File Manager frame is not locked to the window height');
@@ -177,6 +196,85 @@ check(str_contains($ins, 'chmod($usersFile, 0600)') && str_contains($ins, "@chow
 check(!str_contains((string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_filegator.php'), '/tmp/kloxo-filegator'), 'the panel does not load FileGator state from a shared temp directory');
 check(str_contains($sh, 'prepare_filegator') && str_contains($up, 'ensureFilegator'), 'install and update both prepare FileGator');
 check(KloxoFilegator::PORT !== 8080 && KloxoFilegator::PORT !== 7777, 'FileGator does not take the panel or web cache port');
+
+$jsonBody = KloxoFilegator::proxyRequestBody('POST', '{"parent":"/"}', 'application/json', array(), array());
+check($jsonBody === '{"parent":"/"}', 'a JSON proxy body is forwarded unchanged');
+check(KloxoFilegator::proxyRequestBody('GET', 'ignored', 'multipart/form-data; boundary=abc', array('a' => 'b'), array()) === '', 'a GET proxy body stays empty');
+$uploadTmp = tempnam(sys_get_temp_dir(), 'kxup');
+file_put_contents($uploadTmp, "hello-upload\n");
+KloxoFilegator::$allowLocalUploadFiles = true;
+$built = KloxoFilegator::proxyRequestBody('POST', '', 'multipart/form-data; boundary=----KloxoUpload', array(
+	'resumableFilename' => 'note.txt',
+	'resumableRelativePath' => '/pack/sub/deep',
+), array(
+	'file' => array(
+		'name' => 'note.txt',
+		'type' => 'text/plain',
+		'tmp_name' => $uploadTmp,
+		'error' => UPLOAD_ERR_OK,
+		'size' => 13,
+	),
+));
+KloxoFilegator::$allowLocalUploadFiles = false;
+check(str_contains($built, 'name="resumableFilename"') && str_contains($built, 'note.txt') && str_contains($built, 'hello-upload') && str_contains($built, 'filename="note.txt"') && str_contains($built, '/pack/sub/deep'), 'an empty multipart body is rebuilt from the posted file and keeps the folder path');
+check(KloxoFilegator::rebuildMultipart('multipart/form-data', array('resumableFilename' => 'note.txt'), array()) === '', 'a multipart rebuild without a boundary is refused');
+$badName = KloxoFilegator::rebuildMultipart('multipart/form-data; boundary=----KloxoUpload', array("bad name" => 'x'), array());
+check($badName === '', 'a multipart field name with a space is refused');
+
+$recvDir = sys_get_temp_dir() . '/kloxo-upload-recv-' . getmypid();
+mkdir($recvDir, 0700, true);
+file_put_contents($recvDir . '/index.php', "<?php\nheader('Content-Type: application/json');\necho json_encode(array('raw' => strlen((string) file_get_contents('php://input')), 'name' => isset(\$_FILES['file']['name']) ? \$_FILES['file']['name'] : '', 'bytes' => isset(\$_FILES['file']['tmp_name']) && is_uploaded_file(\$_FILES['file']['tmp_name']) ? (string) file_get_contents(\$_FILES['file']['tmp_name']) : '', 'field' => isset(\$_POST['resumableFilename']) ? (string) \$_POST['resumableFilename'] : ''));\n");
+$port = 18000 + (getmypid() % 1000);
+$server = proc_open(array(PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', $recvDir), array(0 => array('pipe', 'r'), 1 => array('file', $recvDir . '/out', 'a'), 2 => array('file', $recvDir . '/err', 'a')), $pipes);
+$ready = false;
+for ($i = 0; $i < 40; $i++) {
+	$fp = @fsockopen('127.0.0.1', $port, $errno, $errstr, 0.2);
+	if (is_resource($fp)) {
+		fclose($fp);
+		$ready = true;
+		break;
+	}
+	usleep(50000);
+}
+$parsed = null;
+$emptyRaw = null;
+if ($ready && is_resource($server)) {
+	$ch = curl_init('http://127.0.0.1:' . $port . '/');
+	curl_setopt_array($ch, array(
+		CURLOPT_POST => true,
+		CURLOPT_RETURNTRANSFER => true,
+		CURLOPT_HTTPHEADER => array('Content-Type: multipart/form-data; boundary=----KloxoUpload'),
+		CURLOPT_POSTFIELDS => $built,
+		CURLOPT_TIMEOUT => 5,
+	));
+	$got = curl_exec($ch);
+	curl_close($ch);
+	$parsed = is_string($got) ? json_decode($got, true) : null;
+	$ch = curl_init('http://127.0.0.1:' . $port . '/');
+	$boundary = '----KloxoEmpty';
+	$orig = "--$boundary\r\nContent-Disposition: form-data; name=\"resumableFilename\"\r\n\r\nnote.txt\r\n--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"note.txt\"\r\nContent-Type: text/plain\r\n\r\nhello-upload\n\r\n--$boundary--\r\n";
+	curl_setopt_array($ch, array(
+		CURLOPT_POST => true,
+		CURLOPT_RETURNTRANSFER => true,
+		CURLOPT_HTTPHEADER => array('Content-Type: multipart/form-data; boundary=' . $boundary),
+		CURLOPT_POSTFIELDS => $orig,
+		CURLOPT_TIMEOUT => 5,
+	));
+	$gotRaw = curl_exec($ch);
+	curl_close($ch);
+	$emptyRaw = is_string($gotRaw) ? json_decode($gotRaw, true) : null;
+}
+if (is_resource($server)) {
+	proc_terminate($server);
+	proc_close($server);
+}
+check(is_array($emptyRaw) && (int) ($emptyRaw['raw'] ?? -1) === 0 && ($emptyRaw['field'] ?? '') === 'note.txt' && ($emptyRaw['bytes'] ?? '') === "hello-upload\n", 'PHP leaves php://input empty for a multipart upload');
+check(is_array($parsed) && ($parsed['name'] ?? '') === 'note.txt' && ($parsed['field'] ?? '') === 'note.txt' && ($parsed['bytes'] ?? '') === "hello-upload\n", 'the rebuilt multipart body is accepted as a file upload');
+@unlink($uploadTmp);
+@unlink($recvDir . '/index.php');
+@unlink($recvDir . '/out');
+@unlink($recvDir . '/err');
+@rmdir($recvDir);
 
 foreach (glob($tmp . '/scopes/*') ?: array() as $f) {
 	@unlink($f);

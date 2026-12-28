@@ -444,422 +444,6 @@
 })();
 
 /*
- * Undo the last File Manager change. Delete keeps the items in a hidden
- * folder so Undo can put them back.
- */
-(function () {
-	var STORE = 'kloxo.fm.undo';
-	var UNDO_DIR = '/.kloxo-undo';
-	var nativeFetch = window.fetch.bind(window);
-	var busy = false;
-	var stack = loadStack();
-
-	function loadStack() {
-		try {
-			var raw = sessionStorage.getItem(STORE);
-			var parsed = raw ? JSON.parse(raw) : [];
-			return Array.isArray(parsed) ? parsed.slice(-20) : [];
-		} catch (e) {
-			return [];
-		}
-	}
-
-	function saveStack() {
-		try {
-			sessionStorage.setItem(STORE, JSON.stringify(stack.slice(-20)));
-		} catch (e) {}
-		syncButton();
-	}
-
-	function safePath(path) {
-		return typeof path === 'string' && path.charAt(0) === '/' && path.indexOf('..') === -1 && path.indexOf('\\') === -1 && path.indexOf('\0') === -1;
-	}
-
-	function baseName(path) {
-		var parts = String(path || '').split('/');
-		return parts[parts.length - 1] || '';
-	}
-
-	function parentOf(path) {
-		var at = String(path || '').lastIndexOf('/');
-		return at <= 0 ? '/' : path.slice(0, at);
-	}
-
-	function joinPath(parent, name) {
-		return (parent === '/' ? '' : parent) + '/' + name;
-	}
-
-	function csrf() {
-		var parts = document.cookie.split(';');
-		for (var i = 0; i < parts.length; i++) {
-			var bit = parts[i].trim();
-			if (bit.indexOf('filegator_csrf=') === 0) {
-				return decodeURIComponent(bit.slice('filegator_csrf='.length));
-			}
-		}
-		return '';
-	}
-
-	function apiUrl(path) {
-		return document.baseURI.replace(/\/$/, '') + path;
-	}
-
-	function readJson(res) {
-		return res.text().then(function (text) {
-			var payload = null;
-			if (text) {
-				try { payload = JSON.parse(text); } catch (e) { payload = null; }
-			}
-			if (!res.ok) {
-				var msg = payload && payload.error && payload.error.message ? payload.error.message : 'Request failed';
-				throw new Error(msg);
-			}
-			return payload ? payload.data : null;
-		});
-	}
-
-	function apiPost(path, body) {
-		var headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
-		var token = csrf();
-		if (token) {
-			headers['X-CSRF-Token'] = token;
-		}
-		return nativeFetch(apiUrl(path), {
-			method: 'POST',
-			credentials: 'same-origin',
-			headers: headers,
-			body: JSON.stringify(body)
-		}).then(readJson);
-	}
-
-	function apiGet(path) {
-		return nativeFetch(apiUrl(path), {
-			method: 'GET',
-			credentials: 'same-origin',
-			headers: { Accept: 'application/json' }
-		}).then(readJson);
-	}
-
-	function okResponse() {
-		return new Response(JSON.stringify({ data: true }), {
-			status: 200,
-			headers: { 'Content-Type': 'application/json' }
-		});
-	}
-
-	function failResponse(err) {
-		return new Response(JSON.stringify({ error: { message: String(err && err.message ? err.message : err), code: 'undo' } }), {
-			status: 500,
-			headers: { 'Content-Type': 'application/json' }
-		});
-	}
-
-	function requestUrl(input) {
-		if (typeof input === 'string') {
-			return input;
-		}
-		if (input && typeof input.url === 'string') {
-			return input.url;
-		}
-		return '';
-	}
-
-	function requestBody(init) {
-		if (!init || typeof init.body !== 'string') {
-			return null;
-		}
-		try {
-			return JSON.parse(init.body);
-		} catch (e) {
-			return null;
-		}
-	}
-
-	function isApi(url, suffix) {
-		return url.indexOf(suffix) !== -1;
-	}
-
-	var toastTimer = null;
-
-	function note(text) {
-		var toast = document.getElementById('file-toast');
-		if (!toast) {
-			return;
-		}
-		toast.textContent = text;
-		toast.classList.add('is-info');
-		toast.classList.remove('hidden');
-		clearTimeout(toastTimer);
-		toastTimer = setTimeout(function () {
-			toast.classList.add('hidden');
-		}, 4000);
-	}
-
-	function refreshList() {
-		var btn = document.getElementById('btn-refresh');
-		if (btn) {
-			btn.click();
-		}
-	}
-
-	function mkdirOnce(parent, name) {
-		return apiPost('/api/files/mkdir', { parent: parent, name: name, on_collision: 'refuse' }).catch(function (err) {
-			var msg = String(err && err.message ? err.message : err);
-			if (msg.indexOf('already exists') !== -1) {
-				return null;
-			}
-			throw err;
-		});
-	}
-
-	function ensureUndoRoot() {
-		return mkdirOnce('/', '.kloxo-undo');
-	}
-
-	function stashDelete(paths) {
-		var kept = [];
-		var token = String(Date.now());
-		return ensureUndoRoot().then(function () {
-			var chain = Promise.resolve();
-			paths.forEach(function (path, index) {
-				chain = chain.then(function () {
-					if (!safePath(path) || path === UNDO_DIR || path.indexOf(UNDO_DIR + '/') === 0) {
-						throw new Error('That item cannot be deleted.');
-					}
-					var hold = token + '-' + index;
-					return mkdirOnce(UNDO_DIR, hold).then(function () {
-						return apiPost('/api/files/move', {
-							paths: [path],
-							target: UNDO_DIR + '/' + hold,
-							on_collision: 'upcount'
-						});
-					}).then(function () {
-						kept.push({ from: path, stash: UNDO_DIR + '/' + hold + '/' + baseName(path) });
-					});
-				});
-			});
-			return chain;
-		}).then(function () {
-			stack.push({ kind: 'delete', items: kept });
-			saveStack();
-		}).catch(function (err) {
-			var restore = Promise.resolve();
-			kept.forEach(function (item) {
-				restore = restore.then(function () {
-					return apiPost('/api/files/move', {
-						paths: [item.stash],
-						target: parentOf(item.from),
-						on_collision: 'upcount'
-					}).catch(function () { return null; });
-				});
-			});
-			return restore.then(function () { throw err; });
-		});
-	}
-
-	function namesIn(listing) {
-		var files = listing && (listing.entries || listing.files) ? (listing.entries || listing.files) : listing;
-		var names = {};
-		if (!Array.isArray(files)) {
-			return names;
-		}
-		files.forEach(function (entry) {
-			if (entry && entry.name) {
-				names[entry.name] = true;
-			}
-		});
-		return names;
-	}
-
-	function recordCopy(body) {
-		var target = body && body.target;
-		var paths = body && Array.isArray(body.paths) ? body.paths : [];
-		if (!safePath(target) || !paths.length) {
-			return Promise.resolve();
-		}
-		return apiGet('/api/files?path=' + encodeURIComponent(target)).then(function (listing) {
-			var before = namesIn(listing);
-			return { target: target, paths: paths, before: before };
-		});
-	}
-
-	function finishCopy(info) {
-		if (!info) {
-			return Promise.resolve();
-		}
-		return apiGet('/api/files?path=' + encodeURIComponent(info.target)).then(function (listing) {
-			var after = namesIn(listing);
-			var created = [];
-			Object.keys(after).forEach(function (name) {
-				if (!info.before[name] && name !== '.kloxo-undo') {
-					created.push(joinPath(info.target, name));
-				}
-			});
-			if (created.length) {
-				stack.push({ kind: 'copy', paths: created });
-				saveStack();
-			}
-		});
-	}
-
-	function remember(url, body) {
-		if (!body || document.documentElement.getAttribute('data-kloxo-folder-upload') === '1') {
-			return;
-		}
-		if (isApi(url, '/api/files/rename') && safePath(body.from) && safePath(body.to)) {
-			stack.push({ kind: 'rename', from: body.from, to: body.to });
-			saveStack();
-		} else if (isApi(url, '/api/files/move') && safePath(body.target) && Array.isArray(body.paths)) {
-			var items = [];
-			body.paths.forEach(function (path) {
-				if (safePath(path) && path.indexOf(UNDO_DIR) !== 0) {
-					items.push({ from: path, now: joinPath(body.target, baseName(path)) });
-				}
-			});
-			if (items.length) {
-				stack.push({ kind: 'move', items: items });
-				saveStack();
-			}
-		} else if (isApi(url, '/api/files/mkdir') && safePath(body.parent) && body.name && body.name !== '.kloxo-undo') {
-			stack.push({ kind: 'create', path: joinPath(body.parent, body.name) });
-			saveStack();
-		} else if (isApi(url, '/api/files/create') && safePath(body.parent) && body.name) {
-			stack.push({ kind: 'create', path: joinPath(body.parent, body.name) });
-			saveStack();
-		}
-	}
-
-	function undoDelete(entry) {
-		var chain = Promise.resolve();
-		entry.items.forEach(function (item) {
-			chain = chain.then(function () {
-				return apiPost('/api/files/move', {
-					paths: [item.stash],
-					target: parentOf(item.from),
-					on_collision: 'upcount'
-				});
-			});
-		});
-		return chain;
-	}
-
-	function undoLast() {
-		if (busy || !stack.length) {
-			return;
-		}
-		var entry = stack[stack.length - 1];
-		busy = true;
-		syncButton();
-		var work = Promise.resolve();
-		if (entry.kind === 'delete') {
-			work = undoDelete(entry);
-		} else if (entry.kind === 'rename') {
-			work = apiPost('/api/files/rename', { from: entry.to, to: entry.from, on_collision: 'upcount' });
-		} else if (entry.kind === 'move') {
-			entry.items.forEach(function (item) {
-				work = work.then(function () {
-					return apiPost('/api/files/move', {
-						paths: [item.now],
-						target: parentOf(item.from),
-						on_collision: 'upcount'
-					});
-				});
-			});
-		} else if (entry.kind === 'copy' || entry.kind === 'create') {
-			var paths = entry.kind === 'copy' ? entry.paths : [entry.path];
-			work = apiPost('/api/files/delete', { paths: paths });
-		}
-		work.then(function () {
-			stack.pop();
-			saveStack();
-			note('Undone');
-			refreshList();
-		}).catch(function (err) {
-			note(err && err.message ? err.message : 'Could not undo');
-		}).then(function () {
-			busy = false;
-			syncButton();
-		});
-	}
-
-	function syncButton() {
-		var btn = document.getElementById('kloxo-fg-undo');
-		if (!btn) {
-			return;
-		}
-		btn.disabled = busy || stack.length === 0;
-	}
-
-	function ensureButton() {
-		var bar = document.querySelector('.pathbar-actions');
-		if (!bar || document.getElementById('kloxo-fg-undo')) {
-			syncButton();
-			return;
-		}
-		var btn = document.createElement('button');
-		btn.type = 'button';
-		btn.id = 'kloxo-fg-undo';
-		btn.className = 'button button-ghost';
-		btn.textContent = 'Undo';
-		btn.title = 'Undo the last change';
-		btn.addEventListener('click', undoLast);
-		bar.insertBefore(btn, bar.firstChild);
-		syncButton();
-	}
-
-	window.fetch = function (input, init) {
-		var url = requestUrl(input);
-		var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-		var body = requestBody(init);
-		if (!busy && method === 'POST' && isApi(url, '/api/files/delete') && body && Array.isArray(body.paths)) {
-			var ours = body.paths.some(function (path) {
-				return String(path).indexOf(UNDO_DIR) === 0;
-			});
-			if (!ours) {
-				return stashDelete(body.paths).then(okResponse, failResponse);
-			}
-		}
-		var copyPrep = (!busy && method === 'POST' && isApi(url, '/api/files/copy')) ? recordCopy(body) : Promise.resolve(null);
-		return copyPrep.then(function (copyInfo) {
-			return nativeFetch(input, init).then(function (res) {
-				if (!busy && res.ok && method === 'POST') {
-					if (copyInfo) {
-						finishCopy(copyInfo).catch(function () {});
-					} else {
-						remember(url, body);
-					}
-				}
-				return res;
-			});
-		});
-	};
-
-	document.addEventListener('keydown', function (ev) {
-		if (!(ev.ctrlKey || ev.metaKey) || ev.key !== 'z' || ev.shiftKey) {
-			return;
-		}
-		var tag = ev.target && ev.target.tagName;
-		if (tag === 'INPUT' || tag === 'TEXTAREA' || (ev.target && ev.target.isContentEditable)) {
-			return;
-		}
-		ev.preventDefault();
-		undoLast();
-	});
-
-	function startUndo() {
-		ensureButton();
-		var watch = new MutationObserver(ensureButton);
-		watch.observe(document.documentElement, { childList: true, subtree: true });
-	}
-
-	if (document.readyState === 'loading') {
-		document.addEventListener('DOMContentLoaded', startUndo);
-	} else {
-		startUndo();
-	}
-})();
-
-/*
  * Move asks for a destination and waits for Confirm. A click on a folder
  * only selects it, so a mis-click does not move the files.
  */
@@ -992,9 +576,9 @@
 })();
 
 /*
- * The row Actions menu replaces Mode with Ownership. The modal shows the
- * owner and group of that file or folder. New uses the same menu class, so
- * Folder and File stay on their own.
+ * The row Actions menu has Permissions and Ownership. Permissions opens a
+ * modal for the mode of that file or folder. Ownership shows the owner and
+ * group. New uses the same menu class, so Folder and File stay on their own.
  */
 (function () {
 	var lastPath = '';
@@ -1221,7 +805,295 @@
 	}
 
 	function isActionMenu(menu) {
-		return !!(menu && !isCreateMenu(menu) && menu.querySelector('[data-action="delete"], [data-action="chmod"], [data-action="download"], [data-action="rename"], [data-action="copy"]'));
+		return !!(menu && !isCreateMenu(menu) && menu.querySelector('[data-action="delete"], [data-action="chmod"], [data-action="permissions"], [data-action="download"], [data-action="rename"], [data-action="copy"]'));
+	}
+
+	function fgUrl(path) {
+		var base = String(document.baseURI || '');
+		try {
+			return new URL(String(path || '').replace(/^\//, ''), base).href;
+		} catch (e) {
+			return path;
+		}
+	}
+
+	function fgCsrf() {
+		var parts = String(document.cookie || '').split(';');
+		for (var i = 0; i < parts.length; i++) {
+			var bit = parts[i].trim();
+			if (bit.indexOf('filegator_csrf=') === 0) {
+				return decodeURIComponent(bit.slice('filegator_csrf='.length));
+			}
+		}
+		return '';
+	}
+
+	function octalMode(raw) {
+		raw = String(raw || '').trim();
+		if (/^0[0-7]{3}$/.test(raw)) {
+			raw = raw.slice(1);
+		}
+		return /^[0-7]{3}$/.test(raw) ? raw : '';
+	}
+
+	function parentPath(path) {
+		var at = String(path || '').lastIndexOf('/');
+		return at <= 0 ? '/' : path.slice(0, at);
+	}
+
+	function closePerm() {
+		var root = document.getElementById('kloxo-perm-modal');
+		if (root && root.parentNode) {
+			root.parentNode.removeChild(root);
+		}
+		document.removeEventListener('keydown', onPermKey, true);
+	}
+
+	function onPermKey(ev) {
+		if (ev.key === 'Escape') {
+			ev.preventDefault();
+			closePerm();
+		}
+	}
+
+	function refreshList() {
+		var btn = document.getElementById('btn-refresh');
+		if (btn) {
+			btn.click();
+		}
+	}
+
+	function modeFromBoxes(boxes) {
+		var digits = '';
+		['u', 'g', 'o'].forEach(function (who) {
+			var n = 0;
+			if (boxes['r' + who].checked) {
+				n += 4;
+			}
+			if (boxes['w' + who].checked) {
+				n += 2;
+			}
+			if (boxes['e' + who].checked) {
+				n += 1;
+			}
+			digits += String(n);
+		});
+		return digits;
+	}
+
+	function applyMode(mode, boxes, total) {
+		mode = octalMode(mode) || '000';
+		['u', 'g', 'o'].forEach(function (who, i) {
+			var n = parseInt(mode.charAt(i), 10) || 0;
+			boxes['r' + who].checked = (n & 4) !== 0;
+			boxes['w' + who].checked = (n & 2) !== 0;
+			boxes['e' + who].checked = (n & 1) !== 0;
+		});
+		if (total) {
+			total.textContent = mode;
+		}
+	}
+
+	function showPerm(info) {
+		closePerm();
+		var root = document.createElement('div');
+		root.id = 'kloxo-perm-modal';
+		root.className = 'dialog-root';
+		root.setAttribute('role', 'dialog');
+		root.setAttribute('aria-modal', 'true');
+		root.setAttribute('aria-labelledby', 'kloxo-perm-title');
+		var dialog = document.createElement('div');
+		dialog.className = 'dialog';
+		var head = document.createElement('div');
+		head.className = 'dialog-header';
+		var title = document.createElement('h2');
+		title.id = 'kloxo-perm-title';
+		title.className = 'dialog-title';
+		title.textContent = 'Change Permissions';
+		var close = document.createElement('button');
+		close.type = 'button';
+		close.className = 'dialog-close';
+		close.setAttribute('aria-label', 'Close');
+		close.textContent = '×';
+		close.addEventListener('click', closePerm);
+		head.appendChild(title);
+		head.appendChild(close);
+		var body = document.createElement('div');
+		body.className = 'kloxo-perm-body';
+		var boxes = {};
+		var total = null;
+		var recurse = null;
+		var status = null;
+		var change = null;
+		if (!info || !info.ok) {
+			var err = document.createElement('p');
+			err.textContent = info && info.error ? String(info.error) : 'Permissions are not available.';
+			body.appendChild(err);
+		} else {
+			body.appendChild(row('Name', String(info.name || '')));
+			body.appendChild(row('Path', String(info.path || '')));
+			var grid = document.createElement('div');
+			grid.className = 'kloxo-perm-grid';
+			[['u', 'Owner'], ['g', 'Group'], ['o', 'Everyone else']].forEach(function (role) {
+				var card = document.createElement('div');
+				card.className = 'kloxo-perm-role';
+				var heading = document.createElement('h3');
+				heading.textContent = role[1];
+				card.appendChild(heading);
+				[['r', 'Read'], ['w', 'Write'], ['e', 'Execute']].forEach(function (bit) {
+					var label = document.createElement('label');
+					var box = document.createElement('input');
+					box.type = 'checkbox';
+					box.id = 'kloxo-perm-' + bit[0] + role[0];
+					boxes[bit[0] + role[0]] = box;
+					box.addEventListener('change', function () {
+						if (total) {
+							total.textContent = modeFromBoxes(boxes);
+						}
+					});
+					label.appendChild(box);
+					label.appendChild(document.createTextNode(' ' + bit[1]));
+					card.appendChild(label);
+				});
+				grid.appendChild(card);
+			});
+			body.appendChild(grid);
+			var totals = document.createElement('div');
+			totals.className = 'kloxo-owner-row';
+			var totalsKey = document.createElement('span');
+			totalsKey.className = 'kloxo-owner-key';
+			totalsKey.textContent = 'Totals';
+			total = document.createElement('span');
+			total.className = 'kloxo-owner-val';
+			total.id = 'kloxo-perm-total';
+			totals.appendChild(totalsKey);
+			totals.appendChild(total);
+			body.appendChild(totals);
+			var presets = document.createElement('div');
+			presets.className = 'kloxo-perm-presets';
+			[['755', 'Folders'], ['644', 'Files'], ['775', 'Shared folder'], ['700', 'Private'], ['600', 'Private file']].forEach(function (preset) {
+				var btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = 'button';
+				btn.textContent = preset[0] + ' ' + preset[1];
+				btn.addEventListener('click', function () {
+					applyMode(preset[0], boxes, total);
+				});
+				presets.appendChild(btn);
+			});
+			body.appendChild(presets);
+			if (info.type === 'dir') {
+				recurse = document.createElement('input');
+				recurse.type = 'checkbox';
+				var recLabel = document.createElement('label');
+				recLabel.className = 'kloxo-owner-recurse';
+				recLabel.appendChild(recurse);
+				recLabel.appendChild(document.createTextNode(' Change Permissions Recursively'));
+				body.appendChild(recLabel);
+			}
+			status = document.createElement('p');
+			status.className = 'kloxo-owner-status';
+			status.hidden = true;
+			body.appendChild(status);
+			applyMode(info.mode, boxes, total);
+		}
+		var actions = document.createElement('div');
+		actions.className = 'dialog-actions';
+		if (info && info.ok) {
+			change = document.createElement('button');
+			change.type = 'button';
+			change.className = 'button';
+			change.id = 'kloxo-perm-change';
+			change.textContent = 'Change';
+			change.addEventListener('click', function () {
+				var mode = modeFromBoxes(boxes);
+				var recursive = Boolean(recurse && recurse.checked);
+				if (recursive && !window.confirm('Do You Really want to set this permission Recursively?')) {
+					return;
+				}
+				change.disabled = true;
+				fetch(fgUrl('/api/files/chmod'), {
+					method: 'POST',
+					credentials: 'same-origin',
+					headers: {
+						Accept: 'application/json',
+						'Content-Type': 'application/json',
+						'X-CSRF-Token': fgCsrf()
+					},
+					body: JSON.stringify({
+						paths: [String(info.path || '')],
+						mode: mode,
+						recursive: recursive ? 'all' : ''
+					})
+				}).then(function (res) {
+					if (!res.ok) {
+						return res.json().catch(function () { return null; }).then(function (payload) {
+							throw new Error(payload && payload.error && payload.error.message ? payload.error.message : 'Permissions could not be changed.');
+						});
+					}
+					info.mode = mode;
+					refreshList();
+					showPerm(info);
+				}).catch(function (err) {
+					change.disabled = false;
+					if (status) {
+						status.hidden = false;
+						status.textContent = err && err.message ? err.message : 'Permissions could not be changed.';
+					}
+				});
+			});
+			actions.appendChild(change);
+		}
+		var done = document.createElement('button');
+		done.type = 'button';
+		done.className = 'button';
+		done.textContent = 'Close';
+		done.addEventListener('click', closePerm);
+		actions.appendChild(done);
+		dialog.appendChild(head);
+		dialog.appendChild(body);
+		dialog.appendChild(actions);
+		root.appendChild(dialog);
+		root.addEventListener('click', function (ev) {
+			if (ev.target === root) {
+				closePerm();
+			}
+		});
+		document.body.appendChild(root);
+		document.addEventListener('keydown', onPermKey, true);
+		(change || done).focus();
+	}
+
+	function openPerm(path) {
+		var name = String(path || '').slice(String(path || '').lastIndexOf('/') + 1);
+		fetch(fgUrl('/api/files?path=' + encodeURIComponent(parentPath(path))), {
+			credentials: 'same-origin',
+			headers: { Accept: 'application/json' }
+		}).then(function (res) {
+			return res.json();
+		}).then(function (payload) {
+			var entries = payload && payload.data && payload.data.entries ? payload.data.entries : [];
+			for (var i = 0; i < entries.length; i++) {
+				if (entries[i].name === name) {
+					var mode = octalMode(entries[i].mode);
+					if (!mode) {
+						showPerm({ ok: false, error: 'Permissions are not available.' });
+						return;
+					}
+					showPerm({
+						ok: true,
+						name: name,
+						path: path,
+						type: entries[i].type === 'dir' ? 'dir' : 'file',
+						mode: mode
+					});
+					return;
+				}
+			}
+			showPerm({ ok: false, error: 'Permissions are not available.' });
+		}).catch(function () {
+			showPerm({ ok: false, error: 'Permissions are not available.' });
+		});
 	}
 
 	function dropOwnership(menu) {
@@ -1258,6 +1130,73 @@
 		return item;
 	}
 
+	function dropAction(menu, action) {
+		var item = menu ? menu.querySelector('[data-action="' + action + '"]') : null;
+		if (item && item.parentNode) {
+			item.parentNode.removeChild(item);
+		}
+	}
+
+	function permissionsItem(menu) {
+		var item = document.createElement('button');
+		item.type = 'button';
+		item.className = 'row-menu-item';
+		item.setAttribute('role', 'menuitem');
+		item.setAttribute('data-action', 'permissions');
+		var icon = document.createElement('span');
+		icon.className = 'row-menu-icon';
+		icon.textContent = '🔒';
+		var label = document.createElement('span');
+		label.textContent = 'Permissions';
+		item.appendChild(icon);
+		item.appendChild(label);
+		item.addEventListener('click', function (ev) {
+			ev.preventDefault();
+			ev.stopPropagation();
+			var path = lastPath;
+			if (menu.parentNode) {
+				menu.parentNode.removeChild(menu);
+			}
+			if (path) {
+				openPerm(path);
+			}
+		});
+		return item;
+	}
+
+	function addPermissions(menu) {
+		if (isCreateMenu(menu)) {
+			dropAction(menu, 'permissions');
+			return;
+		}
+		if (!isActionMenu(menu) || !lastPath) {
+			return;
+		}
+		var chmod = menu.querySelector('[data-action="chmod"]');
+		var perm = menu.querySelector('[data-action="permissions"]');
+		if (perm && chmod && chmod.parentNode) {
+			chmod.parentNode.removeChild(chmod);
+			return;
+		}
+		if (perm) {
+			return;
+		}
+		var item = permissionsItem(menu);
+		if (chmod && chmod.parentNode) {
+			chmod.parentNode.replaceChild(item, chmod);
+			return;
+		}
+		var owned = menu.querySelector('[data-action="ownership"]');
+		var del = menu.querySelector('[data-action="delete"]');
+		if (owned) {
+			menu.insertBefore(item, owned);
+		} else if (del) {
+			menu.insertBefore(item, del);
+		} else {
+			menu.appendChild(item);
+		}
+	}
+
 	function addOwnership(menu) {
 		if (isCreateMenu(menu)) {
 			dropOwnership(menu);
@@ -1266,20 +1205,11 @@
 		if (!isActionMenu(menu) || !lastPath) {
 			return;
 		}
-		var chmod = menu.querySelector('[data-action="chmod"]');
 		var owned = menu.querySelector('[data-action="ownership"]');
-		if (owned && chmod && chmod.parentNode) {
-			chmod.parentNode.removeChild(chmod);
-			return;
-		}
 		if (owned) {
 			return;
 		}
 		var item = ownershipItem(menu);
-		if (chmod && chmod.parentNode) {
-			chmod.parentNode.replaceChild(item, chmod);
-			return;
-		}
 		var del = menu.querySelector('[data-action="delete"]');
 		if (del) {
 			menu.insertBefore(item, del);
@@ -1294,6 +1224,7 @@
 	function watch() {
 		var menus = document.querySelectorAll('.row-menu');
 		for (var i = 0; i < menus.length; i++) {
+			addPermissions(menus[i]);
 			addOwnership(menus[i]);
 		}
 	}
@@ -1656,7 +1587,8 @@
 				try { payload = JSON.parse(text); } catch (e) { payload = null; }
 			}
 			var message = payload && payload.error && payload.error.message ? payload.error.message : '';
-			return { ok: res.ok, status: res.status, data: payload ? payload.data : null, message: message };
+			var failed = !res.ok || !!(payload && payload.error);
+			return { ok: !failed, status: res.status, data: payload && !failed ? payload.data : null, message: message };
 		});
 	}
 
@@ -1844,7 +1776,13 @@
 					onBytes(end);
 				}
 				if (chunk < total) {
+					if (!res.data || res.data.status !== 'uploaded') {
+						throw new Error(res.message || 'Upload failed');
+					}
 					return send(chunk + 1);
+				}
+				if (!res.data || res.data.status !== 'stored') {
+					throw new Error(res.message || 'Upload failed');
 				}
 				return 'stored';
 			});
@@ -1951,8 +1889,24 @@
 	var barTimer = null;
 	var panelWatch = null;
 
-	function ensureBar() {
+	function placeSearch() {
 		var search = document.getElementById('header-search');
+		var pathbar = document.querySelector('.browser-view .pathbar');
+		var header = document.querySelector('.browser-view .app-header');
+		if (!search || !pathbar) {
+			return search;
+		}
+		if (search.parentNode !== pathbar) {
+			pathbar.appendChild(search);
+		}
+		if (header) {
+			header.classList.add('kloxo-search-moved');
+		}
+		return search;
+	}
+
+	function ensureBar() {
+		var search = placeSearch();
 		var bar = document.getElementById('kloxo-upload-bar');
 		if (bar || !search || !search.parentNode) {
 			return bar;
@@ -1974,7 +1928,7 @@
 		bar.appendChild(label);
 		bar.appendChild(track);
 		bar.appendChild(pct);
-		search.insertAdjacentElement('afterend', bar);
+		search.parentNode.insertBefore(bar, search);
 		return bar;
 	}
 
@@ -2096,18 +2050,23 @@
 		ensureBar();
 	}
 
-	function gatorFileInput() {
-		var inputs = document.querySelectorAll('input[type="file"]');
-		for (var i = 0; i < inputs.length; i++) {
-			var input = inputs[i];
-			if (input.id === 'kloxo-upload-folder' || input.id === 'kloxo-upload-files') {
-				continue;
-			}
-			if (input.multiple && !input.webkitdirectory) {
-				return input;
-			}
+	function filesInput() {
+		var input = document.getElementById('kloxo-upload-files');
+		if (input) {
+			return input;
 		}
-		return null;
+		input = document.createElement('input');
+		input.type = 'file';
+		input.id = 'kloxo-upload-files';
+		input.multiple = true;
+		input.hidden = true;
+		input.addEventListener('change', function () {
+			var files = Array.prototype.slice.call(input.files || []);
+			input.value = '';
+			runUpload(files, currentFolder());
+		});
+		document.body.appendChild(input);
+		return input;
 	}
 
 	function folderInput() {
@@ -2192,10 +2151,7 @@
 			choices.appendChild(btn);
 		}
 		choice('Files', 'Pick one or more files', function () {
-			var input = gatorFileInput();
-			if (input) {
-				input.click();
-			}
+			filesInput().click();
 		});
 		choice('Folder', 'Pick a folder and its subfolders', function () {
 			folderInput().click();
@@ -2272,7 +2228,6 @@
 			return;
 		}
 		var entries = [];
-		var hasDir = false;
 		for (var i = 0; i < ev.dataTransfer.items.length; i++) {
 			var item = ev.dataTransfer.items[i];
 			var entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
@@ -2280,11 +2235,8 @@
 				continue;
 			}
 			entries.push(entry);
-			if (entry.isDirectory) {
-				hasDir = true;
-			}
 		}
-		if (!hasDir) {
+		if (!entries.length) {
 			return;
 		}
 		ev.preventDefault();
@@ -2310,8 +2262,10 @@
 	}
 
 	function startUpload() {
+		placeSearch();
 		document.addEventListener('click', onUploadClick, true);
 		window.addEventListener('drop', onDrop, true);
+		filesInput();
 		folderInput();
 		watchPanel();
 		var ready = new MutationObserver(watchPanel);
@@ -2542,6 +2496,8 @@
 		rename: ['0 0 512 512', 'M471.6 21.7c-21.9-21.9-57.3-21.9-79.2 0L368 46.1 465.9 144 490.3 119.6c21.9-21.9 21.9-57.3 0-79.2L471.6 21.7zm-299.2 220c-6.1 6.1-10.8 13.6-13.5 21.9l-29.6 88.8c-2.9 8.6-.6 18.1 5.8 24.6s15.9 8.7 24.6 5.8l88.8-29.6c8.2-2.7 15.7-7.4 21.9-13.5L432 177.9 334.1 80 172.4 241.7zM96 64C43 64 0 107 0 160L0 416c0 53 43 96 96 96l256 0c53 0 96-43 96-96l0-96c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 96c0 17.7-14.3 32-32 32L96 448c-17.7 0-32-14.3-32-32l0-256c0-17.7 14.3-32 32-32l96 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L96 64z'],
 		delete: ['0 0 448 512', 'M136.7 5.9C141.1-7.2 153.3-16 167.1-16l113.9 0c13.8 0 26 8.8 30.4 21.9L320 32 416 32c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 96C14.3 96 0 81.7 0 64S14.3 32 32 32l96 0 8.7-26.1zM32 144l384 0 0 304c0 35.3-28.7 64-64 64L96 512c-35.3 0-64-28.7-64-64l0-304zm88 64c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24zm104 0c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24zm104 0c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24z'],
 		ownership: ['0 0 448 512', 'M224 248a120 120 0 1 0 0-240 120 120 0 1 0 0 240zm-29.7 56C95.8 304 16 383.8 16 482.3 16 498.7 29.3 512 45.7 512l356.6 0c16.4 0 29.7-13.3 29.7-29.7 0-98.5-79.8-178.3-178.3-178.3l-59.4 0z'],
+		permissions: ['0 0 448 512', 'M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 192c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z'],
+		chmod: ['0 0 448 512', 'M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 192c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z'],
 		folder: ['0 0 512 512', 'M64 448l384 0c35.3 0 64-28.7 64-64l0-240c0-35.3-28.7-64-64-64L298.7 80c-6.9 0-13.7-2.2-19.2-6.4L241.1 44.8C230 36.5 216.5 32 202.7 32L64 32C28.7 32 0 60.7 0 96L0 384c0 35.3 28.7 64 64 64z'],
 		folderOpen: ['0 0 576 512', 'M56 225.6L32.4 296.2 32.4 96c0-35.3 28.7-64 64-64l138.7 0c13.8 0 27.3 4.5 38.4 12.8l38.4 28.8c5.5 4.2 12.3 6.4 19.2 6.4l117.3 0c35.3 0 64 28.7 64 64l0 16-365.4 0c-41.3 0-78 26.4-91.1 65.6zM477.8 448L99 448c-32.8 0-55.9-32.1-45.5-63.2l48-144C108 221.2 126.4 208 147 208l378.8 0c32.8 0 55.9 32.1 45.5 63.2l-48 144c-6.5 19.6-24.9 32.8-45.5 32.8z'],
 		file: ['0 0 384 512', 'M64 0C28.7 0 0 28.7 0 64L0 448c0 35.3 28.7 64 64 64l256 0c35.3 0 64-28.7 64-64l0-277.5c0-17-6.7-33.3-18.7-45.3L258.7 18.7C246.7 6.7 230.5 0 213.5 0L64 0zM325.5 176L232 176c-13.3 0-24-10.7-24-24L208 58.5 325.5 176z'],
@@ -2736,7 +2692,19 @@
 		}
 		if (meta) {
 			var date = time ? String(time.textContent || '').trim() : '';
-			var next = date ? text + ' · ' + date : text;
+			var owner = row.getAttribute('data-kloxo-owner') || '';
+			var perm = row.getAttribute('data-kloxo-perm') || '';
+			var parts = [text];
+			if (owner) {
+				parts.push(owner);
+			}
+			if (perm) {
+				parts.push(perm);
+			}
+			if (date) {
+				parts.push(date);
+			}
+			var next = parts.join(' · ');
 			if (meta.textContent !== next) {
 				meta.textContent = next;
 			}
@@ -2830,6 +2798,348 @@
 		}
 		painting = false;
 		pump();
+	}
+
+	function schedule() {
+		if (scheduled || painting) {
+			return;
+		}
+		scheduled = true;
+		window.requestAnimationFrame(function () {
+			scheduled = false;
+			paint();
+		});
+	}
+
+	function start() {
+		var root = document.body || document.documentElement;
+		var watch = new MutationObserver(schedule);
+		watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+		window.addEventListener('hashchange', schedule);
+		paint();
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', start);
+	} else {
+		start();
+	}
+})();
+
+/*
+ * The items list has Owner and Permission columns. Both are read inside
+ * the open File Manager root, for the rows on the current page.
+ */
+(function () {
+	var cache = {};
+	var modes = {};
+	var folder = '';
+	var generation = 0;
+	var scheduled = false;
+	var painting = false;
+	var loading = false;
+
+	function cleanPath(path) {
+		path = String(path || '');
+		if (!path || path.charAt(0) !== '/' || path.indexOf('..') !== -1 || path.indexOf('\\') !== -1 || path.length > 1024) {
+			return '';
+		}
+		return path.replace(/\/+$/, '') || '/';
+	}
+
+	function currentDir() {
+		var hash = '';
+		try {
+			hash = decodeURIComponent(String(window.location.hash || '').replace(/^#/, ''));
+		} catch (e) {
+			hash = '';
+		}
+		return cleanPath(hash || '/') || '/';
+	}
+
+	function rowPath(row) {
+		var box = row.querySelector('.row-check');
+		var path = box ? (box.getAttribute('data-path') || '') : '';
+		if (!path) {
+			var link = row.querySelector('.file-name');
+			var href = link ? (link.getAttribute('href') || '') : '';
+			if (href.charAt(0) === '#') {
+				try {
+					path = decodeURIComponent(href.slice(1));
+				} catch (e) {
+					path = '';
+				}
+			}
+		}
+		return cleanPath(path);
+	}
+
+	function baseName(path) {
+		if (!path || path === '/') {
+			return '';
+		}
+		var at = path.lastIndexOf('/');
+		return at === -1 ? path : path.slice(at + 1);
+	}
+
+	function listRows() {
+		var body = document.querySelector('.file-table tbody');
+		if (!body) {
+			return [];
+		}
+		return Array.prototype.filter.call(body.querySelectorAll('tr'), function (row) {
+			return !row.classList.contains('kloxo-undo-row');
+		});
+	}
+
+	function visible(row) {
+		return !row.hidden && !row.classList.contains('kloxo-page-off');
+	}
+
+	function ensureHead() {
+		var head = document.querySelector('.file-table thead tr');
+		if (!head) {
+			return;
+		}
+		var actions = head.querySelector('.col-actions');
+		if (!head.querySelector('.col-owner')) {
+			var ownerHead = document.createElement('th');
+			ownerHead.className = 'col-owner';
+			ownerHead.textContent = 'Owner';
+			if (actions) {
+				head.insertBefore(ownerHead, actions);
+			} else {
+				head.appendChild(ownerHead);
+			}
+		}
+		if (!head.querySelector('.col-perm')) {
+			var permHead = document.createElement('th');
+			permHead.className = 'col-perm';
+			permHead.textContent = 'Perms';
+			var ownerCol = head.querySelector('.col-owner');
+			if (ownerCol && ownerCol.nextSibling) {
+				head.insertBefore(permHead, ownerCol.nextSibling);
+			} else if (actions) {
+				head.insertBefore(permHead, actions);
+			} else {
+				head.appendChild(permHead);
+			}
+		}
+	}
+
+	function ensureCell(row, className) {
+		var cell = row.querySelector('.' + className);
+		if (cell) {
+			return cell;
+		}
+		cell = document.createElement('td');
+		cell.className = className;
+		cell.textContent = '…';
+		var actions = row.querySelector('.col-actions');
+		var meta = row.querySelector('.col-meta');
+		var owner = row.querySelector('.col-owner');
+		if (className === 'col-perm' && owner && owner.nextSibling) {
+			row.insertBefore(cell, owner.nextSibling);
+		} else if (actions) {
+			row.insertBefore(cell, actions);
+		} else if (meta) {
+			row.insertBefore(cell, meta);
+		} else {
+			row.appendChild(cell);
+		}
+		return cell;
+	}
+
+	function paintMeta(row, owner, perm) {
+		var meta = row.querySelector('.col-meta');
+		var size = row.querySelector('.col-size');
+		var time = row.querySelector('.col-time');
+		if (!meta) {
+			return;
+		}
+		var sizeText = size ? String(size.textContent || '').trim() : '';
+		var date = time ? String(time.textContent || '').trim() : '';
+		var parts = [];
+		if (sizeText) {
+			parts.push(sizeText);
+		}
+		if (owner) {
+			parts.push(owner);
+		}
+		if (perm) {
+			parts.push(perm);
+		}
+		if (date) {
+			parts.push(date);
+		}
+		var next = parts.join(' · ');
+		if (meta.textContent !== next) {
+			meta.textContent = next;
+		}
+	}
+
+	function shown(value) {
+		return value && value !== '…' && value !== '—' ? value : '';
+	}
+
+	function paintOwner(row, owner, perm) {
+		var cell = ensureCell(row, 'col-owner');
+		if (cell.textContent !== owner) {
+			cell.textContent = owner;
+		}
+		if (shown(owner)) {
+			row.setAttribute('data-kloxo-owner', owner);
+		}
+		var permCell = ensureCell(row, 'col-perm');
+		if (permCell.textContent !== perm) {
+			permCell.textContent = perm;
+		}
+		if (shown(perm)) {
+			row.setAttribute('data-kloxo-perm', perm);
+		}
+		paintMeta(row, shown(owner), shown(perm));
+	}
+
+	function request(url) {
+		return fetch(url, {
+			credentials: 'same-origin',
+			headers: { Accept: 'application/json' }
+		}).then(function (res) {
+			return res.json();
+		});
+	}
+
+	function load(gen) {
+		if (loading) {
+			return;
+		}
+		var dir = currentDir();
+		var rows = listRows();
+		var names = [];
+		var seen = {};
+		var back = null;
+		var i;
+		for (i = 0; i < rows.length; i++) {
+			if (!visible(rows[i])) {
+				continue;
+			}
+			var path = rowPath(rows[i]);
+			if (!path || (cache[path] && modes[path])) {
+				continue;
+			}
+			if (rows[i].classList.contains('is-back') || (rows[i].querySelector('.file-name') && rows[i].querySelector('.file-name').classList.contains('is-back'))) {
+				back = path;
+				continue;
+			}
+			var name = baseName(path);
+			if (name && !seen[name]) {
+				seen[name] = true;
+				names.push(name);
+			}
+		}
+		if (!names.length && !back) {
+			return;
+		}
+		loading = true;
+		var jobs = [];
+		var startAt = 0;
+		while (startAt < names.length) {
+			(function (chunk) {
+				var query = '/theme/lbin/file-owner.php?dir=' + encodeURIComponent(dir);
+				var c;
+				for (c = 0; c < chunk.length; c++) {
+					query += '&name[]=' + encodeURIComponent(chunk[c]);
+				}
+				jobs.push(request(query).then(function (info) {
+					if (gen !== generation || !info || !info.ok || !info.owners) {
+						throw new Error('owner');
+					}
+					var list = listRows();
+					var n;
+					for (n = 0; n < list.length; n++) {
+						var itemPath = rowPath(list[n]);
+						var itemName = baseName(itemPath);
+						if (itemName && info.owners[itemName]) {
+							cache[itemPath] = String(info.owners[itemName]);
+						} else if (itemName && chunk.indexOf(itemName) !== -1 && !cache[itemPath]) {
+							cache[itemPath] = '—';
+						}
+						if (itemName && info.modes && info.modes[itemName]) {
+							modes[itemPath] = String(info.modes[itemName]);
+						} else if (itemName && chunk.indexOf(itemName) !== -1 && !modes[itemPath]) {
+							modes[itemPath] = '—';
+						}
+					}
+				}));
+			})(names.slice(startAt, startAt + 80));
+			startAt += 80;
+		}
+		if (back) {
+			jobs.push(request('/theme/lbin/file-owner.php?path=' + encodeURIComponent(back)).then(function (info) {
+				if (gen !== generation || !info || !info.ok) {
+					return;
+				}
+				if (info.owner) {
+					cache[back] = String(info.owner);
+				}
+				if (info.mode && /^[0-7]{3,4}$/.test(String(info.mode))) {
+					modes[back] = String(info.mode);
+				}
+			}));
+		}
+		Promise.all(jobs).then(function () {
+			loading = false;
+			if (gen !== generation) {
+				schedule();
+				return;
+			}
+			paint();
+		}).catch(function () {
+			loading = false;
+			if (gen !== generation) {
+				return;
+			}
+			var list = listRows();
+			var n;
+			for (n = 0; n < list.length; n++) {
+				var path = rowPath(list[n]);
+				if (path && visible(list[n])) {
+					if (!cache[path]) {
+						cache[path] = '—';
+					}
+					if (!modes[path]) {
+						modes[path] = '—';
+					}
+				}
+			}
+			paint();
+		});
+	}
+
+	function paint() {
+		if (painting) {
+			return;
+		}
+		painting = true;
+		var dir = currentDir();
+		if (dir !== folder) {
+			folder = dir;
+			generation += 1;
+			cache = {};
+			modes = {};
+			loading = false;
+		}
+		ensureHead();
+		var rows = listRows();
+		var i;
+		for (i = 0; i < rows.length; i++) {
+			var path = rowPath(rows[i]);
+			var owner = path && cache[path] ? cache[path] : '…';
+			var perm = path && modes[path] ? modes[path] : '…';
+			paintOwner(rows[i], owner, perm);
+		}
+		painting = false;
+		load(generation);
 	}
 
 	function schedule() {

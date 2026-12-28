@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122724**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122801**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -350,25 +350,31 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     The File Manager frame hides the FileGator logo and the account menu
     and uses the panel colours, Inter, and light or dark theme
     (`theme/css/filegator-panel.css`, `theme/js/filegator-panel.js`, added
-    by the proxy). Search and the file list stay. The list icons are the
+    by the proxy). Search sits on the same row as Upload, New, the folder
+    button and Refresh, aligned to the right. The file list stays. The list icons are the
     panel file icons: a folder mark, and a typed file mark with the
     extension. The folder tree, the New and Actions menus, and the
     Upload choices use the bundled Font Awesome icons. A folder longer than
     20 items is paged (10, 20, 40, 80 or All); `..` stays on every page,
-    and Select all applies to the current page only. Undo reverses the
-    last delete, rename, move, copy, new folder or new file; a delete is
-    kept in a hidden folder until it is undone. Move opens the folder
+    and Select all applies to the current page only. A leftover
+    `.kloxo-undo` folder stays hidden. Move opens the folder
     picker, a click only selects the destination, and Confirm moves the
-    files. The row Actions menu replaces Mode with Ownership, which opens a
-    modal with the owner and group. New keeps Folder and File only. An administrator can change the user and
+    files. The row Actions menu has Permissions and Ownership.
+    Permissions opens a modal with Owner, Group and Everyone else
+    read, write and execute, the octal total, and a recursive change
+    for a folder. Ownership opens a modal with the owner and group.
+    New keeps Folder and File only. An administrator can change the user and
     the group there, with the same choices as the Ownership form
     (account, www-data or apache, root) and a recursive change for
     a folder. A client still sees the owner and group only. The folder
     column is open by default, and its width can be dragged. The folder button above the list stays active
     while that column is open. Upload uses the folder that is open, and
     returning from Upload opens that same folder. Upload asks for files
-    or a folder; a folder keeps its subfolders. The upload progress and
-    success bar sits to the right of the File Manager search field.
+    or a folder; a folder keeps its subfolders. A file upload is stored in
+    the open folder. The proxy rebuilds the multipart body, because PHP
+    leaves `php://input` empty for that content type, and it sends
+    FileGator's HTTP status before the response body. The upload progress and
+    success bar sits beside the File Manager search field.
     The File Manager frame is as tall as the listing, the way the other
     pages end with their content. A long folder grows the page, and the
     page scrolls. The frame reads the file table and the pager, so a clipped
@@ -384,6 +390,15 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     units as a file, instead of the word Folder. The size comes from
     FileGator's folder size call, and only the rows on the current page
     are measured.
+    The items list has an Owner column and a Perms column
+    (`theme/lbin/file-owner.php`). The owner and the octal permission
+    are read inside the open File Manager root, for the rows on the
+    current page. On a phone they sit on the line under the name.
+    A change in the items list is shown in the folder tree: the proxy
+    reloads the open folder in the FileGator tree before the tree is
+    drawn again, so Refresh, Upload, and the other listing changes
+    update the tree. The Atlas list reloads that folder in its tree
+    when the listing is rebuilt.
     Live Ubuntu after this change is UNVERIFIED.
     Live Ubuntu is UNVERIFIED. The Atlas list has a folder tree on the left
     (`theme/lbin/file-tree.php`), rendered with the bundled Headless Tree
@@ -1031,7 +1046,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122724 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122801 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1697,7 +1712,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122724**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122801**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

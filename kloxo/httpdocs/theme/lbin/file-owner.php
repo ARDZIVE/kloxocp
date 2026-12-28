@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Owner and group of one File Manager item.
  *
  *   GET  path=/folder/file
+ *   GET  dir=/folder&name[]=item
  *   POST {"path":"/folder/file","user":"name","group":"name","recursive":false}
  *
  * The signed-in panel session must already have opened File Manager.
@@ -110,6 +111,39 @@ if ($scope === null) {
 }
 
 if ($method === 'GET') {
+	if (isset($_GET['name'])) {
+		$dir = isset($_GET['dir']) && is_string($_GET['dir']) ? $_GET['dir'] : '';
+		$rawNames = $_GET['name'];
+		$names = array();
+		if (is_array($rawNames)) {
+			foreach ($rawNames as $name) {
+				if (is_string($name)) {
+					$names[] = $name;
+				}
+			}
+		} elseif (is_string($rawNames)) {
+			$names[] = $rawNames;
+		}
+		$info = null;
+		try {
+			$info = rl_exec_get(
+				null,
+				'localhost',
+				array('KloxoFilegator', 'ownershipList'),
+				array($scope['home'], $dir, $names),
+				false
+			);
+		} catch (Throwable $e) {
+			$info = null;
+		}
+		if (!is_array($info) || !array_key_exists('ok', $info)) {
+			$info = KloxoFilegator::ownershipList($scope['home'], $dir, $names);
+		}
+		if (!is_array($info)) {
+			kloxo_file_owner_fail(503, 'Ownership is not available.');
+		}
+		kloxo_file_owner_send($info, empty($info['ok']) ? 400 : 200);
+	}
 	$path = isset($_GET['path']) && is_string($_GET['path']) ? $_GET['path'] : '';
 	$info = kloxo_file_owner_read($scope, $path);
 	kloxo_file_owner_send($info, empty($info['ok']) ? 404 : 200);

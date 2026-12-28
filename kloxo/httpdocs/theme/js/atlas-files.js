@@ -585,10 +585,10 @@
 				if (homeHref) { homeA.href = homeHref; }
 				known['/'] = { name: 'Home', path: '/', href: homeHref, isFolder: true };
 				reveal(current);
-				if (treeReload) {
-					treeReload = false;
-					reloadDir(current);
-				}
+				// The listing just changed. Reload this folder so a new,
+				// renamed, moved or deleted folder shows in the tree.
+				treeReload = false;
+				reloadDir(current);
 				paint();
 			},
 			destroy: function () {
@@ -1652,7 +1652,7 @@
 		sortBtn('size', 'Size');
 		if (disk) { head.appendChild(txt('span', null, 'Of total')); }
 		sortBtn('time', 'Modified');
-		['Owner', 'Perms', ''].forEach(function (h) { head.appendChild(txt('span', null, h)); });
+		['Owner', 'Perms', ''].forEach(function (h) { head.appendChild(txt('span', h ? 'fm-head-plain' : null, h)); });
 		main.appendChild(head);
 
 		var up = parentUp(d);
