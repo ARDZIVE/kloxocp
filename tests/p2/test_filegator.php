@@ -84,6 +84,12 @@ $ins = (string) file_get_contents($repo . '/kloxo/bin/install/install-filegator'
 $sh = (string) file_get_contents($repo . '/install.sh');
 $up = (string) file_get_contents($repo . '/kloxo/bin/kloxocp');
 check(str_contains($open, 'KloxoFilegator::ssoUrl') && str_contains($open, 'isPanelFileManager'), 'the open endpoint signs in only a panel File Manager');
+$pserverLib = (string) file_get_contents($repo . '/kloxo/httpdocs/driver/pserver/pserverlib.php');
+$pserverCore = (string) file_get_contents($repo . '/kloxo/httpdocs/driver/pserver/pservercorelib.php');
+$ffileLib = (string) file_get_contents($repo . '/kloxo/httpdocs/driver/pserver/ffilelib.php');
+check(str_contains($pserverLib, 'a=show&l[class]=ffile&l[nname]=/') && !str_contains($pserverLib, 'a=show&l[class]=ffile&l[nname]=";'), 'the server File Manager link names the root folder');
+check(str_contains($pserverCore, 'a=show&l[class]=ffile&l[nname]=/') && !str_contains($pserverCore, 'a=show&l[class]=ffile&l[nname]=";'), 'the server core File Manager link names the root folder');
+check(str_contains($ffileLib, "strtolower(\$class) === 'ffile' && \$nname === ''") && str_contains($ffileLib, "\$nname = '/'"), 'an empty File Manager name in the page path is stored as the root');
 check(str_contains($proxy, 'loadScope') && str_contains($proxy, '127.0.0.1'), 'the proxy requires a panel File Manager scope and talks to loopback');
 check(str_contains($proxy, 'proxyRequestBody') && str_contains($proxy, 'HTTP/\\S+') && str_contains($proxy, 'http_response_code((int) $statusMatch[1])'), 'the proxy rebuilds a multipart upload and sends FileGator status before the body');
 $panelCss = (string) file_get_contents($repo . '/kloxo/httpdocs/theme/css/filegator-panel.css');

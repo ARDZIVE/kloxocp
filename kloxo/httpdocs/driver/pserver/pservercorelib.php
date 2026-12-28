@@ -882,7 +882,7 @@ class pservercore extends Lxclient
 		}
 
 	//	$alist[] = "a=updateform&sa=phpsmtp";
-		$alist[] = "a=show&l[class]=ffile&l[nname]=";
+		$alist[] = "a=show&l[class]=ffile&l[nname]=/";
 
 	//	$alist[] = "a=list&c=firewall";
 	//	$alist[] = "a=show&o=proxy";

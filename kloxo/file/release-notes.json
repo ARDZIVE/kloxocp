@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122816",
+        "date": "2026-12-28",
+        "items": [
+            {
+                "subject": "File Manager: Fix localhost File Manager link to open root folder instead of empty path",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122815",
         "date": "2026-12-28",
         "items": [

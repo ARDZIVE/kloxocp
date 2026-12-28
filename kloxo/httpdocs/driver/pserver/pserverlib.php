@@ -590,7 +590,7 @@ class pserver extends pservercore {
 		$alist[] = "a=updateform&sa=hostname";
 		$alist[] = "a=show&o=sshclient";
 		$alist[] = "a=show&o=llog";
-		$alist[] = "a=show&l[class]=ffile&l[nname]=";
+		$alist[] = "a=show&l[class]=ffile&l[nname]=/";
 	//	$alist['__v_dialog_driver'] = "a=updateform&sa=update&o=driver";
 		$alist[] = "a=show&o=driver";
 		$alist[] = "a=updateform&sa=reboot";

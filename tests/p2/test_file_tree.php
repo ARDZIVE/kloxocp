@@ -105,6 +105,8 @@ $opened = KloxoFileTree::childObject($parent, 'web', '');
 check(is_object($opened) && ($opened->nname ?? '') === 'tree.test', 'an empty name opens the single web object');
 $listed = KloxoFileTree::childObject($parent, 'ffile', '/');
 check(is_object($listed) && ($listed->nname ?? '') === '/', 'a named file manager step still uses the list');
+$root = KloxoFileTree::childObject($parent, 'ffile', '');
+check(is_object($root) && ($root->nname ?? '') === '/', 'an empty file manager name opens the localhost root');
 check(KloxoFileTree::childObject($parent, 'domain', '') === null, 'an empty name is refused when the child is not a single object');
 
 echo "\n$ok passed, $fail failed\n";

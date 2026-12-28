@@ -120,6 +120,7 @@ final class KloxoFileTree
 	 * Next object on a File Manager path.
 	 * Domain File Manager URLs omit the name of a single object (web, and
 	 * sometimes the domain's file manager). An empty name opens that object.
+	 * Localhost File Manager is a folder list, and an empty name is the root `/`.
 	 *
 	 * @param object $object
 	 * @return object|null
@@ -130,6 +131,10 @@ final class KloxoFileTree
 			return null;
 		}
 		try {
+			if ($name === '' && $class === 'ffile'
+				&& (!method_exists($object, 'isSingleObject') || !$object->isSingleObject($class))) {
+				$name = '/';
+			}
 			if ($name !== '') {
 				if (!method_exists($object, 'getFromList')) {
 					return null;

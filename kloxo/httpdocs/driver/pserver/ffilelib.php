@@ -1747,9 +1747,14 @@ class Ffile extends Lxclass
 				if (!is_array($step)) {
 					continue;
 				}
+				$class = isset($step['class']) ? (string) $step['class'] : '';
+				$nname = isset($step['nname']) ? (string) $step['nname'] : '';
+				if (strtolower($class) === 'ffile' && $nname === '') {
+					$nname = '/';
+				}
 				$oo[] = array(
-					'class' => isset($step['class']) ? (string) $step['class'] : '',
-					'nname' => isset($step['nname']) ? (string) $step['nname'] : '',
+					'class' => $class,
+					'nname' => $nname,
 				);
 			}
 		}
