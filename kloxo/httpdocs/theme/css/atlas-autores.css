@@ -48,38 +48,32 @@ body.atlas .kar-state {
 body.atlas .kar-state.is-on { color: var(--ok); }
 body.atlas .kar-state b { color: inherit; font-weight: 700; }
 
-body.atlas .kar-switch {
-	display: inline-flex;
-	padding: 3px;
-	border-radius: 999px;
-	background: var(--surface-2);
-	border: 1px solid var(--line);
+body.atlas .kar-switch-form {
+	margin: 0;
 	flex: none;
 }
 
-body.atlas .kar-switch-form { margin: 0; }
-
-body.atlas .kar-switch-btn {
-	min-width: 58px;
-	height: 32px;
-	padding: 0 14px;
-	border: 0;
-	border-radius: 999px;
-	background: transparent;
-	color: var(--muted);
-	font: 650 13px/1 var(--font);
-	cursor: pointer;
+body.atlas .kar-send {
+	gap: 8px;
 }
 
-body.atlas .kar-switch-btn.is-current {
+body.atlas .kar-send .kloxo-switch-text {
+	min-width: 1.6em;
+	font-size: 13px;
+	font-weight: 650;
+	color: var(--ink);
+}
+
+body.atlas .kar-send-save {
+	margin-left: 8px;
+	height: 30px;
+	padding: 0 12px;
+	border: 0;
+	border-radius: 8px;
 	background: var(--btn-primary);
 	color: var(--btn-primary-ink);
-	cursor: default;
-}
-
-body.atlas .kar-switch-btn:disabled:not(.is-current) {
-	opacity: .45;
-	cursor: not-allowed;
+	font: 650 12.5px/1 var(--font);
+	cursor: pointer;
 }
 
 body.atlas .kar-grid {
@@ -270,7 +264,7 @@ body.atlas .kar-save {
 	padding: 0 14px;
 }
 
-body.atlas .kar-switch-btn:focus-visible,
+body.atlas .kar-send-save:focus-visible,
 body.atlas .kar-use:focus-visible,
 body.atlas .kar-del:focus-visible,
 body.atlas .kar-save:focus-visible,

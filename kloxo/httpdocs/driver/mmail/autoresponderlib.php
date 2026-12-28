@@ -317,11 +317,7 @@ class Autoresponder extends Lxdb
 			echo '<p class="kar-state">Sending is paused.</p>';
 		}
 		echo '</div>';
-		echo '<div class="kar-switch" role="group" aria-label="Sending">';
-		self::printActionForm('kar-off', $csrf, 'disable_autorespond', $on ? '' : ' is-current', 'Off', !$on);
-		$canOn = $items !== array();
-		self::printActionForm('kar-on', $csrf, 'enable_autorespond', $on ? ' is-current' : '', 'On', $on || !$canOn, !$canOn && !$on);
-		echo '</div>';
+		self::printSendSwitch($csrf, $on, $on || $items !== array());
 		echo '</header>';
 
 		echo '<div class="kar-grid">';
@@ -422,18 +418,28 @@ class Autoresponder extends Lxdb
 		}
 	}
 
-	static function printActionForm($id, $csrf, $subaction, $extraClass, $label, $current, $disabled = false)
+	static function printSendSwitch($csrf, $on, $canToggle)
 	{
 		$h = static function ($v) {
 			return htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 		};
+		$on = (bool) $on;
+		$canToggle = (bool) $canToggle;
+		$subaction = $on ? 'disable_autorespond' : 'enable_autorespond';
 		echo '<form method="post" action="/display.php" class="kar-switch-form">';
 		self::printHiddenBase($csrf);
 		echo '<input type="hidden" name="frm_action" value="update">';
 		echo '<input type="hidden" name="frm_subaction" value="' . $h($subaction) . '">';
-		echo '<button type="submit" id="' . $h($id) . '" class="kar-switch-btn' . $extraClass . '"'
-			. ($current ? ' aria-pressed="true"' : ' aria-pressed="false"')
-			. ($disabled || $current ? ' disabled' : '') . '>' . $h($label) . '</button>';
+		echo '<label class="kloxo-switch-row kar-send">';
+		echo '<input class="kloxo-switch" id="kar-send" role="switch" type="checkbox"'
+			. ($on ? ' checked' : '')
+			. ($canToggle ? ' onchange="this.form.submit()"' : ' disabled')
+			. ($canToggle ? '' : ' title="Save a reply first"')
+			. '>';
+		echo '<span class="kloxo-switch-text">' . ($on ? 'On' : 'Off') . '</span>';
+		echo '</label>';
+		echo '<noscript><button type="submit" class="kar-send-save"'
+			. ($canToggle ? '' : ' disabled') . '>Save</button></noscript>';
 		echo '</form>';
 	}
 

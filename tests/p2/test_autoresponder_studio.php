@@ -104,7 +104,13 @@ foreach ($needles as $n) {
 	}
 }
 if ($missing === array() && !str_contains($empty, 'First add some autoresponders')
-	&& str_contains($empty, 'id="kar-on"') && str_contains($empty, 'disabled')) {
+	&& str_contains($empty, 'id="kar-send"')
+	&& str_contains($empty, 'role="switch"')
+	&& str_contains($empty, 'name="frm_subaction" value="enable_autorespond"')
+	&& str_contains($empty, 'disabled')
+	&& !str_contains($empty, 'id="kar-on"')
+	&& !str_contains($empty, 'id="kar-off"')
+	&& !str_contains($empty, ' checked')) {
 	ok('empty desk shows the composer and keeps sending off');
 } else {
 	bad('empty desk shows the composer and keeps sending off', implode(', ', $missing));
@@ -147,7 +153,11 @@ if (str_contains($html, 'Sending <b>Away</b>')
 	&& str_contains($html, 'name="frm_mailaccount_c_autores_name" value="sale___news@hitpublish.ai"')
 	&& str_contains($html, 'name="frm_action" value="delete"')
 	&& str_contains($html, 'name="frm_accountselect" value="sale___news@hitpublish.ai"')
+	&& str_contains($html, 'id="kar-send"')
+	&& str_contains($html, ' checked')
 	&& str_contains($html, 'name="frm_subaction" value="disable_autorespond"')
+	&& !str_contains($html, 'id="kar-on"')
+	&& !str_contains($html, 'id="kar-off"')
 	&& str_contains($html, 'name="frm_autoresponder_c_rule"')
 	&& str_contains($html, '>sale</em>')) {
 	ok('saved replies escape text and post Use, Delete and Off through the existing fields');
@@ -162,7 +172,7 @@ if (str_contains($core, 'Autoresponder::printStudio')
 	&& str_contains($core, 'Autoresponder::redirectLegacyPages')
 	&& str_contains($htmlLib, 'atlas-autores.css')
 	&& str_contains($css, 'body.atlas .kloxo-ar')
-	&& str_contains($css, 'kar-switch')) {
+	&& str_contains($css, 'kar-send')) {
 	ok('list page prints the desk and Atlas loads its stylesheet');
 } else {
 	bad('list page prints the desk and Atlas loads its stylesheet');
