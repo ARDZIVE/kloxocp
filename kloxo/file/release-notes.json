@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122811",
+        "date": "2026-12-28",
+        "items": [
+            {
+                "subject": "Session: Update active session state with CSRF token, referer data, and timestamp",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122810",
         "date": "2026-12-28",
         "items": [
