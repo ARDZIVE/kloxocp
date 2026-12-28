@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122806",
+        "date": "2026-12-28",
+        "items": [
+            {
+                "subject": "Atlas: Replace top bar logout button with Font Awesome power-off icon",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122805",
         "date": "2026-12-28",
         "items": [

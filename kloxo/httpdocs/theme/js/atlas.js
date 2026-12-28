@@ -76,7 +76,7 @@
 		sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
 		moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/>',
 		help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.7 2.7 0 0 1 5.2 1c0 1.8-2.7 2.3-2.7 4"/><path d="M12 17.5h.01"/>',
-		logout: '<path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="m16 8 4 4-4 4M20 12H9"/>',
+		logout: '<path fill="currentColor" d="M288 0c0-17.7-14.3-32-32-32S224-17.7 224 0l0 256c0 17.7 14.3 32 32 32s32-14.3 32-32L288 0zM146.3 98.4c14.5-10.1 18-30.1 7.9-44.6s-30.1-18-44.6-7.9C43.4 92.1 0 169 0 256 0 397.4 114.6 512 256 512S512 397.4 512 256c0-87-43.4-163.9-109.7-210.1-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6c49.8 34.8 82.3 92.4 82.3 157.6 0 106-86 192-192 192S64 362 64 256c0-65.2 32.5-122.9 82.3-157.6z"/>',
 		grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
 		mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',
 		ticket: '<path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3v3Z"/><path d="M13 6v12"/>',
@@ -102,7 +102,9 @@
 		'chev-r': '<path d="m9 6 6 6-6 6"/>'
 	};
 	function ic(name, cls) {
-		return '<svg viewBox="0 0 24 24" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '>' + (P[name] || P.link) + '</svg>';
+		var box = name === 'logout' ? '0 0 512 512' : '0 0 24 24';
+		var klass = name === 'logout' ? ('at-fa' + (cls ? ' ' + cls : '')) : cls;
+		return '<svg viewBox="' + box + '" aria-hidden="true"' + (klass ? ' class="' + klass + '"' : '') + '>' + (P[name] || P.link) + '</svg>';
 	}
 	var SECTION_ICON = {
 		home: 'home', administration: 'users', resource: 'layers', advanced: 'sliders',
@@ -869,8 +871,7 @@
 		th.addEventListener('click', toggleTheme);
 		tools.appendChild(th);
 		if (model.logout) {
-			var lb = el('button', 'at-btn at-logout at-hide-sm', ic('logout'));
-			lb.type = 'button'; lb.title = model.logout.label; lb.setAttribute('aria-label', model.logout.label);
+			var lb = mkIconBtn('logout', model.logout.label, 'at-logout at-hide-sm');
 			lb.addEventListener('click', askLogout);
 			tools.appendChild(lb);
 		}
