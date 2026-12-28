@@ -943,7 +943,7 @@ class Ffile extends Lxclass
 			$bodyHtml .= '<p style="margin:6px 0">On disk: <code>' . $diskEsc . '</code>. '
 				. 'Each client has its own folder — admin archives are under '
 				. '<code>/home/kloxo/client/admin/__backup</code>.</p>';
-			$bodyHtml .= '<p style="margin:6px 0">Use <b>Backup Now</b> to create an archive here, '
+			$bodyHtml .= '<p style="margin:6px 0">Use <b>Schedule Backup</b> to create an archive here, '
 				. 'or the <b>Upload</b> tab / scp/SFTP into this folder, then '
 				. '<b>Restore From File</b> on Backup / Restore.</p>';
 		}

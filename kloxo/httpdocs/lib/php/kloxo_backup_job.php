@@ -310,7 +310,27 @@ final class KloxoBackupJob
 		$stages = self::readStages($account);
 		$empty['restorestage'] = $stages['restorestage'];
 		$empty['backupstage'] = $stages['backupstage'];
+		$queued = false;
+		$queueFile = __DIR__ . '/kloxo_backup_queue.php';
+		if (!class_exists('KloxoBackupQueue', false) && is_file($queueFile)) {
+			require_once $queueFile;
+		}
+		if (class_exists('KloxoBackupQueue', false)) {
+			$queued = KloxoBackupQueue::isPending($account);
+		}
 		$stage = (string) ($job['stage'] ?? '');
+		if ($queued && $stage !== 'doing' && $stage !== 'extract') {
+			$text = class_exists('KloxoBackupQueue', false)
+				? KloxoBackupQueue::pendingMessage($account)
+				: 'A scheduled backup will be done shortly during the day.';
+			$empty['scheduled'] = true;
+			$empty['kind'] = 'backup';
+			$empty['stage'] = 'scheduled';
+			$empty['text'] = $text;
+			$empty['backupstage'] = $stages['backupstage'] !== '' ? $stages['backupstage'] : 'scheduled';
+
+			return $empty;
+		}
 		$pid = (int) ($job['pid'] ?? 0);
 		$started = (int) ($job['started'] ?? 0);
 		$updated = (int) ($job['updated'] ?? 0);
@@ -477,6 +497,7 @@ final class KloxoBackupJob
 			'elapsed' => 0,
 			'restorestage' => '',
 			'backupstage' => '',
+			'scheduled' => false,
 			'step' => '',
 			'detail' => '',
 			'step_index' => 0,

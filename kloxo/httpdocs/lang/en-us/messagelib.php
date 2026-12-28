@@ -118,6 +118,7 @@ $__emessage['logwatch_not_installed'] = 'LogWatch is not installed.';
 $__emessage['logwatch_backend_failed'] = 'Could not reach the backend for LogWatch.';
 $__emessage['logwatch_failed'] = 'LogWatch failed: [%s]';
 $__emessage['backup_has_been_scheduled'] = 'Backup started in the background.';
+$__emessage['backup_scheduled'] = 'Backup scheduled. It will run in the background when the server load is low. An email is sent to the account address when it finishes.';
 $__emessage['backup_completed'] = 'Backup completed.';
 $__emessage['backup_failed'] = 'Backup failed: [%s]';
 $__emessage['update_scheduled'] = 'Update started in the background.';
@@ -295,7 +296,7 @@ $__information['resourceplan_addform__pre'] = "<p>You can set 'Resource Plan' he
 $__information['lxbackup_show__pre'] = "<p><b>A backup is a copy of this account</b> (for admin: everyone under you). It is not a copy of the whole server. The other machine must already have [%_programname_%] installed.</p>".
 	"<p><b>Saved:</b> panel records, website files, mail folders, customer databases, DKIM keys, Let's Encrypt files, and (admin) the mail database. Hostname, IPs, Switch Program and PHP versions are recorded so restore can apply them.</p>".
 	"<p><b>Not saved:</b> the panel itself, UFW, Fail2Ban, panel SSL, the recovery password.</p>".
-	"<p><b>Before you backup</b> (also on the Backup Now form): if you will restore on another server, match Switch Program (web, DNS, mail) and install the same PHP versions there first.</p>".
+	"<p><b>Before you backup</b> (also on the Schedule Backup form): if you will restore on another server, match Switch Program (web, DNS, mail) and install the same PHP versions there first.</p>".
 	"<p><b>After restore</b> (also on Restore From File): web, DNS, mail, DKIM, certificates and DNS IPs are applied automatically. Last Restore Status lists anything still for you.</p>".
 	"<p><b>You may still need to:</b></p>".
 	"<ol>".

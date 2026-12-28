@@ -1,0 +1,2 @@
+# On-demand Schedule Backup: start a queued account backup when the load is low.
+*/5 * * * * root /usr/bin/php /opt/kloxo/bin/common/backup-queue.php >/dev/null 2>&1

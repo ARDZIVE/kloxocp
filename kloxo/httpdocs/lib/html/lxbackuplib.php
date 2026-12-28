@@ -6,6 +6,9 @@ if (!class_exists('KloxoBackup', false)) {
 if (!class_exists('KloxoBackupJob', false)) {
 	include_once dirname(__DIR__) . '/php/kloxo_backup_job.php';
 }
+if (!class_exists('KloxoBackupQueue', false)) {
+	include_once dirname(__DIR__) . '/php/kloxo_backup_queue.php';
+}
 
 class lxbackup extends Lxdb
 {
@@ -39,7 +42,7 @@ class lxbackup extends Lxdb
 	static $__desc_prerestore_note_f = array("", "", "after_you_restore");
 
 	static $__acdesc_show = array("", "", "Backup / Restore");
-	static $__acdesc_update_backup = array("", "", "Backup Now");
+	static $__acdesc_update_backup = array("", "", "Schedule Backup");
 	static $__acdesc_update_restore = array("", "", "Restore");
 	static $__acdesc_update_ftp_conf = array("", "", "FTP Configuration");
 	static $__acdesc_update_schedule_conf = array("", "", "Schedule Configuration");
@@ -386,7 +389,11 @@ class lxbackup extends Lxdb
 		$vlist = array();
 		switch ($subaction) {
 			case "backup":
-				$vlist['prebackup_note_f'] = array('M', KloxoBackup::preBackupNotes());
+				$jobAccount = self::jobAccount($parent);
+				$pendingNote = ($jobAccount !== '' && KloxoBackupQueue::isPending($jobAccount))
+					? KloxoBackupQueue::pendingMessage($jobAccount)
+					: KloxoBackupQueue::READY_TEXT;
+				$vlist['prebackup_note_f'] = array('M', $pendingNote . ' ' . KloxoBackup::preBackupNotes());
 				$ftp = isset($this->ftp_server) ? trim((string) $this->ftp_server) : '';
 				if ($ftp !== '') {
 					$vlist['ftp_server'] = array('M', null);
@@ -423,7 +430,9 @@ class lxbackup extends Lxdb
 					$parent->backupExtraVar($vlist);
 				}
 
-				$vlist['__v_button'] = 'Backup Now';
+				$vlist['__v_button'] = ($jobAccount !== '' && KloxoBackupQueue::isPending($jobAccount))
+					? KloxoBackupQueue::pendingMessage($jobAccount)
+					: 'Schedule Backup';
 
 				break;
 
@@ -589,7 +598,7 @@ class lxbackup extends Lxdb
 
 	static function backupPropertyTabs()
 	{
-		// One tab: Backup / Restore. Backup Now, the archive list with upload, the schedule and
+		// One tab: Backup / Restore. Schedule Backup, the archive list with upload, the schedule and
 		// the FTP settings are all on that page (Atlas shows them as two views). File Manager and
 		// Upload remain reachable by link as the advanced pages; on them this tab is the way back.
 		return array(
@@ -893,7 +902,63 @@ class lxbackup extends Lxdb
 			throw new lxException($login->getThrow("file_already_exists"), '', $param['backup_to_file_f'] . ".tgz");
 		}
 
-		$this->updateBackupRestore($param, "backup");
+		$jobAccount = self::jobAccount($parent);
+		if ($jobAccount !== '' && KloxoBackupQueue::isPending($jobAccount)) {
+			throw new lxException(KloxoBackupQueue::pendingMessage($jobAccount));
+		}
+		if (method_exists($parent, 'checkIfLockedForAction') && $parent->checkIfLockedForAction('backup')) {
+			throw new lxException($login->getThrow('going_on'), '', 'backup');
+		}
+
+		try {
+			KloxoBackupQueue::schedule(
+				$parent->get__table(),
+				(string) $parent->nname,
+				(string) $param['backup_to_file_f'],
+				$param
+			);
+		} catch (Throwable $e) {
+			throw new lxException($e->getMessage() !== '' ? $e->getMessage() : 'Could not schedule the backup');
+		}
+
+		$this->backupstage = 'scheduled';
+		$this->metadbaction = 'writeonly';
+		$this->dbaction = 'update';
+		$this->write();
+		$this->dbaction = 'clean';
+
+		try {
+			rl_exec_get(null, 'localhost', array('lxbackup', 'kickBackupQueue'), array(), false);
+		} catch (Throwable $e) {
+			// The cron worker and the watchdog still pick the job up.
+			log_log('backup', 'schedule kick: ' . $e->getMessage());
+		}
+
+		$url = function_exists('kloxo_backup_result_url')
+			? kloxo_backup_result_url('success', 'backup_scheduled')
+			: (self::backupShowUrl() . (str_contains(self::backupShowUrl(), '?') ? '&' : '?')
+				. 'frm_smessage=backup_scheduled');
+		if (function_exists('kloxo_backup_panel_redirect')) {
+			kloxo_backup_panel_redirect($url);
+		}
+		global $gbl;
+		if (is_object($gbl)) {
+			$gbl->__no_debug_redirect = true;
+			$gbl->__this_redirect = $url;
+		}
+
+		return $param;
+	}
+
+	/** Root backend: start the queue worker and return at once. */
+	static function kickBackupQueue()
+	{
+		if (!class_exists('KloxoBackupQueue', false)) {
+			include_once dirname(__DIR__) . '/php/kloxo_backup_queue.php';
+		}
+		KloxoBackupQueue::kick();
+
+		return 'started';
 	}
 
 	function updateRestore_confirm_confirm($param)
@@ -1418,7 +1483,10 @@ class lxbackup extends Lxdb
 
 		$text2 = "$cprogname Backup Succeeded for '{$parent->nname}' to '{$tobackup}'";
 
-		lx_mail(null, $parent->contactemail, $text1, $text2 . "\n");
+		$mailTo = trim((string) ($parent->contactemail ?? ''));
+		if ($mailTo !== '') {
+			lx_mail(null, $mailTo, $text1, $text2 . "\n");
+		}
 		log_log("backup", "* " . $text1 . " - " . $text2);
 	}
 

@@ -1302,10 +1302,10 @@
 		});
 	}
 
-	/* Backup / Restore page. The legacy page printed the forms for Backup Now, Restore From File, Restore From FTP,
+	/* Backup / Restore page. The legacy page printed the forms for Schedule Backup, Restore From File, Restore From FTP,
 	   Schedule Configuration and FTP Configuration one under the other (plus separate File Manager / Upload tabs).
 	   This rebuilds it as one page with two views:
-	     Backup & Restore: a Backup Now card, and "Your backups": the archives on this server (restore, download, delete),
+	     Backup & Restore: a Schedule Backup card, and "Your backups": the archives on this server (restore, download, delete),
 	                        drag-and-drop upload, and Restore From FTP when an FTP server is set;
 	     Settings:          automatic backups (schedule) and the FTP copy.
 	   The legacy forms are moved, not rewritten (same fields, tokens and handlers); Restore fills the hidden Restore From
@@ -1943,7 +1943,7 @@
 	function buildBackupPage() {
 		if (doc.querySelector('.bk')) { return; }
 		var C = '.div_content ';
-		var fb = doc.querySelector(C + 'form[name^="backup_now"]');
+		var fb = doc.querySelector(C + 'form[name^="schedule_backup"], ' + C + 'form[name^="backup_now"]');
 		if (!fb || !fb.parentNode) { return; }
 		var fr = doc.querySelector(C + 'form[name^="restore_from_file"]');
 		var fp = doc.querySelector(C + 'form[name^="restore_from_ftp"]');
@@ -2039,9 +2039,9 @@
 		var mgrid = el('div', 'bk-main');
 		main.appendChild(mgrid);
 
-		// Backup Now
+		// Schedule Backup
 		bkTitleOf(fb);
-		var cB = bkCard('bk-backup', 'backup', 'Back up now', 'Make a new archive of this account');
+		var cB = bkCard('bk-backup', 'backup', 'Schedule backup', 'Queue a new archive of this account');
 		var noteB = bkFoldNote(fb);
 		['Last Backup Status', 'Upload Files To Remote Server'].forEach(function (k) { if (rb[k] && rb[k].parentNode) { rb[k].classList.add('bk-hide'); } });
 		bkRelabel(rb, 'Backup File Initial String', 'Name for this backup');
@@ -2050,6 +2050,40 @@
 		if (nameIn) { nameIn.setAttribute('autocomplete', 'off'); nameIn.placeholder = 'kloxo-' + (account || 'backup'); }
 		bkPlainRows(fb);
 		if (noteB) { fb.insertBefore(noteB, fb.querySelector(':scope > div[align="center"]')); }
+		var waitText = 'A scheduled backup will be done shortly during the day, depending on the server load, so other requests stay responsive.';
+		function paintSchedule(st) {
+			var btn = fb.querySelector('input[type="submit"], button[type="submit"]');
+			if (!btn) { return; }
+			var busy = !!(st && (st.scheduled || (st.running && st.kind === 'backup')));
+			var label = (st && st.text) ? String(st.text) : waitText;
+			if (!busy && /scheduled backup will be done shortly/i.test(String(btn.value || btn.textContent || ''))) {
+				busy = true;
+				label = String(btn.value || btn.textContent || waitText);
+			}
+			if (!busy && /scheduled/i.test(String(lastB || ''))) {
+				busy = true;
+				label = waitText;
+			}
+			btn.disabled = busy;
+			if (busy) {
+				if ('value' in btn) { btn.value = label; }
+				else { btn.textContent = label; }
+				btn.title = label;
+			} else if (!btn.dataset.bkLabel) {
+				btn.dataset.bkLabel = '1';
+				if ('value' in btn) { btn.value = 'Schedule Backup'; }
+			}
+		}
+		paintSchedule(null);
+		function pollSchedule() {
+			if (!win.fetch) { return; }
+			win.fetch('/theme/lbin/backup-status.php?account=' + encodeURIComponent(account), { credentials: 'same-origin', cache: 'no-store' })
+				.then(function (r) { return r.json(); })
+				.then(function (st) { if (st && st.ok) { paintSchedule(st); } })
+				.catch(function () {});
+		}
+		pollSchedule();
+		win.setInterval(pollSchedule, 5000);
 		cB.appendChild(fb);
 		mgrid.appendChild(cB);
 
@@ -2069,7 +2103,7 @@
 		body.appendChild(drop);
 		var list = el('ul', 'bk-files');
 		body.appendChild(list);
-		var empty = el('div', 'bk-empty', bkSvg('box', 'bk-ic') + '<b>No backups yet</b><span>Press Back up now, or drop an archive above.</span>');
+		var empty = el('div', 'bk-empty', bkSvg('box', 'bk-ic') + '<b>No backups yet</b><span>Press Schedule Backup, or drop an archive above.</span>');
 		body.appendChild(empty);
 		body.appendChild(el('div', 'bk-more',
 			'<a href="' + esc(upUrl) + '">Add from a link or FTP</a><span>\u00b7</span><a href="' + esc(fmUrl) + '">Open file manager</a>'));

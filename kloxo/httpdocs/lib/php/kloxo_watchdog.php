@@ -445,6 +445,50 @@ final class KloxoWatchdog
     }
 
     /**
+     * Start a queued Schedule Backup without waiting. The worker itself waits
+     * until the 1-minute load is below the CPU count.
+     */
+    private function runBackupQueue(): void
+    {
+        $script = $this->root . '/bin/common/backup-queue.php';
+        if (!is_file($script) || !$this->backupQueuePending()) {
+            return;
+        }
+        $php = '/usr/bin/php';
+        if (defined('PHP_BINARY') && is_string(PHP_BINARY) && PHP_BINARY !== '' && is_executable(PHP_BINARY)) {
+            $php = PHP_BINARY;
+        }
+        $systemd = '/usr/bin/systemd-run';
+        if (!is_executable($systemd)) {
+            return;
+        }
+        // --no-block returns at once. The backup itself may run for a long time.
+        $argv = [$systemd, '--quiet', '--collect', '--no-block', '--unit=kloxo-backup-queue-' . getmypid() . '-' . time(), $php, $script];
+        $null = ['file', '/dev/null', 'w'];
+        $p = @proc_open($argv, [0 => ['file', '/dev/null', 'r'], 1 => $null, 2 => $null], $pipes);
+        if (is_resource($p)) {
+            proc_close($p);
+        }
+    }
+
+    private function backupQueuePending(): bool
+    {
+        $home = '/home/kloxo/client';
+        foreach (glob($home . '/*/__backup/.kloxo-schedule.json') ?: [] as $file) {
+            if (is_file($file)) {
+                return true;
+            }
+        }
+        foreach (glob($this->root . '/var/backup-queue/*.json') ?: [] as $file) {
+            if (is_file($file)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Root: if nginx is the site server and a panel domain still lands on the
      * distro page or the Kloxo catch-all, install the include, rebuild vhosts,
      * and reload. DNSless Preview fetches that same nginx.
@@ -556,6 +600,7 @@ final class KloxoWatchdog
     {
         $this->runSitePhpJob();
         $this->runClientAddJobs();
+        $this->runBackupQueue();
         $this->ensureNginxVhosts();
         $cfg = self::config($this->root);
         $events = [];

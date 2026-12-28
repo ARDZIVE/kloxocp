@@ -536,11 +536,11 @@ check(str_contains($bak, "\$param['_accountselect'] = array('all')")
 	&& str_contains($bak, "\$gbl->__var_list_flag = false")
 	&& str_contains($bak, '__restore_flag = true'),
 	'restoreAccountInProcess defaults accounts=all and clears list-only flag');
-check(str_contains($bak, "rl_exec_get(null, 'localhost', array(\"lxbackup\", \"execbackupphp\")")
+check(str_contains($bak, "rl_exec_get(null, 'localhost', array('lxbackup', 'kickBackupQueue')")
 	&& str_contains($bak, "rl_exec_get(null, 'localhost', array(\"lxbackup\", \"startRestorephp\")")
 	&& str_contains($bak, 'function backendVersionSkewHint')
 	&& str_contains($bak, 'systemctl restart kloxo-backend'),
-	'Backup waits on the backend; Restore starts in the background and hints restart on slave_upgrading');
+	'Schedule Backup kicks the queue; Restore starts in the background and hints restart on slave_upgrading');
 check(str_contains($bak, 'mail after restore:')
 	|| (str_contains($bak, 'contactemail') && str_contains($bak, 'lx_mail')),
 	'client restore skips notify mail when contactemail is empty');
@@ -555,11 +555,14 @@ check(str_contains($bak, 'KloxoBackup::runBackup')
 	&& str_contains($bak, 'function restoreAccountInProcess')
 	&& str_contains($bak, 'function startRestorephp')
 	&& str_contains($bak, 'backup archive was not created'),
-	'Backup Now waits; Restore From File starts restore.php in the background');
-check(!str_contains($bak, 'backup_has_been_scheduled')
-	&& str_contains($bak, 'backup_completed')
-	&& str_contains($bak, 'KloxoBackup::runBackup'),
-	'Backup Now is not scheduled; it waits and reports completed or failed');
+	'Schedule Backup queues the job; Restore From File starts restore.php in the background');
+check(str_contains($bak, 'KloxoBackupQueue::schedule')
+	&& str_contains($bak, 'backup_scheduled')
+	&& str_contains($bak, 'function kickBackupQueue')
+	&& str_contains($bak, "array('lxbackup', 'kickBackupQueue')")
+	&& str_contains($bak, 'contactemail')
+	&& str_contains($bak, 'lx_mail'),
+	'Schedule Backup does not wait; the finished backup emails the account address');
 check(str_contains($kb = (string) file_get_contents($doc . '/lib/php/kloxo_backup.php'), 'function runBackup')
 	&& str_contains($kb, 'function launchBackup')
 	&& str_contains($kb, 'function runRestore')
@@ -787,8 +790,9 @@ check(str_contains($bak, 'KloxoBackup::unserializeMetadata')
 	&& str_contains((string) file_get_contents($doc . '/lib/html/lib.php'), 'KloxoBackup::unserializeMetadata'),
 	'restore metadata does not raw-unserialize kloxo.file');
 check(str_contains($bak, '$this->write();')
-	&& strpos($bak, '$this->write();') < strpos($bak, 'execbackupphp'),
-	'Backup Now writes the lxbackup row before starting backup.php');
+	&& str_contains($bak, 'KloxoBackupQueue::schedule')
+	&& strpos($bak, 'KloxoBackupQueue::schedule') < strpos($bak, 'kickBackupQueue'),
+	'Schedule Backup writes the queue before kicking the worker');
 check(str_contains($mysql, 'KloxoBackup::dumpMysql')
 	&& str_contains($mysql, 'KloxoBackup::restoreMysql')
 	&& str_contains($mysql, 'KloxoBackup::mysqlLoginForDump')

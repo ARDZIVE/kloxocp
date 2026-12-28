@@ -17,6 +17,7 @@
 
 	function onBackupPage() {
 		return !!(doc.querySelector('form[name^="restore_from_file"]')
+			|| doc.querySelector('form[name^="schedule_backup"]')
 			|| doc.querySelector('form[name^="backup_now"]')
 			|| doc.querySelector('.bk'));
 	}

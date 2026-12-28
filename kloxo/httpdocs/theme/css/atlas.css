@@ -1235,6 +1235,7 @@ body.atlas .bk-form div[style*="background:#eee" i] {
 	background: transparent !important; border-top: 0 !important;
 }
 body.atlas .bk-form div[style*="background:#eee" i] > :is(input[type="submit"], input[type="button"]) { flex: 1 1 auto; min-height: 38px; }
+body.atlas .bk-backup .bk-form input[type="submit"]:disabled { opacity: .78; cursor: not-allowed; white-space: normal; line-height: 1.35; height: auto; padding-top: 8px; padding-bottom: 8px; }
 body.atlas .bk-form div[style*="background:#eee" i] > input.submitbutton:first-of-type { box-shadow: 0 8px 18px -10px var(--bk-tone); }
 body.atlas .bk-sched-off:is(div) ~ div:has(select, input[type="text"]) { opacity: .5; }
 
@@ -1416,6 +1417,12 @@ html body.atlas .bk .bk-form div[style*="background:#eee" i] {
 	background: var(--surface-2) !important; border-top: 1px solid var(--line) !important;
 }
 html body.atlas .bk .bk-form div[style*="background:#eee" i] > :is(input[type="submit"], input[type="button"]) { flex: 0 0 auto; order: 3; min-height: 36px; padding: 0 16px !important; border-radius: 8px !important; box-shadow: none; font-size: 13.5px; font-weight: 600; }
+/* The scheduled-backup label is a full sentence. Keep it inside the card and wrap it. */
+html body.atlas .bk .bk-backup .bk-form div[style*="background:#eee" i] > input[type="submit"]:disabled {
+	flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
+	white-space: normal; line-height: 1.4 !important; height: auto; min-height: 36px;
+	padding: 8px 12px !important; text-align: center; overflow: visible;
+}
 html body.atlas .bk .bk-form div[style*="background:#eee" i] > input.submitbutton:first-of-type { box-shadow: none; }
 html body.atlas .bk .bk-form .kloxo-ftptest-btn { order: 2; min-height: 36px; margin: 0; border-radius: 8px; border-color: var(--btn-border); color: var(--btn-text); background: var(--surface); font-weight: 600; }
 html body.atlas .bk .bk-form .kloxo-ftptest-btn:hover:not([disabled]) { background: var(--btn-ghost-hover); }

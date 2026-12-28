@@ -115,7 +115,11 @@ function backup_main()
 		$backup->backupstage = "Failed due to: {$mess}";
 		print("Backup failed due to: {$mess}\n");
 		if (isset($object->contactemail) && is_string($object->contactemail) && $object->contactemail !== '') {
-			@mail($object->contactemail, "Backup Failed..", "Backup Failed for {$object->nname} with the Message {$mess}");
+			if (function_exists('lx_mail')) {
+				lx_mail(null, $object->contactemail, 'Backup failed for ' . $object->nname, "Backup failed for {$object->nname}: {$mess}\n");
+			} else {
+				@mail($object->contactemail, "Backup Failed..", "Backup Failed for {$object->nname} with the Message {$mess}");
+			}
 		}
 	}
 

@@ -687,7 +687,7 @@
 			else {
 				var bkLink = null;
 				A.items().forEach(function (it) { if (!bkLink && it.label === 'Backup / Restore') { bkLink = it; } });
-				bs.innerHTML = bkLink ? '<a href="' + A.esc(A.realHref(bkLink.a) || '#') + '">Back up now</a>' : 'No backup found';
+				bs.innerHTML = bkLink ? '<a href="' + A.esc(A.realHref(bkLink.a) || '#') + '">Schedule backup</a>' : 'No backup found';
 			}
 		}
 		paintHelloHealth();

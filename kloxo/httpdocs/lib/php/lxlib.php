@@ -1734,7 +1734,7 @@ function kloxo_toast_kind($key, $channel = 'info')
 	} elseif ($ch === 's') {
 		$ch = 'info';
 	}
-	if (preg_match('/success|successfully|added_successfully|deleted_successfully|enabled_successfully|disabled_successfully|restarted_successfully|backup_completed|restore_completed|restore_started|file_uploaded|file_zipped|ufw_rule_added|f2b_whitelisted|deleted|updated|created|completed|logwatch_report_emailed|logwatch_settings_saved|password_sent|mis_changed|switch_done/', $k) === 1) {
+	if (preg_match('/success|successfully|added_successfully|deleted_successfully|enabled_successfully|disabled_successfully|restarted_successfully|backup_completed|backup_scheduled|restore_completed|restore_started|file_uploaded|file_zipped|ufw_rule_added|f2b_whitelisted|deleted|updated|created|completed|logwatch_report_emailed|logwatch_settings_saved|password_sent|mis_changed|switch_done/', $k) === 1) {
 		return 'success';
 	}
 	if (preg_match('/warn|not_set|not_correct|expire|license_will_expire|security_warning|limit|mail_setup_required|upload_file_too_large|upload_saving_refresh/', $k) === 1) {
@@ -3799,7 +3799,8 @@ function kloxo_is_long_backend_update(): bool
 		return false;
 	}
 
-	return in_array($sub, array('backup', 'restore_confirm_confirm', 'restore_confirm', 'restore'), true);
+	// Schedule Backup returns at once. Restore Next / Finish still wait.
+	return in_array($sub, array('restore_confirm_confirm', 'restore_confirm', 'restore'), true);
 }
 
 /**
@@ -3820,7 +3821,7 @@ function kloxo_is_restore_panel_request(): bool
 	$action = strtolower((string) ($ghtml->frm_action ?? ''));
 	$sub = strtolower((string) ($ghtml->frm_subaction ?? ''));
 	if ($action === 'update'
-		&& in_array($sub, array('backup', 'restore', 'restore_confirm', 'restore_confirm_confirm'), true)) {
+		&& in_array($sub, array('restore', 'restore_confirm', 'restore_confirm_confirm'), true)) {
 		return $class === '' || $class === 'lxbackup';
 	}
 	if ($action === 'updateform'
@@ -6587,7 +6588,7 @@ function kloxo_backup_action_label($sa)
 	static $map = array(
 		'ftp_conf' => 'FTP Configuration',
 		'schedule_conf' => 'Schedule Configuration',
-		'backup' => 'Backup Now',
+		'backup' => 'Schedule Backup',
 		'restore' => 'Restore',
 		'restore_from_file' => 'Restore From File',
 		'restore_from_ftp' => 'Restore From FTP',
@@ -6645,7 +6646,7 @@ function kloxo_backup_page_tab_label($str, $url)
 		return 'Restore From FTP';
 	}
 	if ($sa === 'backup' && $act !== 'show' && $act !== '') {
-		return 'Backup Now';
+		return 'Schedule Backup';
 	}
 	if ($isBackupUrl && !$isFfile && ($act === 'show' || $act === '') && ($sa === '' || $sa === 'show')) {
 		return 'Backup / Restore';
@@ -6906,20 +6907,21 @@ function kloxo_content_tab_label($str, $url = '')
 	}
 	static $backupKeys = array(
 		'backup' => 'Backup / Restore',
-		'backup_now' => 'Backup Now',
+		'backup_now' => 'Schedule Backup',
+		'schedule_backup' => 'Schedule Backup',
 		'ftp_configuration' => 'FTP Configuration',
 		'schedule_configuration' => 'Schedule Configuration',
 		'restore_from_file' => 'Restore From File',
 		'restore_from_ftp' => 'Restore From FTP',
 		'Update_ftp_conf' => 'FTP Configuration',
 		'Update_schedule_conf' => 'Schedule Configuration',
-		'Update_backup' => 'Backup Now',
+		'Update_backup' => 'Schedule Backup',
 		'Update_restore' => 'Restore',
 		'Update_restore_from_file' => 'Restore From File',
 		'Update_restore_from_ftp' => 'Restore From FTP',
 		'Update _ftp_conf' => 'FTP Configuration',
 		'Update _schedule_conf' => 'Schedule Configuration',
-		'Update _backup' => 'Backup Now',
+		'Update _backup' => 'Schedule Backup',
 		'Update _restore' => 'Restore',
 		'Update _restore_from_file' => 'Restore From File',
 		'Update _restore_from_ftp' => 'Restore From FTP',

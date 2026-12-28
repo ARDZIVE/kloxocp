@@ -1116,7 +1116,10 @@ $gbl = new stdClass();
 $mysqldbIsDl = function_exists('kloxo_is_file_download') && kloxo_is_file_download();
 $mysqldbNotLong = function_exists('kloxo_is_long_backend_update') && !kloxo_is_long_backend_update();
 $ghtml->frm_o_o = array(array('class' => 'lxbackup', 'nname' => 'client-admin'));
-$lxbackupIsLong = function_exists('kloxo_is_long_backend_update') && kloxo_is_long_backend_update();
+$lxbackupIsLong = function_exists('kloxo_is_long_backend_update') && !kloxo_is_long_backend_update();
+$ghtml->frm_subaction = 'restore';
+$lxbackupRestoreLong = function_exists('kloxo_is_long_backend_update') && kloxo_is_long_backend_update();
+$lxbackupIsLong = $lxbackupIsLong && $lxbackupRestoreLong;
 $lxbackupNotDl = function_exists('kloxo_is_file_download') && !kloxo_is_file_download();
 $ghtml = $prevGhtmlBak;
 $gbl = $prevGblBak;
@@ -2563,7 +2566,8 @@ $bakTabCount = is_array($bakForced) ? count($bakForced) : 0;
 $bakFormOk = is_array($bakForms['backup'] ?? null)
 	&& array_key_exists('upload_to_ftp', $bakForms['backup'])
 	&& array_key_exists('backup_to_file_f', $bakForms['backup'])
-	&& ($bakForms['backup']['__v_button'] ?? '') === 'Backup Now'
+	&& (($bakForms['backup']['__v_button'] ?? '') === 'Schedule Backup'
+		|| str_contains((string) ($bakForms['backup']['__v_button'] ?? ''), 'scheduled backup'))
 	&& is_array($bakForms['restore_from_file'] ?? null)
 	&& array_key_exists('backup_from_file_f', $bakForms['restore_from_file'])
 	&& ($bakForms['restore_from_file']['__v_button'] ?? '') === 'Start Restore Process'
@@ -2601,7 +2605,7 @@ if (($bakProp[0] ?? '') === 'a=show'
 	&& $bakFtpFull === 'FTP Configuration'
 	&& $bakSched === 'Schedule Configuration'
 	&& $bakSchedFull === 'Schedule Configuration'
-	&& $bakNow === 'Backup Now'
+	&& $bakNow === 'Schedule Backup'
 	&& $bakFile === 'Restore From File'
 	&& $bakFtpRest === 'Restore From FTP'
 	&& $bakBrowse === 'File Manager'
@@ -2750,7 +2754,7 @@ try {
 $bakFive = str_contains($bakTabHtml, 'Backup / Restore')
 	&& !str_contains($bakTabHtml, 'FTP Configuration')
 	&& !str_contains($bakTabHtml, 'Schedule Configuration');
-$bakShowOk = str_contains($bakShowHtml, 'Backup Now')
+$bakShowOk = str_contains($bakShowHtml, 'Schedule Backup')
 	&& str_contains($bakShowHtml, 'frm_lxbackup_c_backup_to_file_f')
 	&& str_contains($bakShowHtml, 'Restore From File')
 	&& str_contains($bakShowHtml, 'frm_lxbackup_c_backup_from_file_f')
@@ -2782,9 +2786,9 @@ $bakImplode = str_contains($bakSrc, 'KloxoBackup::runRestore')
 	&& str_contains((string) file_get_contents($doc . '/lib/html/lib.php'), 'method_exists($session, \'write\')')
 	&& str_contains($bakLib, "icon_name");
 if ($bakRenderErr === '' && $bakFive && $bakShowOk && $bakFtpOk && $bakSchedOk && $bakFmOk && $bakUpOk && $bakImplode) {
-	ok('Backup/Restore pages render Backup Now, FTP, Schedule, File Manager and Upload');
+	ok('Backup/Restore pages render Schedule Backup, FTP, Schedule, File Manager and Upload');
 } else {
-	bad('Backup/Restore pages render Backup Now, FTP, Schedule, File Manager and Upload',
+	bad('Backup/Restore pages render Schedule Backup, FTP, Schedule, File Manager and Upload',
 		($bakRenderErr !== '' ? $bakRenderErr : '')
 			. ' tabs=' . ($bakFive ? '1' : '0')
 			. ' show=' . ($bakShowOk ? '1' : '0')

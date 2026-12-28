@@ -39,7 +39,7 @@
 	var MAX_AGE = 3 * 60 * 1000;
 	// Absolute failsafe for a hung request; hide so the UI is not stuck forever.
 	var MAX_WAIT = 3 * 60 * 1000;
-	// Backup Now / Restore run synchronously on the server and can take many minutes.
+	// Restore can take many minutes. Schedule Backup returns at once.
 	var LONG_WAIT = 90 * 60 * 1000;
 	var DEFAULT_TEXT = 'Please wait...';
 	// Quick pages: short delay so light navigations never flash the modal.
@@ -90,7 +90,7 @@
 	}
 
 	function isLongSrc(src) {
-		return /(?:frm_subaction|frm_action|sa)=(backup|restore(?:_confirm(?:_confirm)?)?)/i.test(String(src || ''))
+		return /(?:frm_subaction|frm_action|sa)=(restore(?:_confirm(?:_confirm)?)?)/i.test(String(src || ''))
 			|| /restore_confirm/i.test(String(src || ''));
 	}
 
@@ -468,6 +468,9 @@
 		}
 		if (/restore/i.test(s)) {
 			return 'Restoring...';
+		}
+		if (/sa=backup|subaction=backup/i.test(s)) {
+			return 'Scheduling backup...';
 		}
 		if (/backup/i.test(s)) {
 			return 'Running backup...';

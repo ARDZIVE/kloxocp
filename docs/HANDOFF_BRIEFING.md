@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122812**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122813**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -1083,7 +1083,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122812 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122813 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1357,7 +1357,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Backup / Restore has exactly five content tabs **Backup / Restore**,
    **FTP Configuration**, **Schedule Configuration**, **File Manager**,
    **Upload** (`lxbackup::backupPropertyTabs` forced). Show page sections:
-   Backup Now, Restore From File, Restore From FTP. Clicking **FTP Configuration**
+   Schedule Backup, Restore From File, Restore From FTP. Clicking **FTP Configuration**
    or **Schedule Configuration** keeps `frm_o_o` lxbackup path (`getFullUrl` falls
    back to `__http_vars`) so the tab is selected. FTP form matches Kloxo-MR
    (FTP Server / Username / Password / Directory / upload flags / Upload Type
@@ -1428,7 +1428,8 @@ Work in this order. Keep every change small, tested and committed separately. Do
     The user can leave the page; restore keeps running, and coming back shows
     the latest step. Other panel pages are not blocked by a restore modal.
     Status poll only reads the job file. Opening the archive (Next) still
-    waits, and Backup Now still waits. Tested: `tests/p2/test_backup_job.php`.
+    waits. Schedule Backup queues the job and returns at once; the root worker
+    starts the backup when the server load is low. Tested: `tests/p2/test_backup_job.php`.
     A live multi-GB restore on Ubuntu is **UNVERIFIED**.
     `extractArchive` no longer loads every member into PHP/`argv` (multi-GB
     Kloxo-MR restores hit ARG_MAX and hung on `tar -tv` of the whole stream):
@@ -1505,7 +1506,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
     while the archive was still/never in `__backup`; grace is size-scaled and
     uses `upload_saving_refresh`; Backup FM shows the on-disk path; `*.uploading.*`
     sidecars are promoted on list. Each client has its own
-    `/home/kloxo/client/<name>/__backup`. Live Backup Now / Restore From File /
+    `/home/kloxo/client/<name>/__backup`. Live Schedule Backup / Restore From File /
     File Manager listing after deploy is **UNVERIFIED**.
     Restore From File detects a cPanel account backup and converts it to a
     Kloxo pack before the existing restore (`KloxoCpanel`,
@@ -1515,6 +1516,33 @@ Work in this order. Keep every change small, tested and committed separately. Do
     dropped with `find -delete`. A database imported in the object loop is
     not imported again. A finished cPanel conversion is reused. Live Ubuntu
     timing is **UNVERIFIED**.
+    On-demand account backup for admin, reseller and client is **Schedule Backup**
+    (`lxbackup::updateBackup`, `KloxoBackupQueue` in `lib/php/kloxo_backup_queue.php`).
+    The button is never Backup Now. One job per account is stored in
+    `__backup/.kloxo-schedule.json`, or `var/backup-queue/<account>.json` when that
+    folder cannot be written. A second schedule is refused. While a job is queued
+    or running the button is disabled and reads "A scheduled backup will be done
+    shortly during the day, depending on the server load, so other requests stay
+    responsive." The root worker `bin/common/backup-queue.php` starts one backup
+    at a time when the 1-minute load is at or below the CPU count; after 4 hours
+    it allows up to 1.5 times the CPU count, and after 8 hours it starts anyway.
+    The backup runs with `nice` and idle `ionice` when those tools exist. Cron
+    `/etc/cron.d/kloxo-backup-queue` runs every 5 minutes, `kloxocp upcp` copies
+    that file, and the watchdog starts the worker with `systemd-run --no-block`.
+    The recurring Settings schedule (daily/weekly/monthly) is unchanged. A finished
+    backup emails the account `contactemail` when that address is set; an empty
+    address is skipped. MySQL Database Backup Now stays a separate dump download.
+    Tested: `tests/p2/test_backup_queue.php` (22 checks, fake load and runner),
+    `test_backup.php`, `test_atlas.php`, `test_watchdog.php`. Sandbox panel:
+    admin and client `aklorcom` Backup / Restore show Schedule Backup; with a
+    queued admin job the button was disabled and the full wait sentence stayed
+    inside the card at desktop and 390px; clearing the queue restored the
+    Schedule Backup label. The Before you back up note says the backup runs in
+    the background and an email is sent when it finishes. A Schedule Backup POST
+    on this Mac failed because `/home/kloxo` cannot be created here. NOT verified:
+    a successful schedule on Ubuntu, the load gate on a real server, cron,
+    watchdog, the background backup itself, the email leaving the server, a
+    reseller login, and the client's own login.
    Mail Server Settings has exactly three content tabs **Mail Server Settings**
    (selected on `sa=update`), **SMTP Protection** (was Spamdyke), **Whitelist IPs**
    (`ServerMail::servermailPropertyTabs` forced); Switch To Another via
@@ -1752,7 +1780,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122812**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122813**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
