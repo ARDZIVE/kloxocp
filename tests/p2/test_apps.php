@@ -707,6 +707,32 @@ check('pipeline: a later publish failure keeps .well-known, removes installed fi
 	json_encode(array($threw?->errorCode, $left, $calls)));
 KloxoApps::$catalogDir = $prevCatUndo;
 
+$regBefore = KloxoAppsRegistry::$path;
+$lockDir = $tmp . '/nowrite-reg';
+@mkdir($lockDir, 0755, true);
+KloxoAppsRegistry::$path = $lockDir . '/apps.json';
+chmod($lockDir, 0555);
+$calls = array();
+$req = $mkReq('regfail');
+$regThrow = null;
+try {
+	KloxoApps::install($req, $deps);
+} catch (Throwable $regThrow) {
+}
+chmod($lockDir, 0755);
+$dropped = array_values(array_filter($calls, static fn($c) => $c[0] === 'dropDb'));
+$left = tree_files($req['docroot']);
+$appLeft = array_values(array_filter($left, static fn($p) => $p !== 'regfail'));
+check('pipeline: a failed registry write leaves no files and no database',
+	$regThrow !== null
+	&& $appLeft === array()
+	&& !is_file($req['docroot'] . '/regfail/index.php')
+	&& !is_file($req['docroot'] . '/regfail/config.php')
+	&& count($dropped) === 1
+	&& KloxoAppsRegistry::all() === array(),
+	json_encode(array($regThrow?->getMessage(), $left, $calls)));
+KloxoAppsRegistry::$path = $regBefore;
+
 foreach (array(
 	'domain with a path' => array('domain' => 'example.com/../x'),
 	'root as unix user' => array('unix_user' => 'root'),
