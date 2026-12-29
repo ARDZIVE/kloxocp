@@ -22,7 +22,7 @@ Caveats:
 | Backups | Local, FTP, SFTP, S3-compatible; scheduled; restore per user | Local + FTP; schedule exists; no SFTP/S3; restore verified only with fake mysqldump |
 | Automation | Full CLI and REST API with access keys | `kloxocp` operator CLI; only a legacy `webcommand` endpoint (add client) with a shared key |
 | Login security | 2FA (TOTP), API access keys, per-user IP allow-list | Argon2id + forced password change + Fail2Ban; no 2FA |
-| App installers | One-click WordPress etc. | Easy Installer deliberately disabled (security C5) |
+| App installers | One-click WordPress etc. | Click Install: JSON manifests, pinned checksums, JSON registry; install, remove, backup, restore, upgrade, clone. The old Easy Installer stays disabled (C5). Live Ubuntu UNVERIFIED |
 | Multi-PHP | Per-domain PHP versions, tested | Done in code (Sury repo, per-domain FPM pools); live install UNVERIFIED |
 | CI | Automated builds/tests on real distros | Only php-cli tests on a dev machine; no CI, no VM matrix |
 
@@ -85,8 +85,11 @@ The briefing says do not expose the legacy PHP publicly.
 - Weekly VM job: fresh install, update from N-1, forced failure and rollback, on 24.04 and 26.04.
 
 ### Step 8: convenience features
-- App installers (WordPress first) done as a small, pinned, checksum-verified download run as the
-  site user. Only after Step 2; the Easy Installer was disabled for a reason (C5).
+- Click Install is in the tree: JSON manifests with a pinned https URL and SHA-256, a JSON registry
+  (`etc/conf/apps-installed.json`), and file work as the site user. Remove, backup, restore, upgrade
+  and clone are implemented; a weekly job reports newer upstream versions for review and does not
+  change the pins. The old Easy Installer stays disabled (C5). Live install on Ubuntu is UNVERIFIED.
+  See `docs/CLICK_INSTALL.md`.
 - Webmail, DNS clustering, extra FTP/SFTP options as demand shows.
 
 ## Definition of "peer of Hestia"

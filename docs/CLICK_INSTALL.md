@@ -1,0 +1,39 @@
+# Click Install
+
+Click Install puts a catalog app on a domain. It replaces the old Easy Installer, which stays
+disabled (security item C5): no customer-supplied URL, no HTTP download, no unpack by root inside
+a customer folder.
+
+## Design
+
+- **JSON manifests.** Each app is `kloxo/file/apps/<id>/manifest.json` plus the templates and
+  scripts named in that file. The catalog is in the repository. There is no remote catalog.
+- **Pinned versions.** Every manifest names one version, an `https` download URL and a SHA-256.
+  The download is refused when the hash does not match.
+- **JSON registry.** Installed apps are listed in `etc/conf/apps-installed.json`. The file stores
+  the install id, domain, folder, created names, private directory and the previous document root.
+  It does not store the admin password.
+- **Site user.** Download placement, undo, backup, restore, upgrade and clone run as the site's
+  Unix user. Root does not write or delete inside the customer folder.
+
+## What the panel can do
+
+From Domain Home → Click Install, after the login, the CSRF token and `KloxoAppsJobs::mayManage()`:
+
+- Install into an empty folder (or the domain root when the manifest allows it).
+- Remove a recorded install after confirmation. Old records without a `created` list refuse to
+  delete files when the folder holds anything besides `.well-known` and `cgi-bin`.
+- Back up the files, the private directory and the app database outside the web root (mode 0600),
+  and restore that backup. Restore refuses `..`, absolute paths and links.
+- Upgrade: back up first, download the pinned archive, keep the manifest `keep` paths, run the
+  app upgrade script, and restore the backup if the site does not answer.
+- Clone the files and the database into an empty folder of the same site user, then rewrite the
+  config and the site URL.
+
+A weekly cron job (`kloxo/file/cron/kloxo-app-updates`) writes `log/apps-updates.json`. Newer
+upstream versions are shown for review. The job does not change a pinned manifest and does not
+upgrade an installed app.
+
+Live install, remove, backup, upgrade and clone on Ubuntu are UNVERIFIED. The behaviour above is
+covered by `tests/p2/test_apps.php` and `tests/p2/test_apps_jobs.php` with fake databases and
+local archives.
