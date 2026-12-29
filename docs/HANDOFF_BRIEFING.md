@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122901**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122902**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -1109,7 +1109,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122901 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122902 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1769,7 +1769,13 @@ Work in this order. Keep every change small, tested and committed separately. Do
    change is **UNVERIFIED**.
    **Limit / Domain Features:** Domain Home no longer has a Limit /
    Domain Features tile. A typed `sa=limit` URL on a domain answers
-   “Domain Features has been removed.” Client Limit stays for the parent
+   “Domain Features has been removed.” Hotlink Protection is on Domain
+   Home only when Switch Program Web is Apache: saving it writes Apache
+   `.htaccess` rewrite rules, and Nginx does not read those. A typed Nginx
+   URL is refused (`tests/p2/test_hotlink_nginx.php`). Checked in the
+   sandbox panel (aklor.com and example.test Domain Home: no Hotlink tile;
+   typed URL and save POST refuse). Apache Domain Home and live Ubuntu
+   **UNVERIFIED**. Client Limit stays for the parent
    (admin) viewing a client, and stays hidden on the client’s own Home.
    Resource Plan add/edit, client Limit and Add Client no longer offer
    mailing lists, FastCGI children, Can Run Stats Program, Enable CGI,
@@ -1822,7 +1828,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122901**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122902**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

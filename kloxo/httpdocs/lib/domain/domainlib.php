@@ -1685,7 +1685,12 @@ class Domaind extends DomainBase
 	//	$alist[] = "a=list&c=webindexdir_a";
 
 		$alist[] = "n=web&a=list&c=dirprotect";
-		$alist['__v_dialog_hotlink'] = "n=web&a=updateform&sa=hotlink_protection";
+		$hotServer = (isset($this->syncserver) && is_string($this->syncserver) && $this->syncserver !== '')
+			? $this->syncserver : 'localhost';
+		if (class_exists('Web', false) && method_exists('Web', 'hotlinkOnApache')
+			&& Web::hotlinkOnApache($hotServer)) {
+			$alist['__v_dialog_hotlink'] = "n=web&a=updateform&sa=hotlink_protection";
+		}
 		$alist['__v_dialog_ipblock'] = "n=web&a=updateform&sa=blockip";
 
 	/*

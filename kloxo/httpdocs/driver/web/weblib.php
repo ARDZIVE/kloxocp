@@ -1242,6 +1242,70 @@ class Web extends Lxdb
 		// PHPinfo is the in-panel page. New account homes stay without kloxoscript.
 	}
 
+	/**
+	 * Hotlink Protection writes Apache .htaccess rewrite rules.
+	 * Nginx does not read those files. The Domain Home tile is shown
+	 * when the site server is Apache.
+	 *
+	 * @param mixed $server
+	 */
+	static function hotlinkOnApache($server = null): bool
+	{
+		$name = '';
+		try {
+			if (!class_exists('serverweb', false)) {
+				$lib = dirname(__FILE__) . '/serverweblib.php';
+				if (is_file($lib)) {
+					include_once $lib;
+				}
+			}
+			if (class_exists('serverweb', false)
+				&& is_string(serverweb::$webDriverOverride)
+				&& serverweb::$webDriverOverride !== '') {
+				return serverweb::normalizeWebDriverName(serverweb::$webDriverOverride) === 'apache';
+			}
+			$srv = (is_string($server) && $server !== '' && $server !== 'pserver-localhost')
+				? $server : 'localhost';
+			global $gbl;
+			if (is_object($gbl) && method_exists($gbl, 'getSyncClass')) {
+				$got = $gbl->getSyncClass(null, $srv, 'web');
+				if (is_string($got) && $got !== '') {
+					$name = $got;
+				}
+			}
+			if ($name === '' && class_exists('serverweb', false)
+				&& is_callable(array('serverweb', 'readLocalSlaveWebDriver'))) {
+				$name = (string) serverweb::readLocalSlaveWebDriver();
+			}
+			if (class_exists('serverweb', false)
+				&& is_callable(array('serverweb', 'normalizeWebDriverName'))) {
+				return serverweb::normalizeWebDriverName($name) === 'apache';
+			}
+		} catch (Throwable $e) {
+		}
+		$n = strtolower(trim($name));
+
+		return $n === 'apache' || $n === 'apache2' || $n === 'httpd';
+	}
+
+	function refuseHotlinkOnNginx(): void
+	{
+		$server = (isset($this->syncserver) && is_string($this->syncserver))
+			? $this->syncserver : 'localhost';
+		if (!self::hotlinkOnApache($server)) {
+			throw new lxException('Hotlink Protection is available when Web is Apache.', '');
+		}
+	}
+
+	function update($subaction, $param)
+	{
+		if ($subaction === 'hotlink_protection') {
+			$this->refuseHotlinkOnNginx();
+		}
+
+		return parent::update($subaction, $param);
+	}
+
 	function createDir()
 	{
 		global $gbl, $sgbl, $login, $ghtml;
@@ -1908,7 +1972,9 @@ class Web extends Lxdb
 				$alist['property'][] = "a=updateform&sa=run_stats";
 				break;
 			case 'hotlink_protection':
-				$alist['property'][] = "a=updateform&sa=hotlink_protection";
+				if (self::hotlinkOnApache(isset($this->syncserver) ? $this->syncserver : null)) {
+					$alist['property'][] = "a=updateform&sa=hotlink_protection";
+				}
 				break;
 			case 'blockip':
 				$alist['property'][] = "a=updateform&sa=blockip";
@@ -2223,6 +2289,10 @@ class Web extends Lxdb
 
 		if ($subaction === 'stats_protect') {
 			throw new lxException('This page has been removed.', '');
+		}
+
+		if ($subaction === 'hotlink_protection') {
+			$this->refuseHotlinkOnNginx();
 		}
 
 		switch ($subaction) {

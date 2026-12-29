@@ -291,6 +291,11 @@ if php "$HERE/test_no_appearance.php"; then
 else
   bad "test_no_appearance.php"
 fi
+if php "$HERE/test_hotlink_nginx.php"; then
+  ok "test_hotlink_nginx.php"
+else
+  bad "test_hotlink_nginx.php"
+fi
 if php "$HERE/test_no_lxguard.php"; then
   ok "test_no_lxguard.php"
 else

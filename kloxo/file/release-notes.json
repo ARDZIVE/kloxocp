@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122902",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Web: Restrict Hotlink Protection to Apache web server and add regression test",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122901",
         "date": "2026-12-29",
         "items": [

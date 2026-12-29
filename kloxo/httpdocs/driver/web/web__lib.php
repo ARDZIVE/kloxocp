@@ -1750,7 +1750,13 @@ class web__ extends lxDriverClass
 					break;
 
 				case "hotlink_protection":
-					$this->createHotlinkHtaccess();
+					$hotServer = (is_object($this->main) && isset($this->main->syncserver)
+						&& is_string($this->main->syncserver))
+						? $this->main->syncserver : 'localhost';
+					if (class_exists('Web', false) && method_exists('Web', 'hotlinkOnApache')
+						&& Web::hotlinkOnApache($hotServer)) {
+						$this->createHotlinkHtaccess();
+					}
 					break;
 
 				case "enable_php_flag":
