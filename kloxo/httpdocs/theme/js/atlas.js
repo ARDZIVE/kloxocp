@@ -729,9 +729,11 @@
 	}
 	function showDialog(title, bodyHtml, buttons, wide) {
 		var card = dlg.firstChild;
+		card.classList.remove('at-logout-dlg');
 		card.style.width = wide ? 'min(42rem, 100%)' : 'min(30rem, 100%)';
-		card.innerHTML = '<div class="at-dlg-h"><h2>' + esc(title) + '</h2><button type="button" class="at-ib" data-close aria-label="Close">' + ic('x') + '</button></div>' +
+		card.innerHTML = '<div class="at-dlg-h"><h2 id="at-dlg-title">' + esc(title) + '</h2><button type="button" class="at-ib" data-close aria-label="Close">' + ic('x') + '</button></div>' +
 			'<div class="at-dlg-b">' + bodyHtml + '</div><div class="at-dlg-f"></div>';
+		dlg.setAttribute('aria-labelledby', 'at-dlg-title');
 		var foot = card.querySelector('.at-dlg-f');
 		(buttons || []).forEach(function (b) {
 			var x = el('button', 'at-x' + (b.cls ? ' ' + b.cls : ''), esc(b.label));
@@ -783,11 +785,30 @@
 		showDialog(model.help ? model.help.label : 'Help', html, [{ label: 'Search the menu', fn: openPalette }, { label: 'Close', cls: 'at-primary' }], true);
 	}
 	function askLogout() {
-		var msg = model.logoutMsg || 'Do you really want to log out?';
-		showDialog(model.logout ? model.logout.label : 'Logout', '<p>' + esc(msg) + '</p>', [
-			{ label: 'Cancel' },
-			{ label: model.logout ? model.logout.label : 'Logout', cls: 'at-danger', fn: function () { win.location = '/lib/php/logout.php'; } }
-		]);
+		showLogoutDialog();
+	}
+	function showLogoutDialog() {
+		var card = dlg.firstChild;
+		var who = bodyAttr('data-at-user');
+		card.classList.add('at-logout-dlg');
+		card.style.width = 'min(24.5rem, 100%)';
+		card.innerHTML = '<div class="at-logout-hero">' +
+			'<button type="button" class="at-ib at-logout-x" data-close aria-label="Close">' + ic('x') + '</button>' +
+			'<div class="at-logout-mark" aria-hidden="true">' + ic('logout') + '</div>' +
+			'<h2 id="at-logout-title">Leaving already?</h2>' +
+			'<p>Sign out of this Vahanak session. You can sign back in whenever you need the panel.</p>' +
+			(who ? '<span class="at-logout-who">Signed in as <b>' + esc(who) + '</b></span>' : '') +
+			'</div><div class="at-dlg-f at-logout-f">' +
+			'<button type="button" class="at-x at-primary at-logout-stay">Stay signed in</button>' +
+			'<button type="button" class="at-x at-logout-go">Log out</button>' +
+			'</div>';
+		dlg.setAttribute('aria-labelledby', 'at-logout-title');
+		card.querySelector('[data-close]').addEventListener('click', function () { closeModal(dlg); });
+		card.querySelector('.at-logout-stay').addEventListener('click', function () { closeModal(dlg); });
+		card.querySelector('.at-logout-go').addEventListener('click', function () {
+			win.location = '/lib/php/logout.php';
+		});
+		openModal(dlg, '.at-logout-stay');
 	}
 
 	/* --- build chrome ------------------------------------------------- */

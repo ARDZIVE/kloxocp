@@ -865,6 +865,29 @@ body.atlas .at-layer .at-pal-in input { flex: 1 1 auto; min-width: 0; height: 10
 .at-keys { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 6px 0 0; }
 .at-keys dt { color: var(--muted); } .at-keys dd { margin: 0; display: flex; gap: 4px; justify-content: flex-end; }
 .at-helpbox { padding: 12px 14px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.at-card.at-logout-dlg { width: min(24.5rem, 100%); }
+.at-logout-hero { position: relative; padding: 28px 22px 18px; text-align: center; background: linear-gradient(180deg, rgb(239 28 28 / .10), transparent 78%); }
+.at-logout-x { position: absolute; top: 10px; right: 10px; }
+.at-logout-mark { display: grid; place-items: center; width: 64px; height: 64px; margin: 4px auto 14px; border-radius: 50%; background: rgb(239 28 28 / .12); color: #ef1c1c; box-shadow: 0 0 0 8px rgb(239 28 28 / .06); }
+.at-logout-mark svg { width: 28px; height: 28px; fill: currentColor; stroke: none; }
+.at-logout-hero h2 { margin: 0 0 8px; font-size: 22px; font-weight: 750; letter-spacing: -.03em; }
+.at-logout-hero p { margin: 0 auto; max-width: 20rem; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.at-logout-who { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 5px 12px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 12.5px; }
+.at-logout-who b { color: var(--ink); font-weight: 650; }
+.at-logout-f { justify-content: stretch; gap: 10px; padding: 8px 18px 18px; }
+.at-logout-f .at-x { flex: 1 1 0; min-height: 40px; border-radius: 12px; font-weight: 650; }
+.at-logout-go { background: #ef1c1c !important; border-color: #ef1c1c !important; color: #fff !important; }
+.at-logout-go:hover { background: #d41414 !important; border-color: #d41414 !important; color: #fff !important; }
+:root[data-theme="dark"] .at-logout-hero { background: linear-gradient(180deg, rgb(255 77 69 / .16), transparent 78%); }
+:root[data-theme="dark"] .at-logout-mark { background: rgb(255 77 69 / .16); color: #ff4d45; box-shadow: 0 0 0 8px rgb(255 77 69 / .08); }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .at-logout-hero { background: linear-gradient(180deg, rgb(255 77 69 / .16), transparent 78%); }
+	:root:not([data-theme="light"]) .at-logout-mark { background: rgb(255 77 69 / .16); color: #ff4d45; box-shadow: 0 0 0 8px rgb(255 77 69 / .08); }
+}
+@media (max-width: 767px) {
+	.at-logout-f { flex-direction: column-reverse; }
+	.at-logout-hero { padding-top: 26px; }
+}
 
 /* ------------------------------------------------------------------ responsive */
 .at-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
