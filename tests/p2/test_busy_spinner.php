@@ -27,11 +27,13 @@ $atlasCss = (string) file_get_contents($doc . '/theme/css/atlas.css');
 if (!is_file($doc . '/theme/img/kloxo-spinner.gif')
 	&& !str_contains($js, 'kloxo-spinner.gif')
 	&& !str_contains($js, "createElement('img')")
-	&& str_contains($js, 'conic-gradient') && str_contains($js, '@keyframes kb-spin') && str_contains($js, '@keyframes kb-slide') && str_contains($js, "'kb-spin'") && str_contains($js, "'kb-bar'")
+	&& str_contains($js, "canvas.className = 'kb-blocks'") && str_contains($js, 'canvas.width = 180') && str_contains($js, 'canvas.height = 292')
+	&& str_contains($js, 'function startBlocks') && str_contains($js, 'function stopBlocks') && str_contains($js, '#7F77DD') && str_contains($js, '#D4537E')
+	&& !str_contains($js, 'conic-gradient') && !str_contains($js, "'kb-spin'") && !str_contains($js, "'kb-bar'")
 	&& str_contains($js, 'prefers-reduced-motion')) {
-	ok('the one busy spinner is CSS injected by kloxo-busy.js (no GIF, no image element)');
+	ok('the one busy spinner is the canvas block animation injected by kloxo-busy.js (no GIF, no image element)');
 } else {
-	bad('the one busy spinner is CSS injected by kloxo-busy.js (no GIF, no image element)');
+	bad('the one busy spinner is the canvas block animation injected by kloxo-busy.js (no GIF, no image element)');
 }
 if (!str_contains($atlasCss, '#kloxo-busy .kb-box') && !str_contains($atlasCss, '#kloxo-busy img')
 	&& str_contains($atlasCss, '--kb-a: var(--btn-primary)')) {
@@ -291,7 +293,7 @@ if (str_contains($code, 'function showSoon(') && str_contains($code, 'armMaxWait
 	&& str_contains($code, 'function isImmediateRefresh')
 	&& str_contains($code, 'function followRedirectStub')
 	&& str_contains($code, 'location.replace')
-	&& !str_contains($code, 'requestAnimationFrame') && !str_contains($code, '.animate(')
+	&& str_contains($code, 'requestAnimationFrame') && str_contains($code, 'canvas.kb-blocks') && !str_contains($code, '.animate(')
 	&& $armFn !== '' && str_contains($armFn, 'clearBusyNow()')
 	&& str_contains($js, "ev.key !== 'Escape'")
 	&& $setTimeouts >= 3 && $setTimeouts <= 6) {

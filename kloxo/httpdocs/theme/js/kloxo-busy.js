@@ -1,9 +1,8 @@
 /*
- * Busy modal: one centred card with a CSS two-ring comet spinner, pulsing core and an
- * indeterminate bar along the card's bottom edge (no image, no
+ * Busy modal: one centred card with a canvas block animation (no image, no
  * per-skin CSS: the style is injected here so every page, skin and the sign-in page
  * share it) while the panel is working on a request. Included on every panel page
- * (HtmlLib::print_include_jscript).
+ * (HtmlLib::print_include_jscript). The animation has no live text of its own.
  *
  * KloxoBusy.show(text) / KloxoBusy.hide()
  *
@@ -265,6 +264,312 @@
 		return true;
 	}
 
+	var blockRaf = null;
+	var blockLast = 0;
+	var blockBoard = null;
+	var blockQueue = null;
+	var blockCtx = null;
+	var blockCanvas = null;
+
+	function blockRound(ctx, x, y, w, h, r) {
+		if (typeof ctx.roundRect === 'function') {
+			ctx.beginPath();
+			ctx.roundRect(x, y, w, h, r);
+			return;
+		}
+		ctx.beginPath();
+		ctx.moveTo(x + r, y);
+		ctx.arcTo(x + w, y, x + w, y + h, r);
+		ctx.arcTo(x + w, y + h, x, y + h, r);
+		ctx.arcTo(x, y + h, x, y, r);
+		ctx.arcTo(x, y, x + w, y, r);
+		ctx.closePath();
+	}
+
+	function stopBlocks() {
+		if (blockRaf !== null) {
+			win.cancelAnimationFrame(blockRaf);
+			blockRaf = null;
+		}
+	}
+
+	function startBlocks() {
+		var canvas = overlay ? overlay.querySelector('canvas.kb-blocks') : null;
+		if (!canvas || typeof canvas.getContext !== 'function') {
+			return;
+		}
+		stopBlocks();
+		var ctx = canvas.getContext('2d');
+		if (!ctx) {
+			return;
+		}
+		if (blockCanvas !== canvas) {
+			ctx.setTransform(1, 0, 0, 1, 0, 0);
+			ctx.scale(2, 2);
+			blockCanvas = canvas;
+		}
+		blockCtx = ctx;
+
+		var still = false;
+		try {
+			still = !!(win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches);
+		} catch (eStill) {
+			still = false;
+		}
+
+		var W = 6;
+		var H = 10;
+		var CELL = 14;
+		var SPEED = 110;
+		var COLORS = ['#7F77DD', '#1D9E75', '#EF9F27', '#D4537E'];
+		var SHAPES = [
+			[[0, 0], [1, 0]],
+			[[0, 0], [1, 0], [2, 0]],
+			[[0, 0], [1, 0], [0, 1]],
+			[[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]]
+		];
+
+		function emptyRow() {
+			var row = [];
+			var c;
+			for (c = 0; c < W; c++) {
+				row.push(null);
+			}
+			return row;
+		}
+		function emptyBoard() {
+			var rows = [];
+			var r;
+			for (r = 0; r < H; r++) {
+				rows.push(emptyRow());
+			}
+			return rows;
+		}
+		blockBoard = emptyBoard();
+		blockQueue = [];
+		blockLast = 0;
+
+		function rotate(piece) {
+			var turned = [];
+			var i;
+			var min = 0;
+			for (i = 0; i < piece.length; i++) {
+				turned.push([piece[i][1], -piece[i][0]]);
+			}
+			min = turned[0][1];
+			for (i = 1; i < turned.length; i++) {
+				if (turned[i][1] < min) {
+					min = turned[i][1];
+				}
+			}
+			for (i = 0; i < turned.length; i++) {
+				turned[i] = [turned[i][0], turned[i][1] - min];
+			}
+			return turned;
+		}
+
+		function fits(board, piece, x, y) {
+			var i;
+			for (i = 0; i < piece.length; i++) {
+				var c = piece[i][0] + x;
+				var r = piece[i][1] + y;
+				if (c < 0 || c >= W || r < 0 || r >= H || board[r][c]) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		function score(board) {
+			var lines = 0;
+			var rest = [];
+			var heights = [];
+			var holes = 0;
+			var total = 0;
+			var bumps = 0;
+			var r;
+			var c;
+			for (r = 0; r < board.length; r++) {
+				var full = true;
+				for (c = 0; c < W; c++) {
+					if (!board[r][c]) {
+						full = false;
+						break;
+					}
+				}
+				if (full) {
+					lines += 1;
+				} else {
+					rest.push(board[r]);
+				}
+			}
+			for (c = 0; c < W; c++) {
+				var h = 0;
+				for (r = 0; r < rest.length; r++) {
+					if (rest[r][c]) {
+						h = r + 1;
+					}
+				}
+				for (r = 0; r < h; r++) {
+					if (!rest[r][c]) {
+						holes += 1;
+					}
+				}
+				heights.push(h);
+				total += h;
+			}
+			for (c = 1; c < heights.length; c++) {
+				bumps += Math.abs(heights[c] - heights[c - 1]);
+			}
+			return lines * 10 - holes * 8 - total * 0.6 - bumps * 0.4;
+		}
+
+		function plan() {
+			var i = Math.floor(Math.random() * SHAPES.length);
+			var best = null;
+			var piece = SHAPES[i];
+			var turns;
+			var x;
+			var y;
+			var n;
+			for (turns = 0; turns < 4; turns++) {
+				for (x = 0; x < W; x++) {
+					y = H - 3;
+					if (!fits(blockBoard, piece, x, y)) {
+						continue;
+					}
+					while (fits(blockBoard, piece, x, y - 1)) {
+						y -= 1;
+					}
+					var test = [];
+					for (n = 0; n < blockBoard.length; n++) {
+						test.push(blockBoard[n].slice());
+					}
+					for (n = 0; n < piece.length; n++) {
+						test[piece[n][1] + y][piece[n][0] + x] = COLORS[i];
+					}
+					var s = score(test) + Math.random() * 0.2;
+					if (!best || s > best.s) {
+						best = { s: s, turns: turns, x: x, y: y, test: test };
+					}
+				}
+				piece = rotate(piece);
+			}
+			if (!best || best.y > 5) {
+				blockBoard = emptyBoard();
+				return;
+			}
+			var shape = SHAPES[i];
+			x = 2;
+			y = H - 3;
+			function add() {
+				blockQueue.push({ board: blockBoard, shape: shape, x: x, y: y, color: COLORS[i] });
+			}
+			add();
+			for (n = 0; n < best.turns; n++) {
+				shape = rotate(shape);
+				add();
+			}
+			while (x !== best.x) {
+				x += best.x > x ? 1 : -1;
+				add();
+			}
+			while (y > best.y) {
+				y -= 1;
+				add();
+			}
+			blockBoard = best.test;
+			var full = [];
+			var any = false;
+			for (n = 0; n < blockBoard.length; n++) {
+				var rowFull = true;
+				var c;
+				for (c = 0; c < W; c++) {
+					if (!blockBoard[n][c]) {
+						rowFull = false;
+						break;
+					}
+				}
+				full.push(rowFull);
+				if (rowFull) {
+					any = true;
+				}
+			}
+			if (any) {
+				var f;
+				for (f = 0; f < 6; f++) {
+					blockQueue.push({ board: blockBoard, full: f % 2 ? [] : full });
+				}
+				var kept = [];
+				for (n = 0; n < blockBoard.length; n++) {
+					if (!full[n]) {
+						kept.push(blockBoard[n]);
+					}
+				}
+				blockBoard = kept;
+				while (blockBoard.length < H) {
+					blockBoard.push(emptyRow());
+				}
+			}
+			blockQueue.push({ board: blockBoard });
+		}
+
+		function tile(c, r, color) {
+			blockCtx.fillStyle = color;
+			blockRound(blockCtx, 4 + c * CELL, 3 + (H - 1 - r) * CELL, CELL - 2, CELL - 2, 5);
+			blockCtx.fill();
+		}
+
+		function draw(frame) {
+			var r;
+			var c;
+			blockCtx.clearRect(0, 0, 90, 146);
+			blockCtx.strokeStyle = '#888';
+			blockCtx.lineWidth = 1.5;
+			blockRound(blockCtx, 1, 1, 88, 143, 6);
+			blockCtx.stroke();
+			for (r = 0; r < frame.board.length; r++) {
+				for (c = 0; c < frame.board[r].length; c++) {
+					if (frame.board[r][c]) {
+						tile(c, r, frame.full && frame.full[r] ? '#FAC775' : frame.board[r][c]);
+					}
+				}
+			}
+			if (frame.shape) {
+				var s;
+				for (s = 0; s < frame.shape.length; s++) {
+					tile(frame.shape[s][0] + frame.x, frame.shape[s][1] + frame.y, frame.color);
+				}
+			}
+		}
+
+		function loop(ms) {
+			if (!overlayOn()) {
+				blockRaf = null;
+				return;
+			}
+			if (ms - blockLast > SPEED) {
+				blockLast = ms;
+				while (!blockQueue.length) {
+					plan();
+				}
+				draw(blockQueue.shift());
+			}
+			blockRaf = win.requestAnimationFrame(loop);
+		}
+
+		if (still) {
+			var n;
+			for (n = 0; n < 7; n++) {
+				plan();
+				blockQueue = [];
+			}
+			draw({ board: blockBoard });
+			return;
+		}
+		blockRaf = win.requestAnimationFrame(loop);
+	}
+
 	function build() {
 		if (overlay && overlay.parentNode) {
 			return;
@@ -282,23 +587,11 @@
 				'#kloxo-busy.on{display:flex !important}' +
 				'#kloxo-busy .kb-box{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;width:min(300px,100%);box-sizing:border-box;overflow:hidden;padding:30px 28px 28px;border:1px solid var(--line,rgba(13,22,38,.08));border-radius:20px;text-align:center;color:var(--ink,#0d1626);background:var(--kb-card,rgba(255,255,255,.97));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);font:500 14px/1.4 var(--font,ui-sans-serif,system-ui,-apple-system,\'Segoe UI\',Roboto,\'Helvetica Neue\',Arial,sans-serif);letter-spacing:-.005em;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 0 0 1px rgba(15,23,42,.04),0 40px 80px -24px rgba(10,14,28,.6),0 14px 28px -14px rgba(10,14,28,.3);animation:kb-pop .3s cubic-bezier(.16,1,.3,1) both}' +
 				'#kloxo-busy .kb-box *{box-sizing:border-box}' +
-				'#kloxo-busy .kb-spin{position:relative;flex:none;width:64px;height:64px}' +
-				'#kloxo-busy .kb-spin:before{content:\'\';position:absolute;inset:0;border-radius:50%;border:5px solid color-mix(in srgb,var(--kb-a,#5b5f97) 13%,transparent)}' +
-				'#kloxo-busy .kb-spin i{position:absolute;border-radius:50%;display:block;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}' +
-				'#kloxo-busy .kb-spin i:nth-child(1){inset:0;background:conic-gradient(from 0deg,transparent 0,var(--kb-a,#5b5f97) 100%);animation:kb-spin 1s cubic-bezier(.5,.15,.5,.85) infinite}' +
-				'#kloxo-busy .kb-spin i:nth-child(1):after{content:\'\';position:absolute;left:50%;top:0;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--kb-a,#5b5f97)}' +
-				'#kloxo-busy .kb-spin i:nth-child(2){inset:12px;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));background:conic-gradient(from 0deg,transparent 0,var(--kb-b,#3a4bff) 100%);opacity:.75;animation:kb-spin-r 1.5s linear infinite}' +
-				'#kloxo-busy .kb-spin b{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--kb-b,#3a4bff) 55%,#fff),var(--kb-a,#5b5f97) 75%);animation:kb-core 1.4s ease-in-out infinite}' +
+				'#kloxo-busy canvas.kb-blocks{display:block;flex:none;width:90px;height:146px}' +
 				'#kloxo-busy .kb-label{color:var(--ink,#0d1626);font-weight:600;font-size:14px;line-height:1.4;min-height:20px;margin:0;padding:0;background:none;border:0}' +
-				'#kloxo-busy .kb-bar{position:absolute;left:0;right:0;bottom:0;height:3px;overflow:hidden;background:color-mix(in srgb,var(--kb-a,#5b5f97) 12%,transparent)}' +
-				'#kloxo-busy .kb-bar:before{content:\'\';position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:3px;background:linear-gradient(90deg,transparent,var(--kb-a,#5b5f97),var(--kb-b,#3a4bff),transparent);animation:kb-slide 1.35s cubic-bezier(.45,0,.55,1) infinite}' +
-				'@keyframes kb-spin{to{transform:rotate(360deg)}}' +
-				'@keyframes kb-spin-r{to{transform:rotate(-360deg)}}' +
 				'@keyframes kb-fade{from{opacity:0}to{opacity:1}}' +
 				'@keyframes kb-pop{from{opacity:0;transform:translateY(12px) scale(.95)}to{opacity:1;transform:none}}' +
-				'@keyframes kb-core{0%,100%{transform:scale(.7);opacity:.75}50%{transform:scale(1.05);opacity:1}}' +
-				'@keyframes kb-slide{from{transform:translateX(-100%)}to{transform:translateX(265%)}}' +
-				'@media (prefers-reduced-motion:reduce){#kloxo-busy,#kloxo-busy .kb-box{animation:none}#kloxo-busy .kb-spin i:nth-child(1){animation-duration:2.4s}#kloxo-busy .kb-spin i:nth-child(2),#kloxo-busy .kb-spin b,#kloxo-busy .kb-bar:before{animation:none}#kloxo-busy .kb-bar:before{width:100%;opacity:.5}}'
+				'@media (prefers-reduced-motion:reduce){#kloxo-busy,#kloxo-busy .kb-box{animation:none}}'
 			));
 			(doc.head || doc.getElementsByTagName('head')[0] || host).appendChild(css);
 		}
@@ -312,18 +605,15 @@
 			overlay.setAttribute('aria-live', 'assertive');
 			var box = doc.createElement('div');
 			box.className = 'kb-box';
-			var spin = doc.createElement('div');
-			spin.className = 'kb-spin';
-			spin.appendChild(doc.createElement('i'));
-			spin.appendChild(doc.createElement('i'));
-			spin.appendChild(doc.createElement('b'));
-			box.appendChild(spin);
+			var canvas = doc.createElement('canvas');
+			canvas.className = 'kb-blocks';
+			canvas.width = 180;
+			canvas.height = 292;
+			canvas.setAttribute('aria-hidden', 'true');
+			box.appendChild(canvas);
 			label = doc.createElement('div');
 			label.className = 'kb-label';
 			box.appendChild(label);
-			var bar = doc.createElement('div');
-			bar.className = 'kb-bar';
-			box.appendChild(bar);
 			overlay.appendChild(box);
 			host.appendChild(overlay);
 		} else if (!label) {
@@ -574,11 +864,13 @@
 			overlay.style.opacity = '1';
 			overlay.style.pointerEvents = 'auto';
 			overlay.style.zIndex = '2147483646';
+			startBlocks();
 		},
 		hide: function () {
 			cancelPending();
 			cancelMaxWait();
 			cancelRotate();
+			stopBlocks();
 			if (overlay) {
 				overlay.className = '';
 				overlay.style.display = 'none';
