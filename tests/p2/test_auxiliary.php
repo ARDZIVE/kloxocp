@@ -217,7 +217,7 @@ $checks = [
 	'rows are titled Auxiliary Login(s)' => str_contains($descSrc, '$__description["all_auxiliary"] = array("Auxiliary Login");'),
 ];
 // Admin menu: Client section has All Clients, Add Reseller, Add Customer (no Clients list entry).
-$checks['admin Client menu has no Clients list entry; Add links stay'] = str_contains($menuSrc, 'if (!$login->isAdmin()) {
+$checks['admin Client menu has no Clients list entry; Add links stay'] = str_contains($menuSrc, 'if (!$login->isAdmin() || $clientquery !== "") {
 		if ($clientquery === "") {
 ?>
 						&#x00bb;&nbsp;<a href="/display.php?<?=$consumedlogin;?>frm_action=list&frm_o_cname=client">')
