@@ -330,6 +330,17 @@ abstract class ClientCore extends Resourcecore
 
 	}
 
+	function updateShell_access($param)
+	{
+		$shell = (isset($param['shell']) && is_string($param['shell']))
+			? $param['shell'] : '';
+		if ($shell !== '' && str_contains($shell, 'lxjailshell')) {
+			throw new lxException('The lxjailshell shell is not installed.', 'shell');
+		}
+
+		return $param;
+	}
+
 	function updateform($subaction, $param)
 	{
 		global $gbl, $sgbl, $login, $ghtml;
@@ -373,11 +384,15 @@ abstract class ClientCore extends Resourcecore
 				return $vlist;
 
 			case "shell_access":
-				$res[] = "/bin/bash";
-				$res[] = "/usr/bin/lxjailshell";
+				$res = array("/bin/bash");
 				$res = add_disabled($res);
 
 				$vlist['nname'] = array('M', null);
+
+				if (isset($this->shell) && is_string($this->shell)
+					&& str_contains($this->shell, 'lxjailshell')) {
+					$this->shell = '/bin/bash';
+				}
 
 				$this->setDefaultValue('shell', $res[0]);
 				$this->setDefaultValue('disable_system_flag', 'off');

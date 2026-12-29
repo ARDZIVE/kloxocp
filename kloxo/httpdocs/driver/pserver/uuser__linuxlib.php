@@ -46,7 +46,14 @@ class Uuser__Linux  extends lxDriverClass
 		$shell_file = "__path_real_etc_root/shells";
 		$newcont = lfile_trim($shell_file);
 		$newcont = array_remove($newcont, $sgbl->__var_noaccess_shell);
-		$shells = add_disabled($newcont);
+		$kept = array();
+		foreach ((array) $newcont as $one) {
+			if (is_string($one) && str_contains($one, 'lxjailshell')) {
+				continue;
+			}
+			$kept[] = $one;
+		}
+		$shells = add_disabled($kept);
 
 		return $shells;
 	}

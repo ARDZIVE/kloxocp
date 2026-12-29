@@ -161,6 +161,9 @@ class client__sync extends lxDriverClass {
 		global $gbl, $sgbl, $login, $ghtml;
 		
 		$shell = fix_disabled($this->main->shell, $sgbl->__var_noaccess_shell);
+		if (is_string($shell) && str_contains($shell, 'lxjailshell')) {
+			$shell = '/bin/bash';
+		}
 		lxshell_return("usermod", "-s", $shell,  $this->main->nname);
 		
 		if ($this->main->isOn('disable_system_flag')) {
