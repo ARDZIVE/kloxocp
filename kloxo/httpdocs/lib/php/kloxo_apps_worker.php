@@ -16,7 +16,8 @@ declare(strict_types=1);
  * verified archive with its own tar/zip readers (symlinks, hard links,
  * absolute paths and dot-dot segments are refused), places the files, writes the rendered
  * config files, runs the app's setup script and, on any failure, undoes
- * everything it did.
+ * everything it did. An undo job later removes only the names that install
+ * created, still as the site user.
  *
  * Copyright (C) 2026 Kloxo CP contributors
  * GNU Affero General Public License v3 or later. See LICENSE.txt.
@@ -683,6 +684,11 @@ final class KloxoAppsWorker
             }
         }
         try {
+            if (($job['action'] ?? '') === 'undo') {
+                $result = self::undo($job);
+
+                return array('ok' => true) + $result;
+            }
             $j = self::normalise($job);
             $result = self::execute($j, $state);
 
@@ -957,6 +963,11 @@ final class KloxoAppsWorker
         }
 
         // 8. success: drop the staging area (the old default pages go with it)
+        $before = (array) $state['before'];
+        $after = is_dir($target) && !is_link($target)
+            ? array_values(array_diff((array) scandir($target), array('.', '..')))
+            : array();
+        $created = array_values(array_diff($after, $before));
         KloxoAppsPaths::rmTree($staging);
         $state['staging'] = '';
         $state['moved'] = array();
@@ -970,7 +981,79 @@ final class KloxoAppsWorker
             'bytes' => $stats['bytes'],
             'target_dir' => $target,
             'private_dir' => $j['private'] ? $j['home'] . '/.kloxo-apps/data/' . $j['job_id'] : '',
+            'created' => $created,
         );
+    }
+
+    /**
+     * Remove only the top-level names an earlier successful place created.
+     * Runs as the site user. Never deletes .well-known or cgi-bin.
+     *
+     * @param array<string,mixed> $job
+     * @return array<string,mixed>
+     */
+    private static function undo(array $job): array
+    {
+        $bad = static function (string $why): KloxoAppsException {
+            return new KloxoAppsException('Invalid undo job: ' . $why, 'bad_job');
+        };
+        $str = static function (string $k) use ($job, $bad): string {
+            if (!isset($job[$k]) || !is_string($job[$k])) {
+                throw $bad($k);
+            }
+
+            return $job[$k];
+        };
+        $homeRaw = $str('home');
+        $docRaw = $str('docroot');
+        if (!KloxoAppsPaths::absoluteOk($homeRaw) || !KloxoAppsPaths::absoluteOk($docRaw)) {
+            throw $bad('path');
+        }
+        $subdir = KloxoAppsPaths::cleanSubdir($str('subdir'));
+        $home = realpath($homeRaw);
+        $docroot = realpath($docRaw);
+        if ($home === false || !is_dir($home) || is_link($homeRaw)
+            || $docroot === false || !is_dir($docroot) || is_link($docRaw)
+            || !str_starts_with($docroot, $home . '/')) {
+            throw new KloxoAppsException('The domain folder does not exist.', 'bad_target');
+        }
+        $target = $subdir === '' ? $docroot : $docroot . '/' . $subdir;
+        if (is_link($target) || !is_dir($target)) {
+            throw new KloxoAppsException('The target folder is not usable.', 'bad_target');
+        }
+        $created = $job['created'] ?? array();
+        if (!is_array($created) || !array_is_list($created)) {
+            throw $bad('created');
+        }
+        foreach ($created as $n) {
+            if (!is_string($n) || $n === '' || $n === '.' || $n === '..'
+                || str_contains($n, '/') || str_contains($n, "\0")
+                || in_array($n, self::KEEP, true)) {
+                throw $bad('created name');
+            }
+        }
+        foreach ($created as $n) {
+            $path = $target . '/' . $n;
+            if (is_link($path) || file_exists($path)) {
+                KloxoAppsPaths::rmTree($path);
+            }
+        }
+        $priv = isset($job['private_dir']) ? $str('private_dir') : '';
+        if ($priv !== '') {
+            if (!KloxoAppsPaths::absoluteOk($priv)) {
+                throw $bad('private_dir');
+            }
+            $prefix = $home . '/.kloxo-apps/data/';
+            if (!str_starts_with($priv, $prefix) || str_contains(substr($priv, strlen($prefix)), '/')
+                || substr($priv, strlen($prefix)) === '' || is_link($priv)) {
+                throw $bad('private_dir');
+            }
+            if (file_exists($priv)) {
+                KloxoAppsPaths::rmTree($priv);
+            }
+        }
+
+        return array();
     }
 
     /** @param array<string,mixed> $state */

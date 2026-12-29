@@ -415,6 +415,18 @@ check('worker: setup script saw its environment', @file_get_contents($site . '/s
 check('worker: ACME folder untouched, default page replaced only inside the folder it was in', is_file($j['docroot'] . '/.well-known/acme') && is_file($j['docroot'] . '/index.html'));
 check('worker: staging area is gone', !is_dir($j['home'] . '/.kloxo-apps/' . $j['job_id']));
 check('worker: no temp files left beside config', !file_exists($site . '/config.php.kloxo-tmp'));
+check('worker: install reports the names it created', is_array($res['created'] ?? null) && in_array('index.php', $res['created'], true)
+	&& !in_array('.well-known', $res['created'], true), json_encode($res['created'] ?? null));
+$undo = KloxoAppsWorker::run(array(
+	'action' => 'undo', 'home' => $j['home'], 'docroot' => $j['docroot'], 'subdir' => 'blog',
+	'created' => $res['created'], 'private_dir' => (string) ($res['private_dir'] ?? ''),
+));
+check('worker: undo removes only the created names and keeps .well-known', ($undo['ok'] ?? false) === true
+	&& !is_file($site . '/index.php') && is_file($j['docroot'] . '/.well-known/acme'), json_encode($undo));
+check('worker: undo refuses a reserved name', (KloxoAppsWorker::run(array(
+	'action' => 'undo', 'home' => $j['home'], 'docroot' => $j['docroot'], 'subdir' => '',
+	'created' => array('.well-known'), 'private_dir' => '',
+))['code'] ?? '') === 'bad_job' && is_file($j['docroot'] . '/.well-known/acme'));
 
 // root install replaces the default page; failure restores it
 $j = $mkJob('fail', array(
@@ -640,6 +652,60 @@ try {
 	$thrown = $t;
 }
 check('pipeline: a half-created database is cleaned up when createDb throws', $thrown !== null && count(array_filter($calls, static fn($c) => $c[0] === 'dropDb')) >= 1, json_encode($calls));
+
+$pub = $tmp . '/webroot';
+@mkdir($pub . '/catalog/webapp/public', 0755, true);
+make_zip($pub . '/app.zip', array(
+	array('app/', ''),
+	array('app/public/', ''),
+	array('app/public/index.php', '<?php echo 1;'),
+	array('app/config.php', '<?php'),
+));
+$pubSha = hash_file('sha256', $pub . '/app.zip');
+file_put_contents($pub . '/catalog/webapp/manifest.json', json_encode(array(
+	'id' => 'webapp', 'name' => 'Web App', 'category' => 'tools', 'version' => '1.0', 'description' => 'A web-root app.',
+	'homepage' => 'https://example.com/', 'license' => 'MIT', 'admin_path' => 'admin/',
+	'download' => array('url' => 'https://downloads.invalid/webapp.zip', 'sha256' => $pubSha, 'format' => 'zip', 'strip' => 1, 'max_bytes' => 1000000, 'unpacked_max_bytes' => 5000000),
+	'requires' => array('php_min' => '7.4', 'extensions' => array(), 'recommended' => array(), 'db' => true),
+	'web_root' => 'public',
+	'fields' => array(
+		array('name' => 'site_title', 'label' => 'Title', 'type' => 'text'),
+		array('name' => 'admin_user', 'label' => 'User', 'type' => 'text', 'min' => 3, 'max' => 30),
+		array('name' => 'admin_pass', 'label' => 'Password', 'type' => 'password'),
+		array('name' => 'admin_email', 'label' => 'Email', 'type' => 'email'),
+	),
+)));
+$prevCatUndo = KloxoApps::$catalogDir;
+KloxoApps::$catalogDir = $pub . '/catalog';
+$homeUndo = $tmp . '/undo-home';
+@mkdir($homeUndo . '/example.com/.well-known', 0755, true);
+file_put_contents($homeUndo . '/example.com/.well-known/x', 'keep-me');
+$calls = array();
+$threw = null;
+try {
+	KloxoApps::install(array(
+		'app' => 'webapp', 'owner' => 'Alice', 'domain' => 'example.com', 'docroot' => $homeUndo . '/example.com',
+		'subdir' => '', 'unix_user' => 'alice', 'home' => $homeUndo, 'scheme' => 'https', 'php_bin' => PHP_BINARY,
+		'fields' => array('site_title' => 'Site', 'admin_user' => 'alice', 'admin_pass' => 'correct-horse-battery', 'admin_email' => 'alice@example.com'),
+	), array(
+		'fetch' => static function () use ($pub): string { return $pub . '/app.zip'; },
+		'createDb' => static function (string $db, string $user, string $pass) use (&$calls): void { $calls[] = array('createDb', $db, $user); },
+		'dropDb' => static function (string $db, string $user) use (&$calls): void { $calls[] = array('dropDb', $db, $user); },
+		'publishWebRoot' => static function (): void { throw new KloxoAppsException('publish failed', 'setup_failed'); },
+	) + $deps);
+} catch (KloxoAppsException $threw) {
+}
+$left = tree_files($homeUndo . '/example.com');
+check('pipeline: a later publish failure keeps .well-known, removes installed files and drops the database',
+	$threw !== null && $threw->errorCode === 'setup_failed'
+	&& is_file($homeUndo . '/example.com/.well-known/x')
+	&& file_get_contents($homeUndo . '/example.com/.well-known/x') === 'keep-me'
+	&& !file_exists($homeUndo . '/example.com/public')
+	&& !file_exists($homeUndo . '/example.com/config.php')
+	&& count(array_filter($calls, static fn($c) => $c[0] === 'dropDb')) === 1
+	&& KloxoAppsRegistry::findTarget('example.com', '') === null,
+	json_encode(array($threw?->errorCode, $left, $calls)));
+KloxoApps::$catalogDir = $prevCatUndo;
 
 foreach (array(
 	'domain with a path' => array('domain' => 'example.com/../x'),

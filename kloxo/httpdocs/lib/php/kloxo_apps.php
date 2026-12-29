@@ -963,19 +963,6 @@ final class KloxoApps
         }
     }
 
-    /** Remove what a finished worker left in the target after a later step failed. */
-    private static function undoPlace(string $target): void
-    {
-        if ($target === '' || !is_dir($target) || is_link($target)) {
-            return;
-        }
-        foreach ((array) scandir($target) as $n) {
-            if ($n !== '.' && $n !== '..') {
-                KloxoAppsPaths::rmTree($target . '/' . $n);
-            }
-        }
-    }
-
     /** @return array{version:string,extensions:list<string>} */
     public static function probePhp(string $phpBin): array
     {
@@ -1233,10 +1220,19 @@ final class KloxoApps
             }
         } catch (Throwable $e) {
             if (!empty($placed)) {
-                self::undoPlace($targetDir);
-                $priv = (string) ($res['private_dir'] ?? '');
-                if ($priv !== '' && str_starts_with($priv, $t['home'] . '/.kloxo-apps/data/')) {
-                    KloxoAppsPaths::rmTree($priv);
+                try {
+                    $deps['spawn'](array(
+                        'action' => 'undo',
+                        'home' => $t['home'],
+                        'docroot' => $t['docroot'],
+                        'subdir' => $t['subdir'],
+                        'created' => array_values(array_filter((array) ($res['created'] ?? array()), 'is_string')),
+                        'private_dir' => (string) ($res['private_dir'] ?? ''),
+                    ), $t['unix_user'], $t['php_bin']);
+                } catch (Throwable $e2) {
+                    if (function_exists('log_log')) {
+                        log_log('error', 'click-install: could not undo files: ' . $e2->getMessage());
+                    }
                 }
             }
             if ($dbCreated) {
