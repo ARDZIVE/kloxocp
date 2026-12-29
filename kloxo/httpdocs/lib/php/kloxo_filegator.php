@@ -684,26 +684,37 @@ final class KloxoFilegator
 			return array('ok' => false, 'error' => 'That folder is not available.');
 		}
 		$full = $homeReal === '/' ? $path : rtrim($homeReal, '/') . $path;
-		if (!file_exists($full) && !is_link($full)) {
+		$link = is_link($full);
+		if (!file_exists($full) && !$link) {
 			return array('ok' => false, 'error' => 'That item is not available.');
 		}
-		$real = realpath($full);
-		if (!is_string($real)) {
-			$real = $full;
-		}
-		$inside = $homeReal === '/'
-			? str_starts_with($real, '/')
-			: ($real === $homeReal || str_starts_with($real, $homeReal . '/'));
-		if (!$inside) {
-			return array('ok' => false, 'error' => 'That path is not available.');
+		$insideHome = static function (string $candidate) use ($homeReal): bool {
+			return $homeReal === '/'
+				? str_starts_with($candidate, '/')
+				: ($candidate === $homeReal || str_starts_with($candidate, $homeReal . '/'));
+		};
+		if ($link) {
+			$parentReal = realpath(dirname($full));
+			if (!is_string($parentReal) || !$insideHome($parentReal)) {
+				return array('ok' => false, 'error' => 'That path is not available.');
+			}
+		} else {
+			$real = realpath($full);
+			if (!is_string($real)) {
+				$real = $full;
+			}
+			if (!$insideHome($real)) {
+				return array('ok' => false, 'error' => 'That path is not available.');
+			}
 		}
 		clearstatcache(true, $full);
-		$uid = @fileowner($full);
-		$gid = @filegroup($full);
-		$mode = @fileperms($full);
-		if (!is_int($uid) || !is_int($gid) || !is_int($mode)) {
+		$stat = @lstat($full);
+		if (!is_array($stat) || !isset($stat['uid'], $stat['gid'], $stat['mode'])) {
 			return array('ok' => false, 'error' => 'Ownership is not available.');
 		}
+		$uid = (int) $stat['uid'];
+		$gid = (int) $stat['gid'];
+		$mode = (int) $stat['mode'];
 		$owner = (string) $uid;
 		$group = (string) $gid;
 		if (function_exists('posix_getpwuid')) {
@@ -719,9 +730,27 @@ final class KloxoFilegator
 			}
 		}
 		$name = $path === '/' ? '/' : basename($path);
-		$type = is_link($full) ? 'link' : (is_dir($full) ? 'dir' : 'file');
+		$type = $link ? 'link' : (is_dir($full) ? 'dir' : 'file');
+		$target = '';
+		$targetType = '';
+		if ($type === 'link') {
+			$raw = @readlink($full);
+			if (is_string($raw) && $raw !== '' && strlen($raw) <= 1024 && !str_contains($raw, "\0")) {
+				$target = $raw;
+			}
+			$resolved = realpath($full);
+			if (!is_string($resolved)) {
+				$targetType = 'missing';
+			} elseif (!$insideHome($resolved)) {
+				$targetType = 'outside';
+			} elseif (is_dir($resolved)) {
+				$targetType = 'dir';
+			} else {
+				$targetType = 'file';
+			}
+		}
 
-		return array(
+		$info = array(
 			'ok' => true,
 			'name' => $name,
 			'path' => $path,
@@ -730,8 +759,17 @@ final class KloxoFilegator
 			'group' => $group,
 			'uid' => $uid,
 			'gid' => $gid,
-			'mode' => substr(sprintf('%o', $mode), -4),
+			'mode' => substr(sprintf('%04o', $mode & 07777), -4),
+			'size' => isset($stat['size']) ? (int) $stat['size'] : 0,
 		);
+		if ($target !== '') {
+			$info['target'] = $target;
+		}
+		if ($targetType !== '') {
+			$info['target_type'] = $targetType;
+		}
+
+		return $info;
 	}
 
 	/**

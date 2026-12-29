@@ -275,7 +275,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122956**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122957**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -392,12 +392,19 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     the editor. Download is on that menu for every file and every
     folder. A folder download is a zip.
     Calculate size is left off that menu. The folder size is already
-    in the Size column. A click anywhere on the panel closes that menu,
-    including the panel around the File Manager frame.
-    A click on a folder or file row opens an offcanvas with that item's
-    details: name, type, path, size, modified, owner, group and permissions.
-    A click on the file or folder name still opens the item. The checkbox
-    still selects the row. Live Ubuntu is UNVERIFIED.
+    in the Size column. Right-click on a file or folder row opens that
+    menu. A click anywhere closes it, including the panel around the
+    File Manager frame, and that click does not open the details panel.
+    A click on a folder or file row, including the name, opens an offcanvas
+    with that item's details: name, type, path, size, modified, owner, group
+    and permissions. A link shows its target and whether that target is a
+    folder, a file, missing, or outside the File Manager folder. An image
+    is labelled Image. The details wait a moment, so a double-click opens
+    the folder instead of the details panel. Open also opens the item.
+    The checkbox still selects the row. A link to a folder opens that folder. A folder
+    size walk stops after eight seconds so the list stays usable, and it
+    stops while the details panel is open or the folder changes.
+    Live Ubuntu is UNVERIFIED.
     Permissions opens a modal with Owner, Group and Everyone else
     read, write and execute, the octal total, and a recursive change
     for a folder. Ownership opens a modal with the owner and group.
@@ -1140,7 +1147,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122956 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122957 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1907,7 +1914,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122956**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122957**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

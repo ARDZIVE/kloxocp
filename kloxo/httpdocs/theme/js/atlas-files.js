@@ -1018,6 +1018,10 @@
 	function clickLegacy(a) { if (a) { a.click(); } }
 
 	var rowMenu = null;
+	var menuClickGuard = false;
+	doc.addEventListener('click', function () {
+		menuClickGuard = false;
+	}, false);
 	function closeRowMenu() {
 		if (!rowMenu) { return; }
 		if (rowMenu.row) { rowMenu.row.classList.remove('fm-menu-open'); }
@@ -1060,6 +1064,7 @@
 		var onDoc = function (ev) {
 			if (menu.contains(ev.target) || anchor.contains(ev.target)) { return; }
 			closeRowMenu();
+			menuClickGuard = true;
 		};
 		var onKey = function (ev) {
 			if (ev.key === 'Escape') { closeRowMenu(); anchor.focus(); }
@@ -1464,8 +1469,27 @@
 	function infoKind(r) {
 		if (r.kind === 'folder' || r.kind === 'up' || r.kind === 'trash') { return 'Folder'; }
 		if (r.kind === 'link') { return 'Link'; }
+		if (r.kind === 'image') { return 'Image'; }
 		var label = fileLabel(r.kind, r.name);
 		return label ? (label + ' file') : 'File';
+	}
+	function linkKind(targetType) {
+		if (targetType === 'dir') { return 'Link to folder'; }
+		if (targetType === 'file') { return 'Link to file'; }
+		if (targetType === 'missing') { return 'Broken link'; }
+		if (targetType === 'outside') { return 'Link outside this folder'; }
+		return 'Link';
+	}
+	function openItem(r) {
+		if (!r || r.kind === 'up') { return; }
+		closeInfo();
+		if ((r.kind === 'folder' || r.kind === 'link') && r.href) {
+			openFolder(r.href, true);
+			return;
+		}
+		if (r.href) {
+			win.location.assign(r.href);
+		}
 	}
 	function infoPath(r) {
 		var raw = String(r.id || '');
@@ -1520,37 +1544,68 @@
 		var mode = String(r.mode || '');
 		var sym = symbolicMode(mode);
 		infoFact(list, 'Name', title.textContent);
-		infoFact(list, 'Type', kind.textContent);
+		var typeVal = infoFact(list, 'Type', kind.textContent);
 		infoFact(list, 'Path', path);
-		infoFact(list, 'Size', r.size || '');
+		var targetVal = infoFact(list, 'Target', '');
+		targetVal.parentNode.hidden = true;
+		var sizeVal = infoFact(list, 'Size', r.size || '');
 		infoFact(list, 'Modified', r.mtime || '');
 		var ownerVal = infoFact(list, 'Owner', owner);
 		var groupVal = infoFact(list, 'Group', group || (path.charAt(0) === '/' ? '\u2026' : ''));
 		var permVal = infoFact(list, 'Permissions', sym ? (mode + '  ' + sym) : mode);
 		if (r.pct) { infoFact(list, 'Share', r.pct); }
+		function setKind(text) {
+			kind.textContent = text;
+			typeVal.textContent = text;
+		}
+		var open = el('button', 'fm-info-open');
+		open.type = 'button';
+		open.textContent = 'Open';
+		open.addEventListener('click', function () { openItem(r); });
 		panel.appendChild(head);
 		panel.appendChild(list);
+		panel.appendChild(open);
 		root.appendChild(back);
 		root.appendChild(panel);
 		doc.body.appendChild(root);
 		doc.addEventListener('keydown', onInfoKey, true);
 		close.focus();
-		if (path.charAt(0) !== '/') { return; }
+		if (path.charAt(0) !== '/') {
+			if (groupVal.textContent === '\u2026') { groupVal.textContent = '\u2014'; }
+			return;
+		}
 		fetch('/theme/lbin/file-owner.php?path=' + encodeURIComponent(path), {
 			credentials: 'same-origin',
 			headers: { Accept: 'application/json' }
 		}).then(function (res) { return res.json(); }).then(function (info) {
-			if (mine !== infoGen || !info || !info.ok) { return; }
-			if (info.type === 'dir') { kind.textContent = 'Folder'; }
-			else if (info.type === 'link') { kind.textContent = 'Link'; }
+			if (mine !== infoGen || !info || !info.ok) {
+				if (mine === infoGen && groupVal.textContent === '\u2026') { groupVal.textContent = '\u2014'; }
+				return;
+			}
+			if (info.type === 'dir') { setKind('Folder'); }
+			else if (info.type === 'link') {
+				setKind(linkKind(info.target_type));
+				if (info.target) {
+					targetVal.textContent = String(info.target);
+					targetVal.parentNode.hidden = false;
+				}
+			} else if (info.type === 'file') {
+				setKind(infoKind(r) === 'Folder' ? 'File' : infoKind(r));
+			}
 			if (info.owner) { ownerVal.textContent = String(info.owner) + (info.uid != null ? ' (' + String(info.uid) + ')' : ''); }
 			if (info.group) { groupVal.textContent = String(info.group) + (info.gid != null ? ' (' + String(info.gid) + ')' : ''); }
+			else if (groupVal.textContent === '\u2026') { groupVal.textContent = '\u2014'; }
 			if (info.mode) {
 				var next = String(info.mode);
 				var nextSym = symbolicMode(next);
 				permVal.textContent = nextSym ? (next + '  ' + nextSym) : next;
 			}
-		}).catch(function () {});
+			if (sizeVal && (info.type === 'file' || info.type === 'link') && typeof info.size === 'number' && (!r.size || r.size === '—')) {
+				sizeVal.textContent = String(info.size) + ' B';
+			}
+		}).catch(function () {
+			if (mine === infoGen && groupVal.textContent === '\u2026') { groupVal.textContent = '\u2014'; }
+		});
 	}
 	function buildList() {
 		closeRowMenu();
@@ -1987,13 +2042,41 @@
 			}
 			row._menuItems = menuItems;
 			row.appendChild(acts);
-			/* A click on the row shows the file or folder details. The name still opens the item. Only the checkbox selects it. */
+			/* A click on the row or the name shows the details. A double-click opens a folder. Only the checkbox selects it. */
 			row.addEventListener('click', function (ev) {
-				if (ev.defaultPrevented || ev.button !== 0 || interactive(ev.target) || r.disabled) { return; }
+				if (menuClickGuard || rowMenu) {
+					menuClickGuard = false;
+					if (rowMenu) { closeRowMenu(); }
+					ev.preventDefault();
+					return;
+				}
+				if (ev.defaultPrevented || ev.button !== 0 || r.disabled || r.kind === 'up') { return; }
 				if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) { return; }
+				var t = ev.target;
+				if (t && t.closest && t.closest('button, input, label, .fm-acts, .fm-mode')) { return; }
 				var s = win.getSelection && win.getSelection();
 				if (s && !s.isCollapsed && String(s).length > 0) { return; }
-				openInfo(r);
+				ev.preventDefault();
+				if (row._infoTimer) {
+					win.clearTimeout(row._infoTimer);
+					row._infoTimer = 0;
+					return;
+				}
+				row._infoTimer = win.setTimeout(function () {
+					row._infoTimer = 0;
+					openInfo(r);
+				}, 400);
+			});
+			row.addEventListener('dblclick', function (ev) {
+				if (row._infoTimer) {
+					win.clearTimeout(row._infoTimer);
+					row._infoTimer = 0;
+				}
+				if (ev.button !== 0 || r.disabled || r.kind === 'up') { return; }
+				var t = ev.target;
+				if (t && t.closest && t.closest('button, input, label, .fm-acts, .fm-mode')) { return; }
+				ev.preventDefault();
+				openItem(r);
 			});
 			row._cb = cb;
 			rowEls.push(row);

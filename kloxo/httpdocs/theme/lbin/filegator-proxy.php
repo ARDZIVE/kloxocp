@@ -129,6 +129,9 @@ curl_setopt_array($ch, array(
 	CURLOPT_POSTFIELDS => ($method === 'GET' || $method === 'HEAD') ? null : $body,
 	CURLOPT_NOBODY => $method === 'HEAD',
 	CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$htmlBody, &$htmlPage, &$scriptBody, &$scriptPage, &$appPage): int {
+		if (connection_aborted()) {
+			return 0;
+		}
 		if ($scriptPage || $appPage) {
 			$scriptBody .= $chunk;
 			return strlen($chunk);
@@ -139,6 +142,10 @@ curl_setopt_array($ch, array(
 		}
 		echo $chunk;
 		return strlen($chunk);
+	},
+	CURLOPT_NOPROGRESS => false,
+	CURLOPT_XFERINFOFUNCTION => static function (): int {
+		return connection_aborted() ? 1 : 0;
 	},
 ));
 

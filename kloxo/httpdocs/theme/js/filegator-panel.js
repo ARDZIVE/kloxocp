@@ -2958,6 +2958,9 @@
 	var folder = '';
 	var scheduled = false;
 	var painting = false;
+	var sizeAbort = null;
+	var sizePath = '';
+	var sizePaused = false;
 
 	function formatSize(bytes) {
 		bytes = Number(bytes);
@@ -3050,7 +3053,10 @@
 	}
 
 	function pump() {
-		while (inflight < 2 && queue.length) {
+		if (document.documentElement.getAttribute('data-kloxo-info') === '1') {
+			return;
+		}
+		while (inflight < 1 && queue.length) {
 			var path = queue.shift();
 			delete queued[path];
 			inflight += 1;
@@ -3059,10 +3065,24 @@
 	}
 
 	function fetchSize(path, gen) {
-		fetch(apiUrl('/api/files/size?path=' + encodeURIComponent(path)), {
+		var ac = typeof AbortController === 'function' ? new AbortController() : null;
+		var timedOut = false;
+		sizeAbort = ac;
+		sizePath = path;
+		var timer = window.setTimeout(function () {
+			timedOut = true;
+			if (ac) {
+				ac.abort();
+			}
+		}, 8000);
+		var opts = {
 			credentials: 'same-origin',
 			headers: { Accept: 'application/json' }
-		}).then(function (res) {
+		};
+		if (ac) {
+			opts.signal = ac.signal;
+		}
+		fetch(apiUrl('/api/files/size?path=' + encodeURIComponent(path)), opts).then(function (res) {
 			return res.text().then(function (text) {
 				var payload = null;
 				if (text) {
@@ -3083,9 +3103,21 @@
 			if (gen !== generation) {
 				return;
 			}
+			if (sizePaused && !timedOut) {
+				if (!queued[path]) {
+					queued[path] = true;
+					queue.unshift(path);
+				}
+				return;
+			}
 			cache[path] = '—';
 			paintCached(path);
 		}).then(function () {
+			window.clearTimeout(timer);
+			if (sizeAbort === ac) {
+				sizeAbort = null;
+				sizePath = '';
+			}
 			inflight -= 1;
 			pump();
 		});
@@ -3152,7 +3184,22 @@
 		var root = document.body || document.documentElement;
 		var watch = new MutationObserver(schedule);
 		watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
-		window.addEventListener('hashchange', schedule);
+		window.addEventListener('hashchange', function () {
+			if (sizeAbort) {
+				sizeAbort.abort();
+			}
+			schedule();
+		});
+		document.addEventListener('kloxo-info-open', function () {
+			sizePaused = true;
+			if (sizeAbort) {
+				sizeAbort.abort();
+			}
+		});
+		document.addEventListener('kloxo-info-closed', function () {
+			sizePaused = false;
+			pump();
+		});
 		paint();
 	}
 
@@ -3981,8 +4028,57 @@
 })();
 
 /*
- * A click on the row shows the file or folder details.
- * The name still opens the item. The checkbox, the Actions button and .. keep their own clicks.
+ * Right-click on a file or folder row opens the Actions menu.
+ * A click anywhere hides that menu. The click that hides it does not
+ * open the details panel.
+ */
+(function () {
+	function hideMenu() {
+		if (!document.querySelector('.row-menu')) {
+			return;
+		}
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+	}
+
+	document.addEventListener('contextmenu', function (ev) {
+		var target = ev.target && ev.target.closest ? ev.target : null;
+		if (!target) {
+			return;
+		}
+		var row = target.closest('.file-table tbody tr');
+		if (!row || row.classList.contains('is-back') || row.classList.contains('kloxo-undo-row') || row.hidden) {
+			return;
+		}
+		ev.preventDefault();
+		window.setTimeout(function () {
+			if (document.querySelector('.row-menu')) {
+				return;
+			}
+			var btn = row.querySelector('.row-menu-button, .col-actions button');
+			if (btn) {
+				btn.click();
+			}
+		}, 0);
+	}, true);
+
+	document.addEventListener('click', function (ev) {
+		if (ev.button !== 0 || !document.querySelector('.row-menu')) {
+			return;
+		}
+		var target = ev.target && ev.target.closest ? ev.target : null;
+		if (target && target.closest('.row-menu, .row-menu-button, .col-actions')) {
+			return;
+		}
+		ev.preventDefault();
+		ev.stopPropagation();
+		hideMenu();
+	}, true);
+})();
+
+/*
+ * A click on the row or the name shows the file or folder details.
+ * A double-click opens a folder. Open in that panel also opens the item.
+ * The checkbox, the Actions button and .. keep their own clicks.
  */
 (function () {
 	var gen = 0;
@@ -4017,16 +4113,59 @@
 		return cell ? String(cell.textContent || '').replace(/\s+/g, ' ').trim() : '';
 	}
 
+	function isImageName(name) {
+		var dot = String(name || '').lastIndexOf('.');
+		if (dot < 1) {
+			return false;
+		}
+		var ext = name.slice(dot + 1).toLowerCase();
+		return ext === 'png' || ext === 'jpg' || ext === 'jpeg' || ext === 'gif' || ext === 'webp' || ext === 'bmp' || ext === 'avif' || ext === 'svg' || ext === 'ico' || ext === 'icns' || ext === 'heic' || ext === 'heif' || ext === 'tif' || ext === 'tiff';
+	}
+
 	function kindOf(row, name) {
 		var link = row.querySelector('.file-name');
 		if (link && link.classList.contains('is-dir')) {
 			return 'Folder';
+		}
+		if (isImageName(name)) {
+			return 'Image';
 		}
 		var dot = name.lastIndexOf('.');
 		if (dot > 0 && dot < name.length - 1) {
 			return name.slice(dot + 1).toUpperCase() + ' file';
 		}
 		return 'File';
+	}
+
+	function linkKind(targetType) {
+		if (targetType === 'dir') {
+			return 'Link to folder';
+		}
+		if (targetType === 'file') {
+			return 'Link to file';
+		}
+		if (targetType === 'missing') {
+			return 'Broken link';
+		}
+		if (targetType === 'outside') {
+			return 'Link outside this folder';
+		}
+		return 'Link';
+	}
+
+	function formatBytes(bytes) {
+		bytes = Number(bytes);
+		if (!isFinite(bytes) || bytes < 0) {
+			return '';
+		}
+		if (bytes === 0) {
+			return '0 B';
+		}
+		var units = ['B', 'KB', 'MB', 'GB', 'TB'];
+		var exp = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+		var value = bytes / Math.pow(1024, exp);
+		var digits = exp === 0 || value >= 100 ? 0 : 1;
+		return value.toFixed(digits) + ' ' + units[exp];
 	}
 
 	function symbolic(mode) {
@@ -4044,12 +4183,32 @@
 		return out;
 	}
 
+	var infoAbort = null;
+	var allowOpen = false;
+	var infoTimer = 0;
+	var infoRow = null;
+
+	function cancelPendingInfo() {
+		if (infoTimer) {
+			window.clearTimeout(infoTimer);
+			infoTimer = 0;
+		}
+		infoRow = null;
+	}
+
 	function closeInfo() {
+		cancelPendingInfo();
 		var root = document.getElementById('kloxo-info');
 		if (root && root.parentNode) {
 			root.parentNode.removeChild(root);
 		}
 		document.removeEventListener('keydown', onInfoKey, true);
+		document.documentElement.removeAttribute('data-kloxo-info');
+		if (infoAbort) {
+			infoAbort.abort();
+			infoAbort = null;
+		}
+		document.dispatchEvent(new Event('kloxo-info-closed'));
 	}
 
 	function onInfoKey(ev) {
@@ -4118,13 +4277,19 @@
 		var owner = row.getAttribute('data-kloxo-owner') || cellText(row, '.col-owner');
 		var perm = row.getAttribute('data-kloxo-perm') || cellText(row, '.col-perm');
 		fact(list, 'Name', name);
-		fact(list, 'Type', kind.textContent);
+		var typeVal = fact(list, 'Type', kind.textContent);
 		fact(list, 'Path', path);
+		var targetVal = fact(list, 'Target', '');
+		targetVal.parentNode.hidden = true;
 		var sizeVal = fact(list, 'Size', cellText(row, '.col-size'));
 		fact(list, 'Modified', modified);
 		var ownerVal = fact(list, 'Owner', owner);
 		var groupVal = fact(list, 'Group', '\u2026');
 		var permVal = fact(list, 'Permissions', perm && symbolic(perm) ? (perm + '  ' + symbolic(perm)) : perm);
+		function setKind(text) {
+			kind.textContent = text;
+			typeVal.textContent = text;
+		}
 		var ticks = 0;
 		var follow = window.setInterval(function () {
 			ticks += 1;
@@ -4145,34 +4310,70 @@
 				permVal.textContent = symbolic(permNow) ? (permNow + '  ' + symbolic(permNow)) : permNow;
 			}
 		}, 400);
+		var open = document.createElement('button');
+		open.type = 'button';
+		open.className = 'kloxo-info-open';
+		open.textContent = 'Open';
+		open.addEventListener('click', function () {
+			openItem(row);
+		});
 		panel.appendChild(head);
 		panel.appendChild(list);
+		panel.appendChild(open);
 		root.appendChild(back);
 		root.appendChild(panel);
 		document.body.appendChild(root);
+		document.documentElement.setAttribute('data-kloxo-info', '1');
+		document.dispatchEvent(new Event('kloxo-info-open'));
 		document.addEventListener('keydown', onInfoKey, true);
 		close.focus();
-		fetch('/theme/lbin/file-owner.php?path=' + encodeURIComponent(path), {
+		infoAbort = typeof AbortController === 'function' ? new AbortController() : null;
+		var opts = {
 			credentials: 'same-origin',
 			headers: { Accept: 'application/json' }
-		}).then(function (res) {
+		};
+		if (infoAbort) {
+			opts.signal = infoAbort.signal;
+		}
+		fetch('/theme/lbin/file-owner.php?path=' + encodeURIComponent(path), opts).then(function (res) {
 			return res.json();
 		}).then(function (info) {
 			if (mine !== gen || !info || !info.ok) {
+				if (mine === gen && groupVal.textContent === '\u2026') {
+					groupVal.textContent = '\u2014';
+				}
 				return;
 			}
 			if (info.type === 'dir') {
-				kind.textContent = 'Folder';
+				setKind('Folder');
 			} else if (info.type === 'link') {
-				kind.textContent = 'Link';
+				setKind(linkKind(info.target_type));
+				if (info.target) {
+					targetVal.textContent = String(info.target);
+					targetVal.parentNode.hidden = false;
+				}
+				if (info.target_type === 'dir') {
+					var dir = resolveTarget(path, info.target);
+					if (dir) {
+						row.setAttribute('data-kloxo-link-dir', dir);
+					}
+				}
 			} else if (info.type === 'file') {
-				kind.textContent = kindOf(row, name);
+				setKind(kindOf(row, name));
+			}
+			if (typeof info.size !== 'undefined' && (info.type === 'file' || info.type === 'link')) {
+				var sized = formatBytes(info.size);
+				if (sized) {
+					sizeVal.textContent = sized;
+				}
 			}
 			if (info.owner) {
 				ownerVal.textContent = String(info.owner) + (info.uid != null ? ' (' + String(info.uid) + ')' : '');
 			}
 			if (info.group) {
 				groupVal.textContent = String(info.group) + (info.gid != null ? ' (' + String(info.gid) + ')' : '');
+			} else if (groupVal.textContent === '\u2026') {
+				groupVal.textContent = '\u2014';
 			}
 			if (info.mode) {
 				var mode = String(info.mode);
@@ -4186,8 +4387,75 @@
 		});
 	}
 
+	function resolveTarget(path, target) {
+		target = String(target || '');
+		if (!target || target.indexOf('\0') !== -1 || target.length > 1024) {
+			return '';
+		}
+		var parts = target.charAt(0) === '/' ? [] : String(path || '').split('/');
+		if (parts.length) {
+			parts.pop();
+		}
+		target.split('/').forEach(function (part) {
+			if (!part || part === '.') {
+				return;
+			}
+			if (part === '..') {
+				parts.pop();
+				return;
+			}
+			parts.push(part);
+		});
+		return cleanPath('/' + parts.filter(Boolean).join('/'));
+	}
+
+	function openItem(row) {
+		var link = row.querySelector('.file-name');
+		if (!link) {
+			return;
+		}
+		var path = rowPath(row);
+		var known = row.getAttribute('data-kloxo-link-dir') || '';
+		closeInfo();
+		allowOpen = true;
+		if (link.classList.contains('is-dir')) {
+			var href = link.getAttribute('href') || '';
+			if (href.charAt(0) === '#') {
+				window.location.hash = href;
+			}
+			allowOpen = false;
+			return;
+		}
+		if (known) {
+			window.location.hash = '#' + known;
+			allowOpen = false;
+			return;
+		}
+		fetch('/theme/lbin/file-owner.php?path=' + encodeURIComponent(path), {
+			credentials: 'same-origin',
+			headers: { Accept: 'application/json' }
+		}).then(function (res) {
+			return res.json();
+		}).then(function (info) {
+			var dir = '';
+			if (info && info.ok && info.type === 'link' && info.target_type === 'dir') {
+				dir = resolveTarget(path, info.target);
+			}
+			if (dir) {
+				row.setAttribute('data-kloxo-link-dir', dir);
+				window.location.hash = '#' + dir;
+			} else {
+				link.click();
+			}
+		}).catch(function () {
+			link.click();
+		}).then(function () {
+			allowOpen = false;
+		});
+	}
+
 	document.addEventListener('click', function (ev) {
-		if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) {
+		if (allowOpen || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) {
 			return;
 		}
 		var target = ev.target && ev.target.closest ? ev.target : null;
@@ -4198,7 +4466,10 @@
 		if (!row || row.classList.contains('is-back') || row.classList.contains('kloxo-undo-row') || row.hidden) {
 			return;
 		}
-		if (target.closest('.file-name, .row-check, .col-select, .col-actions, .row-menu, button, input, a')) {
+		if (target.closest('.row-check, .col-select, .col-actions, .row-menu, button, input')) {
+			return;
+		}
+		if (target.closest('a') && !target.closest('.file-name')) {
 			return;
 		}
 		var sel = window.getSelection && window.getSelection();
@@ -4207,8 +4478,48 @@
 		}
 		ev.preventDefault();
 		ev.stopPropagation();
-		openInfo(row);
+		if (infoRow === row && infoTimer) {
+			cancelPendingInfo();
+			return;
+		}
+		cancelPendingInfo();
+		infoRow = row;
+		infoTimer = window.setTimeout(function () {
+			infoTimer = 0;
+			var next = infoRow;
+			infoRow = null;
+			if (next) {
+				openInfo(next);
+			}
+		}, 400);
 	}, true);
+
+	document.addEventListener('dblclick', function (ev) {
+		cancelPendingInfo();
+		if (ev.button !== 0) {
+			return;
+		}
+		var target = ev.target && ev.target.closest ? ev.target : null;
+		if (!target) {
+			return;
+		}
+		var row = target.closest('.file-table tbody tr');
+		if (!row || row.classList.contains('is-back') || row.classList.contains('kloxo-undo-row') || row.hidden) {
+			return;
+		}
+		if (target.closest('.row-check, .col-select, .col-actions, .row-menu, button, input')) {
+			return;
+		}
+		ev.preventDefault();
+		ev.stopPropagation();
+		openItem(row);
+	}, true);
+
+	window.addEventListener('hashchange', function () {
+		if (document.getElementById('kloxo-info')) {
+			closeInfo();
+		}
+	});
 
 	try {
 		if (window.parent !== window) {

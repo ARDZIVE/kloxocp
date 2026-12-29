@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122957",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Files: improve file manager details panel, symbolic links support, row actions context menu, and folder size walk timeout handling",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122956",
         "date": "2026-12-29",
         "items": [
