@@ -130,6 +130,61 @@ class custombutton extends lxdb
 		return $param;
 	}
 
+	function postUpdate()
+	{
+		$this->redirectToList(true);
+	}
+
+	function postAdd()
+	{
+		$this->redirectToList(false);
+	}
+
+	/**
+	 * After a successful add or update, open the Custom Buttons list.
+	 * Add already sits on the parent path. Update sits on the button, so go back one step.
+	 * The add handler appends its own message; the update handler does not once a redirect is set.
+	 */
+	function redirectToList(bool $withUpdateMessage): void
+	{
+		global $gbl, $ghtml;
+
+		if (!is_object($gbl) || !is_object($ghtml) || !method_exists($ghtml, 'getFullUrl')) {
+			return;
+		}
+
+		$path = array();
+		if (isset($ghtml->frm_o_o) && is_array($ghtml->frm_o_o) && $ghtml->frm_o_o !== array()) {
+			$path = $ghtml->frm_o_o;
+		} elseif (isset($ghtml->__http_vars['frm_o_o']) && is_array($ghtml->__http_vars['frm_o_o'])) {
+			$path = $ghtml->__http_vars['frm_o_o'];
+		} elseif (method_exists($ghtml, 'pathArrayFromCurrentObject')) {
+			$fromObj = $ghtml->pathArrayFromCurrentObject();
+			if (is_array($fromObj)) {
+				$path = $fromObj;
+			}
+		}
+		$path = array_values($path);
+		while ($path !== array()) {
+			$last = $path[count($path) - 1];
+			if (!is_array($last) || (($last['class'] ?? '') !== 'custombutton')) {
+				break;
+			}
+			array_pop($path);
+		}
+
+		$redirect = $ghtml->getFullUrl('a=list&c=custombutton', $path !== array() ? $path : 'default');
+		if ($withUpdateMessage) {
+			$pair = function_exists('kloxo_toast_update_pair')
+				? kloxo_toast_update_pair($this, 'update', null)
+				: array('updated_successfully', 'Update');
+			$redirect .= '&frm_smessage=' . rawurlencode((string) $pair[0])
+				. '&frm_m_smessage_data=' . rawurlencode((string) $pair[1]);
+		}
+
+		$gbl->__this_redirect = $redirect;
+	}
+
 	function updateform($subaction, $param)
 	{
 		global $gbl, $sgbl, $login, $ghtml;

@@ -109,6 +109,7 @@ try {
 }
 check($shortRefused, 'markup in short text is refused on save');
 check(str_contains($lib, "\$vlist['shorttext']") && str_contains($lib, "\$nlist['shorttext']"), 'the add form, update form, and list include short text');
+check(str_contains($lib, 'function redirectToList') && str_contains($lib, 'array_pop($path)') && str_contains($lib, 'a=list&c=custombutton') && str_contains($lib, 'function postAdd') && str_contains($lib, 'function postUpdate'), 'saving or updating a custom button returns to the Custom Buttons list');
 check(str_contains($lx, "\$btn['appdesc'] = \$short"), 'Home custom buttons carry the short text');
 check(str_contains($sql, 'ALTER TABLE `custombutton` ADD COLUMN IF NOT EXISTS `shorttext`'), 'the upgrade script adds the short text column');
 $dash = (string) file_get_contents($doc . '/theme/css/atlas-dash.css');
