@@ -32,10 +32,10 @@ if (str_contains($src, 'function buildLoginInfoRows')
 
 if (str_contains($csrc, 'getLastLogin($ilist)')
 	&& str_contains($csrc, 'info_defaultdomain')
-	&& str_contains($csrc, 'info_skin')) {
-	ok('createShowInfoList calls getLastLogin between domain and skin');
+	&& !str_contains($csrc, 'info_skin')) {
+	ok('createShowInfoList calls getLastLogin after the default domain and has no skin row');
 } else {
-	bad('createShowInfoList calls getLastLogin between domain and skin');
+	bad('createShowInfoList calls getLastLogin after the default domain and has no skin row');
 }
 
 if (str_contains($ksrc, 'info_lastloginip')
