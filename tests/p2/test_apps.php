@@ -529,6 +529,11 @@ check('a tampered cache entry is discarded (and the re-download is attempted, no
 
 // ---------------------------------------------------------------- full pipeline (real child process)
 echo "== install pipeline\n";
+$appsEuid = function_exists('posix_geteuid') ? (int) posix_geteuid() : 1;
+if ($appsEuid === 0) {
+	printf("  skip install pipeline (needs a non-root user to spawn the site worker)\n");
+} else {
+
 $C = $tmp . '/catalog/testapp';
 @mkdir($C, 0755, true);
 KloxoApps::$catalogDir = $tmp . '/catalog';
@@ -750,7 +755,7 @@ foreach (array(
 	}
 	check("pipeline: bad request refused ($why)", $e !== null && $e->errorCode !== '' && $calls === array(), $e ? $e->errorCode : 'no exception');
 }
-
+}
 
 echo "== added apps\n";
 $prevCat = KloxoApps::$catalogDir;
@@ -889,8 +894,12 @@ check('no markup is injected through captions', !str_contains($html, '<b>x</b>')
 KloxoApps::$catalogDir = $prevCatShots;
 
 echo "== spawn protocol\n";
-$r = KloxoApps::spawnWorker(array('job_id' => 'bad'), 'nobody', PHP_BINARY);
-check('worker child answers with JSON and reports a bad job', ($r['ok'] ?? true) === false && ($r['code'] ?? '') === 'bad_job', json_encode($r));
+if ((function_exists('posix_geteuid') ? (int) posix_geteuid() : 1) === 0) {
+	printf("  skip worker child spawn (needs a non-root user)\n");
+} else {
+	$r = KloxoApps::spawnWorker(array('job_id' => 'bad'), 'nobody', PHP_BINARY);
+	check('worker child answers with JSON and reports a bad job', ($r['ok'] ?? true) === false && ($r['code'] ?? '') === 'bad_job', json_encode($r));
+}
 
 printf("%d passed, %d failed\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);

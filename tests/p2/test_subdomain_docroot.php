@@ -31,16 +31,13 @@ check(str_contains($src, '$this->subdomainRelatedDocRoot($path)'), 'getFullDocRo
 
 $var = sys_get_temp_dir() . '/kloxo-subdoc-db-' . getmypid();
 @mkdir($var, 0700, true);
-$srcDb = getenv('KLOXO_VAR_LIB');
-$panel = '';
-if (is_string($srcDb) && is_file(rtrim($srcDb, '/') . '/panel.sqlite')) {
-	$panel = rtrim($srcDb, '/') . '/panel.sqlite';
-} elseif (is_file('/tmp/kloxo-atlas-sandbox/var/panel.sqlite')) {
-	$panel = '/tmp/kloxo-atlas-sandbox/var/panel.sqlite';
-}
-if ($panel !== '') {
-	copy($panel, $var . '/panel.sqlite');
-	putenv('KLOXO_VAR_LIB=' . $var);
+require_once __DIR__ . '/kloxo_test_db.php';
+try {
+	$db = kloxo_test_make_panel_db($root, $var);
+	putenv('KLOXO_VAR_LIB=' . $db['data']);
+	$panel = $db['sqlite'];
+} catch (Throwable $e) {
+	$panel = '';
 }
 
 $doc = $root . '/kloxo/httpdocs';
@@ -87,8 +84,8 @@ if (is_object($sgbl)) {
 	$sgbl->__path_customer_root = $home;
 }
 
-if ($panel !== '' && is_file($var . '/panel.sqlite')) {
-	$db = new PDO('sqlite:' . $var . '/panel.sqlite');
+if ($panel !== '' && is_file($panel)) {
+	$db = new PDO('sqlite:' . $panel);
 	$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 	$db->exec("INSERT OR REPLACE INTO domain (nname, parent_clname, dtype, subdomain_parent) VALUES ('example.com', 'client-siteuser', 'maindomain', '')");
 	$db->exec("INSERT OR REPLACE INTO domain (nname, parent_clname, dtype, subdomain_parent) VALUES ('blog.example.com', 'client-siteuser', 'subdomain', 'example.com')");

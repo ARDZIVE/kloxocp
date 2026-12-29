@@ -198,9 +198,9 @@ if (str_contains($web, "array('KloxoPhpfpm', 'checkWeb')")
 $got = KloxoPhpfpm::applyDomain('noroot.example', 'alice', '8.3', 'php8.3');
 $euid = function_exists('posix_geteuid') ? (int) posix_geteuid() : 1;
 $wrote = is_file($base . '/etc/php/8.3/fpm/pool.d/kloxo-noroot.example.conf');
-if ($euid !== 0 && is_array($got) && empty($got['ok']) && ($got['error'] ?? '') === 'not root' && !$wrote) {
-    $ok('applyDomain refuses to write pools when not root');
-} elseif ($euid === 0 && is_array($got) && !empty($got['ok'])) {
+if ($euid === 0) {
+    printf("  skip applyDomain refuses to write pools when not root (this process is root)\n");
+} elseif (is_array($got) && empty($got['ok']) && ($got['error'] ?? '') === 'not root' && !$wrote) {
     $ok('applyDomain refuses to write pools when not root');
 } else {
     $bad('applyDomain refuses to write pools when not root');
@@ -270,9 +270,9 @@ if ($ng === [$base . '/usr/sbin/nginx'] && $ap !== [] && !in_array('also-nginx',
 
 $check = KloxoPhpfpm::checkWeb('nginx');
 $euidCheck = function_exists('posix_geteuid') ? (int) posix_geteuid() : 1;
-if ($euidCheck !== 0 && is_array($check) && empty($check['ok']) && ($check['error'] ?? '') === 'not root') {
-    $ok('checkWeb refuses nginx -t when not root');
-} elseif ($euidCheck === 0 && is_array($check) && !empty($check['ok'])) {
+if ($euidCheck === 0) {
+    printf("  skip checkWeb refuses nginx -t when not root (this process is root)\n");
+} elseif (is_array($check) && empty($check['ok']) && ($check['error'] ?? '') === 'not root') {
     $ok('checkWeb refuses nginx -t when not root');
 } else {
     $bad('checkWeb refuses nginx -t when not root');

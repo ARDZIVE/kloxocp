@@ -57,19 +57,13 @@ check(!is_file($repo . '/kloxo/file/lxjailshell/lxjailshell')
 
 $var = sys_get_temp_dir() . '/kloxo-nojail-' . getmypid();
 @mkdir($var, 0700, true);
-$srcDb = getenv('KLOXO_VAR_LIB');
-$panel = '';
-if (is_string($srcDb) && is_file(rtrim($srcDb, '/') . '/panel.sqlite')) {
-	$panel = rtrim($srcDb, '/') . '/panel.sqlite';
-} elseif (is_file('/tmp/kloxo-atlas-sandbox/var/panel.sqlite')) {
-	$panel = '/tmp/kloxo-atlas-sandbox/var/panel.sqlite';
-} elseif (is_file($repo . '/kloxo/var/lib/kloxo/panel.sqlite')) {
-	$panel = $repo . '/kloxo/var/lib/kloxo/panel.sqlite';
-}
-check($panel !== '', 'a panel SQLite copy is available for the Shell Access form');
-if ($panel !== '') {
-	copy($panel, $var . '/panel.sqlite');
-	putenv('KLOXO_VAR_LIB=' . $var);
+require_once __DIR__ . '/kloxo_test_db.php';
+try {
+	$db = kloxo_test_make_panel_db($repo, $var);
+	putenv('KLOXO_VAR_LIB=' . $db['data']);
+	check(true, 'a panel SQLite copy is available for the Shell Access form');
+} catch (Throwable $e) {
+	check(false, 'a panel SQLite copy is available for the Shell Access form', $e->getMessage());
 }
 
 putenv('KLOXO_ROOT=' . $repo . '/kloxo');

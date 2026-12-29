@@ -96,6 +96,11 @@ $r = child($tmp, 'return_param');
 	? ok('updateSwitchProgram returns $param on success (no false update_failed)')
 	: bad('updateSwitchProgram returns $param on success (no false update_failed)', json_encode($r));
 
+$asRoot = function_exists('posix_geteuid') && posix_geteuid() === 0;
+if (!$asRoot) {
+	printf("  skip privileged Switch Program switches (needs root)\n");
+} else {
+
 // 4. smtp exim -> postfix
 $r = child($tmp, 'smtp');
 ($r['error'] === '' && ($r['slave']['smtp'] ?? '') === 'postfix'
@@ -190,6 +195,8 @@ if (!is_executable('/usr/sbin/nginx') && !is_executable('/usr/bin/nginx') && !is
 		: bad('web cache nginx without nginx: clear error, choice kept', json_encode($r));
 } else {
 	ok('web cache nginx without nginx: skipped (nginx present on this host)');
+}
+
 }
 
 // 10. a hostile driver name never becomes a class name

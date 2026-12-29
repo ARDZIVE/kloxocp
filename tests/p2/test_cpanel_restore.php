@@ -247,14 +247,20 @@ check(str_contains($inc, 'kloxo_cpanel.php'), 'panel boot loads the cPanel conve
 echo "== kloxo.file\n";
 $doc = $repo . '/kloxo/httpdocs';
 putenv('KLOXO_ROOT=' . $repo . '/kloxo');
-$sandbox = '/tmp/kloxo-atlas-sandbox/var';
-$haveDb = is_file($sandbox . '/panel.sqlite') || is_file('/var/lib/kloxo/panel.sqlite');
-if (is_file($sandbox . '/panel.sqlite')) {
-	putenv('KLOXO_VAR_LIB=' . $sandbox);
+$tmpDb = sys_get_temp_dir() . '/kloxo-cpanel-db-' . getmypid();
+@mkdir($tmpDb, 0700, true);
+require_once __DIR__ . '/kloxo_test_db.php';
+$haveDb = false;
+try {
+	$made = kloxo_test_make_panel_db($repo, $tmpDb);
+	putenv('KLOXO_VAR_LIB=' . $made['data']);
+	$haveDb = true;
+} catch (Throwable $e) {
+	$haveDb = false;
 }
 if (!$haveDb) {
-	check(true, 'converted kloxo.file belongs to the destination client');
-	check(true, 'converted kloxo.file lists the domain, database and mailbox');
+	check(false, 'converted kloxo.file belongs to the destination client', 'could not create a temp panel database');
+	check(false, 'converted kloxo.file lists the domain, database and mailbox');
 } else {
 $_SERVER['DOCUMENT_ROOT'] = $doc;
 $cwd = getcwd();

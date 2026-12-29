@@ -68,10 +68,15 @@ check(!kloxo_admin_email_notice_on_dashboard($admin, $html), 'a list page is not
 $html->frm_action = 'show';
 check(!kloxo_admin_email_notice_on_dashboard($client, $html), 'a client login does not get the admin dashboard notice');
 
-$var = getenv('KLOXO_VAR_LIB') ?: '';
-$db = ($var !== '' ? rtrim($var, '/') : '/tmp/kloxo-atlas-sandbox/var') . '/panel.sqlite';
-if (!is_file($db)) {
-	$db = '/tmp/kloxo-atlas-sandbox/var/panel.sqlite';
+$tmpDb = sys_get_temp_dir() . '/kloxo-admin-email-db-' . getmypid();
+@mkdir($tmpDb, 0700, true);
+require_once __DIR__ . '/kloxo_test_db.php';
+$db = '';
+try {
+	$made = kloxo_test_make_panel_db(dirname($root), $tmpDb);
+	$db = $made['sqlite'];
+} catch (Throwable $e) {
+	$db = '';
 }
 check(is_file($db), 'sandbox panel.sqlite is available for the login render', $db);
 
