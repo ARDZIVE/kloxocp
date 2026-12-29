@@ -128,9 +128,9 @@ final class KloxoAppsUi
             $who = $owner !== '' ? $owner : $account;
             $o .= '<section class="ka-hero">'
                 . '<div class="ka-hero-copy"><p class="ka-kicker">' . ($who !== '' ? 'Account ' . $h($who) : 'This site') . '</p>'
-                . '<p class="ka-hero-title">Every app on this account, in one place.</p>'
-                . '<p class="ka-sub">Install on <strong>' . $h($domain) . '</strong>. Open Installed to manage what is already on this domain, '
-                . 'or to see every domain at once. Site, Admin, Clone, Upgrade, Backup, Restore and Uninstall stay on each app.</p></div>'
+                . '<p class="ka-hero-title">Your applications</p>'
+                . '<p class="ka-sub">Install on <strong>' . $h($domain) . '</strong>. Open Installed to manage this domain or every domain on the account.</p>'
+                . '<p class="ka-dest"><span>Installing on</span> <strong>' . $h($domain) . '</strong></p></div>'
                 . '<div class="ka-stats">'
                 . '<button type="button" class="ka-stat" data-jump="manage"><strong>' . count($installed) . '</strong><span>installed</span></button>'
                 . '<button type="button" class="ka-stat" data-jump="account"><strong>' . $domainCount . '</strong><span>domains</span></button>'
@@ -176,23 +176,36 @@ final class KloxoAppsUi
             $o .= '<div class="ka-scope" role="group" aria-label="Show installs for">'
                 . '<button type="button" class="ka-seg" data-scope="domain" aria-pressed="false">This domain</button>'
                 . '<button type="button" class="ka-seg is-on" data-scope="account" aria-pressed="true">Whole account</button>'
-                . '</div><div class="ka-map" data-domain-rail>';
+                . '</div><div class="ka-board"><div class="ka-map" data-domain-rail>';
             $o .= '<button type="button" class="ka-map-card is-on" data-pick="" aria-pressed="true"><span class="ka-map-name">All domains</span>'
                 . '<span class="ka-map-meta">' . count($installed) . (count($installed) === 1 ? ' app' : ' apps') . ' · ' . $domainCount . ($domainCount === 1 ? ' domain' : ' domains') . '</span></button>';
             foreach ($domains as $dname) {
-                $n = isset($byDomain[$dname]) ? count($byDomain[$dname]) : 0;
+                $rows = $byDomain[$dname] ?? array();
+                $n = count($rows);
+                $marks = '';
+                foreach ($rows as $mr) {
+                    $ml = KloxoApps::logoSrc((string) ($mr['app'] ?? ''));
+                    if ($ml !== '') {
+                        $marks .= '<img src="' . $h($ml) . '" width="18" height="18" alt="">';
+                    }
+                }
                 $o .= '<button type="button" class="ka-map-card" data-pick="' . $h($dname) . '" aria-pressed="false">'
                     . '<span class="ka-map-name">' . $h($dname) . '</span>'
                     . '<span class="ka-map-meta">' . $n . ($n === 1 ? ' app' : ' apps')
-                    . ($dname === $domain ? ' · this domain' : '') . '</span></button>';
+                    . ($dname === $domain ? ' · this domain' : '') . '</span>'
+                    . ($marks !== '' ? '<span class="ka-map-logos">' . $marks . '</span>' : '')
+                    . '</button>';
             }
             $o .= '</div>';
+        } else {
+            $o .= '<div class="ka-board ka-board-plain">';
         }
+        $o .= '<div class="ka-board-main">';
         if ($domains === array()) {
             $o .= '<p class="ka-empty">No applications are installed for this client.</p>';
         } else {
             $o .= '<p class="ka-empty ka-nomatch" hidden>No installed application matches that search.</p>';
-            $o .= '<p class="ka-sub ka-install-on">A new install goes on <strong>' . $h($domain) . '</strong>. An app already on another domain is managed from its card.</p>';
+            $o .= '<p class="ka-sub ka-install-on">A new install goes on <strong>' . $h($domain) . '</strong>.</p>';
             foreach ($domains as $dname) {
                 $rows = $byDomain[$dname] ?? array();
                 $o .= '<section class="ka-group" data-group="' . $h($dname) . '"><header class="ka-group-head"><h3>' . $h($dname) . '</h3>'
@@ -200,7 +213,9 @@ final class KloxoAppsUi
                     . ($dname === $domain ? '<span class="ka-here">This domain</span>' : '')
                     . '</header>';
                 if ($rows === array()) {
-                    $o .= '<p class="ka-empty">No application is installed on this domain.</p></section>';
+                    $o .= '<div class="ka-empty-card"><p class="ka-empty">No application is installed on this domain.</p>'
+                        . ($dname === $domain ? '<button type="button" class="ka-btn ka-btn-primary" data-tab="catalog">Browse applications</button>' : '')
+                        . '</div></section>';
                     continue;
                 }
                 $o .= '<ul class="ka-installed">';
@@ -211,11 +226,13 @@ final class KloxoAppsUi
             }
         }
         $o .= '</div></div>';
+        $o .= '</div></div>';
         $o .= '<div data-pane="catalog">';
         if ($apps === array() && !$embed) {
             $o .= '<p class="ka-empty">No apps are available in this panel yet.</p>';
         } elseif (!$embed) {
             $o .= '<p class="ka-empty ka-nomatch" hidden>No application matches that search.</p><div class="ka-lines">';
+            $featureDone = false;
             foreach ($apps as $a) {
                 $id = (string) $a['id'];
                 $cat = self::CATEGORIES[(string) $a['category']] ?? 'App';
@@ -227,7 +244,22 @@ final class KloxoAppsUi
                 $ico = $logo !== ''
                     ? '<img class="kloxo-app-logo" src="' . $h($logo) . '" width="32" height="32" alt="">'
                     : $h(strtoupper(substr((string) $a['name'], 0, 1)));
-                $o .= '<div class="ka-line ka-app" data-cat="' . $h((string) ($a['category'] ?? '')) . '">' . $info
+                $feature = !$featureDone && $id === 'wordpress';
+                if ($feature) {
+                    $featureDone = true;
+                }
+                $cover = ($feature && $shots !== array()) ? (string) ($shots[0]['src'] ?? '') : '';
+                $preview = '';
+                if (!$feature) {
+                    $shot = ($shots !== array()) ? (string) ($shots[0]['src'] ?? '') : '';
+                    $preview = $shot !== ''
+                        ? '<div class="ka-preview"><img src="' . $h($shot) . '" alt=""></div>'
+                        : '<div class="ka-preview ka-preview-plain"></div>';
+                }
+                $o .= '<div class="ka-line ka-app' . ($feature ? ' ka-feature' : '') . '" data-cat="' . $h((string) ($a['category'] ?? '')) . '">'
+                    . ($cover !== '' ? '<img class="ka-cover" src="' . $h($cover) . '" alt="">' : '')
+                    . $preview
+                    . $info
                     . '<div class="ka-ico">' . $ico . '</div><div class="ka-body"><h3>' . $h((string) $a['name'])
                     . ' <span class="ka-muted">' . $h((string) $a['version']) . '</span></h3><p>' . $h((string) $a['description'])
                     . '</p><p class="ka-pills"><span class="ka-pill">' . $h($cat) . '</span>'
@@ -339,8 +371,11 @@ final class KloxoAppsUi
         $sug = KloxoApps::suggest($a, array('domain' => $domain, 'owner' => $unixUser, 'email' => $email));
         $id = (string) $a['id'];
         $rootOnly = (($a['web_root'] ?? '') !== '');
+        $formLogo = KloxoApps::logoSrc($id);
         $o = '<form class="ka-form ka-panel" data-app="' . $h($id) . '" hidden autocomplete="off" novalidate>'
-            . '<h3>Install ' . $h((string) $a['name']) . '</h3>';
+            . '<div class="ka-form-head">'
+            . ($formLogo !== '' ? '<span class="ka-ico"><img class="kloxo-app-logo" src="' . $h($formLogo) . '" width="32" height="32" alt=""></span>' : '')
+            . '<div><p class="ka-kicker">Install on ' . $h($domain) . '</p><h3>Install ' . $h((string) $a['name']) . '</h3></div></div>';
         if ($rootOnly) {
             $o .= '<input type="hidden" name="subdir" value="">'
                 . '<p class="ka-help">' . $h((string) $a['name']) . ' is installed on ' . $h($domain)
@@ -459,14 +494,15 @@ final class KloxoAppsUi
             ? '<img class="kloxo-app-logo" src="' . $h($logo) . '" width="32" height="32" alt="">'
             : $h(strtoupper(substr((string) ($r['name'] ?? '?'), 0, 1)));
         $backup = (string) ($r['last_backup'] ?? '');
-        $backupLine = preg_match('/^[0-9]{8}-[0-9]{6}$/', $backup) === 1
-            ? '<br><span class="ka-muted">Last backup: ' . $h($backup) . '</span>'
-            : '<br><span class="ka-muted">No backup yet</span>';
+        $hasBackup = preg_match('/^[0-9]{8}-[0-9]{6}$/', $backup) === 1;
+        $backupLine = $hasBackup
+            ? '<span class="ka-badge ka-badge-ok">Backup ' . $h($backup) . '</span>'
+            : '<span class="ka-badge">No backup yet</span>';
 
         return '<li class="ka-line ka-inst" data-domain="' . $h($rdom) . '"><div class="ka-inst-head"><div class="ka-ico">' . $ico . '</div><div class="ka-body"><strong>' . $h((string) ($r['name'] ?? '')) . '</strong> <span class="ka-muted">'
-            . $h((string) ($r['version'] ?? '')) . '</span><br><span class="ka-muted">'
-            . $h($where) . '</span>'
-            . (($r['db_name'] ?? '') !== '' ? '<br><span class="ka-muted">Database: ' . $h((string) $r['db_name']) . '</span>' : '')
+            . $h((string) ($r['version'] ?? '')) . '</span><span class="ka-where">'
+            . $h($where) . '</span></div><div class="ka-inst-meta">'
+            . (($r['db_name'] ?? '') !== '' ? '<span class="ka-muted">Database ' . $h((string) $r['db_name']) . '</span>' : '')
             . $backupLine
             . '</div></div><div class="ka-tiles">'
             . self::tileLink((string) ($r['url'] ?? ''), 'Site', 'globe')
@@ -545,13 +581,16 @@ final class KloxoAppsUi
 .kloxo-apps h2{font:inherit;font-size:18px;font-weight:700;letter-spacing:-.02em;margin:0;color:var(--ink,#369)}
 .kloxo-apps .ka-dom{font-weight:500;color:var(--muted,#666);margin-left:6px}
 .kloxo-apps .ka-sub{margin:0 0 12px;font-size:12.5px;color:var(--muted,#666)}
-.kloxo-apps .ka-hero{display:flex;justify-content:space-between;gap:18px;align-items:stretch;margin:8px 0 16px;padding:20px 20px 18px;border-radius:22px;border:1px solid color-mix(in srgb,var(--ka-warm) 28%,var(--line,#dcb));background:
-  radial-gradient(1200px 180px at 100% -20%, color-mix(in srgb,var(--ka-warm) 22%,transparent), transparent 55%),
-  linear-gradient(135deg, color-mix(in srgb,var(--ka-warm) 12%,var(--surface,#fff)), var(--surface,#fff) 62%);box-shadow:var(--shadow,none)}
+.kloxo-apps .ka-hero{display:flex;justify-content:space-between;gap:18px;align-items:center;margin:8px 0 14px;padding:16px 18px;border-radius:22px;border:1px solid color-mix(in srgb,var(--ka-warm) 28%,var(--line,#dcb));background:
+  radial-gradient(640px 180px at 100% 0%, color-mix(in srgb,var(--ka-warm) 18%,transparent), transparent 62%),
+  linear-gradient(135deg, color-mix(in srgb,var(--ka-warm) 12%,var(--surface,#fff)), var(--surface,#fff) 52%);box-shadow:var(--shadow,none)}
 .kloxo-apps .ka-hero-copy{min-width:0}
-.kloxo-apps .ka-kicker{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ka-warm)}
-.kloxo-apps .ka-hero-title{margin:0 0 8px;font-size:22px;font-weight:700;letter-spacing:-.03em;color:var(--ink,#333);line-height:1.2}
-.kloxo-apps .ka-hero .ka-sub{margin:0;max-width:68ch;line-height:1.45}
+.kloxo-apps .ka-kicker{margin:0 0 4px;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ka-warm)}
+.kloxo-apps .ka-hero-title{margin:0 0 4px;font-size:26px;font-weight:700;letter-spacing:-.035em;color:var(--ink,#333);line-height:1.1}
+.kloxo-apps .ka-hero .ka-sub{margin:0 0 10px;max-width:58ch;line-height:1.45}
+.kloxo-apps .ka-dest{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 10px;border-radius:999px;background:color-mix(in srgb,var(--ka-warm) 12%,var(--surface,#fff));font-size:12.5px}
+.kloxo-apps .ka-dest span{color:var(--muted,#666);font-weight:600}
+.kloxo-apps .ka-dest strong{color:var(--ink,#333)}
 .kloxo-apps .ka-stats{display:flex;gap:8px;flex:none}
 body.atlas .kloxo-apps button.ka-stat,.kloxo-apps button.ka-stat{min-width:92px;padding:12px 12px 10px;border-radius:16px;background:color-mix(in srgb,var(--surface,#fff) 88%,transparent) !important;border:1px solid var(--line,#dcb) !important;text-align:center;cursor:pointer;color:var(--ink,#333) !important;box-shadow:none}
 body.atlas .kloxo-apps button.ka-stat:hover,.kloxo-apps button.ka-stat:hover{border-color:color-mix(in srgb,var(--ka-warm) 55%,var(--line,#dcb)) !important;background:var(--surface,#fff) !important}
@@ -568,12 +607,19 @@ body.atlas .kloxo-apps button.ka-chip.is-on,.kloxo-apps button.ka-chip.is-on{bac
 .kloxo-apps .ka-scope{display:inline-flex;padding:3px;gap:3px;margin:0 0 12px;border-radius:999px;background:var(--surface-2,#f4f6fa);border:1px solid var(--line,#dcb)}
 body.atlas .kloxo-apps button.ka-seg,.kloxo-apps button.ka-seg{height:32px;min-height:32px;padding:0 14px;border:0 !important;border-radius:999px !important;background:transparent !important;color:var(--ink,#333) !important;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 body.atlas .kloxo-apps button.ka-seg.is-on,.kloxo-apps button.ka-seg.is-on{background:var(--btn-primary,#369) !important;color:var(--btn-primary-ink,#fff) !important}
-.kloxo-apps .ka-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:8px;margin:0 0 14px}
+.kloxo-apps .ka-board{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
+.kloxo-apps .ka-board-plain,.kloxo-apps .ka-board:has([data-domain-rail][hidden]){grid-template-columns:minmax(0,1fr)}
+.kloxo-apps .ka-board-main{min-width:0}
+.kloxo-apps .ka-map{display:flex;flex-direction:column;gap:8px;margin:0;position:sticky;top:96px}
 body.atlas .kloxo-apps button.ka-map-card,.kloxo-apps button.ka-map-card{display:flex !important;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;width:100%;min-width:0;min-height:64px;padding:10px 12px;border-radius:14px !important;border:1px solid var(--line,#dcb) !important;background:var(--surface,#fff) !important;color:var(--ink,#333) !important;text-align:left;cursor:pointer;box-shadow:none}
 body.atlas .kloxo-apps button.ka-map-card.is-on,.kloxo-apps button.ka-map-card.is-on{border-color:var(--ka-warm) !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ka-warm) 22%,transparent);background:color-mix(in srgb,var(--ka-warm) 8%,var(--surface,#fff)) !important}
-.kloxo-apps .ka-map-name{font-size:13.5px;font-weight:700;line-height:1.25;word-break:break-all}
+.kloxo-apps .ka-map-name{display:block;max-width:100%;font-size:13.5px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kloxo-apps .ka-map-meta{font-size:12px;font-weight:500;color:var(--muted,#666)}
-.kloxo-apps .ka-group{margin:0 0 14px;padding:14px;border:1px solid var(--line,#dcb);border-radius:18px;background:var(--surface-2,#f6f7fb)}
+.kloxo-apps .ka-map-logos{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.kloxo-apps .ka-map-logos img{width:18px;height:18px;object-fit:contain;display:block}
+.kloxo-apps .ka-group{margin:0 0 14px;padding:14px;border:1px solid var(--line,#dcb);border-radius:18px;background:color-mix(in srgb,var(--surface-2,#f6f7fb) 70%,var(--surface,#fff))}
+.kloxo-apps .ka-empty-card{padding:18px 14px;border:1px dashed var(--line,#dcb);border-radius:14px;background:var(--surface,#fff);text-align:center}
+.kloxo-apps .ka-empty-card .ka-empty{margin:0 0 10px}
 .kloxo-apps .ka-group[hidden]{display:none}
 .kloxo-apps .ka-group-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .kloxo-apps .ka-group-head h3{margin:0;font:inherit;font-size:15px;font-weight:700}
@@ -581,30 +627,51 @@ body.atlas .kloxo-apps button.ka-map-card.is-on,.kloxo-apps button.ka-map-card.i
 .kloxo-apps .ka-install-on{margin:0 0 12px}
 .kloxo-apps .ka-pills{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
 .kloxo-apps .ka-pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--surface-2,#f4f6fa);color:var(--muted,#666);font-size:11.5px;font-weight:600}
-@media (max-width:760px){.kloxo-apps .ka-hero{flex-direction:column;padding:16px}.kloxo-apps .ka-hero-title{font-size:19px}.kloxo-apps .ka-stats{width:100%}.kloxo-apps .ka-stats .ka-stat{flex:1}.kloxo-apps .ka-top{align-items:stretch}.kloxo-apps .ka-search{flex-basis:100%}.kloxo-apps .ka-map{grid-template-columns:1fr 1fr}}
-@media (max-width:420px){.kloxo-apps .ka-map{grid-template-columns:1fr}}
+@media (max-width:900px){.kloxo-apps .ka-board{grid-template-columns:minmax(0,1fr)}.kloxo-apps .ka-map{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}.kloxo-apps .ka-map-card{min-width:168px;flex:0 0 auto}}
+@media (max-width:760px){.kloxo-apps .ka-hero{flex-direction:column;align-items:stretch;padding:16px}.kloxo-apps .ka-hero-title{font-size:22px}.kloxo-apps .ka-stats{width:100%}.kloxo-apps .ka-stats .ka-stat{flex:1}.kloxo-apps .ka-top{align-items:stretch}.kloxo-apps .ka-search{flex-basis:100%}}
 body.atlas .kloxo-apps a.ka-back,.kloxo-apps a.ka-back{width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border-radius:10px;font-size:20px;line-height:1;font-weight:700}
 .kloxo-apps .ka-search{flex:1 1 180px;min-width:140px;height:34px;margin:0;padding:6px 12px;border:1px solid var(--line-2,#c9a);border-radius:999px;background:var(--surface,#fff);color:var(--ink,#333);font:inherit;font-size:13px}
 .kloxo-apps .ka-search:focus{outline:2px solid var(--accent,#2d6a3e);outline-offset:1px}
 .kloxo-apps [hidden]{display:none !important}
 .kloxo-apps .ka-muted{color:var(--muted,#666);font-size:12.5px;font-weight:400}
-.kloxo-apps .ka-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px}
-.kloxo-apps .ka-lines,.kloxo-apps .ka-installed{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
-@media (min-width:900px){.kloxo-apps .ka-lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kloxo-apps .ka-line.ka-app{align-items:flex-start;min-height:108px}.kloxo-apps .ka-line.ka-app .ka-btn.ka-btn-primary{margin-top:2px}}
-.kloxo-apps .ka-line{position:relative;display:flex;align-items:center;gap:12px;background:var(--surface,#fff);border:1px solid var(--line,#dcb);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow,none)}
-.kloxo-apps .ka-line.ka-app:hover{border-color:color-mix(in srgb,var(--ka-warm) 45%,var(--line,#dcb))}
+.kloxo-apps .ka-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px;position:sticky;top:48px;z-index:3;padding:8px 0;background:color-mix(in srgb,var(--surface,#fff) 92%,transparent)}
+.kloxo-apps .ka-lines{display:grid;grid-template-columns:1fr;gap:10px;margin:0;padding:0}
+.kloxo-apps .ka-installed{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+@media (min-width:640px){.kloxo-apps .ka-lines{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:980px){.kloxo-apps .ka-lines{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kloxo-apps .ka-line{position:relative;display:flex;align-items:center;gap:12px;background:var(--surface,#fff);border:1px solid var(--line,#dcb);border-radius:18px;padding:14px;box-shadow:var(--shadow,none)}
+.kloxo-apps .ka-line.ka-app{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"preview" "body" "go";align-items:start;gap:0;min-height:0;padding:0 0 12px;overflow:hidden}
+.kloxo-apps .ka-preview{grid-area:preview;position:relative;height:112px;background:var(--surface-2,#eef1f6);overflow:hidden}
+.kloxo-apps .ka-preview img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.kloxo-apps .ka-line.ka-app .ka-ico{position:absolute;left:12px;top:84px;z-index:1;width:48px;height:48px;border-radius:14px;box-shadow:0 4px 12px color-mix(in srgb,var(--ink,#333) 12%,transparent)}
+.kloxo-apps .ka-line.ka-app .ka-ico .kloxo-app-logo{width:28px;height:28px}
+.kloxo-apps .ka-line.ka-app .ka-body{grid-area:body;padding:28px 14px 0}
+.kloxo-apps .ka-line.ka-app .ka-body > p:not(.ka-pills){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em;color:var(--muted,#666);font-size:13px}
+.kloxo-apps .ka-line.ka-app .ka-btn.ka-btn-primary{grid-area:go;width:calc(100% - 28px);margin:12px 14px 0;justify-self:stretch}
+.kloxo-apps .ka-line.ka-feature{grid-column:1 / -1;grid-template-columns:minmax(240px,1.15fr) 56px minmax(0,1fr) auto;grid-template-areas:"cover ico body go";align-items:center;gap:14px;min-height:168px;padding:12px;overflow:hidden;background:linear-gradient(115deg, color-mix(in srgb,var(--ka-warm) 12%,var(--surface,#fff)), var(--surface,#fff) 48%)}
+.kloxo-apps .ka-cover{grid-area:cover;width:100%;height:156px;object-fit:cover;object-position:top left;border-radius:14px;border:1px solid var(--line,#dcb);background:var(--surface-2,#f4f6fa)}
+.kloxo-apps .ka-line.ka-feature .ka-ico{grid-area:ico;position:static;width:56px;height:56px;box-shadow:none}
+.kloxo-apps .ka-line.ka-feature .ka-body{grid-area:body;padding:0}
+.kloxo-apps .ka-line.ka-feature .ka-btn.ka-btn-primary{grid-area:go}
+.kloxo-apps .ka-line.ka-feature .ka-body > p:not(.ka-pills){display:block;min-height:0;color:var(--ink,#333);font-size:14px;-webkit-line-clamp:unset}
+.kloxo-apps .ka-line.ka-feature .ka-btn.ka-btn-primary{width:auto;min-width:112px;margin:0}
+.kloxo-apps .ka-line.ka-app:hover{border-color:color-mix(in srgb,var(--ka-warm) 50%,var(--line,#dcb));box-shadow:0 12px 28px color-mix(in srgb,var(--ink,#333) 8%,transparent)}
 .kloxo-apps .ka-line .ka-body{flex:1 1 auto;min-width:0}
 .kloxo-apps .ka-line h3{margin:0 0 2px;font:inherit;font-size:15px;font-weight:700}
+.kloxo-apps .ka-line.ka-feature h3{font-size:22px}
 .kloxo-apps .ka-line p{margin:0 0 2px}
-.kloxo-apps .ka-line .ka-btn.ka-btn-primary,.kloxo-apps .ka-line .ka-actions{flex:none;margin-left:auto}
+.kloxo-apps .ka-line .ka-btn.ka-btn-primary,.kloxo-apps .ka-line .ka-actions{flex:none}
+@media (max-width:760px){.kloxo-apps .ka-line.ka-feature{grid-template-columns:52px 1fr;grid-template-areas:"cover cover" "ico body" "go go"}.kloxo-apps .ka-cover{height:132px}.kloxo-apps .ka-line.ka-feature .ka-btn.ka-btn-primary{width:100%}}
 .kloxo-apps .ka-line .ka-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
-body.atlas .kloxo-apps .ka-line button.ka-info,.kloxo-apps .ka-line button.ka-info{position:static !important;flex:none}
+body.atlas .kloxo-apps .ka-line button.ka-info,.kloxo-apps .ka-line button.ka-info{position:absolute !important;top:10px;right:10px;z-index:2;flex:none;background:color-mix(in srgb,var(--surface,#fff) 88%,transparent) !important}
+body.atlas .kloxo-apps .ka-line.ka-feature button.ka-info,.kloxo-apps .ka-line.ka-feature button.ka-info{left:18px;right:auto;top:18px}
 .kloxo-apps .ka-steps{margin:8px 0 12px;padding-left:1.3em}
 .kloxo-apps .ka-steps li{margin:0 0 6px}
 .kloxo-apps .ka-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .kloxo-apps .ka-card,.kloxo-apps .ka-panel{background:var(--surface,#fff);border:1px solid var(--line,#dcb);border-radius:14px;box-shadow:var(--shadow,none);padding:16px}
-.kloxo-apps .ka-panel{margin:0 0 16px;max-width:960px}
-.kloxo-apps .ka-panel.ka-manage{max-width:none;width:100%}
+.kloxo-apps .ka-panel{margin:0 0 16px;max-width:720px}
+.kloxo-apps .ka-panel.ka-manage{max-width:none;width:100%;padding:0;border:0;background:transparent;box-shadow:none}
+.kloxo-apps .ka-manage > h3{margin:0 0 10px;font-size:18px}
 .kloxo-apps .ka-card{display:grid;grid-template-columns:44px 1fr;gap:4px 12px;align-items:start}
 .kloxo-apps .ka-card.ka-app{cursor:pointer;border-radius:15px;padding:10px 12px 10px 10px;transition:border-color .16s,box-shadow .16s,background .16s}
 .kloxo-apps .ka-card.ka-app:hover,.kloxo-apps .ka-card.ka-app:focus-visible{border-color:color-mix(in srgb,var(--btn-primary,#369) 40%,var(--line,#dcb));box-shadow:var(--shadow,0 6px 18px rgba(20,24,40,.08));outline:none}
@@ -615,9 +682,21 @@ body.atlas .kloxo-apps .ka-line button.ka-info,.kloxo-apps .ka-line button.ka-in
 .kloxo-apps .ka-card p{margin:0 0 4px;color:var(--ink,#333)}
 .kloxo-apps .ka-card p.ka-muted{color:var(--muted,#666)}
 .kloxo-apps .ka-installed{list-style:none;margin:8px 0 0;padding:0;width:100%}
-.kloxo-apps .ka-installed .ka-inst{display:block;width:100%;padding:12px}
+.kloxo-apps .ka-installed .ka-inst{display:block;width:100%;padding:14px;border-radius:18px;background:var(--surface,#fff)}
 .kloxo-apps .ka-inst-head{display:flex;align-items:center;gap:12px;margin:0 0 12px}
-.kloxo-apps .ka-tiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;width:100%}
+.kloxo-apps .ka-inst .ka-ico{width:52px;height:52px;border-radius:16px;flex:none}
+.kloxo-apps .ka-inst .ka-body{flex:1 1 auto}
+.kloxo-apps .ka-inst .ka-body strong{font-size:16px}
+.kloxo-apps .ka-inst-meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;text-align:right}
+.kloxo-apps .ka-where{display:block;margin-top:2px;font:600 12.5px ui-monospace,Menlo,Consolas,monospace;color:var(--ink,#333)}
+.kloxo-apps .ka-badge{display:inline-flex;margin:0;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--muted,#666);background:var(--surface-2,#f4f6fa)}
+.kloxo-apps .ka-badge-ok{color:var(--ok,#2d6a3e);background:color-mix(in srgb,var(--ok,#2d6a3e) 12%,var(--surface,#fff))}
+.kloxo-apps .ka-form-head{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid var(--line,#dcb)}
+.kloxo-apps .ka-form-head h3{margin:0}
+.kloxo-apps .ka-form-head .ka-ico{width:52px;height:52px;border-radius:16px}
+@media (max-width:640px){.kloxo-apps .ka-inst-head{flex-wrap:wrap}.kloxo-apps .ka-inst-meta{align-items:flex-start;text-align:left;width:100%}}
+body.atlas .kloxo-apps button.ka-tile[data-remove],.kloxo-apps button.ka-tile[data-remove]{color:var(--bad,#b3261e) !important;border-color:color-mix(in srgb,var(--bad,#b3261e) 35%,var(--line,#dcb)) !important}
+.kloxo-apps .ka-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;width:100%}
 body.atlas .kloxo-apps a.ka-btn.ka-tile,body.atlas .kloxo-apps button.ka-btn.ka-tile,.kloxo-apps a.ka-btn.ka-tile,.kloxo-apps button.ka-btn.ka-tile{display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:84px;padding:10px 6px;border-radius:8px !important;font-size:12.5px}
 .kloxo-apps .ka-tile svg{display:block;width:22px;height:22px}
 .kloxo-apps .ka-tile span{display:block;line-height:1.2}
@@ -725,6 +804,10 @@ CSS;
   function show(name) {
     for (var i = 0; i < views.length; i++) { views[i].hidden = views[i].getAttribute('data-view') !== name; }
     var top = q('.ka-top'); if (top) { top.hidden = name !== 'list'; }
+    var hero = q('.ka-hero'); if (hero) { hero.hidden = name !== 'list'; }
+    var cats = q('[data-cats]');
+    if (cats && name !== 'list') { cats.hidden = true; }
+    if (name === 'list') { syncChrome(); }
     if (name === 'form' || name === 'list') { window.scrollTo({ top: root.getBoundingClientRect().top + window.pageYOffset - 80, behavior: 'smooth' }); }
   }
   function safeUrl(u) { return /^https?:\/\/[^\s"'<>]+$/.test(String(u || '')) ? u : ''; }
