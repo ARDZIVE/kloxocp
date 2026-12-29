@@ -1468,12 +1468,11 @@
 
 	function placeActionMenu(menu) {
 		var row = lastPath ? rowForPath(lastPath) : null;
-		var btn = row ? row.querySelector('.row-menu-button, .col-actions button') : null;
-		if (!menu || !btn) {
+		if (!menu || !row) {
 			return;
 		}
 		var band = visibleBand();
-		var box = btn.getBoundingClientRect();
+		var box = row.getBoundingClientRect();
 		var height = menu.offsetHeight || 0;
 		var width = menu.offsetWidth || 200;
 		var margin = 8;
@@ -3708,7 +3707,7 @@
 		var avail = body ? Math.max(0, body.clientWidth - treeW) : table.clientWidth;
 		setWidthStyle(table, avail + 'px');
 		var selectW = lockEdge('.col-select', 44);
-		var actionsW = lockEdge('.col-actions', 56);
+		var actionsW = 0;
 		var budget = Math.max(0, avail - selectW - actionsW);
 		var keys = ['size', 'time', 'owner', 'perm'];
 		var chosen = {};

@@ -183,11 +183,11 @@ html body.atlas .fm a.fm-zip-dl {
 	font: 650 13px/1 var(--font) !important; text-decoration: none !important;
 }
 body.atlas .fm-head, body.atlas .fm-row {
-	display: grid; grid-template-columns: 32px 34px minmax(0, 1.4fr) 72px 150px 110px 72px 40px;
+	display: grid; grid-template-columns: 32px 34px minmax(0, 1.4fr) 72px 150px 110px 72px;
 	align-items: center; gap: 6px; padding: 0 8px;
 }
 body.atlas .fm-head-du, body.atlas .fm-row-du {
-	grid-template-columns: 32px 34px minmax(0, 1.2fr) 72px 90px 140px 110px 72px 40px;
+	grid-template-columns: 32px 34px minmax(0, 1.2fr) 72px 90px 140px 110px 72px;
 }
 body.atlas .fm-head {
 	min-height: 28px; margin-bottom: 2px; font-size: 11px; font-weight: 650; letter-spacing: .04em;
@@ -339,7 +339,7 @@ body.atlas .fm-du { display: flex; flex-direction: column; gap: 3px; min-width: 
 body.atlas .fm-du-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
 body.atlas .fm-du-bar i { display: block; height: 100%; background: var(--btn-primary); }
 body.atlas .fm-du em { font-style: normal; font-size: 11px; color: var(--muted); }
-body.atlas .fm-acts { display: flex; justify-content: flex-end; gap: 2px; }
+body.atlas .fm-acts { display: none; }
 html body.atlas .fm .fm-acts > a.fm-act { display: none !important; }
 html body.atlas .fm a.fm-act {
 	display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; color: var(--muted); text-decoration: none;
@@ -572,7 +572,7 @@ html body.atlas .fm-modal a.fm-modal-fallback {
 
 @media (max-width: 1200px) {
 	body.atlas .fm-body .fm-head, body.atlas .fm-body .fm-row, body.atlas .fm-body .fm-head-du, body.atlas .fm-body .fm-row-du {
-		grid-template-columns: 36px 40px minmax(0, 1fr) auto;
+		grid-template-columns: 36px 40px minmax(0, 1fr);
 	}
 	body.atlas .fm-body .fm-head > :nth-child(n+4),
 	body.atlas .fm-body .fm-row > .fm-size,
@@ -585,7 +585,7 @@ html body.atlas .fm-modal a.fm-modal-fallback {
 	body.atlas .fm-body { grid-template-columns: 1fr; }
 	body.atlas .fm-tree { max-height: 220px; }
 	body.atlas .fm-head, body.atlas .fm-row, body.atlas .fm-head-du, body.atlas .fm-row-du {
-		grid-template-columns: 36px 40px minmax(0, 1fr) auto;
+		grid-template-columns: 36px 40px minmax(0, 1fr);
 	}
 	body.atlas .fm-head > :nth-child(n+4),
 	body.atlas .fm-row > .fm-size,

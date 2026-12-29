@@ -295,6 +295,11 @@ body {
 	font-family: var(--font-sans);
 }
 
+.file-table th.col-actions,
+.file-table td.col-actions {
+	display: none !important;
+}
+
 .button {
 	font-family: var(--font-sans);
 	border-radius: var(--radius);

@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122958",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Files: remove row action buttons and three-dot column, relying solely on right-click context menu",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122957",
         "date": "2026-12-29",
         "items": [
