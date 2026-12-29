@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122924",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Tests: match Fail2Ban slave install order",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122923",
         "date": "2026-12-29",
         "items": [

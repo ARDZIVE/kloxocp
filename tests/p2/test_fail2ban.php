@@ -516,7 +516,7 @@ check(str_contains($rp, "KloxoAuthLog::failed('kloxo-recovery'"), 'recovery logi
 $ins = (string) file_get_contents($repo . '/install.sh');
 check(str_contains($ins, 'fail2ban python3-systemd nftables') && str_contains($ins, 'prepare_fail2ban()')
 	&& substr_count($ins, "\nprepare_fail2ban\n") === 1 && str_contains($ins, "installer_client_ip"), 'install.sh installs and configures Fail2Ban (master and slave)');
-check(str_contains($ins, "  prepare_fail2ban\n  prepare_logwatch\n  host=") , 'install.sh: slave path configures Fail2Ban too');
+check(str_contains($ins, "  prepare_fail2ban\n  prepare_logwatch\n  prepare_filegator\n") && str_contains($ins, 'host='), 'install.sh: slave path configures Fail2Ban too');
 $wd = (string) file_get_contents($repo . '/kloxo/httpdocs/lib/php/kloxo_watchdog.php');
 check(str_contains($wd, "'fail2ban' => ['units' => ['fail2ban']"), 'watchdog keeps Fail2Ban running');
 symlink($repo . '/kloxo/httpdocs', $root . '/httpdocs');
