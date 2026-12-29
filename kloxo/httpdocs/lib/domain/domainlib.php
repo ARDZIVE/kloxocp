@@ -1836,13 +1836,13 @@ class Domaind extends DomainBase
 			}
 		}
 
-		// Click Install sits after the last existing section (Mail): one tile per app.
+		// Apps sits after the last existing section (Mail): one tile per app.
 		$this->appendClickInstallSection($alist, $ghtml);
 	}
 
 	/**
-	 * Domain Home Click Install section: one custom tile per catalog app,
-	 * labelled with the app name and linked to that app's install form.
+	 * Domain Home Apps section: one custom tile per catalog app,
+	 * labelled with the app name and linked to that app's install page.
 	 *
 	 * @param array<string,mixed> $alist
 	 * @param mixed $ghtml
@@ -1867,7 +1867,7 @@ class Domaind extends DomainBase
 		if (!is_array($apps) || $apps === array()) {
 			return;
 		}
-		$base = 'a=show';
+		$base = 'n=web&a=show&sa=clickinstall';
 		if (is_object($ghtml) && method_exists($ghtml, 'getFullUrl')) {
 			try {
 				$full = $ghtml->getFullUrl($base);
@@ -1877,7 +1877,7 @@ class Domaind extends DomainBase
 			} catch (Throwable $e) {
 			}
 		}
-		$alist['__title_click_install'] = 'Click Install';
+		$alist['__title_click_install'] = 'Apps';
 		foreach ($apps as $a) {
 			$id = isset($a['id']) ? (string) $a['id'] : '';
 			$name = isset($a['name']) ? (string) $a['name'] : '';
@@ -1905,51 +1905,36 @@ class Domaind extends DomainBase
 	}
 
 	/**
-	 * Domain Home carries the install form. The app catalog itself is the
-	 * Click Install section above; there is no separate catalog page.
+	 * Domain Home lists the apps. An old Domain Home link with ?app= opens
+	 * the install page. The form itself is not printed under the dashboard.
 	 */
 	function showRawPrint($subaction = null)
 	{
 		if ($subaction !== null && $subaction !== '') {
 			return;
 		}
-		global $login;
-
-		include_once dirname(__DIR__) . '/php/kloxo_apps_ui.php';
-
-		$domain = (isset($this->nname) && is_string($this->nname)) ? $this->nname : '';
-		if ($domain === '') {
+		if (!isset($_GET['app']) || !is_string($_GET['app']) || preg_match('/^[a-z][a-z0-9-]{1,30}$/', $_GET['app']) !== 1) {
 			return;
 		}
-		$email = '';
-		if (is_object($login) && isset($login->contactemail) && is_string($login->contactemail)) {
-			$email = $login->contactemail;
+		global $ghtml;
+		$url = '';
+		if (is_object($ghtml) && method_exists($ghtml, 'getFullUrl')) {
+			try {
+				$full = $ghtml->getFullUrl('n=web&a=show&sa=clickinstall');
+				if (is_string($full) && $full !== '') {
+					$url = $full;
+				}
+			} catch (Throwable $e) {
+				$url = '';
+			}
 		}
-		$user = '';
-		try {
-			$user = (string) $this->getParentName();
-		} catch (Throwable $e) {
-			$user = '';
+		if ($url === '') {
+			return;
 		}
-		$token = function_exists('getCSRFToken') ? getCSRFToken() : '';
-		$open = '';
-		if (isset($_GET['app']) && is_string($_GET['app']) && preg_match('/^[a-z][a-z0-9-]{1,30}$/', $_GET['app']) === 1) {
-			$open = $_GET['app'];
-		}
-		try {
-			echo KloxoAppsUi::render(array(
-				'domain' => $domain,
-				'unix_user' => $user,
-				'email' => $email,
-				'token' => $token,
-				'endpoint' => '/theme/lbin/click-install.php',
-				'open' => $open,
-				'embed' => true,
-			));
-		} catch (Throwable $e) {
-			echo '<div class="kloxo-apps"><p class="kloxo-apps-empty">Click Install is unavailable: '
-				. htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8')
-				. '</p></div>';
+		$sep = str_contains($url, '?') ? '&' : '?';
+		$url .= $sep . 'app=' . rawurlencode($_GET['app']);
+		if (is_object($ghtml) && method_exists($ghtml, 'print_redirect')) {
+			$ghtml->print_redirect($url);
 		}
 	}
 

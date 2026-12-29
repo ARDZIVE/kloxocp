@@ -272,7 +272,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122937**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122938**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -1117,7 +1117,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122937 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122938 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1138,14 +1138,15 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   live bans, `python3-systemd` availability on 24.04/26.04, the installer on a real server, the page
   in a browser, live Whitelist IP after the Hiawatha rebuild.
 
-- **Click Install on Domain Home.** The Click Install tile is no longer in the web section.
-  Domain and subdomain Home now have a **Click Install** section after Mail, with one
+- **Apps on Domain Home.** The install tile is no longer in the web section.
+  Domain and subdomain Home now have an **Apps** section after Mail, with one
   panel-style tile per catalog app. Each tile shows that application's logo
-  (`theme/img/apps/<id>/logo.svg`) and its description, and opens the install form
-  on Domain Home (`a=show&app=<id>`). The old Click Install page redirects there.
+  (`theme/img/apps/<id>/logo.svg`) and its description, and opens the install page
+  (`n=web&a=show&sa=clickinstall&app=<id>`). The form is not printed under the dashboard.
+  An old Domain Home link with `app=` redirects to that page.
   Logo credits are in `theme/img/apps/SOURCES.txt` and `NOTICE`.
-  Checked in the sandbox panel on `aklor.com` (section order, logos, app click opens
-  the form). Live Ubuntu **UNVERIFIED**.
+  Checked in the sandbox panel on `aklor.com` (Apps section, descriptions, tile opens
+  the install page, Back returns to Domain Home, old `app=` link redirects). Live Ubuntu **UNVERIFIED**.
   The catalog also has **PrestaShop 9.2.2** and **Moodle 5.3.2**. Moodle is installed
   at the main address only; the form hides the folder field. After install the site
   document root becomes `<docroot>/public` so `config.php` stays outside the web root.
@@ -1847,7 +1848,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122937**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122938**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

@@ -1,6 +1,6 @@
-# Click Install
+# Apps
 
-Click Install puts a catalog app on a domain. It replaces the old Easy Installer, which stays
+Apps puts a catalog app on a domain. It replaces the old Easy Installer, which stays
 disabled (security item C5): no customer-supplied URL, no HTTP download, no unpack by root inside
 a customer folder.
 
@@ -18,7 +18,7 @@ a customer folder.
 
 ## What the panel can do
 
-From Domain Home, in the Click Install section, after the login, the CSRF token and `KloxoAppsJobs::mayManage()`. Each app tile shows the manifest description. Choosing a tile opens the install form on Domain Home. The old Click Install page redirects there.
+From Domain Home, in the Apps section, after the login, the CSRF token and `KloxoAppsJobs::mayManage()`. Each app tile shows the manifest description. Choosing a tile opens the install page (`a=show&sa=clickinstall&app=<id>`). Domain Home does not print the install form. An old Domain Home link with `app=` redirects to that page.
 
 - Install into an empty folder (or the domain root when the manifest allows it).
 - Remove a recorded install after confirmation. Old records without a `created` list refuse to

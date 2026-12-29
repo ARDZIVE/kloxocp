@@ -4579,6 +4579,9 @@ abstract class Lxclass
 	function getCustomButton(&$alist)
 	{
 		$t = $this->get__table();
+		if (class_exists('KloxoCustomIcon', false)) {
+			KloxoCustomIcon::ensureColumn();
+		}
 		$sq = new Sqlite(null, 'custombutton');
 		$res = $sq->getRows('class', $this->get__table());
 
@@ -4595,7 +4598,11 @@ abstract class Lxclass
 			if (isset($this->default_domain)) {
 				$v = str_replace("%default_domain%", $this->default_domain, $v);
 			}
-			$alist[] = create_simpleObject(array('custom' => true, 'target' => 'target=_blank', 'purl' => $r['url'], 'name' => $r['description'], 'bname' => $r['nname'], 'url' => $v));
+			$icon = '';
+			if (class_exists('KloxoCustomIcon', false)) {
+				$icon = KloxoCustomIcon::clean($r['icon'] ?? '');
+			}
+			$alist[] = create_simpleObject(array('custom' => true, 'target' => 'target=_blank', 'purl' => $r['url'], 'name' => $r['description'], 'bname' => $r['nname'], 'url' => $v, 'icon' => $icon));
 		}
 
 		return $alist;

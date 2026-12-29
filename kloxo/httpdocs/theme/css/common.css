@@ -1935,3 +1935,12 @@ html>body #quotausagebar span.last {
 .kloxo-addtoggle { margin: 6px 0 12px; text-align: left; }
 .kloxo-addtoggle-btn { padding: 4px 12px; cursor: pointer; }
 .kloxo-addform-wrap[hidden] { display: none; }
+.kloxo-custom-fa {
+	display: inline-block; vertical-align: middle; background-color: currentColor;
+	-webkit-mask: var(--fa) center / contain no-repeat;
+	mask: var(--fa) center / contain no-repeat;
+}
+.kloxo-fa-pick { max-width: 520px; }
+.kloxo-fa-pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 4px; max-height: 220px; overflow: auto; }
+.kloxo-fa-pick-item { width: 36px; height: 36px; }
+.kloxo-fa-pick-item .kloxo-custom-fa { width: 18px; height: 18px; }

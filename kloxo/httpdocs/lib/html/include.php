@@ -44,6 +44,7 @@ include_once "$dir/lib/php/kloxo_backup_queue.php";
 include_once "$dir/lib/php/kloxo_cpanel.php";
 include_once "$dir/lib/php/kloxo_mailview.php";
 include_once "$dir/lib/php/kloxo_mailusage.php";
+include_once "$dir/lib/php/kloxo_customicon.php";
 include_once "$dir/lib/php/kloxo_filegator.php";
 include_once "$dir/lib/php/kloxo_watchdog.php";
 include_once "$dir/lib/php/kloxo_recovery.php";

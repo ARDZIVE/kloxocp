@@ -151,6 +151,8 @@ ALTER TABLE `web` ADD COLUMN IF NOT EXISTS `static_files_expire` VARCHAR(255) NU
 
 ALTER TABLE `web` ADD COLUMN IF NOT EXISTS `disable_pagespeed` VARCHAR(255) NULL DEFAULT NULL AFTER `static_files_expire`;
 
+ALTER TABLE `custombutton` ADD COLUMN IF NOT EXISTS `icon` VARCHAR(64) NULL DEFAULT NULL AFTER `description`;
+
 CREATE TABLE IF NOT EXISTS `sendmailban` (
   `nname` varchar(255) NOT NULL,
   `parent_clname` varchar(255) DEFAULT NULL,

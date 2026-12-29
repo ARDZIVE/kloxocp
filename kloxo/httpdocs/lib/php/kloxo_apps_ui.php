@@ -2,11 +2,11 @@
 declare(strict_types=1);
 
 /**
- * Click Install page (Domain Home > Click Install): app cards, a prefilled
- * form, a live progress bar and a result screen. Pure renderer: it reads the
- * catalog and the installed-apps registry and returns HTML; it never installs
- * anything itself. The page talks to /theme/lbin/click-install.php, which
- * checks the login, the CSRF token and who owns the domain.
+ * Apps page (Domain Home > Apps): app cards, a prefilled form, a live
+ * progress bar and a result screen. Pure renderer: it reads the catalog and
+ * the installed-apps registry and returns HTML; it never installs anything
+ * itself. The page talks to /theme/lbin/click-install.php, which checks the
+ * login, the CSRF token and who owns the domain.
  *
  * The CSS reads the Atlas tokens with fallbacks so other skins stay readable.
  * All text that reaches the DOM from the server goes through textContent.
@@ -47,7 +47,7 @@ final class KloxoAppsUi
     }
 
     /**
-     * @param array{domain:string,unix_user?:string,email?:string,token?:string,endpoint?:string,open?:string,embed?:bool} $ctx
+     * @param array{domain:string,unix_user?:string,email?:string,token?:string,endpoint?:string,open?:string,embed?:bool,home?:string} $ctx
      */
     public static function render(array $ctx): string
     {
@@ -56,6 +56,10 @@ final class KloxoAppsUi
         $token = (string) ($ctx['token'] ?? '');
         $open = (string) ($ctx['open'] ?? '');
         $embed = !empty($ctx['embed']);
+        $home = (string) ($ctx['home'] ?? '');
+        if ($home !== '' && preg_match('#^(display\.php\?|/)[^\s"\'<>]*$#', $home) !== 1) {
+            $home = '';
+        }
         if (preg_match('/^[a-z][a-z0-9-]{1,30}$/', $open) !== 1) {
             $open = '';
         }
@@ -71,9 +75,13 @@ final class KloxoAppsUi
         }
 
         $o = '<div class="kloxo-apps' . ($embed ? ' ka-embed' : '') . '" data-endpoint="' . $h($endpoint) . '" data-token="' . $h($token)
-            . '" data-domain="' . $h($domain) . '" data-open="' . $h($open) . '"' . ($embed ? ' data-embed="1"' : '') . '>';
+            . '" data-domain="' . $h($domain) . '" data-open="' . $h($open) . '"' . ($embed ? ' data-embed="1"' : '')
+            . ($home !== '' ? ' data-home="' . $h($home) . '"' : '') . '>';
         if (!$embed) {
-            $o .= '<h2>Click Install <span class="ka-dom">' . $h($domain) . '</span></h2>';
+            if ($home !== '') {
+                $o .= '<p class="ka-sub"><a class="ka-btn ka-link" href="' . $h($home) . '">&larr; Domain</a></p>';
+            }
+            $o .= '<h2>Apps <span class="ka-dom">' . $h($domain) . '</span></h2>';
             $o .= '<p class="ka-sub">Pick an app and press Install. The files, the database and the admin account are set up for you, '
                 . 'and nothing is left behind if something goes wrong.</p>';
         }
@@ -142,7 +150,8 @@ final class KloxoAppsUi
         $o .= '</div>';
 
         // ---- form view
-        $o .= '<div class="ka-view" data-view="form" hidden><button type="button" class="ka-btn ka-link" data-back>&larr; ' . ($embed ? 'Back' : 'All apps') . '</button>';
+        $backLabel = ($embed || ($home !== '' && $open !== '')) ? 'Back' : 'All apps';
+        $o .= '<div class="ka-view" data-view="form" hidden><button type="button" class="ka-btn ka-link" data-back>&larr; ' . $backLabel . '</button>';
         foreach ($apps as $a) {
             $o .= self::form($a, $domain, (string) ($ctx['unix_user'] ?? ''), (string) ($ctx['email'] ?? ''));
         }
@@ -159,7 +168,7 @@ final class KloxoAppsUi
             . '<h3>The install did not finish</h3><p data-error></p>'
             . '<p class="ka-muted">Nothing was left on your site. You can fix the problem and try again.</p>'
             . '<button type="button" class="ka-btn ka-btn-primary" data-retry>Back to the form</button> '
-            . '<button type="button" class="ka-btn" data-back>' . ($embed ? 'Back' : 'All apps') . '</button></div></div>';
+            . '<button type="button" class="ka-btn" data-back>' . $backLabel . '</button></div></div>';
         $o .= '<div class="ka-view" data-view="done" hidden><div class="ka-panel ka-ok">'
             . '<h3 data-done-title>Installed</h3>'
             . '<p>Your site is ready at <a data-site-link target="_blank" rel="noopener noreferrer"></a></p>'
@@ -575,6 +584,12 @@ CSS;
       return;
     }
     if (t.closest('[data-back]') || t.closest('[data-again]')) {
+      var home = root.getAttribute('data-home') || '';
+      var opened = String(root.getAttribute('data-open') || '');
+      if (home !== '' && opened !== '' && t.closest('[data-back]')) {
+        window.location.href = home;
+        return;
+      }
       if (root.getAttribute('data-embed') === '1') {
         try {
           var u = new URL(window.location.href);

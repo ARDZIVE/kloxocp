@@ -41,6 +41,8 @@
 	ACC['Login As'] = [1];
 	TI['Click Install'] = '<path d="M12 3v11"/><path d="m7.5 10 4.5 4.5 4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>';
 	ACC['Click Install'] = [1];
+	TI['Apps'] = TI['Click Install'];
+	ACC['Apps'] = [1];
 	TI['Disable It'] = '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>';
 	ACC['Disable It'] = [1];
 	TI['Enable It'] = '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/>';

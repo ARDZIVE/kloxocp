@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122938",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Add custom button icon support with picker and database updates",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122937",
         "date": "2026-12-29",
         "items": [

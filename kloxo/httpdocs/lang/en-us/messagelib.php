@@ -255,7 +255,8 @@ $__information['logwatch_updateform_emaillast_pre'] = "<p>Send the newest saved 
 	"Works even when Mail Reports is off. Set a real To Email first if it is still blank or only <code>root</code>.</p>";
 
 $__information['custombutton_addform__pre'] = "<p>In 'URL', you can use %nname%, which will be substituted with the name of the client.</p>".
-	"<p>You can use %default_domain% for the default domain of the client.</p>";
+	"<p>You can use %default_domain% for the default domain of the client.</p>".
+	"<p>Search the icon list and pick one. The Home tile shows that icon.</p>";
 
 $__information['updateform_download_config_pre'] = "<p>Normally, when downloading files, the master creates a temporary session, ".
 	"and then redirects the browser directly to the slave.</p>".

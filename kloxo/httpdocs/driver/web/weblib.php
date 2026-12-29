@@ -1772,16 +1772,18 @@ class Web extends Lxdb
 			return;
 		}
 		if ($subaction === 'clickinstall') {
-			$this->redirectClickInstall();
+			$this->printAppsPage();
 
 			return;
 		}
 	}
 
-	/** Old Click Install page: the catalog lives on Domain Home now. */
-	function redirectClickInstall()
+	/** Apps install page for this domain. */
+	function printAppsPage()
 	{
-		global $ghtml;
+		global $login, $ghtml;
+
+		include_once dirname(__DIR__, 2) . '/lib/php/kloxo_apps_ui.php';
 
 		$dom = null;
 		try {
@@ -1789,35 +1791,57 @@ class Web extends Lxdb
 		} catch (Throwable $e) {
 			$dom = null;
 		}
-		$class = 'domain';
-		$name = (isset($this->nname) && is_string($this->nname)) ? $this->nname : '';
-		$client = '';
+		$domain = (isset($this->nname) && is_string($this->nname)) ? $this->nname : '';
+		$user = '';
 		if (is_object($dom)) {
 			if (isset($dom->nname) && is_string($dom->nname) && $dom->nname !== '') {
-				$name = $dom->nname;
-			}
-			if (method_exists($dom, 'getClass')) {
-				$c = strtolower((string) $dom->getClass());
-				if ($c === 'domain' || $c === 'subdomain') {
-					$class = $c;
-				}
+				$domain = $dom->nname;
 			}
 			try {
-				$client = (string) $dom->getParentName();
+				$user = (string) $dom->getParentName();
 			} catch (Throwable $e) {
-				$client = '';
+				$user = '';
 			}
 		}
-		$url = 'display.php?frm_action=show';
-		if ($client !== '') {
-			$url .= '&frm_o_o[0][class]=client&frm_o_o[0][nname]=' . rawurlencode($client);
-			$url .= '&frm_o_o[1][class]=' . rawurlencode($class) . '&frm_o_o[1][nname]=' . rawurlencode($name);
+		if ($domain === '') {
+			echo '<div class="kloxo-apps"><p class="kloxo-apps-empty">Apps is unavailable: this site has no name.</p></div>';
+
+			return;
 		}
+		$email = '';
+		if (is_object($login) && isset($login->contactemail) && is_string($login->contactemail)) {
+			$email = $login->contactemail;
+		}
+		$token = function_exists('getCSRFToken') ? getCSRFToken() : '';
+		$open = '';
 		if (isset($_GET['app']) && is_string($_GET['app']) && preg_match('/^[a-z][a-z0-9-]{1,30}$/', $_GET['app']) === 1) {
-			$url .= '&app=' . rawurlencode($_GET['app']);
+			$open = $_GET['app'];
 		}
-		if (is_object($ghtml) && method_exists($ghtml, 'print_redirect')) {
-			$ghtml->print_redirect($url);
+		$home = '';
+		if (is_object($ghtml) && method_exists($ghtml, 'getFullUrl')) {
+			try {
+				$full = $ghtml->getFullUrl('goback=1&a=show');
+				if (is_string($full) && $full !== '') {
+					$home = $full;
+				}
+			} catch (Throwable $e) {
+				$home = '';
+			}
+		}
+		try {
+			echo KloxoAppsUi::render(array(
+				'domain' => $domain,
+				'unix_user' => $user,
+				'email' => $email,
+				'token' => $token,
+				'endpoint' => '/theme/lbin/click-install.php',
+				'open' => $open,
+				'home' => $home,
+			));
+		} catch (Throwable $e) {
+			echo '<div class="kloxo-apps"><p class="kloxo-apps-empty">Apps is unavailable: '
+				. htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8')
+				. '</p></div>';
 		}
 	}
 
@@ -1971,6 +1995,9 @@ class Web extends Lxdb
 				break;
 			case 'stats':
 				$alist['property'][] = "a=show&sa=stats";
+				break;
+			case 'clickinstall':
+				$alist['property'][] = "a=show&sa=clickinstall";
 				break;
 			case 'statsconfig':
 				$alist['property'][] = "a=updateform&sa=statsconfig";

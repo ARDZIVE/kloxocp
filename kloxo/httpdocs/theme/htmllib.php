@@ -1122,6 +1122,12 @@ class HtmlLib
 			} else {
 				$image = "$icondir/custom_button.gif";
 			}
+			if (class_exists('KloxoCustomIcon', false)) {
+				$picked = KloxoCustomIcon::clean($complete['icon'] ?? '');
+				if ($picked !== '') {
+					$descr['customicon'] = $picked;
+				}
+			}
 
 			$__t_identity = $identity;
 		} else {
@@ -1148,6 +1154,14 @@ class HtmlLib
 		if ($appLogo !== '') {
 			$descr['applogo'] = $appLogo;
 			$image = $appLogo;
+		}
+		if (!empty($descr['customicon']) && is_string($descr['customicon']) && class_exists('KloxoCustomIcon', false)) {
+			$picked = KloxoCustomIcon::clean($descr['customicon']);
+			if ($picked !== '') {
+				$descr['customicon'] = $picked;
+			} else {
+				unset($descr['customicon']);
+			}
 		}
 		if ($appDesc !== '') {
 			$descr['appdesc'] = $appDesc;
@@ -2380,6 +2394,14 @@ class HtmlLib
 		$rvr->name = "frm_{$class}_c_$variable";
 		$rvr->desc = $desc;
 		$rvr->type = 'modify';
+
+		return $rvr;
+	}
+
+	function object_variable_icon($stuff, $variable, $opt = null)
+	{
+		$rvr = $this->object_variable_modify($stuff, $variable, $opt);
+		$rvr->type = 'icon';
 
 		return $rvr;
 	}
@@ -5712,6 +5734,7 @@ class HtmlLib
 		$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-ftptest.js")));
 		$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-logretention.js")));
 		$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-copyfield.js")));
+		$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-fa-pick.js")));
 		// Update notice: progress banner and the result toast of the background kloxocp upcp (admin only).
 		if (is_object($login) && method_exists($login, 'isAdmin') && $login->isAdmin()) {
 			$this->print_jscript_source(str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "kloxo-update-notice.js")));
@@ -6966,9 +6989,13 @@ html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block
 
 		$appLogo = '';
 		$appDesc = '';
+		$customIcon = '';
 		if (isset($descr['applogo']) && is_string($descr['applogo'])
 			&& preg_match('#^/theme/img/apps/[a-z][a-z0-9-]{1,30}/logo\\.svg$#', $descr['applogo']) === 1) {
 			$appLogo = $descr['applogo'];
+		}
+		if (isset($descr['customicon']) && is_string($descr['customicon']) && class_exists('KloxoCustomIcon', false)) {
+			$customIcon = KloxoCustomIcon::clean($descr['customicon']);
 		}
 		if (isset($descr['appdesc']) && is_string($descr['appdesc'])
 			&& preg_match('/^[^\x00-\x1f]{1,300}$/u', $descr['appdesc']) === 1) {
@@ -6979,6 +7006,9 @@ html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block
 			if ($appLogo !== '') {
 				$logoEsc = htmlspecialchars($appLogo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 				$imgvar = '<img width="32" height="32" class="kloxo-app-logo" src="' . $logoEsc . '" alt="">';
+				$cssclass = 'div_icons_text';
+			} elseif ($customIcon !== '') {
+				$imgvar = KloxoCustomIcon::glyphHtml($customIcon, 32);
 				$cssclass = 'div_icons_text';
 			} elseif ($button_type === 'image') {
 				if ($linkflag) {
@@ -7430,6 +7460,7 @@ html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block
 				$complete['url'] = $url->url;
 				$complete['name'] = $url->name;
 				$complete['bname'] = $url->bname;
+				$complete['icon'] = (isset($url->icon) && is_string($url->icon)) ? $url->icon : '';
 				$target = $url->target;
 
 				$url = $url->url;
@@ -8573,6 +8604,17 @@ html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block
 <?php
 	}
 
+	function print_icon_pick($variable)
+	{
+		$desc = htmlspecialchars((string) ($variable->desc ?? 'Icon'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$name = (string) ($variable->name ?? '');
+		$value = (string) ($variable->value ?? '');
+		echo $desc . "<br/>\n";
+		if (class_exists('KloxoCustomIcon', false)) {
+			echo KloxoCustomIcon::pickerHtml($name, $value);
+		}
+	}
+
 	function print_modify($form, $variable, $rowuniqueid, $rowclass, $rowcount)
 	{
 		global $gbl, $sgbl, $login, $ghtml;
@@ -9082,6 +9124,10 @@ html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block
 			case "fileselect":
 			case "modify":
 				$this->print_modify($block->form, $variable, $rowuniqueid, $rowclass, $rowcount);
+
+				break;
+			case "icon":
+				$this->print_icon_pick($variable);
 
 				break;
 			case "file":

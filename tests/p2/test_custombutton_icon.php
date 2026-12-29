@@ -1,0 +1,98 @@
+<?php
+/**
+ * Custom Button icon: only a bundled Font Awesome solid name is stored, the add
+ * form prints a searchable picker, and the Home tile prefers that glyph.
+ */
+declare(strict_types=1);
+
+$pass = 0;
+$fail = 0;
+function check(bool $c, string $d): void
+{
+	global $pass, $fail;
+	if ($c) {
+		$pass++;
+		printf("  ok   %s\n", $d);
+	} else {
+		$fail++;
+		printf("  FAIL %s\n", $d);
+	}
+}
+
+$root = dirname(__DIR__, 2);
+$doc = $root . '/kloxo/httpdocs';
+if (!class_exists('lxException', false)) {
+	class lxException extends Exception
+	{
+	}
+}
+require_once $doc . '/lib/php/kloxo_customicon.php';
+
+check(KloxoCustomIcon::clean('heart') === 'heart', 'heart is a bundled icon');
+check(KloxoCustomIcon::clean('Heart') === 'heart', 'icon names are stored lowercase');
+check(KloxoCustomIcon::clean('rocket') === 'rocket', 'rocket is a bundled icon');
+check(KloxoCustomIcon::clean('') === '', 'an empty icon is allowed');
+check(KloxoCustomIcon::clean('../heart') === '', 'a path is refused');
+check(KloxoCustomIcon::clean('heart.svg') === '', 'a file name is refused');
+check(KloxoCustomIcon::clean('not-a-real-icon-zz') === '', 'an unknown name is refused');
+check(KloxoCustomIcon::clean(['heart']) === '', 'a non-string is refused');
+check(count(KloxoCustomIcon::names()) >= 2000, 'the solid set has the full Font Awesome list');
+check(is_file(KloxoCustomIcon::dir() . '/heart.svg'), 'heart.svg is on disk');
+
+$kept = KloxoCustomIcon::applyParam(['icon' => 'heart', 'url' => 'http://example.test']);
+check(($kept['icon'] ?? '') === 'heart', 'a chosen icon is kept');
+$blank = KloxoCustomIcon::applyParam(['icon' => '  ']);
+check(($blank['icon'] ?? 'x') === '', 'a blank icon stays empty');
+$refused = false;
+try {
+	KloxoCustomIcon::applyParam(['icon' => '../heart']);
+} catch (Throwable $e) {
+	$refused = str_contains($e->getMessage(), 'Choose an icon from the list');
+}
+check($refused, 'an invalid icon is refused');
+
+$html = KloxoCustomIcon::pickerHtml('frm_custombutton_c_icon', 'heart');
+check(str_contains($html, 'data-kloxo-fa-pick'), 'the picker markup is printed');
+check(str_contains($html, 'name="frm_custombutton_c_icon"'), 'the form field keeps the panel name');
+check(str_contains($html, 'value="heart"'), 'the current icon is preselected');
+check(str_contains($html, 'kloxo-fa-pick-q'), 'the picker has a search box');
+check(str_contains($html, '"heart"'), 'the name list includes heart');
+check(KloxoCustomIcon::pickerHtml('frm_custombutton_c_icon"><script>', 'heart') === '', 'a bad field name prints nothing');
+$glyph = KloxoCustomIcon::glyphHtml('heart');
+check(str_contains($glyph, 'kloxo-custom-fa') && str_contains($glyph, '/theme/fontawesome/svgs/solid/heart.svg'), 'the tile glyph points at the bundled SVG');
+
+$file = tempnam(sys_get_temp_dir(), 'kcbi');
+$pdo = new PDO('sqlite:' . $file);
+$pdo->exec('CREATE TABLE custombutton (nname TEXT PRIMARY KEY, description TEXT)');
+$cols = [];
+foreach ($pdo->query('PRAGMA table_info(custombutton)') as $row) {
+	$cols[] = $row['name'];
+}
+check(!in_array('icon', $cols, true), 'a fresh throw-away table starts without icon');
+$pdo->exec('ALTER TABLE custombutton ADD COLUMN icon TEXT');
+$pdo->prepare('INSERT INTO custombutton (nname, description, icon) VALUES (?, ?, ?)')->execute(['probe', 'Probe', 'heart']);
+$got = $pdo->query("SELECT icon FROM custombutton WHERE nname = 'probe'")->fetchColumn();
+check($got === 'heart', 'the icon column stores the chosen name');
+unlink($file);
+
+$lib = (string) file_get_contents($doc . '/lib/html/custombuttonlib.php');
+$htmlLib = (string) file_get_contents($doc . '/theme/htmllib.php');
+$core = (string) file_get_contents($doc . '/theme/coredisplaylib.php');
+$home = (string) file_get_contents($doc . '/theme/js/atlas-home.js');
+$lx = (string) file_get_contents($doc . '/lib/php/lxclass.php');
+$sql = (string) file_get_contents($root . '/kloxo/file/sql/db-structure-update.sql');
+check(str_contains($lib, "\$vlist['icon'] = array('icon'") && str_contains($lib, 'KloxoCustomIcon::applyParam'), 'add and update save a validated icon');
+check(str_contains($core, "\$v[0] === 'icon'") && str_contains($htmlLib, 'function print_icon_pick'), 'the form renderer prints the icon picker');
+check(str_contains($htmlLib, 'kloxo-fa-pick.js') && str_contains($htmlLib, 'customicon'), 'the page loads the picker and the tile can show the icon');
+check(str_contains($home, "g.indexOf('kloxo-custom-fa')") && strpos($home, "g.indexOf('kloxo-custom-fa')") < strpos($home, 'win.AtlasIcons.svg(label'), 'Home prefers the custom icon over the label icon');
+check(str_contains($lx, "'icon' => \$icon"), 'Home custom buttons carry the stored icon');
+check(str_contains($sql, 'ALTER TABLE `custombutton` ADD COLUMN IF NOT EXISTS `icon`'), 'the upgrade script adds the icon column');
+
+$js = $doc . '/theme/js/kloxo-fa-pick.js';
+$out = [];
+$rc = 0;
+exec('node --check ' . escapeshellarg($js) . ' 2>&1', $out, $rc);
+check($rc === 0, 'kloxo-fa-pick.js parses (node --check)');
+
+printf("%d passed, %d failed\n", $pass, $fail);
+exit($fail === 0 ? 0 : 1);

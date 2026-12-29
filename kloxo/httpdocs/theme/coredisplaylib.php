@@ -2708,6 +2708,14 @@ function create_xml($object, $stuff, $ret)
 		}
 
 		if (is_array($v) && isset($v[0])) {
+			if ($v[0] === 'icon') {
+				$opt = (isset($v[1]) && is_array($v[1])) ? $v[1] : array('value' => $v[1] ?? '');
+				$string[] = $ghtml->object_variable_icon($stuff, $k, $opt);
+				$opt = null;
+
+				continue;
+			}
+
 			if (csa($v[0], 'I')) {
 				if ($v[1] && is_array($v[1])) {
 					$opt = $v[1];

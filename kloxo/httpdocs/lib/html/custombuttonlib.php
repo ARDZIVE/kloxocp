@@ -9,12 +9,19 @@ class custombutton extends lxdb
 	static $__desc_upload = array("F", "",  "upload");
 	static $__desc_image = array("F", "",  "image");
 	static $__desc_url = array("", "",  "url");
+	static $__desc_icon = array("icon", "",  "custom_button_icon");
 	static $__acdesc_update_update = array("", "",  "update");
 
 	static function add($parent, $class, $param)
 	{
 	//	$param['nname'] = incrementVar($class, "nname", 1, 1);
-		
+		if (class_exists('KloxoCustomIcon', false)) {
+			KloxoCustomIcon::ensureColumn();
+			if (is_array($param)) {
+				$param = KloxoCustomIcon::applyParam($param);
+			}
+		}
+
 		return $param;
 	}
 
@@ -50,7 +57,13 @@ class custombutton extends lxdb
 			lxfile_mv($_FILES['upload']['tmp_name'], "theme/custom/{$this->nname}.gif");
 			lxfile_generic_chmod("theme/custom/{$this->nname}.gif", "0755");
 		}
-		
+		if (class_exists('KloxoCustomIcon', false)) {
+			KloxoCustomIcon::ensureColumn();
+			if (is_array($param)) {
+				$param = KloxoCustomIcon::applyParam($param);
+			}
+		}
+
 		return $param;
 	}
 
@@ -62,9 +75,17 @@ class custombutton extends lxdb
 		$this->upload = null;
 		
 		$list = array("client"); if ($sgbl->isHyperVm()) { $list = lx_array_merge(array($list, array("vps"))); }
+		if (class_exists('KloxoCustomIcon', false)) {
+			KloxoCustomIcon::ensureColumn();
+		}
 		$vlist['class'] = array('s', $list);
 		$vlist['description'] = null;
 		$vlist['url'] = null;
+		$icon = '';
+		if (isset($this->icon) && is_string($this->icon)) {
+			$icon = $this->icon;
+		}
+		$vlist['icon'] = array('icon', array('value' => $icon));
 		$ipt = "theme/custom/{$this->nname}.gif";
 		
 		if (lxfile_exists($ipt)) {
@@ -89,10 +110,14 @@ class custombutton extends lxdb
 		
 		$list = array("client"); if ($sgbl->isHyperVm()) { $list = lx_array_merge(array($list, array("vps"))); }
 
+		if (class_exists('KloxoCustomIcon', false)) {
+			KloxoCustomIcon::ensureColumn();
+		}
 		$vlist['nname'] = null;
 		$vlist['description'] = null;
 		$vlist['class'] = array('s', $list);
 		$vlist['url'] = array('m', "http://");
+		$vlist['icon'] = array('icon', array('value' => ''));
 		$ret['action'] = 'add';
 		$ret['variable'] = $vlist;
 		
