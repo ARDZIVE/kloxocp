@@ -2255,8 +2255,6 @@ class Web extends Lxdb
 		if ($param['static_files_expire'] === '0') { $param['static_files_expire'] = self::getStaticFilesExpireDefault(); }
 		$this->static_files_expire = $param['static_files_expire'];
 
-		$this->disable_pagespeed = $param['disable_pagespeed'];
-
 		return $param;
 	}
 
@@ -2536,9 +2534,6 @@ class Web extends Lxdb
 //				$vlist['microcache_insert_into'] = null;
 				$vlist['microcache_insert_into'] = array('m', array('pretext' => "{$this->getFullDocRoot()}"));;
 				$this->setDefaultValue('microcache_insert_into', self::getMicrocacheInsertIntoDefault());
-
-				$vlist['disable_pagespeed'] = null;
-				$this->setDefaultValue('disable_pagespeed', 'off');
 
 				$vlist['__v_updateall_button'] = array();
 
