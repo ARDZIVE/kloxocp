@@ -1828,10 +1828,16 @@ class Web extends Lxdb
 				$home = '';
 			}
 		}
+		$account = '';
+		if (is_object($login) && isset($login->nname) && is_string($login->nname)) {
+			$account = $login->nname;
+		}
 		try {
 			echo KloxoAppsUi::render(array(
 				'domain' => $domain,
 				'unix_user' => $user,
+				'owner' => $user,
+				'account' => $account,
 				'email' => $email,
 				'token' => $token,
 				'endpoint' => '/theme/lbin/click-install.php',

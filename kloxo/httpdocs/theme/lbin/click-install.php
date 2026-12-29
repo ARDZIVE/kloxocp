@@ -53,6 +53,27 @@ if ($method === 'POST') {
 			'error' => 'The request was refused (the page token expired). Reload the page and try again.'), 403);
 	}
 	$act = isset($_POST['act']) && is_string($_POST['act']) ? $_POST['act'] : '';
+	if ($act === 'remove_plan') {
+		$domain = isset($_POST['domain']) && is_string($_POST['domain']) ? strtolower(trim($_POST['domain'])) : '';
+		$id = isset($_POST['id']) && is_string($_POST['id']) ? $_POST['id'] : '';
+		if (preg_match('/^[a-z0-9.-]{1,253}$/', $domain) !== 1 || preg_match('/^[a-f0-9]{12}$/', $id) !== 1) {
+			kloxo_click_install_out(array('ok' => false, 'error' => 'The request is not valid.'), 400);
+		}
+		if (!KloxoAppsJobs::mayManage($loginName, $isAdmin, $domain)) {
+			kloxo_click_install_out(array('ok' => false, 'error' => 'You cannot remove apps on this domain.'), 403);
+		}
+		try {
+			$rec = KloxoAppsRegistry::find($id);
+			if ($rec === null || strtolower((string) ($rec['domain'] ?? '')) !== $domain) {
+				kloxo_click_install_out(array('ok' => false, 'error' => 'This app is not installed on this domain.'), 404);
+			}
+			kloxo_click_install_out(KloxoApps::uninstallPlan($id));
+		} catch (KloxoAppsException $e) {
+			kloxo_click_install_out(array('ok' => false, 'error' => $e->getMessage()));
+		} catch (Throwable $e) {
+			kloxo_click_install_out(array('ok' => false, 'error' => 'The uninstall plan could not be read.'));
+		}
+	}
 	if ($act === 'remove') {
 		$domain = isset($_POST['domain']) && is_string($_POST['domain']) ? strtolower(trim($_POST['domain'])) : '';
 		$id = isset($_POST['id']) && is_string($_POST['id']) ? $_POST['id'] : '';

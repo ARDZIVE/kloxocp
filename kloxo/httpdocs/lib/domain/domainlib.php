@@ -1902,6 +1902,14 @@ class Domaind extends DomainBase
 			}
 			$alist[] = create_simpleObject($tile);
 		}
+		$alist[] = create_simpleObject(array(
+			'custom' => true,
+			'url' => $base,
+			'name' => 'Apps',
+			'bname' => 'apps',
+			'target' => '',
+			'appdesc' => 'See every application and manage the ones installed for this client.',
+		));
 	}
 
 	/**

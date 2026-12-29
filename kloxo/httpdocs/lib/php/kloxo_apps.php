@@ -1526,6 +1526,56 @@ final class KloxoApps
     }
 
     /**
+     * Steps an uninstall will take, for the owner to read before anything is deleted.
+     *
+     * @return array{ok:bool,id:string,name:string,version:string,domain:string,folder:string,steps:list<string>}
+     */
+    public static function uninstallPlan(string $id): array
+    {
+        $rec = KloxoAppsRegistry::find($id);
+        if ($rec === null) {
+            throw new KloxoAppsException('This app is not installed.', 'not_found');
+        }
+        $domain = (string) ($rec['domain'] ?? '');
+        $subdir = (string) ($rec['subdir'] ?? '');
+        if (preg_match('/^[a-z0-9.-]{1,253}$/', $domain) !== 1) {
+            throw new KloxoAppsException('This install record cannot be removed safely.', 'bad_target');
+        }
+        if ($subdir !== '' && preg_match('#^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$#', $subdir) !== 1) {
+            throw new KloxoAppsException('This install record cannot be removed safely.', 'bad_target');
+        }
+        $folder = $subdir === '' ? $domain : $domain . '/' . $subdir;
+        $steps = array();
+        $steps[] = 'Delete the files this install created in ' . $folder . '.';
+        if ((string) ($rec['private_dir'] ?? '') !== '') {
+            $steps[] = 'Delete the private folder that belongs to this install.';
+        }
+        $prev = $rec['web_prev'] ?? array();
+        if (is_array($prev) && $prev !== array()) {
+            $steps[] = 'Restore the previous document root of ' . $domain . '.';
+        }
+        $db = (string) ($rec['db_name'] ?? '');
+        $dbUser = (string) ($rec['db_user'] ?? '');
+        if ($db !== '') {
+            $steps[] = 'Delete the database ' . $db . ' that was created for this install.';
+            if ($dbUser !== '') {
+                $steps[] = 'Delete the database user ' . $dbUser . ' that was created for that database.';
+            }
+        }
+        $steps[] = 'Remove the installation record.';
+
+        return array(
+            'ok' => true,
+            'id' => $id,
+            'name' => (string) ($rec['name'] ?? ''),
+            'version' => (string) ($rec['version'] ?? ''),
+            'domain' => $domain,
+            'folder' => $folder,
+            'steps' => $steps,
+        );
+    }
+
+    /**
      * Archive one install (files, private folder, database) as the site user.
      *
      * @param array<string,callable> $deps

@@ -257,7 +257,14 @@ check('a strong password is suggested and is a password field with Show', isset(
 $html2 = KloxoAppsUi::render(array('domain' => 'example.com'));
 preg_match('/name="f\[admin_pass\]" value="([^"]*)"/', $html2, $pm2);
 check('every page load suggests a different password', isset($pm2[1]) && $pm2[1] !== $pm[1]);
-check('installed list shows only this domain\'s apps', str_contains($html, 'Installed on this site') && !str_contains($html, 'other.com') && str_contains($html, 'href="https://example.com/shop/admin/"'));
+check('installed list shows only this domain\'s apps', str_contains($html, 'Installed applications') && str_contains($html, 'data-pane="manage"') && !str_contains($html, 'other.com') && str_contains($html, 'href="https://example.com/shop/admin/"'));
+file_put_contents($tmp . '/registry-ui.json', json_encode(array('installs' => array(
+	array('id' => 'aaaaaaaaaaaa', 'app' => 'demo', 'name' => 'Demo App', 'version' => '1.2', 'domain' => 'example.com', 'owner' => 'alice', 'url' => 'https://example.com/shop/', 'admin_url' => 'https://example.com/shop/admin/'),
+	array('id' => 'bbbbbbbbbbbb', 'app' => 'demo', 'name' => 'Other site', 'version' => '1', 'domain' => 'other.com', 'owner' => 'alice', 'url' => 'https://other.com/', 'admin_url' => 'https://other.com/admin/'),
+	array('id' => 'cccccccccccc', 'app' => 'demo', 'name' => 'Stranger', 'version' => '1', 'domain' => 'else.com', 'owner' => 'bob', 'url' => 'https://else.com/', 'admin_url' => 'https://else.com/admin/'),
+))));
+$htmlOwn = KloxoAppsUi::render(array('domain' => 'example.com', 'owner' => 'alice', 'account' => 'alice'));
+check('the manage list shows this client\'s apps and hides another client', str_contains($htmlOwn, 'Demo App') && str_contains($htmlOwn, 'Other site') && str_contains($htmlOwn, 'data-domain="other.com"') && !str_contains($htmlOwn, 'Stranger') && str_contains($htmlOwn, 'data-account="alice"'));
 check('unsafe URLs from the registry are not turned into links', !str_contains($html, 'javascript:') && !str_contains($html, 'onmouseover'));
 $htmlX = KloxoAppsUi::render(array('domain' => '"><script>alert(1)</script>.com'));
 check('a hostile domain string is escaped everywhere', !str_contains($htmlX, '"><script>alert(1)') && str_contains($htmlX, '&lt;script&gt;'));
@@ -284,7 +291,8 @@ $ep = $src('httpdocs/theme/lbin/click-install.php');
 check('endpoint: login, CSRF on POST, domain access check before anything runs', str_contains($ep, 'initProgram()') && str_contains($ep, 'isCSRFTokenMatch()') && strpos($ep, 'mayManage') < strpos($ep, "'KloxoAppsJobs', 'start'"));
 check('endpoint: root work goes through kloxo-backend with no local fallback', preg_match("/rl_exec_get\(null, 'localhost', array\('KloxoAppsJobs', 'start'\), array\([^)]*\), false\)/", $ep) === 1);
 check('endpoint: remove needs the page token, domain access and an explicit confirm', str_contains($ep, "act === 'remove'") && str_contains($ep, "confirm !== '1'") && strpos($ep, 'mayManage') < strpos($ep, "'KloxoAppsJobs', 'remove'") && str_contains($ep, "array('KloxoAppsJobs', 'remove')"));
-check('page asks before removing an installed app', str_contains($html, 'data-remove') && str_contains($html, 'window.confirm(') && str_contains($html, "act: 'remove'"));
+check('page shows the uninstall steps and asks for a second click before removing an installed app', str_contains($html, 'data-remove') && str_contains($html, 'Uninstall') && str_contains($html, 'Confirm uninstall') && str_contains($html, "act: 'remove_plan'") && str_contains($html, "act: 'remove'") && !str_contains($html, 'Remove this app'));
+check('endpoint: uninstall plan needs the page token and domain access', str_contains($ep, "act === 'remove_plan'") && str_contains($ep, 'uninstallPlan') && strpos($ep, 'mayManage') < strpos($ep, 'uninstallPlan'));
 check('endpoint: backup and restore need the page token and domain access', str_contains($ep, "act === 'backup'") && str_contains($ep, "act === 'restore'") && str_contains($ep, "confirm !== '1'") && str_contains($ep, "array('KloxoAppsJobs', \$act)") && strpos($ep, 'mayManage') < strpos($ep, "array('KloxoAppsJobs', \$act)"));
 check('page offers backup and restore', str_contains($html, 'data-backup') && str_contains($html, 'data-restore') && str_contains($html, "act: 'backup'") && str_contains($html, "act: 'restore'"));
 check('endpoint: upgrade needs confirm and domain access', str_contains($ep, "act === 'upgrade'") && str_contains($html, 'data-upgrade') && str_contains($html, "act: 'upgrade'"));
@@ -295,10 +303,11 @@ check('the Apps page renders the installer and Domain Home does not embed it', s
 $dl = $src('httpdocs/lib/domain/domainlib.php');
 check('Apps is its own section after Mail, with one tile per app', str_contains($dl, "__title_click_install") && str_contains($dl, "'Apps'") && str_contains($dl, 'appendClickInstallSection') && strpos($dl, 'appendClickInstallSection($alist') > strpos($dl, "getShowActions(\$alist, 'mmail')") && !str_contains(substr($dl, (int) strpos($dl, 'sa=webbasics'), 400), 'clickinstall'));
 check('Domain Home app tiles open the install page', str_contains($dl, 'sa=clickinstall') && str_contains($dl, "'app='") && !str_contains($dl, "\$base = 'a=show'"));
+check('Domain Home Apps section ends with the Apps catalog tile', str_contains($dl, "'name' => 'Apps'") && str_contains($dl, 'manage the ones installed for this client') && strpos($dl, "'name' => 'Apps'") > strpos($dl, "\$alist[] = create_simpleObject(\$tile)"));
 check('Domain Home app tiles carry the application logo and description', str_contains($dl, "applogo") && str_contains($dl, "appdesc") && str_contains($src('httpdocs/theme/htmllib.php'), 'div_icons_desc') && str_contains($src('httpdocs/theme/js/atlas-home.js'), 'div_icons_desc'));
 check('label and tile icon exist', str_contains($src('httpdocs/lang/en-us/desclib.php'), 'array("Apps")') && str_contains($src('httpdocs/theme/js/atlas-icons.js'), "TI['Apps']"));
 $htmlPage = KloxoAppsUi::render(array('domain' => 'example.com', 'open' => 'demo', 'home' => 'display.php?frm_action=show'));
-check('the install page names Apps and can return to the domain', str_contains($htmlPage, '<h2>Apps ') && str_contains($htmlPage, 'data-app="demo"') && str_contains($htmlPage, 'data-home="display.php?frm_action=show"') && str_contains($htmlPage, 'class="ka-card ka-app"'));
+check('the install page names Apps and can return to the domain', str_contains($htmlPage, '<h2>Apps ') && str_contains($htmlPage, 'data-app="demo"') && str_contains($htmlPage, 'data-home="display.php?frm_action=show"') && str_contains($htmlPage, 'class="ka-line ka-app"'));
 check('backend loads the jobs class', str_contains($src('httpdocs/lib/html/include.php'), 'kloxo_apps_jobs.php'));
 $runner = $src('bin/common/run-app-install.php');
 check('runner exists, validates the job id and calls runJob', str_contains($runner, '[a-f0-9]{12}') && str_contains($runner, 'KloxoAppsJobs::runJob'));

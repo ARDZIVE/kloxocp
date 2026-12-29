@@ -774,6 +774,15 @@ $calls = array();
 $unRes = KloxoApps::install($unReq, $deps);
 $unRow = KloxoAppsRegistry::find((string) ($unRes['id'] ?? ''));
 file_put_contents($unHome . '/example.com/other.txt', 'leave-me');
+$unPlan = KloxoApps::uninstallPlan((string) $unRes['id']);
+check('uninstall plan names the files, the database and the database user before anything is deleted',
+	($unPlan['ok'] ?? false) === true
+	&& is_array($unRow)
+	&& in_array('Delete the database ' . ($unRow['db_name'] ?? '') . ' that was created for this install.', $unPlan['steps'] ?? array(), true)
+	&& in_array('Delete the database user ' . ($unRow['db_user'] ?? '') . ' that was created for that database.', $unPlan['steps'] ?? array(), true)
+	&& KloxoAppsRegistry::find((string) $unRes['id']) !== null
+	&& is_file($unHome . '/example.com/index.php'),
+	json_encode($unPlan));
 $unDrop = null;
 KloxoApps::uninstall((string) $unRes['id'], array(
 	'dropDb' => static function (string $db, string $user) use (&$unDrop): void { $unDrop = array($db, $user); },
@@ -1092,7 +1101,7 @@ KloxoAppsRegistry::$path = $tmp . '/ui-registry.json';
 $html = KloxoAppsUi::render(array('domain' => 'example.com', 'unix_user' => 'u', 'email' => 'a@b.com', 'token' => 't'));
 check('every card has an info button', substr_count($html, 'class="ka-info"') === count($cat), (string) substr_count($html, 'class="ka-info"'));
 check('every card shows the application logo', substr_count($html, 'class="kloxo-app-logo"') === count($cat) && preg_match('#src="/theme/img/apps/wordpress/logo\\.svg"#', $html) === 1);
-check('app cards are panel-style buttons', str_contains($html, 'class="ka-card ka-app"') && str_contains($html, 'data-open=""'));
+check('app rows are lines with Install on the right', str_contains($html, 'class="ka-line ka-app"') && str_contains($html, 'data-install="wordpress"') && str_contains($html, 'Manage installed applications') && str_contains($html, 'data-open=""'));
 foreach ($cat as $app) {
 	$logo = $root . '/kloxo/httpdocs/theme/img/apps/' . $app['id'] . '/logo.svg';
 	check($app['id'] . ' logo is a local SVG', is_file($logo) && str_contains((string) file_get_contents($logo), '<svg') && !preg_match('/<script|onload\\s*=/i', (string) file_get_contents($logo)));

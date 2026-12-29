@@ -47,7 +47,7 @@ final class KloxoAppsUi
     }
 
     /**
-     * @param array{domain:string,unix_user?:string,email?:string,token?:string,endpoint?:string,open?:string,embed?:bool,home?:string} $ctx
+     * @param array{domain:string,unix_user?:string,owner?:string,account?:string,email?:string,token?:string,endpoint?:string,open?:string,embed?:bool,home?:string} $ctx
      */
     public static function render(array $ctx): string
     {
@@ -57,6 +57,14 @@ final class KloxoAppsUi
         $open = (string) ($ctx['open'] ?? '');
         $embed = !empty($ctx['embed']);
         $home = (string) ($ctx['home'] ?? '');
+        $owner = (string) ($ctx['owner'] ?? '');
+        if (preg_match('/^[A-Za-z0-9._-]{1,64}$/', $owner) !== 1) {
+            $owner = '';
+        }
+        $account = (string) ($ctx['account'] ?? '');
+        if (preg_match('/^[A-Za-z0-9._@-]{1,64}$/', $account) !== 1) {
+            $account = '';
+        }
         if ($home !== '' && preg_match('#^(display\.php\?|/)[^\s"\'<>]*$#', $home) !== 1) {
             $home = '';
         }
@@ -69,13 +77,20 @@ final class KloxoAppsUi
         $apps = KloxoApps::catalog($errors);
         $installed = array();
         foreach (KloxoAppsRegistry::all() as $r) {
-            if ((string) ($r['domain'] ?? '') === $domain) {
+            $rd = strtolower((string) ($r['domain'] ?? ''));
+            $ro = (string) ($r['owner'] ?? '');
+            if ($owner !== '') {
+                if ($ro === $owner || ($ro === '' && $rd === $domain)) {
+                    $installed[] = $r;
+                }
+            } elseif ($rd === $domain) {
                 $installed[] = $r;
             }
         }
 
         $o = '<div class="kloxo-apps' . ($embed ? ' ka-embed' : '') . '" data-endpoint="' . $h($endpoint) . '" data-token="' . $h($token)
-            . '" data-domain="' . $h($domain) . '" data-open="' . $h($open) . '"' . ($embed ? ' data-embed="1"' : '')
+            . '" data-domain="' . $h($domain) . '" data-open="' . $h($open) . '" data-account="' . $h($account) . '"'
+            . ($embed ? ' data-embed="1"' : '')
             . ($home !== '' ? ' data-home="' . $h($home) . '"' : '') . '>';
         if (!$embed) {
             if ($home !== '') {
@@ -84,6 +99,10 @@ final class KloxoAppsUi
             $o .= '<h2>Apps <span class="ka-dom">' . $h($domain) . '</span></h2>';
             $o .= '<p class="ka-sub">Pick an app and press Install. The files, the database and the admin account are set up for you, '
                 . 'and nothing is left behind if something goes wrong.</p>';
+            $o .= '<div class="ka-top">'
+                . '<button type="button" class="ka-btn ka-btn-primary" data-tab="catalog" aria-pressed="true">Applications</button> '
+                . '<button type="button" class="ka-btn" data-tab="manage" aria-pressed="false">Manage installed applications</button>'
+                . '</div>';
         }
         $newer = KloxoAppsUpdates::newer();
         if ($newer !== array()) {
@@ -97,29 +116,41 @@ final class KloxoAppsUi
 
         // ---- list view
         $o .= '<div class="ka-view" data-view="list"' . ($embed && $installed === array() && $open === '' ? ' hidden' : '') . '>';
-        if ($installed !== array()) {
-            $o .= '<div class="ka-panel"><h3>Installed on this site</h3><ul class="ka-installed">';
+        $o .= '<div data-pane="manage" hidden><div class="ka-panel"><h3>Installed applications</h3>';
+        if ($installed === array()) {
+            $o .= '<p class="ka-empty">No applications are installed for this client.</p>';
+        } else {
+            $o .= '<ul class="ka-installed">';
             foreach ($installed as $r) {
-                $o .= '<li><div><strong>' . $h((string) ($r['name'] ?? '')) . '</strong> <span class="ka-muted">'
+                $rid = (string) ($r['id'] ?? '');
+                $rdom = strtolower((string) ($r['domain'] ?? ''));
+                $where = $rdom;
+                $sub = (string) ($r['subdir'] ?? '');
+                if ($sub !== '') {
+                    $where .= '/' . $sub;
+                }
+                $o .= '<li class="ka-line"><div class="ka-body"><strong>' . $h((string) ($r['name'] ?? '')) . '</strong> <span class="ka-muted">'
                     . $h((string) ($r['version'] ?? '')) . '</span><br><span class="ka-muted">'
-                    . $h(self::safeUrl((string) ($r['url'] ?? ''))) . '</span>'
-                    . (($r['db_name'] ?? '') !== '' ? '<br><span class="ka-muted">Database: ' . $h((string) $r['db_name']) . ' (see Databases)</span>' : '')
+                    . $h($where) . '</span>'
+                    . (($r['db_name'] ?? '') !== '' ? '<br><span class="ka-muted">Database: ' . $h((string) $r['db_name']) . '</span>' : '')
                     . '</div><div class="ka-actions">'
                     . self::link((string) ($r['url'] ?? ''), 'Open site')
                     . self::link((string) ($r['admin_url'] ?? ''), 'Open admin')
-                    . '<button type="button" class="ka-btn" data-clone="' . $h((string) ($r['id'] ?? '')) . '">Clone</button>'
-                    . '<button type="button" class="ka-btn" data-upgrade="' . $h((string) ($r['id'] ?? '')) . '">Upgrade</button>'
-                    . '<button type="button" class="ka-btn" data-backup="' . $h((string) ($r['id'] ?? '')) . '">Backup</button>'
-                    . '<button type="button" class="ka-btn" data-restore="' . $h((string) ($r['id'] ?? '')) . '">Restore</button>'
-                    . '<button type="button" class="ka-btn" data-remove="' . $h((string) ($r['id'] ?? '')) . '">Remove</button>'
+                    . '<button type="button" class="ka-btn" data-clone="' . $h($rid) . '">Clone</button>'
+                    . '<button type="button" class="ka-btn" data-upgrade="' . $h($rid) . '">Upgrade</button>'
+                    . '<button type="button" class="ka-btn" data-backup="' . $h($rid) . '">Backup</button>'
+                    . '<button type="button" class="ka-btn" data-restore="' . $h($rid) . '">Restore</button>'
+                    . '<button type="button" class="ka-btn" data-remove="' . $h($rid) . '" data-domain="' . $h($rdom) . '">Uninstall</button>'
                     . '</div></li>';
             }
-            $o .= '</ul></div>';
+            $o .= '</ul>';
         }
+        $o .= '</div></div>';
+        $o .= '<div data-pane="catalog">';
         if ($apps === array() && !$embed) {
             $o .= '<p class="ka-empty">No apps are available in this panel yet.</p>';
         } elseif (!$embed) {
-            $o .= '<div class="ka-grid">';
+            $o .= '<div class="ka-lines">';
             foreach ($apps as $a) {
                 $id = (string) $a['id'];
                 $cat = self::CATEGORIES[(string) $a['category']] ?? 'App';
@@ -131,7 +162,7 @@ final class KloxoAppsUi
                 $ico = $logo !== ''
                     ? '<img class="kloxo-app-logo" src="' . $h($logo) . '" width="32" height="32" alt="">'
                     : $h(strtoupper(substr((string) $a['name'], 0, 1)));
-                $o .= '<div class="ka-card ka-app" data-install="' . $h($id) . '" role="button" tabindex="0">' . $info
+                $o .= '<div class="ka-line ka-app">' . $info
                     . '<div class="ka-ico">' . $ico . '</div><div class="ka-body"><h3>' . $h((string) $a['name'])
                     . ' <span class="ka-muted">' . $h((string) $a['version']) . '</span></h3><p>' . $h((string) $a['description'])
                     . '</p><p class="ka-muted">' . $h($cat) . ($a['needs_db'] ? ' · uses a database' : '') . '</p></div>'
@@ -139,6 +170,7 @@ final class KloxoAppsUi
             }
             $o .= '</div>';
         }
+        $o .= '</div>';
         if (!$embed) {
             foreach ($apps as $a) {
                 $o .= self::modal($a);
@@ -169,6 +201,13 @@ final class KloxoAppsUi
             . '<p class="ka-muted">Nothing was left on your site. You can fix the problem and try again.</p>'
             . '<button type="button" class="ka-btn ka-btn-primary" data-retry>Back to the form</button> '
             . '<button type="button" class="ka-btn" data-back>' . $backLabel . '</button></div></div>';
+        $o .= '<div class="ka-view" data-view="uninstall" hidden><div class="ka-panel ka-fail">'
+            . '<h3>Uninstall <span data-un-name></span></h3>'
+            . '<p>Signed in as <strong data-un-who></strong>. Nothing is deleted until you confirm.</p>'
+            . '<ol class="ka-steps" data-un-steps></ol>'
+            . '<p class="ka-err" data-un-err></p>'
+            . '<button type="button" class="ka-btn ka-btn-primary" data-un-confirm>Confirm uninstall</button> '
+            . '<button type="button" class="ka-btn" data-un-cancel>Cancel</button></div></div>';
         $o .= '<div class="ka-view" data-view="done" hidden><div class="ka-panel ka-ok">'
             . '<h3 data-done-title>Installed</h3>'
             . '<p>Your site is ready at <a data-site-link target="_blank" rel="noopener noreferrer"></a></p>'
@@ -305,9 +344,20 @@ final class KloxoAppsUi
 .kloxo-apps .ka-sub{margin:0 0 16px;font-size:12.5px;color:var(--muted,#666)}
 .kloxo-apps [hidden]{display:none !important}
 .kloxo-apps .ka-muted{color:var(--muted,#666);font-size:12.5px;font-weight:400}
+.kloxo-apps .ka-top{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.kloxo-apps .ka-lines,.kloxo-apps .ka-installed{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.kloxo-apps .ka-line{position:relative;display:flex;align-items:center;gap:12px;background:var(--surface,#fff);border:1px solid var(--line,#dcb);border-radius:14px;padding:10px 12px}
+.kloxo-apps .ka-line .ka-body{flex:1 1 auto;min-width:0}
+.kloxo-apps .ka-line h3{margin:0 0 2px;font:inherit;font-size:15px;font-weight:700}
+.kloxo-apps .ka-line p{margin:0 0 2px}
+.kloxo-apps .ka-line .ka-btn.ka-btn-primary,.kloxo-apps .ka-line .ka-actions{flex:none;margin-left:auto}
+.kloxo-apps .ka-line .ka-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
+body.atlas .kloxo-apps .ka-line button.ka-info,.kloxo-apps .ka-line button.ka-info{position:static !important;flex:none}
+.kloxo-apps .ka-steps{margin:8px 0 12px;padding-left:1.3em}
+.kloxo-apps .ka-steps li{margin:0 0 6px}
 .kloxo-apps .ka-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .kloxo-apps .ka-card,.kloxo-apps .ka-panel{background:var(--surface,#fff);border:1px solid var(--line,#dcb);border-radius:14px;box-shadow:var(--shadow,none);padding:16px}
-.kloxo-apps .ka-panel{margin:0 0 16px;max-width:760px}
+.kloxo-apps .ka-panel{margin:0 0 16px;max-width:960px}
 .kloxo-apps .ka-card{display:grid;grid-template-columns:44px 1fr;gap:4px 12px;align-items:start}
 .kloxo-apps .ka-card.ka-app{cursor:pointer;border-radius:15px;padding:10px 12px 10px 10px;transition:border-color .16s,box-shadow .16s,background .16s}
 .kloxo-apps .ka-card.ka-app:hover,.kloxo-apps .ka-card.ka-app:focus-visible{border-color:color-mix(in srgb,var(--btn-primary,#369) 40%,var(--line,#dcb));box-shadow:var(--shadow,0 6px 18px rgba(20,24,40,.08));outline:none}
@@ -409,10 +459,11 @@ CSS;
   var token = function () { return String(window.kloxoCsrfToken || root.getAttribute('data-token') || ''); };
   var key = 'kloxo-apps-job:' + domain;
   var views = root.querySelectorAll('.ka-view');
-  var current = null, lastPass = '', timer = null, polling = 0;
+  var current = null, lastPass = '', timer = null, polling = 0, pendingUn = null;
   function q(sel, ctx) { return (ctx || root).querySelector(sel); }
   function show(name) {
     for (var i = 0; i < views.length; i++) { views[i].hidden = views[i].getAttribute('data-view') !== name; }
+    var top = q('.ka-top'); if (top) { top.hidden = name !== 'list'; }
     if (name === 'form' || name === 'list') { window.scrollTo({ top: root.getBoundingClientRect().top + window.pageYOffset - 80, behavior: 'smooth' }); }
   }
   function safeUrl(u) { return /^https?:\/\/[^\s"'<>]+$/.test(String(u || '')) ? u : ''; }
@@ -570,16 +621,51 @@ CSS;
       }).catch(function () { rs.disabled = false; window.alert('The panel did not answer. Check your connection and try again.'); });
       return;
     }
+    var tab = t.closest('[data-tab]');
+    if (tab) {
+      var which = tab.getAttribute('data-tab') || 'catalog';
+      var panes = root.querySelectorAll('[data-pane]');
+      for (var pi = 0; pi < panes.length; pi++) { panes[pi].hidden = panes[pi].getAttribute('data-pane') !== which; }
+      var tabs = root.querySelectorAll('[data-tab]');
+      for (var ti = 0; ti < tabs.length; ti++) {
+        var on = tabs[ti].getAttribute('data-tab') === which;
+        tabs[ti].setAttribute('aria-pressed', on ? 'true' : 'false');
+        tabs[ti].className = on ? 'ka-btn ka-btn-primary' : 'ka-btn';
+      }
+      return;
+    }
+    if (t.closest('[data-un-cancel]')) { pendingUn = null; show('list'); return; }
+    if (t.closest('[data-un-confirm]')) {
+      if (!pendingUn) { return; }
+      var cfm = t.closest('[data-un-confirm]');
+      cfm.disabled = true;
+      post({ act: 'remove', domain: pendingUn.domain, id: pendingUn.id, confirm: '1' }).then(function (r) {
+        if (r && r.ok) { window.location.reload(); return; }
+        cfm.disabled = false;
+        var err = q('[data-un-err]'); if (err) { err.textContent = (r && r.error) || 'The app could not be uninstalled.'; }
+      }).catch(function () { cfm.disabled = false; var err = q('[data-un-err]'); if (err) { err.textContent = 'The panel did not answer. Check your connection and try again.'; } });
+      return;
+    }
     var rm = t.closest('[data-remove]');
     if (rm) {
       var rid = rm.getAttribute('data-remove') || '';
-      if (!/^[a-f0-9]{12}$/.test(rid)) { return; }
-      if (!window.confirm('Remove this app? The files it installed and its database will be deleted.')) { return; }
+      var rdom = rm.getAttribute('data-domain') || root.getAttribute('data-domain') || '';
+      if (!/^[a-f0-9]{12}$/.test(rid) || !/^[a-z0-9.-]{1,253}$/.test(rdom)) { return; }
       rm.disabled = true;
-      post({ act: 'remove', domain: root.getAttribute('data-domain') || '', id: rid, confirm: '1' }).then(function (r) {
-        if (r && r.ok) { window.location.reload(); return; }
+      post({ act: 'remove_plan', domain: rdom, id: rid }).then(function (r) {
         rm.disabled = false;
-        window.alert((r && r.error) || 'The app could not be removed.');
+        if (!r || !r.ok || !Array.isArray(r.steps)) {
+          window.alert((r && r.error) || 'The uninstall plan could not be read.');
+          return;
+        }
+        pendingUn = { id: rid, domain: rdom };
+        q('[data-un-name]').textContent = String(r.name || 'this app') + (r.version ? ' ' + String(r.version) : '');
+        q('[data-un-who]').textContent = root.getAttribute('data-account') || 'this account';
+        var ol = q('[data-un-steps]'); ol.textContent = '';
+        r.steps.forEach(function (step) { var li = document.createElement('li'); li.textContent = String(step); ol.appendChild(li); });
+        var err = q('[data-un-err]'); if (err) { err.textContent = ''; }
+        var go = q('[data-un-confirm]'); if (go) { go.disabled = false; }
+        show('uninstall');
       }).catch(function () { rm.disabled = false; window.alert('The panel did not answer. Check your connection and try again.'); });
       return;
     }
