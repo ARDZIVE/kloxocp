@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122914",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Tests: use current dates in stats logs",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122913",
         "date": "2026-12-29",
         "items": [

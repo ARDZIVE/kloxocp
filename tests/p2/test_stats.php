@@ -47,19 +47,21 @@ $domId = $db->addDomain($uid, 'shop.example', $tmp . '/doc');
 @mkdir($tmp . '/doc', 0700, true);
 file_put_contents($tmp . '/doc/index.php', "ok\n");
 
+$day = gmdate('Y-m-d');
+$stamp = gmdate('d/M/Y');
 $line = implode("\n", [
-	'203.0.113.9 - - [13/Nov/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 500 "https://google.com/q" "Mozilla/5.0 Chrome/120.0"',
-	'203.0.113.9 - - [13/Nov/2026:10:00:01 +0000] "GET /pricing HTTP/1.1" 200 800 "https://google.com/q" "Mozilla/5.0 Chrome/120.0"',
-	'198.51.100.2 - - [13/Nov/2026:10:00:02 +0000] "GET /robots.txt HTTP/1.1" 404 20 "-" "Googlebot/2.1"',
-	'203.0.113.10 - - [13/Nov/2026:10:00:03 +0000] "GET /pricing?x=1 HTTP/1.1" 200 800 "https://news.ycombinator.com/" "Mozilla/5.0 Firefox/121.0"',
+	'203.0.113.9 - - [' . $stamp . ':10:00:00 +0000] "GET / HTTP/1.1" 200 500 "https://google.com/q" "Mozilla/5.0 Chrome/120.0"',
+	'203.0.113.9 - - [' . $stamp . ':10:00:01 +0000] "GET /pricing HTTP/1.1" 200 800 "https://google.com/q" "Mozilla/5.0 Chrome/120.0"',
+	'198.51.100.2 - - [' . $stamp . ':10:00:02 +0000] "GET /robots.txt HTTP/1.1" 404 20 "-" "Googlebot/2.1"',
+	'203.0.113.10 - - [' . $stamp . ':10:00:03 +0000] "GET /pricing?x=1 HTTP/1.1" 200 800 "https://news.ycombinator.com/" "Mozilla/5.0 Firefox/121.0"',
 	'',
 ]);
 file_put_contents($log . '/domains/shop.example/access.log', $line);
 
 $parsed = KloxoStatsAgg::parseCombined(
-	'203.0.113.9 - - [13/Nov/2026:10:00:00 +0000] "GET /pricing?x=1 HTTP/1.1" 200 42 "https://Google.com/a" "Mozilla/5.0 Chrome/120.0"'
+	'203.0.113.9 - - [' . $stamp . ':10:00:00 +0000] "GET /pricing?x=1 HTTP/1.1" 200 42 "https://Google.com/a" "Mozilla/5.0 Chrome/120.0"'
 );
-check(is_array($parsed) && $parsed['day'] === '2026-11-13' && $parsed['bytes'] === 42
+check(is_array($parsed) && $parsed['day'] === $day && $parsed['bytes'] === 42
 	&& $parsed['path'] === '/pricing' && $parsed['status'] === 200
 	&& $parsed['ref_host'] === 'google.com' && $parsed['ua_family'] === 'chrome'
 	&& $parsed['visitor'] !== '',
@@ -68,7 +70,7 @@ check(is_array($parsed) && $parsed['day'] === '2026-11-13' && $parsed['bytes'] =
 check(KloxoStatsAgg::uaFamily('Googlebot/2.1') === 'bot', 'Googlebot → bot');
 check(KloxoStatsAgg::uaFamily('Mozilla/5.0 Firefox/121.0') === 'firefox', 'Firefox family');
 
-$now = strtotime('2026-11-13 12:00:00 UTC') ?: time();
+$now = strtotime($day . ' 12:00:00 UTC') ?: time();
 $agg = new KloxoStatsAgg(KloxoStore::stats(), KloxoStore::panel(), $log . '/domains', $now);
 $r = $agg->run();
 check($r['requests'] === 4 && $r['bytes'] === 2120, 'ingest 4 lines', json_encode($r) ?: '');
