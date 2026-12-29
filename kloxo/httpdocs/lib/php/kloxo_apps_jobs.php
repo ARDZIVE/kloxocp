@@ -291,6 +291,62 @@ final class KloxoAppsJobs
     }
 
     /**
+     * Clone one install to an empty folder on a domain of the same site user.
+     *
+     * @return array{ok:bool,id?:string,url?:string,error?:string,code?:string}
+     */
+    public static function cloneApp(string $domain, string $id, string $destDomain, string $destSubdir): array
+    {
+        if (!self::root()) {
+            return array('ok' => false, 'error' => 'The panel back end did not answer (not root).', 'code' => 'no_backend');
+        }
+        try {
+            $domain = strtolower(trim($domain));
+            $destDomain = strtolower(trim($destDomain));
+            $rec = KloxoAppsRegistry::find($id);
+            if ($rec === null || strtolower((string) ($rec['domain'] ?? '')) !== $domain) {
+                throw new KloxoAppsException('This app is not installed on this domain.', 'not_found');
+            }
+            $src = self::resolveTarget($domain);
+            $dst = self::resolveTarget($destDomain);
+            if ($src['unix_user'] !== $dst['unix_user']) {
+                throw new KloxoAppsException('The clone destination must belong to the same site user.', 'bad_target');
+            }
+            $deps = self::$installDeps;
+            if (!isset($deps['createDb'])) {
+                if (!class_exists('KloxoAppsPanelDb', false)) {
+                    require_once __DIR__ . '/kloxo_apps_db.php';
+                }
+                $deps += KloxoAppsPanelDb::deps();
+            }
+            $got = KloxoApps::cloneInstall($id, array(
+                'domain' => $dst['domain'],
+                'docroot' => $dst['docroot'],
+                'subdir' => $destSubdir,
+                'unix_user' => $dst['unix_user'],
+                'home' => $dst['home'],
+                'scheme' => $dst['scheme'],
+                'php_bin' => $dst['php_bin'],
+                'owner' => $dst['owner'],
+            ), $deps, array(
+                'home' => $src['home'],
+                'unix_user' => $src['unix_user'],
+                'php_bin' => $src['php_bin'],
+            ));
+
+            return array('ok' => true, 'id' => (string) $got['id'], 'url' => (string) $got['url']);
+        } catch (KloxoAppsException $e) {
+            return array('ok' => false, 'error' => $e->getMessage(), 'code' => $e->errorCode);
+        } catch (Throwable $e) {
+            if (function_exists('log_log')) {
+                log_log('error', 'click-install clone: ' . $e->getMessage());
+            }
+
+            return array('ok' => false, 'error' => 'The app could not be cloned.', 'code' => 'failed');
+        }
+    }
+
+    /**
      * @return array{ok:bool,stamp?:string,error?:string,code?:string}
      */
     private static function manage(string $domain, string $id, string $act): array

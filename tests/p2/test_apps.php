@@ -565,8 +565,19 @@ $manifest = array(
 	'db_creds' => array('file' => 'config.php', 'format' => 'php-return'),
 	'keep' => array('config.php'),
 	'upgrade' => array('script' => 'upgrade.php', 'timeout' => 60),
+	'clone' => array('script' => 'clone.php', 'timeout' => 60),
 );
 file_put_contents($C . '/upgrade.php', "<?php file_put_contents(getenv('KLOXO_TARGET_DIR') . '/upgraded.txt', 'yes');\n");
+file_put_contents($C . '/clone.php', <<<'PHP'
+<?php
+$d = getenv('KLOXO_TARGET_DIR');
+$cfg = include $d . '/config.php';
+$cfg['db'] = getenv('KLOXO_DB_NAME');
+$cfg['user'] = getenv('KLOXO_DB_USER');
+$cfg['pass'] = getenv('KLOXO_DB_PASS');
+file_put_contents($d . '/config.php', '<?php return ' . var_export($cfg, true) . ';');
+file_put_contents($d . '/cloned-url.txt', (string) getenv('KLOXO_SITE_URL'));
+PHP);
 file_put_contents($C . '/manifest.json', json_encode($manifest));
 KloxoAppsRegistry::$path = $tmp . '/pipeline-registry.json';
 
@@ -902,6 +913,37 @@ check('a failed upgrade health check restores the backup',
 	&& str_contains((string) file_get_contents($bkHome . '/backup.example/shop/index.php'), 'app11')
 	&& (KloxoAppsRegistry::find((string) $bkRes['id'])['version'] ?? '') === '1.1',
 	$upFail ? $upFail->getMessage() : 'no throw');
+KloxoApps::$dumpBin = '';
+KloxoApps::$mysqlBin = '';
+
+@mkdir($bkHome . '/backup.example/staging', 0755, true);
+KloxoApps::$dumpBin = $fakeDump;
+KloxoApps::$mysqlBin = $fakeMysql;
+$cl = KloxoApps::cloneInstall((string) $bkRes['id'], array(
+	'domain' => 'backup.example', 'docroot' => $bkHome . '/backup.example', 'subdir' => 'staging',
+	'unix_user' => 'alice', 'home' => $bkHome, 'scheme' => 'https', 'php_bin' => PHP_BINARY, 'owner' => 'Alice',
+), $deps);
+$clCfg = is_file($bkHome . '/backup.example/staging/config.php') ? (include $bkHome . '/backup.example/staging/config.php') : array();
+$srcCfg = is_file($bkHome . '/backup.example/shop/config.php') ? (include $bkHome . '/backup.example/shop/config.php') : array();
+check('clone copies the app, rewrites the database and site URL, and leaves the source in place',
+	($cl['ok'] ?? false) === true
+	&& is_file($bkHome . '/backup.example/staging/index.php')
+	&& is_file($bkHome . '/backup.example/shop/index.php')
+	&& ($clCfg['db'] ?? '') !== '' && ($clCfg['db'] ?? '') !== ($srcCfg['db'] ?? '')
+	&& (string) @file_get_contents($bkHome . '/backup.example/staging/cloned-url.txt') === 'https://backup.example/staging/'
+	&& KloxoAppsRegistry::find((string) ($cl['id'] ?? '')) !== null,
+	json_encode(array($cl, $clCfg, $srcCfg)));
+$clAgain = null;
+try {
+	KloxoApps::cloneInstall((string) $bkRes['id'], array(
+		'domain' => 'backup.example', 'docroot' => $bkHome . '/backup.example', 'subdir' => 'staging',
+		'unix_user' => 'alice', 'home' => $bkHome, 'scheme' => 'https', 'php_bin' => PHP_BINARY, 'owner' => 'Alice',
+	), $deps);
+} catch (KloxoAppsException $clAgain) {
+}
+check('clone refuses a destination that is already used',
+	$clAgain !== null && in_array($clAgain->errorCode, array('already_installed', 'target_not_empty'), true),
+	$clAgain ? $clAgain->errorCode : 'no throw');
 KloxoApps::$dumpBin = '';
 KloxoApps::$mysqlBin = '';
 

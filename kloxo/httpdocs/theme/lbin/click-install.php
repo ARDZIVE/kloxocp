@@ -121,6 +121,44 @@ if ($method === 'POST') {
 		}
 		kloxo_click_install_out(array('ok' => false, 'error' => (string) ($got['error'] ?? 'The request failed.')));
 	}
+	if ($act === 'clone') {
+		$domain = isset($_POST['domain']) && is_string($_POST['domain']) ? strtolower(trim($_POST['domain'])) : '';
+		$id = isset($_POST['id']) && is_string($_POST['id']) ? $_POST['id'] : '';
+		$dest = isset($_POST['dest_domain']) && is_string($_POST['dest_domain']) ? strtolower(trim($_POST['dest_domain'])) : '';
+		$subdir = isset($_POST['subdir']) && is_string($_POST['subdir']) ? $_POST['subdir'] : '';
+		$confirm = isset($_POST['confirm']) && is_string($_POST['confirm']) ? $_POST['confirm'] : '';
+		if ($dest === '') {
+			$dest = $domain;
+		}
+		if (preg_match('/^[a-z0-9.-]{1,253}$/', $domain) !== 1 || preg_match('/^[a-z0-9.-]{1,253}$/', $dest) !== 1
+			|| preg_match('/^[a-f0-9]{12}$/', $id) !== 1 || strlen($subdir) > 200 || $confirm !== '1') {
+			kloxo_click_install_out(array('ok' => false, 'error' => 'Confirm the clone and try again.'), 400);
+		}
+		if (!KloxoAppsJobs::mayManage($loginName, $isAdmin, $domain) || !KloxoAppsJobs::mayManage($loginName, $isAdmin, $dest)) {
+			kloxo_click_install_out(array('ok' => false, 'error' => 'You cannot clone apps on this domain.'), 403);
+		}
+		$euid = function_exists('posix_geteuid') ? (int) posix_geteuid() : -1;
+		try {
+			if ($euid === 0) {
+				$got = KloxoAppsJobs::cloneApp($domain, $id, $dest, $subdir);
+			} else {
+				$got = rl_exec_get(null, 'localhost', array('KloxoAppsJobs', 'cloneApp'), array($domain, $id, $dest, $subdir), false);
+			}
+		} catch (Throwable $e) {
+			$got = null;
+		}
+		if (!is_array($got) || !array_key_exists('ok', $got)) {
+			kloxo_click_install_out(array('ok' => false,
+				'error' => 'The panel back end (kloxo-backend) did not answer. Check Services and try again.'), 502);
+		}
+		if (function_exists('log_log')) {
+			log_log('click_install', $loginName . ' ' . $domain . ' clone ' . $id . ' ' . (!empty($got['ok']) ? 'done' : 'refused:' . (string) ($got['code'] ?? '')));
+		}
+		if (!empty($got['ok'])) {
+			kloxo_click_install_out(array('ok' => true, 'id' => (string) ($got['id'] ?? ''), 'url' => (string) ($got['url'] ?? '')));
+		}
+		kloxo_click_install_out(array('ok' => false, 'error' => (string) ($got['error'] ?? 'The app could not be cloned.')));
+	}
 	if ($act !== 'start') {
 		kloxo_click_install_out(array('ok' => false, 'error' => 'Unknown request.'), 400);
 	}

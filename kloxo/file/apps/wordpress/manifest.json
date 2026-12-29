@@ -121,5 +121,9 @@
   "upgrade": {
     "script": "upgrade.php",
     "timeout": 600
+  },
+  "clone": {
+    "script": "clone.php",
+    "timeout": 180
   }
 }

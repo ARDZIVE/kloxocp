@@ -704,6 +704,11 @@ final class KloxoAppsWorker
 
                 return array('ok' => true) + $result;
             }
+            if (($job['action'] ?? '') === 'clone') {
+                $result = self::cloneInstall($job);
+
+                return array('ok' => true) + $result;
+            }
             $j = self::normalise($job);
             $result = self::execute($j, $state);
 
@@ -1333,6 +1338,113 @@ final class KloxoAppsWorker
         KloxoAppsPaths::rmTree($stage);
 
         return array();
+    }
+
+    /**
+     * Copy an install into an empty target and rewrite its config.
+     *
+     * @param array<string,mixed> $job
+     * @return array<string,mixed>
+     */
+    private static function cloneInstall(array $job): array
+    {
+        $ctx = self::siteContext($job);
+        $id = self::jobId($job);
+        $destDocRaw = isset($job['dest_docroot']) && is_string($job['dest_docroot']) ? $job['dest_docroot'] : '';
+        $destSub = isset($job['dest_subdir']) && is_string($job['dest_subdir']) ? $job['dest_subdir'] : '';
+        if (!KloxoAppsPaths::absoluteOk($destDocRaw)) {
+            throw new KloxoAppsException('Invalid clone job: dest_docroot', 'bad_job');
+        }
+        $destSub = KloxoAppsPaths::cleanSubdir($destSub);
+        $destDoc = realpath($destDocRaw);
+        if ($destDoc === false || !is_dir($destDoc) || is_link($destDocRaw) || !str_starts_with($destDoc, $ctx['home'] . '/')) {
+            throw new KloxoAppsException('The destination folder is not usable.', 'bad_target');
+        }
+        $dest = $destSub === '' ? $destDoc : $destDoc . '/' . $destSub;
+        if ($destSub !== '' && !is_dir($dest)) {
+            KloxoAppsPaths::mkdirBelow($destDoc, $destSub, 0755);
+        }
+        if (is_link($dest) || !is_dir($dest)) {
+            throw new KloxoAppsException('The destination folder is not usable.', 'bad_target');
+        }
+        foreach ((array) scandir($dest) as $n) {
+            if ($n !== '.' && $n !== '..' && !in_array($n, self::KEEP, true) && !in_array($n, self::PLACEHOLDERS, true)) {
+                throw new KloxoAppsException('The destination folder is not empty.', 'target_not_empty');
+            }
+        }
+        $created = array();
+        try {
+        foreach ((array) scandir($ctx['target']) as $n) {
+            if ($n === '.' || $n === '..' || in_array($n, self::KEEP, true)) {
+                continue;
+            }
+            KloxoAppsPaths::copyTree($ctx['target'] . '/' . $n, $dest . '/' . $n);
+            $created[] = $n;
+        }
+        $srcPriv = isset($job['private_dir']) && is_string($job['private_dir']) ? $job['private_dir'] : '';
+        $dstPriv = isset($job['dest_private']) && is_string($job['dest_private']) ? $job['dest_private'] : '';
+        if ($srcPriv !== '' && $dstPriv !== '') {
+            self::assertPrivate($ctx['home'], $srcPriv);
+            self::assertPrivate($ctx['home'], $dstPriv);
+            if (is_dir($srcPriv) && !is_link($srcPriv)) {
+                KloxoAppsPaths::mkdirBelow($ctx['home'], substr($dstPriv, strlen($ctx['home']) + 1), 0700);
+                foreach ((array) scandir($srcPriv) as $n) {
+                    if ($n !== '.' && $n !== '..') {
+                        KloxoAppsPaths::copyTree($srcPriv . '/' . $n, $dstPriv . '/' . $n);
+                    }
+                }
+            }
+        }
+
+        $dbName = isset($job['db_name']) && is_string($job['db_name']) ? $job['db_name'] : '';
+        if ($dbName !== '') {
+            $srcCreds = self::readDbCreds($ctx['target'], $job);
+            $tmp = $ctx['home'] . '/.kloxo-apps/clone-' . $id;
+            KloxoAppsPaths::mkdirBelow($ctx['home'], '.kloxo-apps/clone-' . $id, 0700);
+            self::dumpDb($tmp, $srcCreds, isset($job['dump_bin']) && is_string($job['dump_bin']) ? $job['dump_bin'] : '');
+            $new = array(
+                'user' => isset($job['new_db_user']) && is_string($job['new_db_user']) ? $job['new_db_user'] : '',
+                'pass' => isset($job['new_db_pass']) && is_string($job['new_db_pass']) ? $job['new_db_pass'] : '',
+                'name' => isset($job['new_db_name']) && is_string($job['new_db_name']) ? $job['new_db_name'] : '',
+                'host' => '127.0.0.1',
+            );
+            if (preg_match('/^[A-Za-z0-9_]+$/', $new['user']) !== 1 || preg_match('/^[A-Za-z0-9_]+$/', $new['name']) !== 1) {
+                KloxoAppsPaths::rmTree($tmp);
+                throw new KloxoAppsException('The clone database login is not valid.', 'bad_job');
+            }
+            self::importDb($tmp, $new, isset($job['mysql_bin']) && is_string($job['mysql_bin']) ? $job['mysql_bin'] : '');
+            KloxoAppsPaths::rmTree($tmp);
+        }
+
+        $script = isset($job['clone_script']) && is_string($job['clone_script']) ? $job['clone_script'] : '';
+        $php = isset($job['php_bin']) && is_string($job['php_bin']) ? $job['php_bin'] : '';
+        if ($script === '' || !is_executable($php)) {
+            throw new KloxoAppsException('Invalid clone job: script', 'bad_job');
+        }
+        $env = array('PATH' => '/usr/bin:/bin', 'LC_ALL' => 'C', 'HOME' => $ctx['home'], 'KLOXO_TARGET_DIR' => $dest);
+        foreach ((array) ($job['clone_env'] ?? array()) as $k => $v) {
+            if (is_string($k) && is_string($v) && preg_match('/^KLOXO_[A-Z0-9_]{1,40}$/', $k) === 1) {
+                $env[$k] = $v;
+            }
+        }
+        $timeout = (int) ($job['clone_timeout'] ?? 120);
+        $r = KloxoAppsProc::run(array($php, '-d', 'display_errors=stderr', '--'), $env, $dest, $timeout, $script);
+        if ($r['code'] !== 0) {
+            throw new KloxoAppsException('The clone script failed.', 'clone_failed');
+        }
+
+        return array('created' => $created, 'target_dir' => $dest, 'private_dir' => $dstPriv);
+        } catch (Throwable $e) {
+            foreach ($created as $n) {
+                if (is_string($n) && $n !== '' && !str_contains($n, '/') && $n !== '.' && $n !== '..') {
+                    KloxoAppsPaths::rmTree($dest . '/' . $n);
+                }
+            }
+            if ($dstPriv !== '' && (is_dir($dstPriv) || is_link($dstPriv))) {
+                KloxoAppsPaths::rmTree($dstPriv);
+            }
+            throw $e;
+        }
     }
 
     /**

@@ -87,6 +87,7 @@ final class KloxoAppsUi
                     . '</div><div class="ka-actions">'
                     . self::link((string) ($r['url'] ?? ''), 'Open site')
                     . self::link((string) ($r['admin_url'] ?? ''), 'Open admin')
+                    . '<button type="button" class="ka-btn" data-clone="' . $h((string) ($r['id'] ?? '')) . '">Clone</button>'
                     . '<button type="button" class="ka-btn" data-upgrade="' . $h((string) ($r['id'] ?? '')) . '">Upgrade</button>'
                     . '<button type="button" class="ka-btn" data-backup="' . $h((string) ($r['id'] ?? '')) . '">Backup</button>'
                     . '<button type="button" class="ka-btn" data-restore="' . $h((string) ($r['id'] ?? '')) . '">Restore</button>'
@@ -492,6 +493,21 @@ CSS;
     if (inf) { openInfo(inf.getAttribute('data-info'), inf); return; }
     var inst = t.closest('[data-install]');
     if (inst) { showForm(inst.getAttribute('data-install')); return; }
+    var cl = t.closest('[data-clone]');
+    if (cl) {
+      var cid = cl.getAttribute('data-clone') || '';
+      if (!/^[a-f0-9]{12}$/.test(cid)) { return; }
+      var folder = window.prompt('Folder for the copy (empty uses the site root):', 'staging');
+      if (folder === null) { return; }
+      if (!window.confirm('Clone this app into that folder? A new database is created when the app uses one.')) { return; }
+      cl.disabled = true;
+      post({ act: 'clone', domain: root.getAttribute('data-domain') || '', id: cid, dest_domain: root.getAttribute('data-domain') || '', subdir: folder, confirm: '1' }).then(function (r) {
+        if (r && r.ok) { window.location.reload(); return; }
+        cl.disabled = false;
+        window.alert((r && r.error) || 'The clone failed.');
+      }).catch(function () { cl.disabled = false; window.alert('The panel did not answer. Check your connection and try again.'); });
+      return;
+    }
     var up = t.closest('[data-upgrade]');
     if (up) {
       var uid = up.getAttribute('data-upgrade') || '';

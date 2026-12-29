@@ -268,6 +268,20 @@ final class KloxoAppsManifest
                 'timeout' => $timeout,
             );
         }
+        $out['clone'] = null;
+        if (isset($m['clone'])) {
+            if (!is_array($m['clone'])) {
+                throw self::bad('clone');
+            }
+            $timeout = $m['clone']['timeout'] ?? 120;
+            if (!is_int($timeout) || $timeout < 10 || $timeout > 1800) {
+                throw self::bad('clone timeout');
+            }
+            $out['clone'] = array(
+                'script' => self::str($m['clone'], 'script', '/^[A-Za-z0-9._-]{1,60}$/'),
+                'timeout' => $timeout,
+            );
+        }
         $out['db_creds'] = array('file' => '', 'format' => '');
         if (isset($m['db_creds'])) {
             if (!is_array($m['db_creds']) || $out['requires']['db'] === false) {
@@ -1708,6 +1722,157 @@ final class KloxoApps
             'user' => $user,
             'php' => $phpBin,
         );
+    }
+
+    /**
+     * Copy one install to an empty folder. A new database is created when the app uses one.
+     *
+     * @param array<string,mixed> $dest domain, docroot, subdir, unix_user, home, scheme, php_bin, owner
+     * @param array<string,callable> $deps
+     * @param array<string,string>|null $live
+     * @return array{ok:bool,id:string,url:string}
+     */
+    public static function cloneInstall(string $id, array $dest, array $deps = array(), ?array $live = null): array
+    {
+        $ctx = self::manageContext($id, $deps, $live);
+        $m = self::manifest((string) ($ctx['rec']['app'] ?? ''));
+        if (!is_array($m['clone'])) {
+            throw new KloxoAppsException('This app cannot be cloned.', 'bad_manifest');
+        }
+        $destUser = (string) ($dest['unix_user'] ?? '');
+        $destHome = (string) ($dest['home'] ?? '');
+        $destDoc = (string) ($dest['docroot'] ?? '');
+        $destDomain = strtolower((string) ($dest['domain'] ?? ''));
+        $destSub = KloxoAppsPaths::cleanSubdir((string) ($dest['subdir'] ?? ''));
+        $scheme = (string) ($dest['scheme'] ?? 'https');
+        if ($destUser !== $ctx['user'] || !KloxoAppsPaths::absoluteOk($destHome) || !KloxoAppsPaths::absoluteOk($destDoc)
+            || preg_match('/^[a-z0-9.-]{1,253}$/', $destDomain) !== 1 || !in_array($scheme, array('http', 'https'), true)) {
+            throw new KloxoAppsException('The clone destination is not valid.', 'bad_target');
+        }
+        if (($m['web_root'] ?? '') !== '' && $destSub !== '') {
+            throw new KloxoAppsException($m['name'] . ' must stay at the main address.', 'bad_target');
+        }
+        if (KloxoAppsRegistry::findTarget($destDomain, $destSub) !== null) {
+            throw new KloxoAppsException('An app is already installed there.', 'already_installed');
+        }
+        $realDestHome = realpath($destHome);
+        $realDestDoc = realpath($destDoc);
+        if ($realDestHome === false || $realDestDoc === false || $realDestHome !== $ctx['home']
+            || !str_starts_with($realDestDoc, $realDestHome . '/')) {
+            throw new KloxoAppsException('The clone destination is not valid.', 'bad_target');
+        }
+        $newId = bin2hex(random_bytes(6));
+        $destPrivate = !empty($m['private_dir']) ? $ctx['home'] . '/.kloxo-apps/data/' . $newId : '';
+        $siteUrl = $scheme . '://' . $destDomain . '/' . ($destSub !== '' ? $destSub . '/' : '');
+        $dbName = '';
+        $dbUser = '';
+        $dbPass = '';
+        $dbCreated = false;
+        $owner = (string) ($dest['owner'] ?? $ctx['user']);
+        $got = array();
+        try {
+            if (!empty($m['requires']['db'])) {
+                list($dbName, $dbUser, $dbPass) = $ctx['deps']['dbNames']($owner, $m['id']);
+                $dbCreated = true;
+                $ctx['deps']['createDb']($dbName, $dbUser, $dbPass, $owner);
+            }
+            $scriptFile = self::catalogDir() . '/' . $m['id'] . '/' . $m['clone']['script'];
+            $script = is_file($scriptFile) ? file_get_contents($scriptFile) : false;
+            if (!is_string($script)) {
+                throw new KloxoAppsException('The app is incomplete: missing ' . $m['clone']['script'], 'bad_manifest');
+            }
+            $got = $ctx['deps']['spawn'](array(
+                'action' => 'clone',
+                'home' => $ctx['home'],
+                'docroot' => $ctx['docroot'],
+                'subdir' => $ctx['subdir'],
+                'install_id' => $newId,
+                'dest_docroot' => $realDestDoc,
+                'dest_subdir' => $destSub,
+                'private_dir' => (string) ($ctx['rec']['private_dir'] ?? ''),
+                'dest_private' => $destPrivate,
+                'db_name' => (string) ($ctx['rec']['db_name'] ?? ''),
+                'db_user' => (string) ($ctx['rec']['db_user'] ?? ''),
+                'creds_file' => (string) ($m['db_creds']['file'] ?? ''),
+                'creds_format' => (string) ($m['db_creds']['format'] ?? ''),
+                'new_db_name' => $dbName,
+                'new_db_user' => $dbUser,
+                'new_db_pass' => $dbPass,
+                'dump_bin' => self::$dumpBin,
+                'mysql_bin' => self::$mysqlBin,
+                'php_bin' => $ctx['php'],
+                'clone_script' => $script,
+                'clone_timeout' => (int) $m['clone']['timeout'],
+                'clone_env' => array(
+                    'KLOXO_SITE_URL' => $siteUrl,
+                    'KLOXO_DB_NAME' => $dbName,
+                    'KLOXO_DB_USER' => $dbUser,
+                    'KLOXO_DB_PASS' => $dbPass,
+                    'KLOXO_DB_HOST' => self::$dbHost,
+                    'KLOXO_PRIVATE_DIR' => $destPrivate,
+                ),
+                'secrets' => $dbPass !== '' ? array($dbPass) : array(),
+            ), $ctx['user'], $ctx['php']);
+            if (empty($got['ok'])) {
+                throw new KloxoAppsException((string) ($got['error'] ?? 'The clone failed.'), (string) ($got['code'] ?? 'clone_failed'));
+            }
+            if (($m['web_root'] ?? '') !== '') {
+                $prev = $ctx['deps']['publishWebRoot']($destDomain, $ctx['home'], (string) ($got['target_dir'] ?? ''), (string) $m['web_root']);
+            } else {
+                $prev = array();
+            }
+            $adminPath = (string) $m['admin_path'];
+            KloxoAppsRegistry::add(array(
+                'id' => $newId,
+                'app' => $m['id'],
+                'name' => $m['name'],
+                'version' => (string) ($ctx['rec']['version'] ?? $m['version']),
+                'owner' => $owner,
+                'unix_user' => $ctx['user'],
+                'domain' => $destDomain,
+                'subdir' => $destSub,
+                'docroot' => $realDestDoc,
+                'target_dir' => (string) ($got['target_dir'] ?? ''),
+                'url' => $siteUrl,
+                'admin_url' => $siteUrl . $adminPath,
+                'db_name' => $dbName,
+                'db_user' => $dbUser,
+                'private_dir' => $destPrivate,
+                'home' => $ctx['home'],
+                'php_bin' => $ctx['php'],
+                'created' => array_values(array_filter((array) ($got['created'] ?? array()), 'is_string')),
+                'web_prev' => is_array($prev) ? $prev : array(),
+                'installed_at' => time(),
+            ));
+
+            return array('ok' => true, 'id' => $newId, 'url' => $siteUrl);
+        } catch (Throwable $e) {
+            $created = array_values(array_filter((array) ($got['created'] ?? array()), 'is_string'));
+            if ($created !== array() || $destPrivate !== '') {
+                try {
+                    $ctx['deps']['spawn'](array(
+                        'action' => 'undo',
+                        'home' => $ctx['home'],
+                        'docroot' => $realDestDoc,
+                        'subdir' => $destSub,
+                        'created' => $created,
+                        'private_dir' => $destPrivate,
+                    ), $ctx['user'], $ctx['php']);
+                } catch (Throwable $e2) {
+                    // The worker already removed the copied names on its own failure.
+                }
+            }
+            if ($dbCreated) {
+                try {
+                    $ctx['deps']['dropDb']($dbName, $dbUser, $owner);
+                } catch (Throwable $e2) {
+                }
+            }
+            if ($e instanceof KloxoAppsException) {
+                throw $e;
+            }
+            throw new KloxoAppsException('The clone failed.', 'clone_failed');
+        }
     }
 
     /** True when the folder holds anything besides .well-known and cgi-bin. */
