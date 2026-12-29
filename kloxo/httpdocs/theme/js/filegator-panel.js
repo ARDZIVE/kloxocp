@@ -3595,6 +3595,18 @@
 		return cell.offsetWidth;
 	}
 
+	function setWidthStyle(el, value) {
+		if (el && el.style.width !== value) {
+			el.style.width = value;
+		}
+	}
+
+	function setAttr(el, name, value) {
+		if (el && el.getAttribute(name) !== value) {
+			el.setAttribute(name, value);
+		}
+	}
+
 	function lockEdge(selector, fallback) {
 		var cell = document.querySelector('.file-table thead ' + selector);
 		if (!cell) {
@@ -3602,12 +3614,12 @@
 		}
 		var locked = parseInt(cell.getAttribute('data-kloxo-edge') || '', 10);
 		if (locked > 0) {
-			cell.style.width = locked + 'px';
+			setWidthStyle(cell, locked + 'px');
 			return locked;
 		}
 		var width = cell.offsetWidth > 0 ? cell.offsetWidth : fallback;
-		cell.setAttribute('data-kloxo-edge', String(width));
-		cell.style.width = width + 'px';
+		setAttr(cell, 'data-kloxo-edge', String(width));
+		setWidthStyle(cell, width + 'px');
 		return width;
 	}
 
@@ -3633,11 +3645,11 @@
 			return;
 		}
 		if (narrow()) {
-			table.style.width = '';
+			setWidthStyle(table, '');
 			KEYS.forEach(function (key) {
 				var head = headCell(key);
 				if (head) {
-					head.style.width = '';
+					setWidthStyle(head, '');
 				}
 			});
 			return;
@@ -3647,7 +3659,7 @@
 		var tree = document.getElementById('tree-panel');
 		var treeW = tree && !tree.classList.contains('hidden') ? Math.round(tree.getBoundingClientRect().width) : 0;
 		var avail = body ? Math.max(0, body.clientWidth - treeW) : table.clientWidth;
-		table.style.width = avail + 'px';
+		setWidthStyle(table, avail + 'px');
 		var selectW = lockEdge('.col-select', 44);
 		var actionsW = lockEdge('.col-actions', 56);
 		var budget = Math.max(0, avail - selectW - actionsW);
@@ -3672,12 +3684,12 @@
 			if (!head) {
 				return;
 			}
-			head.style.width = chosen[key] + 'px';
+			setWidthStyle(head, chosen[key] + 'px');
 			var split = head.querySelector('.kloxo-col-split');
 			if (split) {
-				split.setAttribute('aria-valuenow', String(chosen[key]));
-				split.setAttribute('aria-valuemin', String(MIN[key]));
-				split.setAttribute('aria-valuemax', String(MAX[key]));
+				setAttr(split, 'aria-valuenow', String(chosen[key]));
+				setAttr(split, 'aria-valuemin', String(MIN[key]));
+				setAttr(split, 'aria-valuemax', String(MAX[key]));
 			}
 		});
 		fitting = false;
@@ -3806,20 +3818,42 @@
 		fit();
 	}
 
+	var syncQueued = false;
+	function scheduleSync() {
+		if (syncQueued || fitting || drag) {
+			return;
+		}
+		syncQueued = true;
+		window.requestAnimationFrame(function () {
+			syncQueued = false;
+			if (!drag) {
+				sync();
+			}
+		});
+	}
+
 	function start() {
 		var root = document.body || document.documentElement;
 		var watch = new MutationObserver(function () {
-			if (fitting || drag) {
-				return;
-			}
-			sync();
+			scheduleSync();
 		});
 		watch.observe(root, { childList: true, subtree: true });
 		if (window.ResizeObserver) {
-			var sizeWatch = new ResizeObserver(function () {
-				if (!drag) {
-					fit();
+			var lastArea = '';
+			var sizeWatch = new ResizeObserver(function (entries) {
+				if (drag || fitting) {
+					return;
 				}
+				var stamp = '';
+				for (var i = 0; i < entries.length; i++) {
+					var box = entries[i].contentRect;
+					stamp += Math.round(box.width) + 'x' + Math.round(box.height) + ';';
+				}
+				if (stamp === lastArea) {
+					return;
+				}
+				lastArea = stamp;
+				scheduleSync();
 			});
 			var watched = null;
 			var watchedTree = null;
@@ -3846,7 +3880,7 @@
 			areaWatch.observe(root, { childList: true, subtree: true });
 		}
 		window.addEventListener('resize', function () {
-			fit();
+			scheduleSync();
 		});
 		sync();
 	}

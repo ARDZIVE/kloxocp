@@ -87,6 +87,12 @@
 }
 
 html,
+html {
+	/* Keep the list width steady when the listing grows past the frame.
+	   Without this, the scrollbar appears and disappears and column fitting
+	   rewrites the table width on every pass. */
+	scrollbar-gutter: stable;
+}
 body {
 	font-family: var(--font-sans);
 	font-size: 14px;

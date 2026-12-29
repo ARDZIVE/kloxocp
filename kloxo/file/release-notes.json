@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122955",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Files: optimize file manager column fitting and avoid unnecessary DOM updates",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122954",
         "date": "2026-12-29",
         "items": [

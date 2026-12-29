@@ -179,6 +179,12 @@ $inside = KloxoFilegator::ownership($tmp, '/owndir/sub/inside.txt');
 check(!empty($rec['ok']) && !empty($inside['ok']) && ($inside['owner'] ?? '') === $me, 'a recursive change keeps the folder and the files inside it');
 check(str_contains($panelJs, 'kloxo.fm.folders') && str_contains($panelJs, 'kloxo-tree-split') && str_contains($panelJs, 'btn.click()') && str_contains($panelCss, '--kloxo-tree-width') && str_contains($panelCss, 'col-resize'), 'the folder column opens by default and its width can be dragged');
 check(str_contains($panelJs, 'kloxo.fm.colwidths') && str_contains($panelJs, 'kloxo-col-split') && str_contains($panelJs, 'Name column width') && str_contains($panelCss, 'table-layout: fixed') && str_contains($panelCss, '.kloxo-col-split'), 'the list columns share the remaining width and can be dragged');
+check(str_contains($panelJs, 'function setWidthStyle') && str_contains($panelJs, 'function scheduleSync')
+	&& str_contains($panelJs, 'stamp === lastArea')
+	&& str_contains($panelJs, "el.style.width !== value")
+	&& str_contains($panelJs, "el.getAttribute(name) !== value")
+	&& str_contains($panelCss, 'scrollbar-gutter: stable'),
+	'column fitting writes a width only when it changed, so the list does not keep resizing');
 check(str_contains($panelCss, '.file-table thead th + th') && str_contains($panelCss, 'border-left: 1px solid var(--border-strong)'), 'the list header shows a vertical line between columns');
 check(str_contains($panelJs, 'function syncTreeButton') && str_contains($panelJs, "aria-pressed") && str_contains($panelCss, '#btn-tree.is-active'), 'the folder button stays active while the folder column is open');
 check(str_contains($panelJs, 'kloxo-upload-choice') && str_contains($panelJs, 'webkitdirectory') && str_contains($panelJs, 'uploadSelection') && str_contains($panelJs, 'webkitRelativePath') && str_contains($panelJs, 'kloxo-upload-files') && str_contains($panelJs, 'filesInput().click()') && str_contains($panelJs, "res.data.status !== 'stored'") && str_contains($panelJs, 'payload.error') && str_contains($panelCss, 'kloxo-upload-choice'), 'Upload offers files or a folder and keeps the folder path');
