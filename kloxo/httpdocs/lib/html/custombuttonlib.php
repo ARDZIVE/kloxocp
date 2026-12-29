@@ -10,6 +10,7 @@ class custombutton extends lxdb
 	static $__desc_image = array("F", "",  "image");
 	static $__desc_url = array("", "",  "url");
 	static $__desc_icon = array("icon", "",  "custom_button_icon");
+	static $__desc_shorttext = array("", "",  "custom_button_short");
 	static $__acdesc_update_update = array("", "",  "update");
 
 	static function add($parent, $class, $param)
@@ -42,10 +43,72 @@ class custombutton extends lxdb
 
 	static function createListNlist($parent, $view)
 	{
-		$nlist['nname'] = '10%';
-		$nlist['description'] = '100%';
+		if (class_exists('KloxoCustomIcon', false)) {
+			KloxoCustomIcon::ensureColumn();
+		}
+		$nlist['icon'] = '6%';
+		$nlist['nname'] = '14%';
+		$nlist['description'] = '22%';
+		$nlist['shorttext'] = '24%';
+		$nlist['url'] = '34%';
 		
 		return $nlist;
+	}
+
+	function display($var)
+	{
+		if ($var === 'icon') {
+			return $this->iconListCell();
+		}
+		if ($var === 'url') {
+			return $this->urlListCell();
+		}
+		if ($var === 'shorttext') {
+			$text = isset($this->shorttext) && is_string($this->shorttext) ? $this->shorttext : '';
+			if (class_exists('KloxoCustomIcon', false)) {
+				return KloxoCustomIcon::cleanShort($text);
+			}
+
+			return '';
+		}
+
+		return parent::display($var);
+	}
+
+	/**
+	 * List cell: a marker the renderer turns into a link when the stored URL is safe.
+	 */
+	function urlListCell(): string
+	{
+		$url = isset($this->url) && is_string($this->url) ? trim($this->url) : '';
+		if ($url === '') {
+			return '';
+		}
+
+		return '_lxhref:' . $url;
+	}
+
+	/**
+	 * List cell: uploaded GIF when present, otherwise the chosen Font Awesome icon.
+	 * The renderer turns the marker into markup after the name is allow-listed.
+	 */
+	function iconListCell(): string
+	{
+		$name = isset($this->nname) ? (string) $this->nname : '';
+		if (preg_match('/^[A-Za-z0-9._-]{1,64}$/', $name) === 1
+			&& function_exists('lxfile_exists')
+			&& lxfile_exists('theme/custom/' . $name . '.gif')) {
+			return '_lximg:/theme/custom/' . $name . '.gif:28:28:';
+		}
+		$icon = '';
+		if (isset($this->icon) && is_string($this->icon) && class_exists('KloxoCustomIcon', false)) {
+			$icon = KloxoCustomIcon::clean($this->icon);
+		}
+		if ($icon !== '') {
+			return '_lxfa:' . $icon . ':';
+		}
+
+		return '';
 	}
 
 	function updateUpdate($param)
@@ -80,6 +143,7 @@ class custombutton extends lxdb
 		}
 		$vlist['class'] = array('s', $list);
 		$vlist['description'] = null;
+		$vlist['shorttext'] = null;
 		$vlist['url'] = null;
 		$icon = '';
 		if (isset($this->icon) && is_string($this->icon)) {
@@ -89,7 +153,7 @@ class custombutton extends lxdb
 		$ipt = "theme/custom/{$this->nname}.gif";
 		
 		if (lxfile_exists($ipt)) {
-			$vlist['image'] = array('I', array('width' => 20, 'height' => 20, 'value' => $ipt));
+			$vlist['image'] = array('I', array('width' => 32, 'height' => 32, 'value' => $ipt));
 		} else {
 			$vlist['image'] = array('M', "No Image");
 		}
@@ -115,6 +179,7 @@ class custombutton extends lxdb
 		}
 		$vlist['nname'] = null;
 		$vlist['description'] = null;
+		$vlist['shorttext'] = null;
 		$vlist['class'] = array('s', $list);
 		$vlist['url'] = array('m', "http://");
 		$vlist['icon'] = array('icon', array('value' => ''));

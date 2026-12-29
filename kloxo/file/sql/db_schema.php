@@ -655,6 +655,7 @@ $var = array (
       'url' => 6,
       'description' => 7,
       'icon' => 8,
+      'shorttext' => 9,
     ),
     'skipbackup' => 
     array (

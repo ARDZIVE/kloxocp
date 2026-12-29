@@ -982,6 +982,7 @@ $__description["completely_disable_password_based_access"] = array("Completely D
 $__description["dont_warn_me_about_password_access_to_root"] = array("Dont Warn Me About Password Access To Root");
 $__description["custom_button"] = array("Custom Button");
 $__description["custom_button_icon"] = array("Icon");
+$__description["custom_button_short"] = array("Short Text");
 $__description["url"] = array("URL");
 $__description["white_list"] = array("White List");
 $__description["browse_backup"] = array("Browse Backup");

@@ -15,6 +15,8 @@ final class KloxoCustomIcon
 {
 	private static bool $columnReady = false;
 
+	public const SHORT_MAX = 120;
+
 	/** @var list<string>|null */
 	private static ?array $names = null;
 
@@ -78,16 +80,82 @@ final class KloxoCustomIcon
 		} catch (Throwable $e) {
 			return;
 		}
-		$has = false;
+		$have = array();
 		foreach ($pdo->query('PRAGMA table_info(custombutton)') ?: array() as $col) {
-			if (($col['name'] ?? '') === 'icon') {
-				$has = true;
-				break;
-			}
+			$have[(string) ($col['name'] ?? '')] = true;
 		}
-		if (!$has) {
+		if (empty($have['icon'])) {
 			$pdo->exec('ALTER TABLE custombutton ADD COLUMN icon TEXT');
 		}
+		if (empty($have['shorttext'])) {
+			$pdo->exec('ALTER TABLE custombutton ADD COLUMN shorttext TEXT');
+		}
+	}
+
+	/**
+	 * Plain short text for the Home tile. Empty is allowed.
+	 * Markup, control characters, and text longer than SHORT_MAX are refused.
+	 */
+	public static function cleanShort(mixed $text): string
+	{
+		if (!is_string($text)) {
+			return '';
+		}
+		$text = trim($text);
+		if ($text === '') {
+			return '';
+		}
+		if (preg_match('/[\x00-\x1f\x7f<>]/', $text) === 1) {
+			return '';
+		}
+		$len = function_exists('mb_strlen') ? mb_strlen($text, 'UTF-8') : strlen($text);
+		if ($len > self::SHORT_MAX) {
+			return '';
+		}
+
+		return $text;
+	}
+
+	/**
+	 * Empty is allowed. A value that is not plain short text is refused.
+	 */
+	public static function requireShort(mixed $text): string
+	{
+		if ($text === null || $text === '') {
+			return '';
+		}
+		if (!is_string($text)) {
+			throw new lxException('Short text must be plain text');
+		}
+		$clean = self::cleanShort($text);
+		if ($clean === '' && trim($text) !== '') {
+			throw new lxException('Short text must be 120 characters or fewer, with no markup');
+		}
+
+		return $clean;
+	}
+
+	/**
+	 * http(s), or a path on this panel. Anything else is not a list link.
+	 */
+	public static function safeListHref(string $url): string
+	{
+		$url = trim($url);
+		if ($url === '' || strlen($url) > 500 || preg_match('/[\x00-\x1f\x7f\s<>"\']/', $url) === 1) {
+			return '';
+		}
+		if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
+			return $url;
+		}
+		if (preg_match('#^https?://#i', $url) !== 1) {
+			return '';
+		}
+		$parts = parse_url($url);
+		if (!is_array($parts) || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
+			return '';
+		}
+
+		return $url;
 	}
 
 	public static function src(string $name): string
@@ -108,6 +176,9 @@ final class KloxoCustomIcon
 	 */
 	public static function applyParam(array $param): array
 	{
+		if (array_key_exists('shorttext', $param)) {
+			$param['shorttext'] = self::requireShort($param['shorttext']);
+		}
 		if (!array_key_exists('icon', $param)) {
 			return $param;
 		}

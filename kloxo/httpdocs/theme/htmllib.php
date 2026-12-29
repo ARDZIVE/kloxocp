@@ -3706,6 +3706,13 @@ class HtmlLib
 						},
 						$pname
 					);
+				} elseif (csa($pname, '_lxfa:')) {
+					$icon = '';
+					if (preg_match('/^_lxfa:([a-z0-9]+(?:-[a-z0-9]+)*):$/', (string) $pname, $m)
+						&& class_exists('KloxoCustomIcon', false)) {
+						$icon = KloxoCustomIcon::clean($m[1]);
+					}
+					$pname = $icon !== '' ? KloxoCustomIcon::glyphHtml($icon, 28) : '';
 				} elseif (csa($pname, '_lxspan:')) {
 					if (preg_match('/_lxspan:([^:]*):([^:]*):/', $pname, $m)) {
 						$t1 = (string) $m[1];
@@ -3715,6 +3722,13 @@ class HtmlLib
 						}
 						$pname = '<span title="' . $varEsc . $esc($t2) . '"> ' . $esc($t1) . ' </span>';
 					}
+				} elseif (csb($pname, '_lxhref:')) {
+					$raw = substr((string) $pname, 8);
+					$href = class_exists('KloxoCustomIcon', false) ? KloxoCustomIcon::safeListHref($raw) : '';
+					$label = $esc($raw);
+					$pname = $href !== ''
+						? '<a class="insidelist" target="_blank" rel="noopener noreferrer" href="' . $esc($href) . '">' . $label . '</a>'
+						: $label;
 				} elseif (csa($pname, '_lxurl:')) {
 					if (preg_match('/_lxurl:([^:]*):([^:]*):/', $pname, $m)) {
 						$host = preg_replace('/[^A-Za-z0-9._:-]/', '', (string) $m[1]);
@@ -6997,6 +7011,11 @@ html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block
 		if (isset($descr['customicon']) && is_string($descr['customicon']) && class_exists('KloxoCustomIcon', false)) {
 			$customIcon = KloxoCustomIcon::clean($descr['customicon']);
 		}
+		$customImg = '';
+		if ($customIcon === '' && is_string($imagesrc)
+			&& preg_match('#^/theme/custom/[A-Za-z0-9._-]{1,64}\\.gif$#', $imagesrc) === 1) {
+			$customImg = $imagesrc;
+		}
 		if (isset($descr['appdesc']) && is_string($descr['appdesc'])
 			&& preg_match('/^[^\x00-\x1f]{1,300}$/u', $descr['appdesc']) === 1) {
 			$appDesc = $descr['appdesc'];
@@ -7010,14 +7029,22 @@ html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block
 			} elseif ($customIcon !== '') {
 				$imgvar = KloxoCustomIcon::glyphHtml($customIcon, 32);
 				$cssclass = 'div_icons_text';
+			} elseif ($customImg !== '') {
+				$customImgEsc = htmlspecialchars($customImg, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+				$imgvar = '<img width="32" height="32" class="icontextlink kloxo-custom-img" src="' . $customImgEsc . '" alt="">';
+				$cssclass = 'div_icons_text';
 			} elseif ($button_type === 'image') {
+				$imgClass = 'icontextlink';
+				if (is_string($imagesrc) && (str_contains($imagesrc, '/theme/custom/') || str_ends_with($imagesrc, 'custom_button.gif'))) {
+					$imgClass .= ' kloxo-custom-img';
+				}
 				if ($linkflag) {
-					$imgvar = '<img width="32" height="32" class="icontextlink" '
+					$imgvar = '<img width="32" height="32" class="' . $imgClass . '" '
 						. 'onMouseOver="getElementById(\'aaid_' . $formname . '\').style.textDecoration=\'underline\';" '
 						. 'onMouseOut="getElementById(\'aaid_' . $formname . '\').style.textDecoration=\'none\';" '
 						. 'src="' . $imgEsc . '" alt="">';
 				} else {
-					$imgvar = '<img width="32" height="32" class="icontextlink" src="' . $imgEsc . '" alt="">';
+					$imgvar = '<img width="32" height="32" class="' . $imgClass . '" src="' . $imgEsc . '" alt="">';
 				}
 
 			//	$txtalign = "text-align: center;";

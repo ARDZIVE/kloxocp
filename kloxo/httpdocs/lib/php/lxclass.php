@@ -4599,10 +4599,16 @@ abstract class Lxclass
 				$v = str_replace("%default_domain%", $this->default_domain, $v);
 			}
 			$icon = '';
+			$short = '';
 			if (class_exists('KloxoCustomIcon', false)) {
 				$icon = KloxoCustomIcon::clean($r['icon'] ?? '');
+				$short = KloxoCustomIcon::cleanShort($r['shorttext'] ?? '');
 			}
-			$alist[] = create_simpleObject(array('custom' => true, 'target' => 'target=_blank', 'purl' => $r['url'], 'name' => $r['description'], 'bname' => $r['nname'], 'url' => $v, 'icon' => $icon));
+			$btn = array('custom' => true, 'target' => 'target=_blank', 'purl' => $r['url'], 'name' => $r['description'], 'bname' => $r['nname'], 'url' => $v, 'icon' => $icon);
+			if ($short !== '') {
+				$btn['appdesc'] = $short;
+			}
+			$alist[] = create_simpleObject($btn);
 		}
 
 		return $alist;

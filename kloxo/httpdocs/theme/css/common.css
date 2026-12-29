@@ -1940,6 +1940,8 @@ html>body #quotausagebar span.last {
 	-webkit-mask: var(--fa) center / contain no-repeat;
 	mask: var(--fa) center / contain no-repeat;
 }
+td.collist .kloxo-custom-fa { width: 28px; height: 28px; }
+td.collist img[src*="/theme/custom/"] { width: 28px; height: 28px; object-fit: contain; }
 .kloxo-fa-pick { max-width: 520px; }
 .kloxo-fa-pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 4px; max-height: 220px; overflow: auto; }
 .kloxo-fa-pick-item { width: 36px; height: 36px; }

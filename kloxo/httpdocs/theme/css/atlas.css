@@ -1643,3 +1643,5 @@ body.atlas button.kloxo-fa-pick-item:hover, body.atlas button.kloxo-fa-pick-item
 	background: var(--accent-soft) !important; color: var(--accent) !important;
 }
 body.atlas .kloxo-fa-pick-count { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+body.atlas td.collist .kloxo-custom-fa { width: 28px; height: 28px; color: var(--ink); }
+body.atlas td.collist img[src*="/theme/custom/"] { width: 28px; height: 28px; object-fit: contain; }

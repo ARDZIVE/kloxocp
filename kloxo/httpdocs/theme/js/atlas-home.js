@@ -28,7 +28,7 @@
 	var inited = false;
 
 	var TONES = ['indigo', 'sky', 'emerald', 'violet', 'rose', 'amber', 'slate', 'fuchsia'];
-	var TONE_BY_TITLE = { administration: 'indigo', resource: 'sky', domain: 'emerald', server: 'violet', security: 'rose', basic: 'fuchsia', advanced: 'slate', custom: 'amber' };
+	var TONE_BY_TITLE = { administration: 'indigo', resource: 'sky', domain: 'emerald', server: 'violet', security: 'rose', basic: 'fuchsia', advanced: 'slate', custom: 'navy', apps: 'amber' };
 	var CAT_ORDER = ['administration', 'resource', 'domain', 'server', 'security', 'basic', 'advanced'];
 	function catRank(title) {
 		var t = String(title || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -431,8 +431,8 @@
 		var logo = appLogoSrc(label, glyph);
 		if (logo) { return '<img class="kloxo-app-logo" src="' + logo + '" alt="">'; }
 		var g = String(glyph || '');
-		if (g.indexOf('kloxo-custom-fa') !== -1) {
-			return '<span class="tool-glyph">' + glyph + '</span>';
+		if (g.indexOf('kloxo-custom-fa') !== -1 || g.indexOf('kloxo-custom-img') !== -1) {
+			return '<span class="tool-glyph tool-glyph-custom">' + glyph + '</span>';
 		}
 		if (win.AtlasIcons) {
 			var s = win.AtlasIcons.svg(label, 'tool-svg');

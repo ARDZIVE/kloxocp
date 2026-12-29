@@ -460,6 +460,7 @@ CREATE TABLE IF NOT EXISTS `custombutton` (
   `url` varchar(255) DEFAULT NULL,
   `description` varchar(255) DEFAULT NULL,
   `icon` varchar(64) DEFAULT NULL,
+  `shorttext` varchar(120) DEFAULT NULL,
   PRIMARY KEY (`nname`),
   KEY `parent_clname_custombutton` (`parent_clname`)
 ) DEFAULT CHARSET=latin1;
