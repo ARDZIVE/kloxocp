@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122950",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Web: restore cgi-bin folder and per-domain fcgiwrap sockets for secure user-isolated script execution",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122949",
         "date": "2026-12-29",
         "items": [

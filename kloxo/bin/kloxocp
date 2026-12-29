@@ -76,7 +76,7 @@ declare(strict_types=1);
 	}
 })();
 
-const KCP_VERSION = '10.1-2026122949';
+const KCP_VERSION = '10.1-2026122950';
 
 /**
  * Panel codebase copied by snapshot / rollback, relative to the program root.
@@ -1369,6 +1369,11 @@ TXT;
             $this->ulog($logFile, 'ensure certbot');
             $plan['certbot'] = $this->ensureCertbotPackage();
 
+            $this->ulog($logFile, 'ensure cgi packages');
+            $plan['cgi'] = $this->ensureCgiPackages();
+            $this->ulog($logFile, 'refresh cgi sites');
+            $plan['cgi_sites'] = $this->refreshCgiSites();
+
             // Rebuild/reconfigure panel Hiawatha when the large-upload patch stamp
             // is missing (64 GiB MaxUploadSize); no-op when already applied.
             $this->ulog($logFile, 'ensure hiawatha upload limits');
@@ -2012,6 +2017,88 @@ TXT;
         }
 
         return ['ok' => true, 'detail' => 'already capped'];
+    }
+
+    /** @return array{ok:bool,detail:string} */
+    private function ensureCgiPackages(): array
+    {
+        $need = array();
+        if (!is_executable('/usr/sbin/fcgiwrap') && !is_executable('/usr/bin/fcgiwrap')) {
+            $need[] = 'fcgiwrap';
+        }
+        if (!is_executable('/usr/bin/perl')) {
+            $need[] = 'perl';
+        }
+        if (!is_executable('/usr/bin/python3')) {
+            $need[] = 'python3';
+        }
+        if ($need === array()) {
+            return ['ok' => true, 'detail' => 'already present'];
+        }
+        $uid = function_exists('posix_geteuid') ? (int) posix_geteuid() : -1;
+        if ($uid !== 0) {
+            return ['ok' => false, 'detail' => 'not root; skip apt'];
+        }
+        $aptLib = $this->root . '/httpdocs/lib/php/kloxo_apt.php';
+        if (!is_file($aptLib)) {
+            return ['ok' => false, 'detail' => 'kloxo_apt.php missing'];
+        }
+        require_once $aptLib;
+        if (!class_exists('KloxoApt', false)) {
+            return ['ok' => false, 'detail' => 'KloxoApt unavailable'];
+        }
+        $r = KloxoApt::install($need);
+        if (!empty($r['ok'])) {
+            return ['ok' => true, 'detail' => 'installed'];
+        }
+
+        return [
+            'ok' => false,
+            'detail' => 'apt failed: ' . (string) ($r['error'] ?? 'unknown'),
+        ];
+    }
+
+    /**
+     * Existing sites get cgi-bin and the site CGI socket when web config is rewritten.
+     * Best-effort; a failed rewrite does not roll the panel back.
+     *
+     * @return array{ok:bool,detail:string}
+     */
+    private function refreshCgiSites(): array
+    {
+        $uid = function_exists('posix_geteuid') ? (int) posix_geteuid() : -1;
+        if ($uid !== 0) {
+            return ['ok' => true, 'detail' => 'not root; skip'];
+        }
+        $cgiLib = $this->root . '/httpdocs/lib/php/kloxo_cgi.php';
+        if (is_readable($cgiLib)) {
+            require_once $cgiLib;
+            if (class_exists('KloxoCgi', false)) {
+                KloxoCgi::ensureRunDir();
+            }
+        }
+        $webLib = $this->root . '/httpdocs/lib/php/kloxo_web.php';
+        if (is_readable($webLib)) {
+            require_once $webLib;
+            if (function_exists('kloxo_nginx_ubuntu_prepare')) {
+                kloxo_nginx_ubuntu_prepare($this->root);
+            }
+        }
+        $fix = $this->root . '/pscript/fixweb';
+        if (!is_file($fix)) {
+            return ['ok' => false, 'detail' => 'fixweb missing'];
+        }
+        [$rc, $out, $err] = Proc::run(['/bin/sh', $fix, '--target=all', '--server=localhost', '--nolog']);
+        if ($rc !== 0) {
+            $tail = trim($err !== '' ? $err : $out);
+            if (strlen($tail) > 180) {
+                $tail = substr($tail, -180);
+            }
+
+            return ['ok' => false, 'detail' => 'fixweb rc=' . $rc . ($tail !== '' ? ': ' . $tail : '')];
+        }
+
+        return ['ok' => true, 'detail' => 'site configs rewritten'];
     }
 
     /**

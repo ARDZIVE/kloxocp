@@ -32,6 +32,7 @@ if (!isset($timeout)) {
 $indexorder = isset($indexorder) && $indexorder ? (is_array($indexorder) ? implode(' ', $indexorder) : $indexorder) : 'index.php index.html';
 $root = isset($rootpath) ? (string)$rootpath : "/home/{$user}/{$domain}";
 $enablephp = !isset($enablephp) || $enablephp;
+$enablecgi = !empty($enablecgi);
 $enablessl = !isset($enablessl) || $enablessl;
 $disabled = !empty($disabled);
 if ($disabled) {
@@ -146,6 +147,15 @@ $dir = "\tDocumentRoot \"{$root}\"\n"
 	. "\t\tRequire all granted\n"
 	. "\t</Directory>\n"
 	. $phpHandler
+	. ($enablecgi
+		? "\tScriptAlias \"/cgi-bin/\" \"{$root}/cgi-bin/\"\n"
+			. "\t<Directory \"{$root}/cgi-bin\">\n"
+			. "\t\tOptions +ExecCGI -Indexes -FollowSymLinks\n"
+			. "\t\tAllowOverride None\n"
+			. "\t\tRequire all granted\n"
+			. "\t\tSetHandler \"proxy:unix:/run/kloxo-cgi/{$domain}.sock|fcgi://localhost\"\n"
+			. "\t</Directory>\n"
+		: '')
 	. ($extra !== '' ? "\t# apache extra\n{$extra}\n" : '');
 
 ?>

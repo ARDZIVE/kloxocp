@@ -57,7 +57,7 @@ KLOXO_GIT_URL="${KLOXO_GIT_URL:-https://github.com/ARDZIVE/kloxocp.git}"
 KLOXO_GIT_BRANCH="${KLOXO_GIT_BRANCH:-main}"
 KLOXO_SRC_DEFAULT="/usr/local/src/kloxo-cp"
 KLOXO_ROOT_DEFAULT="/opt/kloxo"
-KCP_VERSION="10.1-2026122949"
+KCP_VERSION="10.1-2026122950"
 
 # Default is full (Exim/Dovecot/Rspamd). Use --profile=core for a panel-only host.
 PROFILE="full"
@@ -874,6 +874,7 @@ apt-get install -y ca-certificates git curl openssl rsync \
   pure-ftpd redis-server iproute2 traceroute iputils-tracepath ufw imagemagick \
   zip unzip \
   fail2ban python3-systemd nftables logwatch certbot \
+  fcgiwrap perl python3 \
   build-essential cmake make gcc pkg-config libssl-dev zlib1g-dev
 
 if [[ "$WITH_MAIL" -eq 1 ]]; then

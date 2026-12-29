@@ -272,7 +272,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122949**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122950**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -384,6 +384,8 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     `.kloxo-undo` folder stays hidden. Move opens the folder
     picker, a click only selects the destination, and Confirm moves the
     files. The row Actions menu has Permissions and Ownership.
+    Calculate size is left off that menu. The folder size is already
+    in the Size column.
     Permissions opens a modal with Owner, Group and Everyone else
     read, write and execute, the octal total, and a recursive change
     for a folder. Ownership opens a modal with the owner and group.
@@ -430,7 +432,8 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     The folder card shows the disk usage of the open folder to the right
     of the Items count (`theme/lbin/file-usage.php`).
     A folder row shows that folder's size in the Size column, in the same
-    units as a file, instead of the word Folder. The size comes from
+    units as a file, instead of the word Folder. The Actions menu leaves
+    Calculate size out. The size comes from
     FileGator's folder size call, and only the rows on the current page
     are measured. The Size column text is 12px, smaller than the rest of
     the list. The list icons are smaller than that row text. The Modified
@@ -804,7 +807,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     is **UNVERIFIED**.
     **Stats Page Protection** and **stats.&lt;domain&gt;** are **removed**:
     in-panel Visitor Stats replaced AWStats. The old stats vhost pointed at
-    AWStats and fcgiwrap, which the installer does not install, and the
+    AWStats and the old fcgiwrap stats socket, and the
     password form wrote an htpasswd file for that page. Domain Home still
     opens Visitor Stats. A typed-in Stats Page Protection URL answers
     "This page has been removed." `tests/p2/test_no_stats_awstats.php`.
@@ -1123,7 +1126,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122949 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122950 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1809,10 +1812,16 @@ Work in this order. Keep every change small, tested and committed separately. Do
    The Owner Of Domain**, and Document Root. Enable SSL, Enable Statistics,
    Enable CGI and Enable PHP are no longer on that form; a new domain still
    copies those permissions from the parent account (`tests/p2/test_domain_addform.php`).
-   A new domain or subdomain document root is created without a `cgi-bin`
-   folder (`Web::createDir`; `tests/p2/test_no_cgibin.php`). An existing
-   `cgi-bin` folder is left in place. Live Ubuntu Add Domain after this
-   change is **UNVERIFIED**.
+   A new domain or subdomain document root gets a `cgi-bin` folder again
+   (`Web::createDir`; `tests/p2/test_no_cgibin.php`). The default domain
+   document root is what `public_html` points at, so the account sees
+   `public_html/cgi-bin`. Nginx and Apache send `/cgi-bin/` to a per-domain
+   fcgiwrap socket that runs as the site user, so a Perl or Python script
+   there can run. The script must be executable. Install adds `fcgiwrap`,
+   `perl` and `python3`. `kloxocp upcp` installs those packages when they
+   are missing and rewrites the site configs so an existing account gets
+   the folder and the socket. Live Add Domain, the update rewrite, and a
+   live CGI request on Ubuntu are **UNVERIFIED**.
    **Limit / Domain Features:** Domain Home no longer has a Limit /
    Domain Features tile. A typed `sa=limit` URL on a domain answers
    “Domain Features has been removed.” Hotlink Protection is on Domain
@@ -1881,7 +1890,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122949**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122950**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

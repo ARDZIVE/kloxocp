@@ -1348,6 +1348,7 @@ class Web extends Lxdb
 		$domname = $this->nname;
 
 		lxfile_mkdir($user_home);
+		lxfile_mkdir(rtrim((string) $user_home, '/') . '/cgi-bin');
 
 		// Sort of hack.. Changes the domain.com/domain.com to domain.com/httpdocs.
 		// Which is easier to remember. Slowly we need to change all the code from dom/dom to dom/httpdocs..
@@ -1371,6 +1372,11 @@ class Web extends Lxdb
 	//	lxfile_generic_chmod("{$sgbl->__path_customer_root}/{$this->customer_name}", "751"); // change 750 to 751 because nginx-proxy
 		lxfile_generic_chown($user_home, "{$this->username}:apache");
 		lxfile_generic_chmod($user_home, "751");
+		$cgiDir = rtrim((string) $user_home, '/') . '/cgi-bin';
+		if (is_dir($cgiDir)) {
+			lxfile_generic_chown($cgiDir, "{$this->username}:{$this->username}");
+			lxfile_generic_chmod($cgiDir, "755");
+		}
 		lxfile_generic_chown($log_path1, "apache:apache");
 		lxfile_generic_chmod($log_path1, "771"); // change 770 to 771 because nginx-proxy
 

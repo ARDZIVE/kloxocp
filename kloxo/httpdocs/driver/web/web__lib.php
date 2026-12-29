@@ -207,6 +207,7 @@ class web__ extends lxDriverClass
 		$input['driver'] = getWebDriverList();
 
 		$this->syncUbuntuPhpPool();
+		$this->syncCgi((string) $input['domainname'], (string) $input['user'], !empty($input['enablecgi']));
 
 		self::setCreateConfFile($input);
 
@@ -348,6 +349,34 @@ class web__ extends lxDriverClass
 		}
 
 		return $ret;
+	}
+
+	function syncCgi(string $domain, string $user, bool $enabled): void
+	{
+		$lib = dirname(__DIR__, 2) . '/lib/php/kloxo_cgi.php';
+		if (is_readable($lib)) {
+			include_once $lib;
+		}
+		if (!class_exists('KloxoCgi', false)) {
+			return;
+		}
+		$root = '';
+		try {
+			$root = (string) $this->main->getFullDocRoot();
+		} catch (Throwable $e) {
+			$root = '';
+		}
+		if ($root !== '') {
+			KloxoCgi::ensureFolder($root, $user);
+		}
+		if (!$enabled) {
+			KloxoCgi::remove($domain);
+			return;
+		}
+		$ready = KloxoCgi::ensure($domain, $user);
+		if (empty($ready['ok']) && function_exists('log_log')) {
+			log_log('error', 'cgi: ' . (string) ($ready['error'] ?? 'not ready'));
+		}
 	}
 
 	function syncUbuntuPhpPool()
@@ -1562,6 +1591,13 @@ class web__ extends lxDriverClass
 			} catch (Throwable $e) {
 				log_log('error', 'php-fpm pool remove: ' . $e->getMessage());
 			}
+		}
+		$cgiLib = dirname(__DIR__, 2) . '/lib/php/kloxo_cgi.php';
+		if (is_readable($cgiLib)) {
+			include_once $cgiLib;
+		}
+		if (class_exists('KloxoCgi', false) && is_string($domainname)) {
+			KloxoCgi::remove($domainname);
 		}
 
 		$list = getAllWebDriverList();

@@ -578,7 +578,8 @@
 /*
  * The row Actions menu has Permissions and Ownership. Permissions opens a
  * modal for the mode of that file or folder. Ownership shows the owner and
- * group. New uses the same menu class, so Folder and File stay on their own.
+ * group. Calculate size is left off the menu: the folder size is already
+ * on the row. New uses the same menu class, so Folder and File stay on their own.
  */
 (function () {
 	var lastPath = '';
@@ -1224,6 +1225,7 @@
 	function watch() {
 		var menus = document.querySelectorAll('.row-menu');
 		for (var i = 0; i < menus.length; i++) {
+			dropAction(menus[i], 'size');
 			addPermissions(menus[i]);
 			addOwnership(menus[i]);
 		}
@@ -2616,7 +2618,7 @@
 
 /*
  * A folder row shows its size in the Size column, in place of the word Folder.
- * The size is the same total the Calculate size action reports.
+ * The Actions menu leaves Calculate size out, because the size is already there.
  */
 (function () {
 	var cache = {};

@@ -577,6 +577,10 @@ html.kloxo-tree-dragging * {
 	height: 28px;
 }
 
+.row-menu [data-action="size"] {
+	display: none;
+}
+
 .tree-icon,
 .row-menu .row-menu-icon {
 	width: 18px;

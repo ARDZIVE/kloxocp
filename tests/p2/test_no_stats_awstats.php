@@ -2,7 +2,7 @@
 /**
  * Stats page protection and stats.<domain> are gone.
  * In-panel Visitor Stats replaced AWStats. The old stats vhost pointed at
- * AWStats and fcgiwrap, which the installer does not install, and the
+ * AWStats and the old fcgiwrap stats socket, and the
  * password form wrote an htpasswd file for that page.
  * Source checks (php-cli).
  */

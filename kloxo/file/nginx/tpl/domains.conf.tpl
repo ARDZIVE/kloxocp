@@ -500,9 +500,10 @@ server {
 
 	root $var_rootdir;
 <?php
-		if ($enablecgi) {
+		if ($enablecgi && preg_match('/^[A-Za-z0-9][A-Za-z0-9.-]*$/', (string) $domainname)) {
 ?>
 
+	set $kloxo_cgi_sock "unix:/run/kloxo-cgi/<?=$domainname;?>.sock";
 	include '<?=$cgi_conf;?>';
 <?php
 		}
@@ -732,9 +733,10 @@ server {
 	root $var_rootdir;
 <?php
 
-					if ($enablecgi) {
+					if ($enablecgi && preg_match('/^[A-Za-z0-9][A-Za-z0-9.-]*$/', (string) $domainname)) {
 ?>
 
+	set $kloxo_cgi_sock "unix:/run/kloxo-cgi/<?=$domainname;?>.sock";
 	include '<?=$cgi_conf;?>';
 <?php
 					}
@@ -822,9 +824,10 @@ server {
 
 	root $var_rootdir;
 <?php
-					if ($enablecgi) {
+					if ($enablecgi && preg_match('/^[A-Za-z0-9][A-Za-z0-9.-]*$/', (string) $domainname)) {
 ?>
 
+	set $kloxo_cgi_sock "unix:/run/kloxo-cgi/<?=$domainname;?>.sock";
 	include '<?=$cgi_conf;?>';
 <?php
 					}
