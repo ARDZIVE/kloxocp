@@ -1490,6 +1490,7 @@ final class KloxoBackup
 		if (self::$runCmd === null) {
 			$rm = self::firstExec(array('/bin/rm', '/usr/bin/rm', 'rm'));
 			$r = self::run(array($rm !== '' ? $rm : 'rm', '-rf', '--', $dir));
+			clearstatcache(true, $dir);
 			if (($r['code'] ?? 1) === 0 && !is_dir($dir)) {
 				return;
 			}

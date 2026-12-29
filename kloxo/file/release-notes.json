@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122910",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Restore: clear stat cache after temp delete",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122909",
         "date": "2026-12-29",
         "items": [

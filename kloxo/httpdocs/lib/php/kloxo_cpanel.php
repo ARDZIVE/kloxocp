@@ -955,7 +955,9 @@ final class KloxoCpanel
 				stream_get_contents($pipes[2]);
 				fclose($pipes[1]);
 				fclose($pipes[2]);
-				if (proc_close($p) === 0 && !is_dir($dir)) {
+				$code = proc_close($p);
+				clearstatcache(true, $dir);
+				if ($code === 0 && !is_dir($dir)) {
 					return;
 				}
 			}
