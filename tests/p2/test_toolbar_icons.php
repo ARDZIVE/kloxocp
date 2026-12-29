@@ -60,7 +60,7 @@ check(str_contains($src, "'currentColor'"), 'icons use currentColor');
 check(!str_contains($src, '$spanchar') && !str_contains($src, '$tico'), 'legacy glyph maps are gone from the row renderer');
 check(str_contains($css, 'body.atlas .kloxo-tbi svg') && str_contains($css, 'body.atlas .kloxo-ri-on { color: var(--ok); }'), 'Atlas styles for toolbar and row icons');
 check(str_contains($css, '.lightandthin { white-space: nowrap'), 'toolbar labels do not wrap');
-check(str_contains($css, 'body.atlas td.collist a.insidelist:has(> .kloxo-ri) { display: flex;') && str_contains($css, 'margin: -6px -10px;'), 'row icon links fill the whole cell (not a 16px target)');
+check(str_contains($css, 'body.atlas td.collist a.insidelist:has(> .kloxo-ri) { display: flex;') && str_contains($css, 'margin: -4px -8px;'), 'row icon links fill the whole cell (not a 16px target)');
 check(str_contains($css, 'a.insidelist:has(> .kloxo-ri):hover') && str_contains($css, 'a.insidelist:has(> .kloxo-ri):focus-visible'), 'row icon links have hover and keyboard focus feedback');
 $hl = (string) file_get_contents($root . 'theme/htmllib.php');
 check(str_contains($hl, "preg_match('/^a=update&sa=(toggle_[a-z_]+)\$/', \$descr[\$name][3], \$tm)") && str_contains($hl, "'?frm_action=update&frm_subaction=' . \$tm[1]"), 'All ... lists: CPS/S/FR/AR icon links toggle the real object (were show links)');
