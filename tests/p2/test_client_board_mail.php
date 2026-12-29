@@ -99,10 +99,10 @@ check(str_contains($cl, "'mails' => self::boardMails"), 'board data includes mai
 check(str_contains($cl, 'boardMailSpace'), 'board measures live mail space');
 check(str_contains($js, "meter('Mailboxes', 'mail', acc)"), 'the Clients card draws a Mailboxes meter');
 check(str_contains($js, "meter('Mail space', 'mail', sp, fmtMb)"), 'the Clients card draws a Mail space meter');
-check(str_contains($js, "ms.appendChild(meter('Databases'"), 'every card keeps a Databases meter so the columns line up');
+check(str_contains($js, "ms.appendChild(meter('MySQL'"), 'every card keeps a MySQL meter so the columns line up');
 check(str_contains($js, "['Mails', nMail"), 'the hero counts mail accounts');
-check(str_contains($css, 'repeat(6, minmax(0, 1fr))'), 'wide rows use the same six meter columns');
-check(str_contains($css, '"ms ms ms ms ms ms"'), 'a wide row keeps the meters on the line under the client');
+check(str_contains($css, 'repeat(7, minmax(0, 1fr))') && str_contains($css, 'repeat(8, minmax(0, 1fr))'), 'wide rows use the same seven or eight meter columns');
+check(str_contains($css, 'grid-template-areas: "head ms sws acts"'), 'a wide row keeps the meters on the line under the client');
 check(str_contains($js, 'cl-site') && str_contains($cl, 'function boardSites'), 'the row names the site the client hosts');
 
 printf("%d passed, %d failed\n", $pass, $fail);
