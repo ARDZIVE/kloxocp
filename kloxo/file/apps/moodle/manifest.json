@@ -109,5 +109,9 @@
   "clone": {
     "script": "clone.php",
     "timeout": 180
+  },
+  "updates": {
+    "url": "https://download.moodle.org/releases/latest/",
+    "pattern": "moodle-([0-9][0-9.]*)\\.(?:tgz|zip)"
   }
 }

@@ -108,5 +108,9 @@
   "clone": {
     "script": "clone.php",
     "timeout": 180
+  },
+  "updates": {
+    "url": "https://www.mediawiki.org/wiki/Download",
+    "pattern": "MediaWiki ([0-9][0-9.]*)"
   }
 }

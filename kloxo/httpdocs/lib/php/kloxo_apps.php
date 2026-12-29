@@ -268,6 +268,20 @@ final class KloxoAppsManifest
                 'timeout' => $timeout,
             );
         }
+        $out['updates'] = null;
+        if (isset($m['updates'])) {
+            if (!is_array($m['updates'])) {
+                throw self::bad('updates');
+            }
+            $pattern = self::str($m['updates'], 'pattern', '/^.{1,120}$/');
+            if (@preg_match(self::regex($pattern), '') === false) {
+                throw self::bad('updates pattern');
+            }
+            $out['updates'] = array(
+                'url' => self::str($m['updates'], 'url', '#^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~/%?=&-]*)?$#'),
+                'pattern' => $pattern,
+            );
+        }
         $out['clone'] = null;
         if (isset($m['clone'])) {
             if (!is_array($m['clone'])) {
@@ -1892,5 +1906,158 @@ final class KloxoApps
         }
 
         return false;
+    }
+}
+
+/**
+ * Report newer upstream app versions. Manifests stay pinned; this only writes a review file.
+ */
+final class KloxoAppsUpdates
+{
+    /** Tests replace the HTTPS fetch. fn(string $url): string */
+    public static $fetch = null;
+
+    public static string $reportPath = '';
+
+    public static function reportFile(): string
+    {
+        if (self::$reportPath !== '') {
+            return self::$reportPath;
+        }
+
+        return dirname(__DIR__, 3) . '/log/apps-updates.json';
+    }
+
+    /**
+     * @return list<array{app:string,pinned:string,latest:string,newer:bool,error:string}>
+     */
+    public static function check(): array
+    {
+        $errors = array();
+        $apps = KloxoApps::catalog($errors);
+        $out = array();
+        foreach ($apps as $a) {
+            $id = (string) $a['id'];
+            $m = KloxoApps::manifest($id);
+            $row = array(
+                'app' => $id,
+                'pinned' => (string) $m['version'],
+                'latest' => '',
+                'newer' => false,
+                'error' => '',
+            );
+            if (!is_array($m['updates'])) {
+                $row['error'] = 'no update source';
+                $out[] = $row;
+                continue;
+            }
+            try {
+                $body = self::fetch((string) $m['updates']['url']);
+                if (preg_match(KloxoAppsManifest::regex((string) $m['updates']['pattern']), $body, $mm) !== 1 || !isset($mm[1])) {
+                    throw new KloxoAppsException('The update source did not name a version.', 'update_check');
+                }
+                $latest = (string) $mm[1];
+                if (preg_match('/^[0-9][A-Za-z0-9._-]{0,30}$/', $latest) !== 1) {
+                    throw new KloxoAppsException('The update source named an unusable version.', 'update_check');
+                }
+                $row['latest'] = $latest;
+                $row['newer'] = self::isNewer($latest, (string) $m['version']);
+            } catch (Throwable $e) {
+                $row['error'] = $e->getMessage();
+            }
+            $out[] = $row;
+        }
+        $file = self::reportFile();
+        $dir = dirname($file);
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        $json = json_encode(array('checked_at' => time(), 'apps' => $out), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        if (is_string($json)) {
+            @file_put_contents($file, $json . "\n");
+            @chmod($file, 0644);
+        }
+
+        return $out;
+    }
+
+    /** @return list<array<string,mixed>> */
+    public static function newer(): array
+    {
+        $raw = @file_get_contents(self::reportFile());
+        $j = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($j) || !isset($j['apps']) || !is_array($j['apps'])) {
+            return array();
+        }
+        $out = array();
+        foreach ($j['apps'] as $row) {
+            if (is_array($row) && !empty($row['newer'])) {
+                $out[] = $row;
+            }
+        }
+
+        return $out;
+    }
+
+    private static function isNewer(string $latest, string $pinned): bool
+    {
+        if (preg_match('/^(\d{4}-\d{2}-\d{2})/', $latest, $a) === 1
+            && preg_match('/^(\d{4}-\d{2}-\d{2})/', $pinned, $b) === 1) {
+            return strcmp($latest, $pinned) > 0;
+        }
+
+        return version_compare($latest, $pinned, '>');
+    }
+
+    private static function fetch(string $url): string
+    {
+        if (is_callable(self::$fetch)) {
+            $body = (self::$fetch)($url);
+            if (!is_string($body)) {
+                throw new KloxoAppsException('The update source did not answer.', 'update_check');
+            }
+
+            return $body;
+        }
+        for ($hop = 0; $hop < 4; $hop++) {
+            if (!str_starts_with($url, 'https://')) {
+                throw new KloxoAppsException('The update source must use https.', 'update_check');
+            }
+            $ctx = stream_context_create(array(
+                'http' => array(
+                    'method' => 'GET',
+                    'timeout' => 20,
+                    'follow_location' => 0,
+                    'ignore_errors' => true,
+                    'header' => "User-Agent: KloxoCP-ClickInstall/1\r\n",
+                ),
+                'ssl' => array('verify_peer' => true, 'verify_peer_name' => true),
+            ));
+            $body = @file_get_contents($url, false, $ctx, 0, 1048576);
+            $status = 0;
+            $location = '';
+            foreach ($http_response_header ?? array() as $line) {
+                if (preg_match('#^HTTP/\S+\s+(\d+)#', $line, $sm) === 1) {
+                    $status = (int) $sm[1];
+                } elseif (stripos($line, 'Location:') === 0) {
+                    $location = trim(substr($line, 9));
+                }
+            }
+            if ($status >= 300 && $status < 400 && $location !== '') {
+                if (str_starts_with($location, '/')) {
+                    $parts = parse_url($url);
+                    $location = 'https://' . (string) ($parts['host'] ?? '') . $location;
+                }
+                $url = $location;
+                continue;
+            }
+            if ($status !== 200 || !is_string($body) || $body === '') {
+                throw new KloxoAppsException('The update source did not answer.', 'update_check');
+            }
+
+            return $body;
+        }
+
+        throw new KloxoAppsException('The update source redirected too many times.', 'update_check');
     }
 }

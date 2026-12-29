@@ -113,5 +113,9 @@
   "clone": {
     "script": "clone.php",
     "timeout": 180
+  },
+  "updates": {
+    "url": "https://download.nextcloud.com/server/releases/",
+    "pattern": "nextcloud-([0-9][0-9.]*)\\.zip"
   }
 }

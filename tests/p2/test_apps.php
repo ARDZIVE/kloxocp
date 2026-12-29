@@ -164,6 +164,7 @@ foreach ($ids as $id) {
 		check("$id/{$step['script']}: every kl_env() value is passed by the manifest", array_diff(array_unique($used[1]), $declared) === array(), implode(',', array_diff(array_unique($used[1]), $declared)));
 	}
 	check("$id: download is https with a pinned sha256", str_starts_with($m['download']['url'], 'https://') && preg_match('/^[a-f0-9]{64}$/', $m['download']['sha256']) === 1);
+	check("$id: update source is https and does not change the pin", is_array($m['updates']) && str_starts_with($m['updates']['url'], 'https://') && preg_match('/^[a-f0-9]{64}$/', $m['download']['sha256']) === 1);
 	check("$id: every config template and setup script exists", (static function () use ($m, $cat, $id): bool {
 		foreach (array_merge(array_column($m['config'], 'template'), array_column($m['setup'], 'script')) as $f) {
 			if (!is_file($cat . '/' . $id . '/' . $f)) {
@@ -1109,6 +1110,38 @@ if ((function_exists('posix_geteuid') ? (int) posix_geteuid() : 1) === 0) {
 	$r = KloxoApps::spawnWorker(array('job_id' => 'bad'), 'nobody', PHP_BINARY);
 	check('worker child answers with JSON and reports a bad job', ($r['ok'] ?? true) === false && ($r['code'] ?? '') === 'bad_job', json_encode($r));
 }
+
+echo "== update report\n";
+$updDir = $tmp . '/updcat/wordpress';
+mkdir($updDir, 0755, true);
+$updMan = json_decode((string) file_get_contents($root . '/kloxo/file/apps/wordpress/manifest.json'), true);
+file_put_contents($updDir . '/manifest.json', json_encode($updMan));
+foreach (glob($root . '/kloxo/file/apps/wordpress/*') ?: array() as $src) {
+	if (basename($src) !== 'manifest.json') {
+		copy($src, $updDir . '/' . basename($src));
+	}
+}
+$prevCatUpd = KloxoApps::$catalogDir;
+KloxoApps::$catalogDir = $tmp . '/updcat';
+KloxoAppsUpdates::$reportPath = $tmp . '/apps-updates.json';
+KloxoAppsUpdates::$fetch = static function (string $url): string {
+	return '{"offers":[{"version":"9.9.9"}]}';
+};
+$updRows = KloxoAppsUpdates::check();
+check('update check reports a newer upstream version', ($updRows[0]['newer'] ?? false) === true && ($updRows[0]['latest'] ?? '') === '9.9.9' && ($updRows[0]['pinned'] ?? '') === '7.2');
+check('update check leaves the pinned manifest unchanged', (string) json_decode((string) file_get_contents($updDir . '/manifest.json'), true)['version'] === '7.2'
+	&& (string) json_decode((string) file_get_contents($updDir . '/manifest.json'), true)['download']['sha256'] === (string) $updMan['download']['sha256']);
+check('update report lists the newer version for review', count(KloxoAppsUpdates::newer()) === 1);
+KloxoAppsUpdates::$fetch = static function (string $url): string {
+	return 'not a version page';
+};
+$updBad = KloxoAppsUpdates::check();
+check('a broken update source is recorded and does not mark an upgrade', ($updBad[0]['newer'] ?? true) === false && ($updBad[0]['error'] ?? '') !== '');
+check('cron installs the weekly app update report', str_contains((string) file_get_contents($root . '/kloxo/file/cron/kloxo-app-updates'), 'check-app-updates.php')
+	&& str_contains((string) file_get_contents($root . '/install.sh'), 'kloxo-app-updates'));
+KloxoApps::$catalogDir = $prevCatUpd;
+KloxoAppsUpdates::$fetch = null;
+KloxoAppsUpdates::$reportPath = '';
 
 printf("%d passed, %d failed\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);

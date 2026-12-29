@@ -95,5 +95,9 @@
   "clone": {
     "script": "clone.php",
     "timeout": 180
+  },
+  "updates": {
+    "url": "https://download.dokuwiki.org/",
+    "pattern": "dokuwiki-([0-9]{4}-[0-9]{2}-[0-9]{2}[a-z]?)"
   }
 }

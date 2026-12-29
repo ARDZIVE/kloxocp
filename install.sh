@@ -57,7 +57,7 @@ KLOXO_GIT_URL="${KLOXO_GIT_URL:-https://github.com/ARDZIVE/kloxocp.git}"
 KLOXO_GIT_BRANCH="${KLOXO_GIT_BRANCH:-main}"
 KLOXO_SRC_DEFAULT="/usr/local/src/kloxo-cp"
 KLOXO_ROOT_DEFAULT="/opt/kloxo"
-KCP_VERSION="10.1-2026122933"
+KCP_VERSION="10.1-2026122934"
 
 # Default is full (Exim/Dovecot/Rspamd). Use --profile=core for a panel-only host.
 PROFILE="full"
@@ -417,7 +417,8 @@ fresh_wipe() {
 
   rm -f /etc/fail2ban/jail.d/kloxo-cp.local /etc/fail2ban/filter.d/kloxo-panel.conf \
     /etc/fail2ban/filter.d/kloxo-recovery.conf /etc/logrotate.d/kloxo-auth \
-    /etc/logrotate.d/kloxo-domains /etc/cron.d/kloxo-storage /etc/cron.d/kloxo-backup-queue || true
+    /etc/logrotate.d/kloxo-domains /etc/cron.d/kloxo-storage /etc/cron.d/kloxo-backup-queue \
+    /etc/cron.d/kloxo-app-updates || true
   rm -f /var/lib/kloxo/panel.sqlite /var/lib/kloxo/stats.sqlite \
     /var/lib/kloxo/panel.sqlite-wal /var/lib/kloxo/panel.sqlite-shm \
     /var/lib/kloxo/stats.sqlite-wal /var/lib/kloxo/stats.sqlite-shm || true
@@ -977,6 +978,9 @@ if [[ -f "$ROOT/file/cron/kloxo-storage" && -d /etc/cron.d ]]; then
 fi
 if [[ -f "$ROOT/file/cron/kloxo-backup-queue" && -d /etc/cron.d ]]; then
   install -m 0644 "$ROOT/file/cron/kloxo-backup-queue" /etc/cron.d/kloxo-backup-queue
+fi
+if [[ -f "$ROOT/file/cron/kloxo-app-updates" && -d /etc/cron.d ]]; then
+  install -m 0644 "$ROOT/file/cron/kloxo-app-updates" /etc/cron.d/kloxo-app-updates
 fi
 
 if ! id -u lxlabs >/dev/null 2>&1; then

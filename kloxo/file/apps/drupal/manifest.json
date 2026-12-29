@@ -109,5 +109,9 @@
   "clone": {
     "script": "clone.php",
     "timeout": 180
+  },
+  "updates": {
+    "url": "https://updates.drupal.org/release-history/drupal/current",
+    "pattern": "<version>([0-9][0-9.]*)</version>"
   }
 }

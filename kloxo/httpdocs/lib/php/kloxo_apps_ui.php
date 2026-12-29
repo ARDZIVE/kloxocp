@@ -74,6 +74,15 @@ final class KloxoAppsUi
         $o .= '<h2>Click Install <span class="ka-dom">' . $h($domain) . '</span></h2>';
         $o .= '<p class="ka-sub">Pick an app and press Install. The files, the database and the admin account are set up for you, '
             . 'and nothing is left behind if something goes wrong.</p>';
+        $newer = KloxoAppsUpdates::newer();
+        if ($newer !== array()) {
+            $bits = array();
+            foreach ($newer as $row) {
+                $bits[] = $h((string) ($row['app'] ?? '')) . ' ' . $h((string) ($row['pinned'] ?? ''))
+                    . ' → ' . $h((string) ($row['latest'] ?? ''));
+            }
+            $o .= '<p class="ka-sub">Newer upstream versions are waiting for review: ' . implode(', ', $bits) . '.</p>';
+        }
 
         // ---- list view
         $o .= '<div class="ka-view" data-view="list">';

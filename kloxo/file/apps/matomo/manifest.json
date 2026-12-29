@@ -104,5 +104,9 @@
   "clone": {
     "script": "clone.php",
     "timeout": 180
+  },
+  "updates": {
+    "url": "https://builds.matomo.org/",
+    "pattern": "matomo-([0-9][0-9.]*)\\.zip"
   }
 }

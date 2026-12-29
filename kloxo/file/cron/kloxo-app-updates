@@ -1,0 +1,2 @@
+# Weekly Click Install version report. Manifests stay pinned; review log/apps-updates.json.
+20 4 * * 1 root /usr/bin/php /opt/kloxo/bin/common/check-app-updates.php >/dev/null 2>&1
