@@ -82,11 +82,14 @@ check(Service__Linux::isRemovedSysvLeftover('exim4') === false, 'owner package u
 
 // Native units keep the old rule.
 $show['postfix'] = array('LoadState' => 'loaded', 'UnitFileState' => 'enabled');
+Service__Linux::clearShowCache();
 check(Service__Linux::bootStateOn('postfix') === true, 'native enabled unit: boot on');
 $show['postfix']['UnitFileState'] = 'disabled';
+Service__Linux::clearShowCache();
 check(Service__Linux::bootStateOn('postfix') === false, 'native disabled unit: boot off');
 $show['postfix']['UnitFileState'] = 'generated';
 $show['postfix']['SourcePath'] = '/etc/fstab';
+Service__Linux::clearShowCache();
 check(Service__Linux::bootStateOn('postfix') === true, 'generated from something other than SysV: unchanged (on)');
 
 // Unsafe names are refused.

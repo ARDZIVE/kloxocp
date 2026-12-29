@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122916",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Tests: clear service cache in leftover checks",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122915",
         "date": "2026-12-29",
         "items": [
