@@ -14,7 +14,8 @@ a customer folder.
   the install id, domain, folder, created names, private directory and the previous document root.
   It does not store the admin password.
 - **Site user.** Download placement, undo, backup, restore, upgrade and clone run as the site's
-  Unix user. Root does not write or delete inside the customer folder.
+  Unix user, on that site's PHP. The worker supplies `str_contains` and the other PHP 8 string
+  checks when the site PHP is 7.4. Root does not write or delete inside the customer folder.
 
 ## What the panel can do
 

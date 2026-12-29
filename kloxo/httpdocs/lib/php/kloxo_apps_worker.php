@@ -23,6 +23,45 @@ declare(strict_types=1);
  * GNU Affero General Public License v3 or later. See LICENSE.txt.
  */
 
+// The worker runs on the site PHP. WordPress allows 7.4, which has none of these.
+if (!function_exists('str_contains')) {
+    function str_contains(string $haystack, string $needle): bool
+    {
+        return $needle === '' || strpos($haystack, $needle) !== false;
+    }
+}
+if (!function_exists('str_starts_with')) {
+    function str_starts_with(string $haystack, string $needle): bool
+    {
+        return $needle === '' || strncmp($haystack, $needle, strlen($needle)) === 0;
+    }
+}
+if (!function_exists('str_ends_with')) {
+    function str_ends_with(string $haystack, string $needle): bool
+    {
+        if ($needle === '') {
+            return true;
+        }
+        $len = strlen($needle);
+
+        return strlen($haystack) >= $len && substr($haystack, -$len) === $needle;
+    }
+}
+if (!function_exists('array_is_list')) {
+    function array_is_list(array $array): bool
+    {
+        $i = 0;
+        foreach ($array as $k => $_) {
+            if ($k !== $i) {
+                return false;
+            }
+            $i++;
+        }
+
+        return true;
+    }
+}
+
 final class KloxoAppsException extends RuntimeException
 {
     public string $errorCode;

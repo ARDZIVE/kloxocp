@@ -1162,6 +1162,30 @@ if ((function_exists('posix_geteuid') ? (int) posix_geteuid() : 1) === 0) {
 } else {
 	$r = KloxoApps::spawnWorker(array('job_id' => 'bad'), 'nobody', PHP_BINARY);
 	check('worker child answers with JSON and reports a bad job', ($r['ok'] ?? true) === false && ($r['code'] ?? '') === 'bad_job', json_encode($r));
+	$php74 = '';
+	foreach (array('/Applications/MAMP/bin/php/php7.4.33/bin/php', '/usr/bin/php7.4') as $cand) {
+		if (is_executable($cand)) {
+			$php74 = $cand;
+			break;
+		}
+	}
+	if ($php74 === '') {
+		printf("  skip PHP 7.4 worker check (php7.4 is not installed)\n");
+	} else {
+		$home74 = $tmp . '/php74-home';
+		mkdir($home74 . '/public_html/blog', 0755, true);
+		$r74 = KloxoApps::spawnWorker(array(
+			'job_id' => 'bbbbbbbbbbbb',
+			'action' => 'install',
+			'home' => $home74,
+			'docroot' => $home74 . '/public_html',
+			'archive' => $home74 . '/missing.zip',
+			'php_bin' => $php74,
+			'subdir' => 'blog',
+		), 'nobody', $php74);
+		$err74 = (string) ($r74['error'] ?? '');
+		check('a PHP 7.4 site worker does not stop on str_contains', ($r74['ok'] ?? true) === false && !str_contains($err74, 'str_contains') && !str_contains($err74, 'array_is_list') && !str_contains($err74, 'undefined function'), json_encode($r74));
+	}
 }
 
 echo "== update report\n";

@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122945",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Apps: add PHP 7.4 polyfills (str_contains, str_starts_with, str_ends_with, array_is_list) for worker compatibility",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122944",
         "date": "2026-12-29",
         "items": [
