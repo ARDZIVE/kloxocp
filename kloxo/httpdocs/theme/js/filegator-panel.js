@@ -3593,3 +3593,26 @@
 		start();
 	}
 })();
+
+/*
+ * The File Manager list sits in a frame. A click on the panel around that
+ * frame closes the open Actions menu, the same way a click inside the list does.
+ */
+(function () {
+	if (window.parent === window) {
+		return;
+	}
+
+	function closeMenu() {
+		if (!document.querySelector('.row-menu')) {
+			return;
+		}
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+	}
+
+	try {
+		window.parent.document.addEventListener('pointerdown', closeMenu, true);
+	} catch (e) {
+		return;
+	}
+})();

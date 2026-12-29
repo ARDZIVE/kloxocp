@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122951",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Atlas: close File Manager actions menu on clicks outside the iframe",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122950",
         "date": "2026-12-29",
         "items": [
