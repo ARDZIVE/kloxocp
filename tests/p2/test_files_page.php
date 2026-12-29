@@ -69,7 +69,7 @@ check(str_contains($css, 'fm-drop') && str_contains($css, 'fm-bit-on') && str_co
 check(str_contains($css, '.fm-presets') && str_contains($css, 'justify-content: center') && str_contains($js, 'fm-thumb') && str_contains($js, "['20', 'Tiny']"), 'Thumbnail size presets sit in a centred row');
 check(str_contains($js, 'function thumbShots') && str_contains($js, 'fm-shots') && str_contains($ff, 'function thumbnailImages') && str_contains($css, '.fm-shot img') && str_contains($css, 'justify-content: center; align-items: stretch'), 'Thumbnail shows a centred preview of each image in the folder');
 check(str_contains($js, 'function buildImage') && str_contains($js, "return 'image'") && str_contains($css, '.fm-preview img'), 'opening an image file shows the preview');
-check(str_contains($css, 'at-fm-page') && str_contains($css, 'animation: fm-reveal') && str_contains($core, 'class="at-fm-page"'), 'legacy File Manager is hidden from the first paint');
+check(str_contains($css, 'at-fm-page') && str_contains($css, 'animation: fm-reveal') && str_contains($core, "\$htmlClass[] = 'at-fm-page'"), 'legacy File Manager is hidden from the first paint');
 check(str_contains($js, 'showLegacy') && str_contains($js, "addEventListener('DOMContentLoaded', run)") && !str_contains($js, 'setTimeout(run'), 'rebuild runs at DOMContentLoaded with no extra delay');
 check(str_contains($js, 'function isListingPage') && str_contains($js, "v === 'list' || v === 'show'") && str_contains($js, 'no checkboxes'), 'an empty folder listing still mounts the Atlas list (not the old page)');
 check(str_contains($js, 'function isSwitchForm') && str_contains($js, 'topjumpselect') && str_contains($js, 'new_name_f'), 'Rename uses the new-name form, not Switch To Another');
