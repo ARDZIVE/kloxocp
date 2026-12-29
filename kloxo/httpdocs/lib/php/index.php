@@ -90,7 +90,8 @@ function session_login()
 {
 	global $gbl, $sgbl, $login, $ghtml;
 
-	session_start();
+	require_once __DIR__ . '/kloxo_login_session.php';
+	kloxo_login_session_start();
 
 	$_SESSION['last_login_time'] = time();
 
@@ -140,18 +141,17 @@ function print_index()
 	$cgi_email = $ghtml->frm_email;
 	$cgi_key = $ghtml->frm_login_key;
 
-	$cgi_token = $ghtml->frm_token;
-	session_start();
-	$sess_token = $_SESSION['frm_token'];
+	$cgi_token = is_string($ghtml->frm_token) ? (string) $ghtml->frm_token : '';
+	require_once __DIR__ . '/kloxo_login_session.php';
+	kloxo_login_session_start();
+	$sess_token = (isset($_SESSION['frm_token']) && is_string($_SESSION['frm_token']))
+		? $_SESSION['frm_token'] : '';
 
-	// MR -- use != instead !==  because compare numeric
 	if (!file_exists('./lib/php/no_need_token')) {
-		if ($cgi_token != $sess_token) {
-			if ((!$cgi_token) || (!$sess_token) || ($cgi_token != $sess_token)) {
-				print("<div align=\"center\">*** {$g_language_mes->__emessage['token_not_match']} ***</div>");
-				session_destroy();
-				exit;
-			}
+		if (!kloxo_login_token_match($cgi_token, $sess_token)) {
+			kloxo_login_session_drop_token();
+			$ghtml->print_redirect('/login/?frm_emessage=login_form_expired');
+			exit;
 		}
 	}
 
@@ -187,6 +187,7 @@ function print_index()
 		check_blocked_ip();
 		do_login($cgi_classname, $cgi_clientname);
 		$login->was();
+		kloxo_login_session_drop_token();
 		$ghtml->print_redirect("/");
 	} else  {
 		$ghtml->print_redirect("/login/?frm_emessage=login_error");

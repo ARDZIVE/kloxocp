@@ -62,3 +62,4 @@ body.atlas-login .kloxo-toast, body.atlas-login .kloxo-inline-alert { width: min
 body.atlas-login p[style*="color:#a00"] { color: var(--bad) !important; }
 body.atlas-login code { padding: 1px 6px; border-radius: 6px; background: var(--surface-2); font-size: 12px; }
 body.atlas-login .message { width: auto; border: 1px solid transparent; border-radius: 12px; background: var(--bad-soft); color: var(--bad); font-size: 13px; }
+body.atlas-login .login-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--bad-soft); color: var(--bad); font-size: 13px; line-height: 1.4; }

@@ -11,7 +11,8 @@
 	- [%_domain_%] - translate to current domain (example: domain.com)
 */
 
-$__emessage['token_not_match'] = 'Login token mismatch. Sign in again.';
+$__emessage['token_not_match'] = 'This sign-in page expired. Please sign in again.';
+$__emessage['login_form_expired'] = 'This sign-in page was open too long. Please sign in again.';
 //$__emessage['blocked'] = 'Your IP address is blocked.';
 $__emessage['blocked'] = 'Your IP address is blocked.';
 $__emessage['blocked_remaining'] = 'Wait until';
@@ -50,11 +51,11 @@ $__emessage['smtp_server_not_running'] = 'SMTP is not running. Panel mail will n
 $__emessage['template_not_owner'] = 'You are not the owner of this template.';
 $__emessage['ipaddress_changed_amidst_session'] = 'IP changed during session. Sign in again.';
 $__emessage['more_than_one_user'] = 'More than one login is active on this account.';
-$__emessage['login_error'] = 'Login failed.';
+$__emessage['login_error'] = 'The username or password is incorrect.';
 $__emessage['file_exists'] = 'File(s) [%s] already exist. Not pasted.';
 $__emessage['cannot_unzip_in_root'] = 'Unzip into a subdirectory, not the root.';
 $__emessage['nouser_email'] = 'Email does not match the user contact address.';
-$__emessage['session_expired'] = 'Session expired.';
+$__emessage['session_expired'] = 'Your session ended. Please sign in again.';
 $__emessage['e_password'] = 'Password incorrect.';
 $__emessage['is_demo'] = '[%s] is disabled in the demo.';
 $__emessage['user_create'] = 'Could not create user [%s]. Try another name.';
@@ -147,7 +148,8 @@ $__emessage['phpini_not_set_pserver'] = 'Update PHP Configure for this server.';
 $__emessage['phpini_not_set_client'] = 'Update PHP Configure for this client.';
 
 
-$__emessage['session_timeout'] = 'Session timeout.';
+$__emessage['session_timeout'] = 'Your session ended. Please sign in again.';
+$__emessage['sessionname_not_client'] = 'This session is no longer valid. Please sign in again.';
 $__emessage['page_token_expired'] = 'This page was open too long. It has been reloaded. Press the button again.';
 
 // ------------------------ //

@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122954",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Login: improve form session persistence, token handling, and expiration handling",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122953",
         "date": "2026-12-29",
         "items": [

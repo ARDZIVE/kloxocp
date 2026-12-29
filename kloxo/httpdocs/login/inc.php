@@ -60,20 +60,19 @@ if ($dbWarn !== '') {
 }
 
 if (!$cgi_forgotpwd) {
-//	if (session_status() == PHP_SESSION_NONE) {
-	if(!isset($_SESSION)) {
-		session_start();
-	}
+	require_once dirname(__DIR__) . '/lib/php/kloxo_login_session.php';
+	kloxo_login_session_start();
 
+	$loginNote = '';
 	try {
-		$ghtml->print_message();
+		$loginNote = (string) $ghtml->print_message();
 	} catch (Throwable $e) {
 		if (function_exists('log_log')) {
 			log_log('error', 'login print_message: ' . $e->getMessage());
 		}
 	}
 
-	$_SESSION['frm_token'] = bin2hex(random_bytes(16)); // security X7: CSPRNG
+	$loginToken = kloxo_login_token_ensure(); // security X7: bin2hex(random_bytes(16)), kept while the form stays open
 ?>
 <!--- include start --->
 
@@ -151,6 +150,9 @@ if (!$cgi_forgotpwd) {
 		<div class="login-form">
 		 	 <div align="center"><font size="5" color="red"><b> Login </b></font></div>
 		 	 <br/>
+<?php if ($loginNote !== '') { ?>
+			<p class="login-note" role="alert"><?php echo htmlspecialchars($loginNote, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></p>
+<?php } ?>
 
 		 	 <form name="loginform" action="/lib/php/" onsubmit="ctrim(this.frm_clientname.value) ; ctrim(this.frm_password.value) ; encode_url(loginform) ; return fieldcheck(this)" method="post">
 		 		 <div class="form-block">
@@ -160,7 +162,7 @@ if (!$cgi_forgotpwd) {
  		 		<div class="inputlabel">Password</div>
 	 		 		<input name="frm_password" type="password" class="passbox" size="30"/>
  			 		<br/>
-	 		 		<input type="hidden" name="frm_token" value="<?php echo $_SESSION['frm_token']; ?>"/>
+	 		 		<input type="hidden" name="frm_token" value="<?php echo htmlspecialchars($loginToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>"/>
 	 		 		<div align="left"><input type="submit" class="button" name="login" value="Login"/></div>
 				</div>
 		 	 </form>

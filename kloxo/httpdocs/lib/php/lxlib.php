@@ -3637,7 +3637,6 @@ function initProgramlib($ctype = null)
 	if ($login->getClName() !== $sessobj->parent_clname) {
 		dprint_r($login->ssession_l);
 		dprint(" <br> $session_id <br> <br> <br> ");
-		print("Session error! Login again.");
 		clear_all_cookie();
 		$ghtml->print_redirect_self("/login/?frm_emessage=sessionname_not_client");
 	}

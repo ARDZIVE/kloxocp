@@ -9,10 +9,8 @@
 		return $url . (is_file($file) ? '?v=' . (string) filemtime($file) : '');
 	};
 
-//	if(!isset($_SESSION)) {
-	if (session_id() == "") {
-		session_start();
-	}
+	require_once dirname(__DIR__) . '/lib/php/kloxo_login_session.php';
+	kloxo_login_session_start();
 
 	if (file_exists("./custom-index.php")) {
 		include_once "./custom-index.php";

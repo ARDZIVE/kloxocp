@@ -46,3 +46,35 @@ function ctrim(value) {
 	return value.replace(/^\s+|\s+$/g,"");
 }
 
+(function () {
+	var form = document.forms && document.forms.loginform;
+	if (!form || !window.fetch) {
+		return;
+	}
+	var busy = false;
+	function ping() {
+		if (busy || document.hidden) {
+			return;
+		}
+		busy = true;
+		fetch('/login/keep.php', { credentials: 'same-origin', cache: 'no-store' })
+			.then(function (r) { return r.json(); })
+			.then(function (j) {
+				if (!j || j.ok !== true) {
+					if (String(location.search).indexOf('login_form_expired') === -1) {
+						location.replace('/login/?frm_emessage=login_form_expired');
+					}
+				}
+			})
+			.catch(function () {})
+			.then(function () { busy = false; });
+	}
+	setInterval(ping, 4 * 60 * 1000);
+	document.addEventListener('visibilitychange', function () {
+		if (!document.hidden) {
+			ping();
+		}
+	});
+	window.addEventListener('focus', ping);
+})();
+
