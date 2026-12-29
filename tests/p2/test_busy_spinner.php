@@ -235,7 +235,7 @@ if (str_contains($coreDisp, 'kloxo-busy-suppress')
 	&& str_contains($coreDisp, 'raw-print')
 	&& !$homeSuppress8s
 	&& $initShow !== ''
-	&& str_contains($initShow, 'set_time_limit(45)')
+	&& str_contains($initShow, 'set_time_limit($llog ? 90 : 45)')
 	&& str_contains($initShow, "__var_no_sync = true")) {
 	ok('no frame auto-reload after Domain Home; show caps time and skips sync');
 } else {
@@ -396,7 +396,7 @@ if (str_contains($js, 'var LOAD_DELAY = 600;')
 $guards = [];
 foreach (['kloxo-busy' => 'KloxoBusy', 'kloxo-dialog' => 'KloxoDialog', 'kloxo-toast' => 'KloxoToast', 'kloxo-sitephp' => 'KloxoSitephp', 'kloxo-restore-progress' => 'KloxoRestoreProgress', 'kloxo-mail-view' => 'KloxoMailView', 'atlas' => 'AtlasChrome', 'atlas-home' => 'AtlasHome', 'atlas-messages' => 'AtlasMessages', 'atlas-helpdesk' => 'AtlasHelpdesk', 'atlas-ipaddr' => 'AtlasIpaddr', 'atlas-clients' => 'AtlasClients', 'atlas-limits' => 'AtlasLimits', 'atlas-update' => 'AtlasUpdate', 'atlas-files' => 'AtlasFiles'] as $file => $g) {
 	$src = (string) @file_get_contents($doc . '/theme/js/' . $file . '.js');
-	if (preg_match('/if \(win\.' . $g . '\) \{\s*return;/', $src) === 1) {
+	if (preg_match('/if \(win\.' . $g . '\b[^{]*\) \{\s*return;/', $src) === 1) {
 		$guards[] = $g;
 	}
 }

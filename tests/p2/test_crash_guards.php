@@ -59,7 +59,7 @@ if (str_contains($fpm, 'php_value[memory_limit] = 256M')
 if (str_contains($core, 'NEVER auto-reload left/top frames')
 	&& !str_contains($core, 'leftframe.location.reload')
 	&& !str_contains($core, 'topframe.location.reload')
-	&& str_contains($core, 'set_time_limit(45)')
+	&& str_contains($core, 'set_time_limit($llog ? 90 : 45)')
 	&& str_contains($core, '__var_no_sync = true')
 	&& str_contains($core, 'sessionStorage.removeItem("kloxo-busy")')) {
 	ok('Domain Home: no frame reload storm; time/sync capped; busy cleared');
