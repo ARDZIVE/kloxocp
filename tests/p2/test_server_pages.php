@@ -325,6 +325,7 @@ touch($tmpPostfix . '/lib/systemd/system/postfix@.service');
 Service__Linux::$showProbe = static function (string $u, string $p): string {
 	return $u === 'postfix' && $p === 'LoadState' ? 'not-found' : '';
 };
+Service__Linux::clearShowCache();
 $postfixTemplate = Service__Linux::unitIsInstalled('postfix')
 	&& Service__Linux::resolveInstalledUnit('postfix') === 'postfix';
 Service__Linux::$showProbe = $prevShow;
