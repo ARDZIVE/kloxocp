@@ -102,13 +102,17 @@ final class KloxoMta
 			// the .socket companion (Dovecot ships one) would start the service again
 			foreach (array($unit . '.socket', $unit) as $u) {
 				self::run(array('systemctl', 'stop', $u));
+				self::forgetShow();
 				// disable refuses an alias name: use the real unit's Id when systemd reports one
 				$real = (class_exists('Service__Linux') && Service__Linux::isSafeUnit($u)) ? Service__Linux::systemdShow($u, 'Id') : '';
 				self::run(array('systemctl', 'disable', ($real !== '' && self::safe($real)) ? $real : $u));
+				self::forgetShow();
 			}
 			if (class_exists('Service__Linux') && Service__Linux::bootStateOn($unit)) {
 				self::run(array('update-rc.d', '-f', $unit, 'remove'));
+				self::forgetShow();
 				self::run(array('systemctl', 'daemon-reload'));
+				self::forgetShow();
 				if (Service__Linux::bootStateOn($unit)) {
 					$still[] = $unit . ' (UnitFileState=' . Service__Linux::systemdShow($unit, 'UnitFileState')
 						. ', SourcePath=' . Service__Linux::systemdShow($unit, 'SourcePath') . ')';
@@ -132,6 +136,14 @@ final class KloxoMta
 		return preg_match('/^[A-Za-z0-9_.+-]+$/', $unit) === 1;
 	}
 
+	/** Drop cached systemctl show so the next read sees the new boot state. */
+	private static function forgetShow(): void
+	{
+		if (class_exists('Service__Linux')) {
+			Service__Linux::clearShowCache();
+		}
+	}
+
 	/** Before the package removal: stop it and drop its boot link. */
 	public static function retire(array $units): void
 	{
@@ -141,7 +153,9 @@ final class KloxoMta
 				continue;
 			}
 			self::run(array('systemctl', 'stop', $unit));
+			self::forgetShow();
 			self::run(array('systemctl', 'disable', $unit));
+			self::forgetShow();
 		}
 	}
 
@@ -152,18 +166,23 @@ final class KloxoMta
 	public static function settle(array $units): void
 	{
 		self::run(array('systemctl', 'daemon-reload'));
+		self::forgetShow();
 		foreach ($units as $unit) {
 			$unit = (string) $unit;
 			if (!self::safe($unit)) {
 				continue;
 			}
 			self::run(array('systemctl', 'disable', $unit));
+			self::forgetShow();
 			self::run(array('systemctl', 'reset-failed', $unit));
+			self::forgetShow();
 			if (class_exists('Service__Linux') && Service__Linux::isSafeUnit($unit)
 				&& Service__Linux::bootStateOn($unit)) {
 				// still enabled: the SysV rc links are all that is left
 				self::run(array('update-rc.d', '-f', $unit, 'remove'));
+				self::forgetShow();
 				self::run(array('systemctl', 'daemon-reload'));
+				self::forgetShow();
 			}
 		}
 	}

@@ -536,6 +536,9 @@ class Service__Linux extends Lxlclass
 			$got['err'] = 'systemctl ran as uid ' . $got['euid'] . ', not root: kloxo-backend '
 				. '(127.0.0.1:7776) did not handle the request. ' . $got['err'];
 		}
+		if (in_array((string) $act, array('start', 'stop', 'restart', 'enable', 'disable'), true)) {
+			self::clearShowCache();
+		}
 
 		return $got;
 	}
@@ -555,6 +558,7 @@ class Service__Linux extends Lxlclass
 			usleep(300000);
 		}
 		do {
+			self::clearShowCache();
 			$s = self::systemdShow($unit, 'ActiveState');
 			if ($act === 'stop' && $s !== 'active' && $s !== 'deactivating') {
 				return;

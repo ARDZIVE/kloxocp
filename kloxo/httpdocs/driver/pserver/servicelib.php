@@ -205,6 +205,7 @@ class Service extends Lxdb
 			throw new lxException('Could not ' . $act . ' service ' . $svc . ($why !== '' ? ': ' . $why : ''), '', $svc);
 		}
 		Service__Linux::waitForUnit($unit, $act);
+		Service__Linux::clearShowCache();
 
 		$this->state = Service__Linux::systemdShow($unit, 'ActiveState') === 'active' ? 'on' : 'off';
 		$this->boot_state = Service__Linux::bootStateOn($unit) ? 'on' : 'off';
