@@ -250,6 +250,17 @@ final class KloxoAppsManifest
         foreach ((array) ($m['remove'] ?? array()) as $r) {
             $out['remove'][] = self::relative($r, 'remove');
         }
+        $out['db_creds'] = array('file' => '', 'format' => '');
+        if (isset($m['db_creds'])) {
+            if (!is_array($m['db_creds']) || $out['requires']['db'] === false) {
+                throw self::bad('db_creds');
+            }
+            $fmt = self::str($m['db_creds'], 'format', '/^(php-return|define|nextcloud|joomla|drupal|mediawiki|phpbb|moodle|matomo|prestashop)$/');
+            $out['db_creds'] = array(
+                'file' => self::relative($m['db_creds']['file'] ?? null, 'db_creds file'),
+                'format' => $fmt,
+            );
+        }
         if ($out['requires']['db'] === false && in_array('db_pass', self::usedVars($out), true)) {
             throw self::bad('uses db_pass but requires.db is false');
         }
@@ -509,6 +520,27 @@ final class KloxoAppsRegistry
     public static function remove(string $id): void
     {
         self::mutate(static fn(array $list): array => array_values(array_filter($list, static fn(array $r): bool => ($r['id'] ?? '') !== $id)));
+    }
+
+    /**
+     * @param array<string,mixed> $patch
+     */
+    public static function update(string $id, array $patch): void
+    {
+        self::mutate(static function (array $list) use ($id, $patch): array {
+            $found = false;
+            foreach ($list as $i => $r) {
+                if (($r['id'] ?? '') === $id) {
+                    $list[$i] = $patch + $r;
+                    $found = true;
+                }
+            }
+            if (!$found) {
+                throw new KloxoAppsException('This app is not installed.', 'not_found');
+            }
+
+            return $list;
+        });
     }
 
     /** @param callable(list<array<string,mixed>>):list<array<string,mixed>> $fn */
@@ -1436,6 +1468,127 @@ final class KloxoApps
         KloxoAppsRegistry::remove($id);
 
         return array('ok' => true, 'id' => $id);
+    }
+
+    /**
+     * Archive one install (files, private folder, database) as the site user.
+     *
+     * @param array<string,callable> $deps
+     * @param array<string,string>|null $live
+     * @return array{ok:bool,id:string,stamp:string}
+     */
+    public static function backup(string $id, array $deps = array(), ?array $live = null): array
+    {
+        $ctx = self::manageContext($id, $deps, $live);
+        $m = self::manifest((string) ($ctx['rec']['app'] ?? ''));
+        $db = (string) ($ctx['rec']['db_name'] ?? '');
+        if ($db !== '' && ($m['db_creds']['file'] ?? '') === '') {
+            throw new KloxoAppsException('This app cannot be backed up: the database login file is not listed.', 'bad_manifest');
+        }
+        $job = array(
+            'action' => 'backup',
+            'home' => $ctx['home'],
+            'docroot' => $ctx['docroot'],
+            'subdir' => $ctx['subdir'],
+            'install_id' => $id,
+            'private_dir' => (string) ($ctx['rec']['private_dir'] ?? ''),
+            'db_name' => $db,
+            'db_user' => (string) ($ctx['rec']['db_user'] ?? ''),
+            'creds_file' => (string) ($m['db_creds']['file'] ?? ''),
+            'creds_format' => (string) ($m['db_creds']['format'] ?? ''),
+            'dump_bin' => self::$dumpBin,
+            'mysql_bin' => self::$mysqlBin,
+        );
+        $got = $ctx['deps']['spawn']($job, $ctx['user'], $ctx['php']);
+        if (empty($got['ok']) || !isset($got['stamp']) || !is_string($got['stamp'])) {
+            throw new KloxoAppsException((string) ($got['error'] ?? 'The backup failed.'), (string) ($got['code'] ?? 'backup_failed'));
+        }
+        KloxoAppsRegistry::update($id, array('last_backup' => $got['stamp']));
+
+        return array('ok' => true, 'id' => $id, 'stamp' => $got['stamp']);
+    }
+
+    /**
+     * Restore one install from a backup stamp (empty stamp = the last backup).
+     *
+     * @param array<string,callable> $deps
+     * @param array<string,string>|null $live
+     * @return array{ok:bool,id:string,stamp:string}
+     */
+    public static function restoreBackup(string $id, string $stamp, array $deps = array(), ?array $live = null): array
+    {
+        $ctx = self::manageContext($id, $deps, $live);
+        if ($stamp === '') {
+            $stamp = (string) ($ctx['rec']['last_backup'] ?? '');
+        }
+        if (preg_match('/^[0-9]{8}-[0-9]{6}$/', $stamp) !== 1) {
+            throw new KloxoAppsException('There is no backup to restore.', 'not_found');
+        }
+        $m = self::manifest((string) ($ctx['rec']['app'] ?? ''));
+        $job = array(
+            'action' => 'restore',
+            'home' => $ctx['home'],
+            'docroot' => $ctx['docroot'],
+            'subdir' => $ctx['subdir'],
+            'install_id' => $id,
+            'stamp' => $stamp,
+            'private_dir' => (string) ($ctx['rec']['private_dir'] ?? ''),
+            'db_name' => (string) ($ctx['rec']['db_name'] ?? ''),
+            'db_user' => (string) ($ctx['rec']['db_user'] ?? ''),
+            'creds_file' => (string) ($m['db_creds']['file'] ?? ''),
+            'creds_format' => (string) ($m['db_creds']['format'] ?? ''),
+            'dump_bin' => self::$dumpBin,
+            'mysql_bin' => self::$mysqlBin,
+        );
+        $got = $ctx['deps']['spawn']($job, $ctx['user'], $ctx['php']);
+        if (empty($got['ok'])) {
+            throw new KloxoAppsException((string) ($got['error'] ?? 'The restore failed.'), (string) ($got['code'] ?? 'restore_failed'));
+        }
+
+        return array('ok' => true, 'id' => $id, 'stamp' => $stamp);
+    }
+
+    /** Tests point these at fake mysqldump / mysql binaries. */
+    public static string $dumpBin = '';
+    public static string $mysqlBin = '';
+
+    /**
+     * @param array<string,callable> $deps
+     * @param array<string,string>|null $live
+     * @return array{rec:array<string,mixed>,deps:array<string,callable>,home:string,docroot:string,subdir:string,user:string,php:string}
+     */
+    private static function manageContext(string $id, array $deps, ?array $live): array
+    {
+        $deps = $deps + self::defaultDeps();
+        $rec = KloxoAppsRegistry::find($id);
+        if ($rec === null) {
+            throw new KloxoAppsException('This app is not installed.', 'not_found');
+        }
+        $home = (string) ($live['home'] ?? ($rec['home'] ?? ''));
+        $user = (string) ($live['unix_user'] ?? ($rec['unix_user'] ?? ''));
+        $phpBin = (string) ($live['php_bin'] ?? ($rec['php_bin'] ?? ''));
+        $docroot = (string) ($rec['docroot'] ?? '');
+        $subdir = (string) ($rec['subdir'] ?? '');
+        if (!KloxoAppsPaths::absoluteOk($home) || !KloxoAppsPaths::absoluteOk($docroot)
+            || preg_match('/^[a-z_][a-z0-9_-]{0,31}$/', $user) !== 1 || $user === 'root'
+            || preg_match(self::$phpBinPattern, $phpBin) !== 1) {
+            throw new KloxoAppsException('This install record cannot be managed safely.', 'bad_target');
+        }
+        $realHome = realpath($home);
+        $realDoc = realpath($docroot);
+        if ($realHome === false || $realDoc === false || !str_starts_with($realDoc, $realHome . '/') || is_link($docroot)) {
+            throw new KloxoAppsException('The site folder is not usable.', 'bad_target');
+        }
+
+        return array(
+            'rec' => $rec,
+            'deps' => $deps,
+            'home' => $realHome,
+            'docroot' => $realDoc,
+            'subdir' => KloxoAppsPaths::cleanSubdir($subdir),
+            'user' => $user,
+            'php' => $phpBin,
+        );
     }
 
     /** True when the folder holds anything besides .well-known and cgi-bin. */

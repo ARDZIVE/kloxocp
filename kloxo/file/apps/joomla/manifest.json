@@ -39,5 +39,6 @@
     {"script": "install.php", "timeout": 600,
      "env": ["target_dir", "site_title", "admin_user", "admin_pass", "admin_email", "db_host", "db_name", "db_user", "db_pass"]}
   ],
-  "remove": ["installation"]
+  "remove": ["installation"],
+  "db_creds": {"file": "configuration.php", "format": "joomla"}
 }

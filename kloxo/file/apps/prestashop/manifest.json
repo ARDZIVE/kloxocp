@@ -38,5 +38,6 @@
     {"script": "install.php", "timeout": 1200,
      "env": ["target_dir", "site_url", "site_title", "admin_pass", "admin_email", "db_host", "db_name", "db_user", "db_pass"]}
   ],
-  "remove": ["install", "prestashop.zip", "Install_PrestaShop.html"]
+  "remove": ["install", "prestashop.zip", "Install_PrestaShop.html"],
+  "db_creds": {"file": "app/config/parameters.php", "format": "prestashop"}
 }

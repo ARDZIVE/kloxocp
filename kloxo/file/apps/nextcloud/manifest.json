@@ -40,5 +40,6 @@
     {"script": "install.php", "timeout": 1200,
      "env": ["target_dir", "private_dir", "site_url", "admin_user", "admin_pass", "admin_email", "db_host", "db_name", "db_user", "db_pass"]}
   ],
-  "remove": []
+  "remove": [],
+  "db_creds": {"file": "config/config.php", "format": "nextcloud"}
 }

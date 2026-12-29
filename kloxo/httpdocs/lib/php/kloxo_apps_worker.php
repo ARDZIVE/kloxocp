@@ -689,6 +689,16 @@ final class KloxoAppsWorker
 
                 return array('ok' => true) + $result;
             }
+            if (($job['action'] ?? '') === 'backup') {
+                $result = self::backup($job);
+
+                return array('ok' => true) + $result;
+            }
+            if (($job['action'] ?? '') === 'restore') {
+                $result = self::restore($job);
+
+                return array('ok' => true) + $result;
+            }
             $j = self::normalise($job);
             $result = self::execute($j, $state);
 
@@ -1054,6 +1064,511 @@ final class KloxoAppsWorker
         }
 
         return array();
+    }
+
+    /**
+     * Archive the install target and private folder, and dump the database
+     * with the app's own user. Everything stays under home/.kloxo-apps, mode 0600.
+     *
+     * @param array<string,mixed> $job
+     * @return array<string,mixed>
+     */
+    private static function backup(array $job): array
+    {
+        $ctx = self::siteContext($job);
+        $id = self::jobId($job);
+        $stamp = gmdate('Ymd-His');
+        $base = self::backupRoot($ctx['home'], $ctx['docroot'], $id);
+        $dir = $base . '/' . $stamp;
+        KloxoAppsPaths::mkdirBelow($ctx['home'], '.kloxo-apps/backups/' . $id . '/' . $stamp, 0700);
+        @chmod($base, 0700);
+        @chmod($dir, 0700);
+
+        $tar = self::bin(array('/usr/bin/tar', '/bin/tar'));
+        $files = $dir . '/files.tgz';
+        $r = KloxoAppsProc::run(
+            array($tar, '-czf', $files, '-C', $ctx['target'], '.'),
+            array('PATH' => '/usr/bin:/bin', 'LC_ALL' => 'C'),
+            '/',
+            600
+        );
+        if ($r['code'] !== 0 || !is_file($files)) {
+            KloxoAppsPaths::rmTree($dir);
+            throw new KloxoAppsException('The app files could not be archived.', 'backup_failed');
+        }
+        @chmod($files, 0600);
+
+        $priv = isset($job['private_dir']) && is_string($job['private_dir']) ? $job['private_dir'] : '';
+        if ($priv !== '') {
+            self::assertPrivate($ctx['home'], $priv);
+            if (is_dir($priv) && !is_link($priv)) {
+                $pt = $dir . '/private.tgz';
+                $r = KloxoAppsProc::run(
+                    array($tar, '-czf', $pt, '-C', $priv, '.'),
+                    array('PATH' => '/usr/bin:/bin', 'LC_ALL' => 'C'),
+                    '/',
+                    600
+                );
+                if ($r['code'] !== 0 || !is_file($pt)) {
+                    KloxoAppsPaths::rmTree($dir);
+                    throw new KloxoAppsException('The private app folder could not be archived.', 'backup_failed');
+                }
+                @chmod($pt, 0600);
+            }
+        }
+
+        $dbName = isset($job['db_name']) && is_string($job['db_name']) ? $job['db_name'] : '';
+        $dbUser = isset($job['db_user']) && is_string($job['db_user']) ? $job['db_user'] : '';
+        if ($dbName !== '') {
+            $creds = self::readDbCreds($ctx['target'], $job);
+            if ($creds['user'] !== $dbUser || $creds['name'] !== $dbName) {
+                KloxoAppsPaths::rmTree($dir);
+                throw new KloxoAppsException('The app database login does not match this install.', 'backup_failed');
+            }
+            self::dumpDb($dir, $creds, isset($job['dump_bin']) && is_string($job['dump_bin']) ? $job['dump_bin'] : '');
+        }
+
+        $meta = array(
+            'id' => $id,
+            'stamp' => $stamp,
+            'db_name' => $dbName,
+            'db_user' => $dbUser,
+        );
+        $metaFile = $dir . '/meta.json';
+        if (file_put_contents($metaFile, json_encode($meta, JSON_UNESCAPED_SLASHES) . "\n") === false) {
+            KloxoAppsPaths::rmTree($dir);
+            throw new KloxoAppsException('The backup record could not be written.', 'backup_failed');
+        }
+        @chmod($metaFile, 0600);
+
+        return array('stamp' => $stamp, 'dir' => $dir);
+    }
+
+    /**
+     * Restore the last (or named) backup into the install target.
+     * Archive members that leave the target are refused.
+     *
+     * @param array<string,mixed> $job
+     * @return array<string,mixed>
+     */
+    private static function restore(array $job): array
+    {
+        $ctx = self::siteContext($job);
+        $id = self::jobId($job);
+        $stamp = isset($job['stamp']) && is_string($job['stamp']) ? $job['stamp'] : '';
+        if (preg_match('/^[0-9]{8}-[0-9]{6}$/', $stamp) !== 1) {
+            throw new KloxoAppsException('Invalid restore job: stamp', 'bad_job');
+        }
+        $dir = self::backupRoot($ctx['home'], $ctx['docroot'], $id) . '/' . $stamp;
+        $realDir = realpath($dir);
+        $realHome = $ctx['home'];
+        if ($realDir === false || !is_dir($realDir) || is_link($dir) || !str_starts_with($realDir, $realHome . '/.kloxo-apps/backups/')) {
+            throw new KloxoAppsException('That backup was not found.', 'not_found');
+        }
+        $files = $realDir . '/files.tgz';
+        if (!is_file($files) || is_link($files)) {
+            throw new KloxoAppsException('That backup is incomplete.', 'restore_failed');
+        }
+        self::assertArchiveSafe($files, $ctx['target']);
+
+        $stage = $realHome . '/.kloxo-apps/restore-' . $id;
+        if (is_dir($stage) || is_link($stage)) {
+            KloxoAppsPaths::rmTree($stage);
+        }
+        KloxoAppsPaths::mkdirBelow($realHome, '.kloxo-apps/restore-' . $id . '/files', 0700);
+        $tar = self::bin(array('/usr/bin/tar', '/bin/tar'));
+        $r = KloxoAppsProc::run(
+            array($tar, '-xzf', $files, '-C', $stage . '/files'),
+            array('PATH' => '/usr/bin:/bin', 'LC_ALL' => 'C'),
+            '/',
+            600
+        );
+        if ($r['code'] !== 0) {
+            KloxoAppsPaths::rmTree($stage);
+            throw new KloxoAppsException('The backup could not be unpacked.', 'restore_failed');
+        }
+        self::assertTreeInside($stage . '/files', $stage . '/files');
+        self::replaceTree($stage . '/files', $ctx['target']);
+
+        $privTar = $realDir . '/private.tgz';
+        $priv = isset($job['private_dir']) && is_string($job['private_dir']) ? $job['private_dir'] : '';
+        if ($priv !== '' && is_file($privTar) && !is_link($privTar)) {
+            self::assertPrivate($realHome, $priv);
+            self::assertArchiveSafe($privTar, $priv);
+            KloxoAppsPaths::mkdirBelow($realHome, '.kloxo-apps/restore-' . $id . '/private', 0700);
+            $r = KloxoAppsProc::run(
+                array($tar, '-xzf', $privTar, '-C', $stage . '/private'),
+                array('PATH' => '/usr/bin:/bin', 'LC_ALL' => 'C'),
+                '/',
+                600
+            );
+            if ($r['code'] !== 0) {
+                KloxoAppsPaths::rmTree($stage);
+                throw new KloxoAppsException('The private backup could not be unpacked.', 'restore_failed');
+            }
+            self::assertTreeInside($stage . '/private', $stage . '/private');
+            if (is_dir($priv) && !is_link($priv)) {
+                KloxoAppsPaths::rmTree($priv);
+            }
+            KloxoAppsPaths::mkdirBelow($realHome, substr($priv, strlen($realHome) + 1), 0700);
+            self::replaceTree($stage . '/private', $priv);
+        }
+
+        $sql = $realDir . '/db.sql';
+        $dbName = isset($job['db_name']) && is_string($job['db_name']) ? $job['db_name'] : '';
+        if ($dbName !== '' && is_file($sql) && !is_link($sql)) {
+            $creds = self::readDbCreds($ctx['target'], $job);
+            $dbUser = isset($job['db_user']) && is_string($job['db_user']) ? $job['db_user'] : '';
+            if ($creds['user'] !== $dbUser || $creds['name'] !== $dbName) {
+                KloxoAppsPaths::rmTree($stage);
+                throw new KloxoAppsException('The app database login does not match this install.', 'restore_failed');
+            }
+            self::importDb($realDir, $creds, isset($job['mysql_bin']) && is_string($job['mysql_bin']) ? $job['mysql_bin'] : '');
+        }
+        KloxoAppsPaths::rmTree($stage);
+
+        return array('stamp' => $stamp);
+    }
+
+    /**
+     * @param array<string,mixed> $job
+     * @return array{home:string,docroot:string,target:string}
+     */
+    private static function siteContext(array $job): array
+    {
+        $bad = static function (string $why): KloxoAppsException {
+            return new KloxoAppsException('Invalid job: ' . $why, 'bad_job');
+        };
+        $homeRaw = isset($job['home']) && is_string($job['home']) ? $job['home'] : '';
+        $docRaw = isset($job['docroot']) && is_string($job['docroot']) ? $job['docroot'] : '';
+        $subRaw = isset($job['subdir']) && is_string($job['subdir']) ? $job['subdir'] : '';
+        if (!KloxoAppsPaths::absoluteOk($homeRaw) || !KloxoAppsPaths::absoluteOk($docRaw)) {
+            throw $bad('path');
+        }
+        $subdir = KloxoAppsPaths::cleanSubdir($subRaw);
+        $home = realpath($homeRaw);
+        $docroot = realpath($docRaw);
+        if ($home === false || !is_dir($home) || is_link($homeRaw)
+            || $docroot === false || !is_dir($docroot) || is_link($docRaw)
+            || !str_starts_with($docroot, $home . '/')) {
+            throw new KloxoAppsException('The domain folder does not exist.', 'bad_target');
+        }
+        $target = $subdir === '' ? $docroot : $docroot . '/' . $subdir;
+        if (is_link($target) || !is_dir($target)) {
+            throw new KloxoAppsException('The target folder is not usable.', 'bad_target');
+        }
+
+        return array('home' => $home, 'docroot' => $docroot, 'target' => $target);
+    }
+
+    /** @param array<string,mixed> $job */
+    private static function jobId(array $job): string
+    {
+        $id = isset($job['install_id']) && is_string($job['install_id']) ? $job['install_id'] : '';
+        if (preg_match('/^[a-f0-9]{12}$/', $id) !== 1) {
+            throw new KloxoAppsException('Invalid job: install_id', 'bad_job');
+        }
+
+        return $id;
+    }
+
+    private static function backupRoot(string $home, string $docroot, string $id): string
+    {
+        $root = $home . '/.kloxo-apps/backups/' . $id;
+        if (str_starts_with($root, $docroot . '/') || $root === $docroot) {
+            throw new KloxoAppsException('Backups cannot be stored inside the site folder.', 'bad_target');
+        }
+
+        return $root;
+    }
+
+    private static function assertPrivate(string $home, string $priv): void
+    {
+        $prefix = $home . '/.kloxo-apps/data/';
+        if (!KloxoAppsPaths::absoluteOk($priv) || !str_starts_with($priv, $prefix)
+            || str_contains(substr($priv, strlen($prefix)), '/') || substr($priv, strlen($prefix)) === ''
+            || is_link($priv)) {
+            throw new KloxoAppsException('Invalid job: private_dir', 'bad_job');
+        }
+    }
+
+    /** @param list<string> $cands */
+    private static function bin(array $cands): string
+    {
+        foreach ($cands as $p) {
+            if (is_executable($p)) {
+                return $p;
+            }
+        }
+        throw new KloxoAppsException('A required program is missing.', 'failed');
+    }
+
+    private static function assertArchiveSafe(string $archive, string $destRoot): void
+    {
+        $tar = self::bin(array('/usr/bin/tar', '/bin/tar'));
+        $r = KloxoAppsProc::run(
+            array($tar, '-tzf', $archive),
+            array('PATH' => '/usr/bin:/bin', 'LC_ALL' => 'C'),
+            '/',
+            120
+        );
+        if ($r['code'] !== 0) {
+            throw new KloxoAppsException('The backup archive could not be read.', 'restore_failed');
+        }
+        $destRoot = rtrim($destRoot, '/');
+        foreach (preg_split('/\R/', $r['out']) ?: array() as $member) {
+            $member = str_replace('\\', '/', (string) $member);
+            if ($member === '' || $member === '.' || $member === './') {
+                continue;
+            }
+            if ($member[0] === '/' || str_contains($member, "\0")) {
+                throw new KloxoAppsException('The backup contains a path outside the site folder.', 'restore_refused');
+            }
+            foreach (explode('/', $member) as $seg) {
+                if ($seg === '..') {
+                    throw new KloxoAppsException('The backup contains a path outside the site folder.', 'restore_refused');
+                }
+            }
+            $joined = $destRoot . '/' . ltrim($member, './');
+            if (!str_starts_with($joined, $destRoot . '/') && $joined !== $destRoot) {
+                throw new KloxoAppsException('The backup contains a path outside the site folder.', 'restore_refused');
+            }
+        }
+        $v = KloxoAppsProc::run(
+            array($tar, '-tvzf', $archive),
+            array('PATH' => '/usr/bin:/bin', 'LC_ALL' => 'C'),
+            '/',
+            120
+        );
+        if ($v['code'] === 0) {
+            foreach (preg_split('/\R/', $v['out']) ?: array() as $line) {
+                $line = (string) $line;
+                if ($line !== '' && ($line[0] === 'l' || $line[0] === 'h')) {
+                    throw new KloxoAppsException('The backup contains a link.', 'restore_refused');
+                }
+            }
+        }
+    }
+
+    private static function assertTreeInside(string $root, string $dir): void
+    {
+        $realRoot = realpath($root);
+        if ($realRoot === false) {
+            throw new KloxoAppsException('The unpacked backup is missing.', 'restore_failed');
+        }
+        $names = @scandir($dir);
+        if (!is_array($names)) {
+            return;
+        }
+        foreach ($names as $n) {
+            if ($n === '.' || $n === '..') {
+                continue;
+            }
+            $path = $dir . '/' . $n;
+            if (is_link($path)) {
+                throw new KloxoAppsException('The backup contains a link.', 'restore_refused');
+            }
+            $real = realpath($path);
+            if ($real === false || (!str_starts_with($real, $realRoot . '/') && $real !== $realRoot)) {
+                throw new KloxoAppsException('The backup contains a path outside the site folder.', 'restore_refused');
+            }
+            if (is_dir($path)) {
+                self::assertTreeInside($realRoot, $path);
+            }
+        }
+    }
+
+    private static function replaceTree(string $from, string $to): void
+    {
+        if (!is_dir($to) || is_link($to)) {
+            throw new KloxoAppsException('The site folder is not usable.', 'bad_target');
+        }
+        $names = @scandir($from);
+        if (!is_array($names)) {
+            throw new KloxoAppsException('The unpacked backup is missing.', 'restore_failed');
+        }
+        foreach ($names as $n) {
+            if ($n === '.' || $n === '..') {
+                continue;
+            }
+            $src = $from . '/' . $n;
+            $dst = $to . '/' . $n;
+            if (is_link($src)) {
+                throw new KloxoAppsException('The backup contains a link.', 'restore_refused');
+            }
+            if (file_exists($dst) || is_link($dst)) {
+                KloxoAppsPaths::rmTree($dst);
+            }
+            KloxoAppsPaths::moveTree($src, $dst);
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $job
+     * @return array{user:string,pass:string,name:string,host:string}
+     */
+    private static function readDbCreds(string $target, array $job): array
+    {
+        $file = isset($job['creds_file']) && is_string($job['creds_file']) ? $job['creds_file'] : '';
+        $fmt = isset($job['creds_format']) && is_string($job['creds_format']) ? $job['creds_format'] : '';
+        if (!KloxoAppsPaths::relativeOk($file) || $fmt === '') {
+            throw new KloxoAppsException('This app has no database login file.', 'backup_failed');
+        }
+        $path = $target . '/' . $file;
+        $real = realpath($path);
+        $realTarget = realpath($target);
+        if ($real === false || $realTarget === false || is_link($path) || !is_file($real)
+            || !str_starts_with($real, $realTarget . '/')) {
+            throw new KloxoAppsException('The app database login file is missing.', 'backup_failed');
+        }
+        $raw = (string) file_get_contents($real);
+        $got = self::parseDbCreds($raw, $fmt);
+        if ($got['user'] === '' || $got['name'] === '' || preg_match('/^[A-Za-z0-9_]+$/', $got['user']) !== 1
+            || preg_match('/^[A-Za-z0-9_]+$/', $got['name']) !== 1) {
+            throw new KloxoAppsException('The app database login could not be read.', 'backup_failed');
+        }
+
+        return $got;
+    }
+
+    /** @return array{user:string,pass:string,name:string,host:string} */
+    private static function parseDbCreds(string $raw, string $fmt): array
+    {
+        $q = static function (string $raw, string $pat): string {
+            return preg_match($pat, $raw, $m) === 1 ? stripcslashes($m[1]) : '';
+        };
+        $out = array('user' => '', 'pass' => '', 'name' => '', 'host' => '127.0.0.1');
+        if ($fmt === 'php-return') {
+            $out['name'] = $q($raw, "/'db'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $out['user'] = $q($raw, "/'user'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $out['pass'] = $q($raw, "/'pass'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $h = $q($raw, "/'host'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $out['host'] = $h !== '' ? $h : $out['host'];
+        } elseif ($fmt === 'define') {
+            $out['name'] = $q($raw, "/define\\(\\s*'DB_NAME'\\s*,\\s*'((?:\\\\'|[^'])*)'/");
+            $out['user'] = $q($raw, "/define\\(\\s*'DB_USER'\\s*,\\s*'((?:\\\\'|[^'])*)'/");
+            $out['pass'] = $q($raw, "/define\\(\\s*'DB_PASSWORD'\\s*,\\s*'((?:\\\\'|[^'])*)'/");
+            $h = $q($raw, "/define\\(\\s*'DB_HOST'\\s*,\\s*'((?:\\\\'|[^'])*)'/");
+            $out['host'] = $h !== '' ? $h : $out['host'];
+        } elseif ($fmt === 'nextcloud') {
+            $out['name'] = $q($raw, "/'dbname'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $out['user'] = $q($raw, "/'dbuser'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $out['pass'] = $q($raw, "/'dbpassword'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $h = $q($raw, "/'dbhost'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $out['host'] = $h !== '' ? $h : $out['host'];
+        } elseif ($fmt === 'joomla') {
+            $out['user'] = $q($raw, '/\\$user\\s*=\\s*\'((?:\\\\\'|[^\'])*)\'/');
+            $out['pass'] = $q($raw, '/\\$password\\s*=\\s*\'((?:\\\\\'|[^\'])*)\'/');
+            $out['name'] = $q($raw, '/\\$db\\s*=\\s*\'((?:\\\\\'|[^\'])*)\'/');
+            $h = $q($raw, '/\\$host\\s*=\\s*\'((?:\\\\\'|[^\'])*)\'/');
+            $out['host'] = $h !== '' ? $h : $out['host'];
+        } elseif ($fmt === 'drupal') {
+            $out['name'] = $q($raw, "/'database'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $out['user'] = $q($raw, "/'username'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $out['pass'] = $q($raw, "/'password'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $h = $q($raw, "/'host'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $out['host'] = $h !== '' ? $h : $out['host'];
+        } elseif ($fmt === 'mediawiki') {
+            $out['user'] = $q($raw, '/\\$wgDBuser\\s*=\\s*[\'"]((?:\\\\.|[^\'"])*)[\'"]/');
+            $out['pass'] = $q($raw, '/\\$wgDBpassword\\s*=\\s*[\'"]((?:\\\\.|[^\'"])*)[\'"]/');
+            $out['name'] = $q($raw, '/\\$wgDBname\\s*=\\s*[\'"]((?:\\\\.|[^\'"])*)[\'"]/');
+            $h = $q($raw, '/\\$wgDBserver\\s*=\\s*[\'"]((?:\\\\.|[^\'"])*)[\'"]/');
+            $out['host'] = $h !== '' ? $h : $out['host'];
+        } elseif ($fmt === 'phpbb') {
+            $out['user'] = $q($raw, '/\\$dbuser\\s*=\\s*\'((?:\\\\\'|[^\'])*)\'/');
+            $out['pass'] = $q($raw, '/\\$dbpasswd\\s*=\\s*\'((?:\\\\\'|[^\'])*)\'/');
+            $out['name'] = $q($raw, '/\\$dbname\\s*=\\s*\'((?:\\\\\'|[^\'])*)\'/');
+            $h = $q($raw, '/\\$dbhost\\s*=\\s*\'((?:\\\\\'|[^\'])*)\'/');
+            $out['host'] = $h !== '' ? $h : $out['host'];
+        } elseif ($fmt === 'moodle') {
+            $out['user'] = $q($raw, '/\\$CFG->dbuser\\s*=\\s*\'((?:\\\\\'|[^\'])*)\'/');
+            $out['pass'] = $q($raw, '/\\$CFG->dbpass\\s*=\\s*\'((?:\\\\\'|[^\'])*)\'/');
+            $out['name'] = $q($raw, '/\\$CFG->dbname\\s*=\\s*\'((?:\\\\\'|[^\'])*)\'/');
+            $h = $q($raw, '/\\$CFG->dbhost\\s*=\\s*\'((?:\\\\\'|[^\'])*)\'/');
+            $out['host'] = $h !== '' ? $h : $out['host'];
+        } elseif ($fmt === 'matomo') {
+            $out['user'] = $q($raw, '/^username\\s*=\\s*"((?:\\\\"|[^"])*)"/m');
+            $out['pass'] = $q($raw, '/^password\\s*=\\s*"((?:\\\\"|[^"])*)"/m');
+            $out['name'] = $q($raw, '/^dbname\\s*=\\s*"((?:\\\\"|[^"])*)"/m');
+            $h = $q($raw, '/^host\\s*=\\s*"((?:\\\\"|[^"])*)"/m');
+            $out['host'] = $h !== '' ? $h : $out['host'];
+        } elseif ($fmt === 'prestashop') {
+            $out['user'] = $q($raw, "/'database_user'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $out['pass'] = $q($raw, "/'database_password'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $out['name'] = $q($raw, "/'database_name'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $h = $q($raw, "/'database_host'\\s*=>\\s*'((?:\\\\'|[^'])*)'/");
+            $out['host'] = $h !== '' ? $h : $out['host'];
+        }
+
+        return $out;
+    }
+
+    /** @param array{user:string,pass:string,name:string,host:string} $creds */
+    private static function dumpDb(string $dir, array $creds, string $bin): void
+    {
+        $dump = self::dbBin($bin, 'mysqldump');
+        $cnf = $dir . '/client.cnf';
+        self::writeClientCnf($cnf, $creds);
+        $sql = $dir . '/db.sql';
+        $r = KloxoAppsProc::run(
+            array($dump, '--defaults-extra-file=' . $cnf, '--single-transaction', '--skip-comments', '--result-file=' . $sql, $creds['name']),
+            array('PATH' => '/usr/bin:/bin', 'LC_ALL' => 'C'),
+            '/',
+            600
+        );
+        @unlink($cnf);
+        if ($r['code'] !== 0 || !is_file($sql)) {
+            throw new KloxoAppsException('The database could not be dumped.', 'backup_failed');
+        }
+        @chmod($sql, 0600);
+    }
+
+    /** @param array{user:string,pass:string,name:string,host:string} $creds */
+    private static function importDb(string $dir, array $creds, string $bin): void
+    {
+        $mysql = self::dbBin($bin, 'mysql');
+        $cnf = $dir . '/client.cnf';
+        self::writeClientCnf($cnf, $creds);
+        $sql = $dir . '/db.sql';
+        $r = KloxoAppsProc::run(
+            array($mysql, '--defaults-extra-file=' . $cnf, $creds['name']),
+            array('PATH' => '/usr/bin:/bin', 'LC_ALL' => 'C'),
+            '/',
+            600,
+            (string) file_get_contents($sql)
+        );
+        @unlink($cnf);
+        if ($r['code'] !== 0) {
+            throw new KloxoAppsException('The database could not be restored.', 'restore_failed');
+        }
+    }
+
+    private static function dbBin(string $given, string $base): string
+    {
+        if ($given !== '') {
+            if (!KloxoAppsPaths::absoluteOk($given) || basename($given) !== $base || !is_executable($given)) {
+                throw new KloxoAppsException('The database tool path is not valid.', 'failed');
+            }
+
+            return $given;
+        }
+
+        return self::bin(array('/usr/bin/' . $base, '/usr/local/bin/' . $base, '/usr/local/mysql/bin/' . $base));
+    }
+
+    /** @param array{user:string,pass:string,name:string,host:string} $creds */
+    private static function writeClientCnf(string $file, array $creds): void
+    {
+        $host = $creds['host'];
+        if ($host === 'localhost' || $host === '') {
+            $host = '127.0.0.1';
+        }
+        $pass = str_replace(array('\\', '"'), array('\\\\', '\\"'), $creds['pass']);
+        $body = "[client]\nuser=" . $creds['user'] . "\npassword=\"" . $pass . "\"\nhost=" . $host . "\n";
+        if (file_put_contents($file, $body) === false) {
+            throw new KloxoAppsException('The database login file could not be written.', 'failed');
+        }
+        @chmod($file, 0600);
     }
 
     /** @param array<string,mixed> $state */

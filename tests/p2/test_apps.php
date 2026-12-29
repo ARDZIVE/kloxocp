@@ -562,6 +562,7 @@ $manifest = array(
 	'config' => array(array('template' => 'config.tpl', 'target' => 'config.php', 'mode' => '0640')),
 	'setup' => array(array('script' => 'setup.php', 'timeout' => 60, 'env' => array('target_dir', 'site_url', 'site_title', 'admin_user', 'admin_pass', 'db_name'))),
 	'remove' => array('readme.html'),
+	'db_creds' => array('file' => 'config.php', 'format' => 'php-return'),
 );
 file_put_contents($C . '/manifest.json', json_encode($manifest));
 KloxoAppsRegistry::$path = $tmp . '/pipeline-registry.json';
@@ -789,6 +790,66 @@ check('uninstall of an old record refuses to delete a folder that holds other co
 	&& KloxoAppsRegistry::find($oldId) !== null,
 	$oldThrow ? $oldThrow->getMessage() : 'no throw');
 KloxoAppsRegistry::remove($oldId);
+
+$bkHome = $tmp . '/bk-home';
+@mkdir($bkHome . '/backup.example/shop', 0755, true);
+$bkReq = array(
+	'app' => 'testapp', 'owner' => 'Alice', 'domain' => 'backup.example', 'docroot' => $bkHome . '/backup.example',
+	'subdir' => 'shop', 'unix_user' => 'alice', 'home' => $bkHome, 'scheme' => 'https', 'php_bin' => PHP_BINARY,
+	'fields' => array('site_title' => 'Site', 'admin_user' => 'alice', 'admin_pass' => 'correct-horse-battery', 'admin_email' => 'alice@example.com'),
+);
+$calls = array();
+$bkRes = KloxoApps::install($bkReq, $deps);
+$bkRow = KloxoAppsRegistry::find((string) ($bkRes['id'] ?? ''));
+$dumpLog = $tmp . '/dump.log';
+$fakeDump = $tmp . '/mysqldump';
+$fakeMysql = $tmp . '/mysql';
+file_put_contents($fakeDump, "#!/bin/sh\nprintf '%s\\n' \"\$*\" >> " . escapeshellarg($dumpLog) . "\nfor a in \"\$@\"; do case \"\$a\" in --defaults-extra-file=*) cnf=\${a#--defaults-extra-file=};; --result-file=*) out=\${a#--result-file=};; esac; done\ngrep '^user=' \"\$cnf\" >> " . escapeshellarg($dumpLog) . "\necho '-- dump' > \"\$out\"\n");
+file_put_contents($fakeMysql, "#!/bin/sh\ncat > /dev/null\nexit 0\n");
+chmod($fakeDump, 0755);
+chmod($fakeMysql, 0755);
+KloxoApps::$dumpBin = $fakeDump;
+KloxoApps::$mysqlBin = $fakeMysql;
+$bk = KloxoApps::backup((string) $bkRes['id'], $deps);
+$bkDir = $bkHome . '/.kloxo-apps/backups/' . $bkRes['id'] . '/' . $bk['stamp'];
+$dumpText = (string) @file_get_contents($dumpLog);
+check('backup stores the archive and dump outside the web root, mode 0600, with the app database user',
+	($bk['ok'] ?? false) === true
+	&& is_file($bkDir . '/files.tgz') && is_file($bkDir . '/db.sql')
+	&& (fileperms($bkDir . '/files.tgz') & 0777) === 0600
+	&& (fileperms($bkDir . '/db.sql') & 0777) === 0600
+	&& !str_starts_with($bkDir, realpath($bkHome . '/backup.example') . '/')
+	&& str_contains($dumpText, 'user=' . (string) ($bkRow['db_user'] ?? ''))
+	&& !str_contains($dumpText, 'user=root'),
+	json_encode(array($bk, $dumpText, $bkRow)));
+file_put_contents($bkHome . '/backup.example/shop/index.php', 'changed');
+$rs = KloxoApps::restoreBackup((string) $bkRes['id'], (string) $bk['stamp'], $deps);
+check('restore puts the backed-up files back',
+	($rs['ok'] ?? false) === true && is_file($bkHome . '/backup.example/shop/config.php')
+	&& (string) file_get_contents($bkHome . '/backup.example/shop/index.php') !== 'changed',
+	json_encode($rs));
+
+$evilStamp = '20260101-000000';
+$evilDir = $bkHome . '/.kloxo-apps/backups/' . $bkRes['id'] . '/' . $evilStamp;
+@mkdir($evilDir, 0700, true);
+$evilSrc = $tmp . '/evil-src';
+@mkdir($evilSrc, 0700, true);
+file_put_contents($tmp . '/outside-restore.txt', 'nope');
+$tarBin = is_executable('/usr/bin/tar') ? '/usr/bin/tar' : 'tar';
+exec(escapeshellarg($tarBin) . ' -czf ' . escapeshellarg($evilDir . '/files.tgz') . ' -C ' . escapeshellarg($evilSrc) . ' ../outside-restore.txt');
+$evilThrow = null;
+try {
+	KloxoApps::restoreBackup((string) $bkRes['id'], $evilStamp, $deps);
+} catch (KloxoAppsException $evilThrow) {
+}
+check('restore refuses a backup path outside the target',
+	$evilThrow !== null && $evilThrow->errorCode === 'restore_refused'
+	&& !is_file($bkHome . '/outside-restore.txt')
+	&& !is_file($bkHome . '/backup.example/outside-restore.txt')
+	&& (string) file_get_contents($tmp . '/outside-restore.txt') === 'nope',
+	$evilThrow ? $evilThrow->errorCode . ' ' . $evilThrow->getMessage() : 'no throw');
+KloxoApps::$dumpBin = '';
+KloxoApps::$mysqlBin = '';
 
 foreach (array(
 	'domain with a path' => array('domain' => 'example.com/../x'),

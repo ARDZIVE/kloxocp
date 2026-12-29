@@ -87,6 +87,8 @@ final class KloxoAppsUi
                     . '</div><div class="ka-actions">'
                     . self::link((string) ($r['url'] ?? ''), 'Open site')
                     . self::link((string) ($r['admin_url'] ?? ''), 'Open admin')
+                    . '<button type="button" class="ka-btn" data-backup="' . $h((string) ($r['id'] ?? '')) . '">Backup</button>'
+                    . '<button type="button" class="ka-btn" data-restore="' . $h((string) ($r['id'] ?? '')) . '">Restore</button>'
                     . '<button type="button" class="ka-btn" data-remove="' . $h((string) ($r['id'] ?? '')) . '">Remove</button>'
                     . '</div></li>';
             }
@@ -489,6 +491,31 @@ CSS;
     if (inf) { openInfo(inf.getAttribute('data-info'), inf); return; }
     var inst = t.closest('[data-install]');
     if (inst) { showForm(inst.getAttribute('data-install')); return; }
+    var bk = t.closest('[data-backup]');
+    if (bk) {
+      var bid = bk.getAttribute('data-backup') || '';
+      if (!/^[a-f0-9]{12}$/.test(bid)) { return; }
+      bk.disabled = true;
+      post({ act: 'backup', domain: root.getAttribute('data-domain') || '', id: bid }).then(function (r) {
+        bk.disabled = false;
+        if (r && r.ok) { window.alert('Backup saved.'); return; }
+        window.alert((r && r.error) || 'The backup failed.');
+      }).catch(function () { bk.disabled = false; window.alert('The panel did not answer. Check your connection and try again.'); });
+      return;
+    }
+    var rs = t.closest('[data-restore]');
+    if (rs) {
+      var sid = rs.getAttribute('data-restore') || '';
+      if (!/^[a-f0-9]{12}$/.test(sid)) { return; }
+      if (!window.confirm('Restore the last backup? The current files and database will be replaced.')) { return; }
+      rs.disabled = true;
+      post({ act: 'restore', domain: root.getAttribute('data-domain') || '', id: sid, confirm: '1' }).then(function (r) {
+        if (r && r.ok) { window.location.reload(); return; }
+        rs.disabled = false;
+        window.alert((r && r.error) || 'The restore failed.');
+      }).catch(function () { rs.disabled = false; window.alert('The panel did not answer. Check your connection and try again.'); });
+      return;
+    }
     var rm = t.closest('[data-remove]');
     if (rm) {
       var rid = rm.getAttribute('data-remove') || '';

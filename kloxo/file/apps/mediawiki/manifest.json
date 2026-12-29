@@ -92,5 +92,6 @@
       ]
     }
   ],
-  "remove": []
+  "remove": [],
+  "db_creds": {"file": "LocalSettings.php", "format": "mediawiki"}
 }
