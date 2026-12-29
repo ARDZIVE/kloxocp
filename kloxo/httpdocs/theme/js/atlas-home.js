@@ -645,18 +645,53 @@
 	/* The server dashboard (uptime, load, backup, live cards, the admin's pins)
 	   belongs to the admin's own Home only. When the admin opens a client's (or a
 	   domain's) Home the URL carries that object in frm_o_o: show that account's
-	   tools and login info, not this server's numbers. */
-	function ownHome() {
-		var m, re = /[?&]frm_o_o\[(\d+)\]\[(class|nname)\]=([^&]*)/g, objs = {}, n = 0, q = win.location.search || '';
-		while ((m = re.exec(q))) {
-			var i = parseInt(m[1], 10);
-			objs[i] = objs[i] || {};
-			objs[i][m[2]] = decodeURIComponent(m[3].replace(/\+/g, ' '));
-			if (i + 1 > n) { n = i + 1; }
+	   tools and login info, not this server's numbers.
+	   Switch To Another submits a GET form, and the browser writes the brackets
+	   as %5B / %5D. Read the query the same way either way. A page whose URL
+	   has no object path still names it in the hidden form fields. */
+	function homeQuery(search) {
+		var q = {};
+		String(search || '').replace(/^\?/, '').split('&').forEach(function (part) {
+			if (!part) { return; }
+			var i = part.indexOf('=');
+			try {
+				q[decodeURIComponent(part.slice(0, i < 0 ? part.length : i))] = i < 0 ? '' : decodeURIComponent(part.slice(i + 1).replace(/\+/g, ' '));
+			} catch (e) { /* malformed escape: ignore this pair */ }
+		});
+		return q;
+	}
+	function homeObjects(q) {
+		var objs = {}, n = 0;
+		for (var i = 0; i < 12; i++) {
+			var cls = q['frm_o_o[' + i + '][class]'];
+			if (cls === undefined) { break; }
+			objs[i] = { 'class': cls, nname: q['frm_o_o[' + i + '][nname]'] || '' };
+			n = i + 1;
 		}
-		if (!n) { return true; }
+		return { objs: objs, n: n };
+	}
+	function homeObjectsFromDom() {
+		var q = {}, scope = doc.querySelector('.td_top_align') || doc;
+		var forms = scope.querySelectorAll('form');
+		for (var f = 0; f < forms.length; f++) {
+			var found = false;
+			Array.prototype.forEach.call(forms[f].querySelectorAll('input[type="hidden"]'), function (inp) {
+				var name = inp.name || '';
+				if (/^frm_o_o\[\d+\]\[(class|nname)\]$/.test(name)) {
+					q[name] = inp.value || '';
+					found = true;
+				}
+			});
+			if (found) { return homeObjects(q); }
+		}
+		return { objs: {}, n: 0 };
+	}
+	function ownHome() {
+		var got = homeObjects(homeQuery(win.location.search || ''));
+		if (!got.n) { got = homeObjectsFromDom(); }
+		if (!got.n) { return true; }
 		var user = A.bodyAttr('data-at-user');
-		return n === 1 && objs[0] && objs[0]['class'] === 'client' && (!user || objs[0].nname === user);
+		return got.n === 1 && got.objs[0] && got.objs[0]['class'] === 'client' && (!user || got.objs[0].nname === user);
 	}
 	function serverScope() { return A.isAdmin() && ownHome(); }
 
