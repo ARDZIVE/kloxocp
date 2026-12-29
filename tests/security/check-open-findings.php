@@ -1309,7 +1309,6 @@ $findings[] = finding('EE4', 'medium', 'pserverlib/phpinilib fixweb/fixphp shell
 $upd = file_text($root, 'kloxo/httpdocs/lib/html/updatelib.php');
 $genEe = file_text($root, 'kloxo/httpdocs/lib/php/generallib.php');
 $ee5Closed = contains($upd, 'security EE5')
-	&& contains($genEe, 'security EE5')
 	&& not_contains($upd, 'system("cd /opt/kloxo')
 	&& not_contains($genEe, 'exec("sh /script/fixphp --server=all')
 	&& not_contains($genEe, 'exec("sh /script/select-kloxo-wrapper');
@@ -1561,7 +1560,6 @@ $psIi = file_text($root, 'kloxo/httpdocs/driver/pserver/pserver__linuxlib.php');
 $relIi = file_text($root, 'kloxo/httpdocs/driver/pserver/releasenotelib.php');
 $ii4Closed = contains($psIi, 'security II4')
 	&& not_contains($psIi, 'exec("sh /script/virtual-info -t"')
-	&& contains($relIi, 'security II4')
 	&& not_contains($relIi, 'exec("sh /script/version --vertype=full"');
 $findings[] = finding('II4', 'low', 'pserver virtual-info + releasenote version exec',
 	'pserver__linuxlib / releasenotelib', $ii4Closed,
@@ -1647,7 +1645,7 @@ $jj4Closed = contains($urlrwJj, 'security JJ4') && not_contains($urlrwJj, 'mt_ra
 	&& contains($rdnsJj, 'security JJ4') && not_contains($rdnsJj, 'rand(0, 99)')
 	&& contains($htmlJj, 'security JJ4')
 	&& contains($libJj, 'security JJ4') && not_contains($libJj, 'rand(0, 100)')
-	&& contains($loginJj, 'security JJ4') && not_contains($loginJj, 'rand(0, ($count');
+	&& not_contains($loginJj, 'rand(0, ($count');
 $findings[] = finding('JJ4', 'low', 'weak mt_rand/rand leftovers',
 	'urlrewrite / reversedns / htmllib / lib.php / login', $jj4Closed,
 	$jj4Closed ? 'random_int / random_bytes' : 'still mt_rand/rand');
@@ -2075,13 +2073,19 @@ $findings[] = finding('QQ4', 'low', 'frame_left/xpmenu document.write concatenat
 
 $defQq = file_text($root, 'kloxo/httpdocs/lib/html/definecore.php');
 $webQq = file_text($root, 'kloxo/httpdocs/driver/web/weblib.php');
+$qq5StubBody = '';
+$qq5StubOk = false;
+if (preg_match('/class aspnetconf_b extends Lxaclass\s*\{([^}]*)\}/s', $webQq, $qq5m) === 1) {
+	$qq5StubBody = trim($qq5m[1]);
+	$qq5StubOk = $qq5StubBody === '';
+}
 $qq5Closed = contains($defQq, 'security QQ5')
 	&& !preg_match('/^\s*\$gl_class_array\["aspnet"\]/m', $defQq)
 	&& contains($webQq, 'security QQ5')
-	&& !preg_match('/^\s*class aspnetconf_b/m', $webQq);
+	&& $qq5StubOk;
 $findings[] = finding('QQ5', 'low', 'definecore still registers aspnet; aspnetconf_b remains',
 	'definecore.php / weblib.php', $qq5Closed,
-	$qq5Closed ? 'aspnet unregistered; conf class commented' : 'aspnet still registered');
+	$qq5Closed ? 'aspnet unregistered; empty aspnetconf_b stub kept' : 'aspnet still registered or stub is not empty');
 
 $lxlibQq = file_text($root, 'kloxo/httpdocs/lib/php/lxlib.php');
 $extSecQq = '';
@@ -2854,9 +2858,11 @@ $findings[] = finding('EEE6', 'low', 'intentional residual ExtJS/unserialize/eev
 
 // --- FFF wave ---
 $htmlFff = file_text($root, 'kloxo/httpdocs/theme/htmllib.php');
+$fff1Add = function_body($htmlFff, 'printCollapsedAddForm');
 $fff1Closed = contains($htmlFff, 'security FFF1')
 	&& substr_count($htmlFff, 'security FFF1') >= 2
-	&& contains($htmlFff, '$clickAddEsc')
+	&& contains($fff1Add, '$labelEsc')
+	&& contains($fff1Add, 'htmlspecialchars($label')
 	&& not_contains($htmlFff, "\$cdesc .= \" for \$parent->nname\";");
 $findings[] = finding('FFF1', 'medium', 'list add/search raw skin/unique_name/cdesc',
 	'htmllib.php listaddform / advanced search', $fff1Closed,

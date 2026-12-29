@@ -31,7 +31,8 @@ $html = (string) file_get_contents($root . '/kloxo/httpdocs/theme/htmllib.php');
 expect(
 	str_contains($html, 'security FFF1')
 	&& substr_count($html, 'security FFF1') >= 2
-	&& str_contains($html, '$clickAddEsc')
+	&& str_contains($html, 'function printCollapsedAddForm')
+	&& str_contains($html, '$labelEsc = htmlspecialchars($label')
 	&& !str_contains($html, "\$cdesc .= \" for \$parent->nname\";"),
 	'FFF1 list add/search skin/unique_name escape'
 );

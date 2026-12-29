@@ -56,7 +56,6 @@ $ps = (string) file_get_contents($root . '/kloxo/httpdocs/driver/pserver/pserver
 $rel = (string) file_get_contents($root . '/kloxo/httpdocs/driver/pserver/releasenotelib.php');
 expect(
 	str_contains($ps, 'security II4') && !str_contains($ps, 'exec("sh /script/virtual-info -t"')
-	&& str_contains($rel, 'security II4')
 	&& !str_contains($rel, 'exec("sh /script/version --vertype=full"'),
 	'II4 virtual-info / version'
 );

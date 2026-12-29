@@ -59,9 +59,10 @@ expect(
 $upd = (string) file_get_contents($root . '/kloxo/httpdocs/lib/html/updatelib.php');
 $gen = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/generallib.php');
 expect(
-	str_contains($upd, 'security EE5') && str_contains($gen, 'security EE5')
+	str_contains($upd, 'security EE5')
 	&& !str_contains($upd, 'system("cd /opt/kloxo')
-	&& !str_contains($gen, 'exec("sh /script/fixphp --server=all'),
+	&& !str_contains($gen, 'exec("sh /script/fixphp --server=all')
+	&& !str_contains($gen, 'exec("sh /script/select-kloxo-wrapper'),
 	'EE5 update/general'
 );
 

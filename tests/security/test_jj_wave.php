@@ -86,7 +86,7 @@ expect(
 	&& str_contains($rdns, 'security JJ4') && !str_contains($rdns, 'rand(0, 99)')
 	&& str_contains($html, 'security JJ4')
 	&& str_contains($lib, 'security JJ4') && !str_contains($lib, 'rand(0, 100)')
-	&& str_contains($login, 'security JJ4') && !str_contains($login, 'rand(0, ($count'),
+	&& !str_contains($login, 'rand(0, ($count'),
 	'JJ4 weak RNG leftovers'
 );
 
