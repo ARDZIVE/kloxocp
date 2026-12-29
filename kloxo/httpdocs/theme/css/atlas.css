@@ -1616,9 +1616,16 @@ body.atlas button.kloxo-copyfield-btn:focus-visible { outline: 0; box-shadow: va
 body.atlas button.kloxo-copyfield-btn svg { display: block; }
 body.atlas .kloxo-custom-fa {
 	display: inline-block; flex: none; vertical-align: middle;
+	overflow: hidden;
 	background-color: currentColor;
-	-webkit-mask: var(--fa) center / contain no-repeat;
-	mask: var(--fa) center / contain no-repeat;
+	-webkit-mask-image: var(--fa);
+	-webkit-mask-repeat: no-repeat;
+	-webkit-mask-position: center;
+	-webkit-mask-size: contain;
+	mask-image: var(--fa);
+	mask-repeat: no-repeat;
+	mask-position: center;
+	mask-size: contain;
 }
 body.atlas .kloxo-fa-pick { max-width: 520px; margin: 4px 0 10px; }
 body.atlas .kloxo-fa-pick-chosen { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }

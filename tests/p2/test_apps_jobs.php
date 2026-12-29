@@ -308,6 +308,7 @@ check('Domain Home app tiles carry the application logo and description', str_co
 check('label and tile icon exist', str_contains($src('httpdocs/lang/en-us/desclib.php'), 'array("Apps")') && str_contains($src('httpdocs/theme/js/atlas-icons.js'), "TI['Apps']"));
 $htmlPage = KloxoAppsUi::render(array('domain' => 'example.com', 'open' => 'demo', 'home' => 'display.php?frm_action=show'));
 check('the install page names Apps and can return to the domain', str_contains($htmlPage, '<h2>Apps ') && str_contains($htmlPage, 'data-app="demo"') && str_contains($htmlPage, 'data-home="display.php?frm_action=show"') && str_contains($htmlPage, 'class="ka-line ka-app"'));
+check('the Domain link is a back button beside the Apps title', str_contains($htmlPage, 'class="ka-head"') && str_contains($htmlPage, 'class="ka-btn ka-back"') && str_contains($htmlPage, 'aria-label="Back to Domain"') && str_contains($htmlPage, '>&lt;</a>') && !str_contains($htmlPage, '&larr; Domain'));
 check('backend loads the jobs class', str_contains($src('httpdocs/lib/html/include.php'), 'kloxo_apps_jobs.php'));
 $runner = $src('bin/common/run-app-install.php');
 check('runner exists, validates the job id and calls runJob', str_contains($runner, '[a-f0-9]{12}') && str_contains($runner, 'KloxoAppsJobs::runJob'));

@@ -20,7 +20,7 @@ a customer folder.
 
 From Domain Home, in the Apps section, after the login, the CSRF token and `KloxoAppsJobs::mayManage()`. Each app tile shows the manifest description. Choosing a tile opens the install page (`a=show&sa=clickinstall&app=<id>`). The last tile is **Apps** and opens the catalog page (`a=show&sa=clickinstall`). Domain Home does not print the install form. An old Domain Home link with `app=` redirects to that page.
 
-The Apps page lists every available application as a row, with Install on the right. **Manage installed applications** switches to a tab on the same page and lists the apps installed for that client. Uninstall is one click, then a confirmation: the page shows each deletion step first, and nothing is removed until the signed-in account confirms. Uninstall deletes the app files and, when the install created them, the database and the database user.
+The Apps page lists every available application as a row, with Install on the right. A search box filters the list. The back control is a `<` button on the left of the Apps title and returns to Domain Home. **Manage installed applications** switches to a tab on the same page and lists the apps installed for that client. Uninstall is one click, then a confirmation: the page shows each deletion step first, and nothing is removed until the signed-in account confirms. Uninstall deletes the app files and, when the install created them, the database and the database user.
 
 - Install into an empty folder (or the domain root when the manifest allows it).
 - Uninstall a recorded install after the step list and a confirmation. Old records without a `created` list refuse to

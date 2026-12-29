@@ -93,15 +93,17 @@ final class KloxoAppsUi
             . ($embed ? ' data-embed="1"' : '')
             . ($home !== '' ? ' data-home="' . $h($home) . '"' : '') . '>';
         if (!$embed) {
+            $o .= '<div class="ka-head">';
             if ($home !== '') {
-                $o .= '<p class="ka-sub"><a class="ka-btn ka-link" href="' . $h($home) . '">&larr; Domain</a></p>';
+                $o .= '<a class="ka-btn ka-back" href="' . $h($home) . '" aria-label="Back to Domain" title="Domain">&lt;</a>';
             }
-            $o .= '<h2>Apps <span class="ka-dom">' . $h($domain) . '</span></h2>';
+            $o .= '<h2>Apps <span class="ka-dom">' . $h($domain) . '</span></h2></div>';
             $o .= '<p class="ka-sub">Pick an app and press Install. The files, the database and the admin account are set up for you, '
                 . 'and nothing is left behind if something goes wrong.</p>';
             $o .= '<div class="ka-top">'
                 . '<button type="button" class="ka-btn ka-btn-primary" data-tab="catalog" aria-pressed="true">Applications</button> '
                 . '<button type="button" class="ka-btn" data-tab="manage" aria-pressed="false">Manage installed applications</button>'
+                . '<input type="search" class="ka-search" placeholder="Search applications" aria-label="Search applications" autocomplete="off">'
                 . '</div>';
         }
         $newer = KloxoAppsUpdates::newer();
@@ -120,6 +122,7 @@ final class KloxoAppsUi
         if ($installed === array()) {
             $o .= '<p class="ka-empty">No applications are installed for this client.</p>';
         } else {
+            $o .= '<p class="ka-empty ka-nomatch" hidden>No installed application matches that search.</p>';
             $o .= '<ul class="ka-installed">';
             foreach ($installed as $r) {
                 $rid = (string) ($r['id'] ?? '');
@@ -150,7 +153,7 @@ final class KloxoAppsUi
         if ($apps === array() && !$embed) {
             $o .= '<p class="ka-empty">No apps are available in this panel yet.</p>';
         } elseif (!$embed) {
-            $o .= '<div class="ka-lines">';
+            $o .= '<p class="ka-empty ka-nomatch" hidden>No application matches that search.</p><div class="ka-lines">';
             foreach ($apps as $a) {
                 $id = (string) $a['id'];
                 $cat = self::CATEGORIES[(string) $a['category']] ?? 'App';
@@ -339,12 +342,16 @@ final class KloxoAppsUi
 .kloxo-apps{box-sizing:border-box;width:100%;margin:6px 0 1.5em;color:var(--ink,#333);font-family:var(--font,Tahoma,Verdana,Arial,sans-serif);font-size:14px;line-height:1.5;text-align:left}
 .kloxo-apps.ka-embed{margin-top:14px}
 .kloxo-apps *{box-sizing:border-box}
-.kloxo-apps h2{font:inherit;font-size:18px;font-weight:700;letter-spacing:-.02em;margin:4px 0 2px;color:var(--ink,#369)}
+.kloxo-apps .ka-head{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+.kloxo-apps h2{font:inherit;font-size:18px;font-weight:700;letter-spacing:-.02em;margin:0;color:var(--ink,#369)}
 .kloxo-apps .ka-dom{font-weight:500;color:var(--muted,#666);margin-left:6px}
-.kloxo-apps .ka-sub{margin:0 0 16px;font-size:12.5px;color:var(--muted,#666)}
+.kloxo-apps .ka-sub{margin:0 0 12px;font-size:12.5px;color:var(--muted,#666)}
+body.atlas .kloxo-apps a.ka-back,.kloxo-apps a.ka-back{width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border-radius:10px;font-size:20px;line-height:1;font-weight:700}
+.kloxo-apps .ka-search{flex:1 1 180px;min-width:140px;height:34px;margin:0;padding:6px 12px;border:1px solid var(--line-2,#c9a);border-radius:999px;background:var(--surface,#fff);color:var(--ink,#333);font:inherit;font-size:13px}
+.kloxo-apps .ka-search:focus{outline:2px solid var(--accent,#2d6a3e);outline-offset:1px}
 .kloxo-apps [hidden]{display:none !important}
 .kloxo-apps .ka-muted{color:var(--muted,#666);font-size:12.5px;font-weight:400}
-.kloxo-apps .ka-top{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.kloxo-apps .ka-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}
 .kloxo-apps .ka-lines,.kloxo-apps .ka-installed{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
 .kloxo-apps .ka-line{position:relative;display:flex;align-items:center;gap:12px;background:var(--surface,#fff);border:1px solid var(--line,#dcb);border-radius:14px;padding:10px 12px}
 .kloxo-apps .ka-line .ka-body{flex:1 1 auto;min-width:0}
@@ -632,6 +639,7 @@ CSS;
         tabs[ti].setAttribute('aria-pressed', on ? 'true' : 'false');
         tabs[ti].className = on ? 'ka-btn ka-btn-primary' : 'ka-btn';
       }
+      filterApps();
       return;
     }
     if (t.closest('[data-un-cancel]')) { pendingUn = null; show('list'); return; }
@@ -779,6 +787,24 @@ CSS;
     ev.preventDefault();
     showForm(card.getAttribute('data-install'));
   });
+  function filterApps() {
+    var box = q('.ka-search');
+    var needle = box ? String(box.value || '').toLowerCase().replace(/^\s+|\s+$/g, '') : '';
+    var panes = root.querySelectorAll('[data-pane]');
+    for (var p = 0; p < panes.length; p++) {
+      var rows = panes[p].querySelectorAll('.ka-app, .ka-installed .ka-line');
+      var shown = 0;
+      for (var i = 0; i < rows.length; i++) {
+        var hit = needle === '' || String(rows[i].textContent || '').toLowerCase().indexOf(needle) !== -1;
+        rows[i].hidden = !hit;
+        if (hit) { shown++; }
+      }
+      var none = panes[p].querySelector('.ka-nomatch');
+      if (none) { none.hidden = needle === '' || shown > 0 || rows.length === 0; }
+    }
+  }
+  var search = q('.ka-search');
+  if (search) { search.addEventListener('input', filterApps); }
   var saved = null; try { saved = sessionStorage.getItem(key); } catch (e) {}
   if (saved && /^[a-f0-9]{12}$/.test(saved)) { setProgress({ percent: 0, label: 'Checking the install', name: '' }); show('run'); poll(saved); }
   else {

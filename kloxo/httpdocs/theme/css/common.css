@@ -1936,9 +1936,15 @@ html>body #quotausagebar span.last {
 .kloxo-addtoggle-btn { padding: 4px 12px; cursor: pointer; }
 .kloxo-addform-wrap[hidden] { display: none; }
 .kloxo-custom-fa {
-	display: inline-block; vertical-align: middle; background-color: currentColor;
-	-webkit-mask: var(--fa) center / contain no-repeat;
-	mask: var(--fa) center / contain no-repeat;
+	display: inline-block; vertical-align: middle; overflow: hidden; background-color: currentColor;
+	-webkit-mask-image: var(--fa);
+	-webkit-mask-repeat: no-repeat;
+	-webkit-mask-position: center;
+	-webkit-mask-size: contain;
+	mask-image: var(--fa);
+	mask-repeat: no-repeat;
+	mask-position: center;
+	mask-size: contain;
 }
 td.collist .kloxo-custom-fa { width: 28px; height: 28px; }
 td.collist img[src*="/theme/custom/"] { width: 28px; height: 28px; object-fit: contain; }

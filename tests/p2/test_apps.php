@@ -1102,6 +1102,7 @@ $html = KloxoAppsUi::render(array('domain' => 'example.com', 'unix_user' => 'u',
 check('every card has an info button', substr_count($html, 'class="ka-info"') === count($cat), (string) substr_count($html, 'class="ka-info"'));
 check('every card shows the application logo', substr_count($html, 'class="kloxo-app-logo"') === count($cat) && preg_match('#src="/theme/img/apps/wordpress/logo\\.svg"#', $html) === 1);
 check('app rows are lines with Install on the right', str_contains($html, 'class="ka-line ka-app"') && str_contains($html, 'data-install="wordpress"') && str_contains($html, 'Manage installed applications') && str_contains($html, 'data-open=""'));
+check('the Apps page has a search box', str_contains($html, 'class="ka-search"') && str_contains($html, 'Search applications') && str_contains($html, 'function filterApps'));
 foreach ($cat as $app) {
 	$logo = $root . '/kloxo/httpdocs/theme/img/apps/' . $app['id'] . '/logo.svg';
 	check($app['id'] . ' logo is a local SVG', is_file($logo) && str_contains((string) file_get_contents($logo), '<svg') && !preg_match('/<script|onload\\s*=/i', (string) file_get_contents($logo)));

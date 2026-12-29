@@ -430,6 +430,19 @@
 	}
 	function pinned(key) { return pins.indexOf(key) >= 0; }
 	function pinItems() { return pins.map(pinItem).filter(Boolean); }
+	function appsPin(key) {
+		return typeof key === 'string' && key.indexOf('home|Apps|') === 0;
+	}
+	function dropApps() {
+		var next = pins.filter(function (k) { return !appsPin(k); });
+		if (next.length === pins.length) { return; }
+		pins.forEach(function (k) { if (appsPin(k)) { delete pinMeta[k]; } });
+		pins = next;
+		savePins();
+		refreshStars();
+		if (openSec === 'pins') { renderFly('pins'); }
+		pinListeners.forEach(function (fn) { try { fn(); } catch (e) { /* listener failed */ } });
+	}
 	function togglePin(key) {
 		var it = pinItem(key);
 		if (!it) { return; }
@@ -2436,7 +2449,7 @@
 			doc: doc, win: win, layer: function () { return layer; }, model: function () { return model; },
 			items: function () { return items; }, byKey: function (k) { return byKey[k]; },
 			el: el, esc: esc, ic: ic, clean: clean, toast: toast, isAdmin: isAdmin, bodyAttr: bodyAttr,
-			pins: { items: pinItems, has: pinned, toggle: togglePin, get: pinItem, registerHome: registerHome, onChange: function (fn) { pinListeners.push(fn); } },
+			pins: { items: pinItems, has: pinned, toggle: togglePin, get: pinItem, registerHome: registerHome, dropApps: dropApps, onChange: function (fn) { pinListeners.push(fn); } },
 			activate: activate, realHref: realHref, health: function () { return health; },
 			openPalette: openPalette, openHelp: openHelp, closeAll: closeAll, refreshStars: refreshStars,
 			isHome: isHomePage, pageTitle: pageTitle, addIcon: function (name, svg) { P[name] = svg; }

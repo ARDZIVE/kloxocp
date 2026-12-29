@@ -185,7 +185,7 @@ body.atlas .at-dash .tool:hover { transform: translateY(-2px); border-color: col
 body.atlas .at-dash a.tool:hover { text-decoration: none; }
 body.atlas .at-dash .tool:active { transform: translateY(-1px); }
 body.atlas .at-dash .tool:focus-visible { outline: 2px solid var(--t); outline-offset: 2px; }
-body.atlas .at-dash .tool-ic { position: relative; display: grid; flex: none; width: 32px; height: 32px; place-items: center; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); transition: background .16s, border-color .16s; }
+body.atlas .at-dash .tool-ic { position: relative; display: grid; flex: none; width: 32px; height: 32px; place-items: center; overflow: hidden; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); transition: background .16s, border-color .16s; }
 body.atlas .at-dash .tool:hover .tool-ic { background: color-mix(in srgb, var(--t) 14%, var(--surface)); border-color: color-mix(in srgb, var(--t) 40%, var(--line)); }
 body.atlas .at-dash .tool-svg { width: 18px; height: 18px; color: var(--ic-line); stroke-width: 1.7; fill: none; }
 body.atlas .at-dash .tool-svg-fb { color: var(--ic-acc, var(--muted)); }
@@ -193,8 +193,8 @@ body.atlas .at-dash .tool-glyph { display: grid; place-items: center; width: 18p
 body.atlas .at-dash .tool-glyph .if32 { font-size: 17px !important; line-height: 18px !important; height: 18px !important; width: 18px; color: var(--ic-acc) !important; }
 body.atlas .at-dash .tool-glyph .kloxo-custom-fa { width: 18px !important; height: 18px !important; color: var(--ic-acc); background-color: var(--ic-acc); }
 body.atlas .at-dash .tool-glyph.tool-glyph-custom { width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
-body.atlas .at-dash .tool-glyph-custom .kloxo-custom-fa { width: 22px !important; height: 22px !important; }
-body.atlas .at-dash .tool-glyph-custom img.kloxo-custom-img { width: 26px !important; height: 26px !important; object-fit: contain; display: block; }
+body.atlas .at-dash .tool-glyph-custom .kloxo-custom-fa { width: 18px !important; height: 18px !important; max-width: 100%; max-height: 100%; }
+body.atlas .at-dash .tool-glyph-custom img.kloxo-custom-img { width: 24px !important; height: 24px !important; max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
 body.atlas .at-dash .tool-glyph .if16, body.atlas .at-dash .tool-glyph .if12, body.atlas .at-dash .tool-glyph .if8 { display: none; }
 body.atlas .at-dash .kloxo-app-logo, body.atlas .div_icons_image .kloxo-app-logo { width: 22px; height: 22px; object-fit: contain; display: block; }
 body.atlas .div_icons_desc { margin-top: 2px; font-size: 12px; line-height: 1.35; color: var(--muted, #667); }
@@ -301,10 +301,11 @@ html.at-home-nav body.atlas .at-dash .tool { gap: 12px; padding: 9px 12px 9px 9p
 html.at-home-nav body.atlas .at-dash .tool-ic { width: 44px; height: 44px; border-radius: 13px; }
 html.at-home-nav body.atlas .at-dash .tool-svg { width: 26px; height: 26px; }
 html.at-home-nav body.atlas .at-dash .tool-glyph { width: 26px; height: 26px; }
+html.at-home-nav body.atlas .at-dash .tool-glyph.tool-glyph-custom { width: 100%; height: 100%; }
 html.at-home-nav body.atlas .at-dash .tool-glyph .if32 { font-size: 24px !important; line-height: 26px !important; height: 26px !important; width: 26px; }
 html.at-home-nav body.atlas .at-dash .tool-glyph .kloxo-custom-fa { width: 26px !important; height: 26px !important; }
-html.at-home-nav body.atlas .at-dash .tool-glyph-custom .kloxo-custom-fa { width: 30px !important; height: 30px !important; }
-html.at-home-nav body.atlas .at-dash .tool-glyph-custom img.kloxo-custom-img { width: 36px !important; height: 36px !important; object-fit: contain; }
+html.at-home-nav body.atlas .at-dash .tool-glyph-custom .kloxo-custom-fa { width: 26px !important; height: 26px !important; max-width: 100%; max-height: 100%; }
+html.at-home-nav body.atlas .at-dash .tool-glyph-custom img.kloxo-custom-img { width: 32px !important; height: 32px !important; max-width: 100%; max-height: 100%; object-fit: contain; }
 html.at-home-nav body.atlas .at-dash .kloxo-app-logo { width: 28px; height: 28px; }
 html.at-home-nav body.atlas .at-dash .tool-l { font-size: 13.5px; }
 
@@ -337,6 +338,9 @@ html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool { gap: 6px; padding:
 html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool:hover { transform: none; box-shadow: none; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool-ic { width: 26px; height: 26px; border-radius: 7px; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool-svg { width: 15px; height: 15px; }
+html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool-glyph.tool-glyph-custom { width: 100%; height: 100%; }
+html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool-glyph-custom .kloxo-custom-fa { width: 15px !important; height: 15px !important; }
+html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool-glyph-custom img.kloxo-custom-img { width: 18px !important; height: 18px !important; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool-l { font-size: 12px; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-home .at-tools-sec { margin-top: 6px; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-home .at-tools-bar {
@@ -506,8 +510,11 @@ body.atlas .at-dash .at-cat-focus .tgrid > .tool-cell > .tool-pin svg { width: 1
 body.atlas .at-dash .at-cat-focus .tool:hover { transform: translateY(-1px); }
 body.atlas .at-dash .at-cat-focus .tool-ic { width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--t) 10%, var(--surface)); }
 body.atlas .at-dash .at-cat-focus .tool-svg { width: 20px; height: 20px; color: var(--t); }
-body.atlas .at-dash .at-cat-focus .tool-glyph-custom .kloxo-custom-fa { width: 28px !important; height: 28px !important; }
-body.atlas .at-dash .at-cat-focus .tool-glyph-custom img.kloxo-custom-img { width: 34px !important; height: 34px !important; object-fit: contain; }
+body.atlas .at-dash .at-cat-focus .tool-glyph.tool-glyph-custom { width: 100%; height: 100%; }
+body.atlas .at-dash .at-cat-focus .tool-glyph-custom .kloxo-custom-fa { width: 20px !important; height: 20px !important; max-width: 100%; max-height: 100%; }
+body.atlas .at-dash .at-cat-focus .tool-glyph-custom img.kloxo-custom-img { width: 28px !important; height: 28px !important; max-width: 100%; max-height: 100%; object-fit: contain; }
+html.at-home-nav body.atlas .at-dash .at-cat-focus .tool-glyph-custom .kloxo-custom-fa { width: 26px !important; height: 26px !important; }
+html.at-home-nav body.atlas .at-dash .at-cat-focus .tool-glyph-custom img.kloxo-custom-img { width: 32px !important; height: 32px !important; }
 body.atlas .at-dash .at-cat-focus .tool-b { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 body.atlas .at-dash .at-cat-focus .tool-l { font-size: 14px; font-weight: 700; -webkit-line-clamp: 2; }
 body.atlas .at-dash .at-cat-focus .tool-d { font-size: 12.5px; font-weight: 500; line-height: 1.35; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -528,6 +535,8 @@ html.at-home-on:not(.at-home-nav) body.atlas .at-dash .at-cat-focus .tool { gap:
 html.at-home-on:not(.at-home-nav) body.atlas .at-dash .at-cat-focus .tool:hover { transform: translateY(-1px); box-shadow: 0 14px 24px -16px var(--t); }
 html.at-home-on:not(.at-home-nav) body.atlas .at-dash .at-cat-focus .tool-ic { width: 40px; height: 40px; border-radius: 12px; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-dash .at-cat-focus .tool-svg { width: 20px; height: 20px; }
+html.at-home-on:not(.at-home-nav) body.atlas .at-dash .at-cat-focus .tool-glyph-custom .kloxo-custom-fa { width: 20px !important; height: 20px !important; }
+html.at-home-on:not(.at-home-nav) body.atlas .at-dash .at-cat-focus .tool-glyph-custom img.kloxo-custom-img { width: 28px !important; height: 28px !important; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-dash .at-cat-focus .tool-l { font-size: 14px; }
 @media (max-width: 899px) {
 	body.atlas .at-dash .at-cat-focus .tgrid,

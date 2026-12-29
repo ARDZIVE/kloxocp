@@ -120,7 +120,9 @@ check(str_contains($lx, "\$btn['appdesc'] = \$short"), 'Home custom buttons carr
 check(str_contains($sql, 'ALTER TABLE `custombutton` ADD COLUMN IF NOT EXISTS `shorttext`'), 'the upgrade script adds the short text column');
 $dash = (string) file_get_contents($doc . '/theme/css/atlas-dash.css');
 check(str_contains($dash, '.tool-glyph-custom img.kloxo-custom-img') && str_contains($dash, 'object-fit: contain'), 'the Home tile fits a custom image with object-fit');
-check(str_contains($dash, '.at-cat-focus .tool-glyph-custom .kloxo-custom-fa { width: 28px !important; height: 28px !important; }'), 'the category tile sizes the custom icon to fit the icon well');
+check(str_contains($dash, '.at-cat-focus .tool-glyph-custom .kloxo-custom-fa { width: 20px !important; height: 20px !important;'), 'the category tile sizes the custom icon to fit the icon well');
+check(str_contains($dash, 'html.at-home-nav body.atlas .at-dash .tool-glyph.tool-glyph-custom { width: 100%; height: 100%; }'), 'the client Home custom icon well fills the tile icon');
+check(str_contains($dash, 'html.at-home-nav body.atlas .at-dash .tool-glyph-custom .kloxo-custom-fa { width: 26px !important; height: 26px !important;'), 'the client Home custom icon matches the other tool icons');
 check(str_contains($core, "\$v[0] === 'icon'") && str_contains($htmlLib, 'function print_icon_pick'), 'the form renderer prints the icon picker');
 check(str_contains($htmlLib, 'kloxo-fa-pick.js') && str_contains($htmlLib, 'customicon'), 'the page loads the picker and the tile can show the icon');
 check(str_contains($home, "g.indexOf('kloxo-custom-fa')") && strpos($home, "g.indexOf('kloxo-custom-fa')") < strpos($home, 'win.AtlasIcons.svg(label'), 'Home prefers the custom icon over the label icon');

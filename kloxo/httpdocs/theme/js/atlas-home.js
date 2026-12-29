@@ -473,10 +473,17 @@
 			return u.pathname + u.search + u.hash;
 		} catch (e) { return ''; }
 	}
+	function appsSection(title) {
+		return String(title || '').toLowerCase() === 'apps';
+	}
 	function assignPinKeys() {
 		var home = [];
 		tools.forEach(function (sec) {
 			sec.items.forEach(function (it) {
+				if (appsSection(sec.title)) {
+					it.pinKey = '';
+					return;
+				}
 				var menu = pinKeyFor(it.label);
 				it.pinKey = menu || ('home|' + sec.title + '|' + it.label);
 				if (!menu) {
@@ -492,6 +499,7 @@
 			});
 		});
 		if (A.pins.registerHome) { A.pins.registerHome(home); }
+		if (A.pins.dropApps) { A.pins.dropApps(); }
 	}
 	function toolDesc(label) {
 		return TOOL_DESC[label] || '';
@@ -500,6 +508,7 @@
 		return !!CARE_TOOL[String(label).toLowerCase()];
 	}
 	function pinBtn(it) {
+		if (it.pinKey === '') { return ''; }
 		var key = it.pinKey || pinKeyFor(it.label);
 		if (!key) { return ''; }
 		var on = A.pins.has(key);
