@@ -563,7 +563,10 @@ $manifest = array(
 	'setup' => array(array('script' => 'setup.php', 'timeout' => 60, 'env' => array('target_dir', 'site_url', 'site_title', 'admin_user', 'admin_pass', 'db_name'))),
 	'remove' => array('readme.html'),
 	'db_creds' => array('file' => 'config.php', 'format' => 'php-return'),
+	'keep' => array('config.php'),
+	'upgrade' => array('script' => 'upgrade.php', 'timeout' => 60),
 );
+file_put_contents($C . '/upgrade.php', "<?php file_put_contents(getenv('KLOXO_TARGET_DIR') . '/upgraded.txt', 'yes');\n");
 file_put_contents($C . '/manifest.json', json_encode($manifest));
 KloxoAppsRegistry::$path = $tmp . '/pipeline-registry.json';
 
@@ -848,6 +851,57 @@ check('restore refuses a backup path outside the target',
 	&& !is_file($bkHome . '/backup.example/outside-restore.txt')
 	&& (string) file_get_contents($tmp . '/outside-restore.txt') === 'nope',
 	$evilThrow ? $evilThrow->errorCode . ' ' . $evilThrow->getMessage() : 'no throw');
+KloxoApps::$dumpBin = '';
+KloxoApps::$mysqlBin = '';
+
+$upZip = $W . '/app-11.zip';
+make_zip($upZip, array(
+	array('app/', ''),
+	array('app/index.php', '<?php echo "app11";'),
+	array('app/readme.html', 'x'),
+	array('app/lib/', ''),
+	array('app/lib/a.php', '<?php'),
+	array('app/new.php', 'new'),
+));
+$upSha = hash_file('sha256', $upZip);
+$manifest['version'] = '1.1';
+$manifest['download']['sha256'] = $upSha;
+$manifest['download']['url'] = 'https://downloads.invalid/testapp-11.zip';
+file_put_contents($C . '/manifest.json', json_encode($manifest));
+KloxoApps::$dumpBin = $fakeDump;
+KloxoApps::$mysqlBin = $fakeMysql;
+$upDeps = array(
+	'fetch' => static function () use ($upZip): string { return $upZip; },
+	'health' => static function (): bool { return true; },
+) + $deps;
+$cfgBefore = (string) file_get_contents($bkHome . '/backup.example/shop/config.php');
+file_put_contents($bkHome . '/backup.example/shop/config.php', $cfgBefore . "\n// kept\n");
+$up = KloxoApps::upgrade((string) $bkRes['id'], $upDeps);
+check('upgrade backs up, installs the new files, keeps config and runs the upgrade script',
+	($up['ok'] ?? false) === true && ($up['version'] ?? '') === '1.1'
+	&& str_contains((string) file_get_contents($bkHome . '/backup.example/shop/index.php'), 'app11')
+	&& is_file($bkHome . '/backup.example/shop/new.php')
+	&& str_contains((string) file_get_contents($bkHome . '/backup.example/shop/config.php'), '// kept')
+	&& is_file($bkHome . '/backup.example/shop/upgraded.txt')
+	&& (KloxoAppsRegistry::find((string) $bkRes['id'])['version'] ?? '') === '1.1',
+	json_encode($up));
+
+$manifest['version'] = '1.2';
+file_put_contents($C . '/manifest.json', json_encode($manifest));
+$failDeps = array(
+	'fetch' => static function () use ($upZip): string { return $upZip; },
+	'health' => static function (): bool { return false; },
+) + $deps;
+$upFail = null;
+try {
+	KloxoApps::upgrade((string) $bkRes['id'], $failDeps);
+} catch (KloxoAppsException $upFail) {
+}
+check('a failed upgrade health check restores the backup',
+	$upFail !== null && $upFail->errorCode === 'upgrade_failed'
+	&& str_contains((string) file_get_contents($bkHome . '/backup.example/shop/index.php'), 'app11')
+	&& (KloxoAppsRegistry::find((string) $bkRes['id'])['version'] ?? '') === '1.1',
+	$upFail ? $upFail->getMessage() : 'no throw');
 KloxoApps::$dumpBin = '';
 KloxoApps::$mysqlBin = '';
 

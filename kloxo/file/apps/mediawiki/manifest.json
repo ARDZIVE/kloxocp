@@ -93,5 +93,16 @@
     }
   ],
   "remove": [],
-  "db_creds": {"file": "LocalSettings.php", "format": "mediawiki"}
+  "db_creds": {
+    "file": "LocalSettings.php",
+    "format": "mediawiki"
+  },
+  "keep": [
+    "LocalSettings.php",
+    "images"
+  ],
+  "upgrade": {
+    "script": "upgrade.php",
+    "timeout": 600
+  }
 }

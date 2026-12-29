@@ -87,6 +87,7 @@ final class KloxoAppsUi
                     . '</div><div class="ka-actions">'
                     . self::link((string) ($r['url'] ?? ''), 'Open site')
                     . self::link((string) ($r['admin_url'] ?? ''), 'Open admin')
+                    . '<button type="button" class="ka-btn" data-upgrade="' . $h((string) ($r['id'] ?? '')) . '">Upgrade</button>'
                     . '<button type="button" class="ka-btn" data-backup="' . $h((string) ($r['id'] ?? '')) . '">Backup</button>'
                     . '<button type="button" class="ka-btn" data-restore="' . $h((string) ($r['id'] ?? '')) . '">Restore</button>'
                     . '<button type="button" class="ka-btn" data-remove="' . $h((string) ($r['id'] ?? '')) . '">Remove</button>'
@@ -491,6 +492,19 @@ CSS;
     if (inf) { openInfo(inf.getAttribute('data-info'), inf); return; }
     var inst = t.closest('[data-install]');
     if (inst) { showForm(inst.getAttribute('data-install')); return; }
+    var up = t.closest('[data-upgrade]');
+    if (up) {
+      var uid = up.getAttribute('data-upgrade') || '';
+      if (!/^[a-f0-9]{12}$/.test(uid)) { return; }
+      if (!window.confirm('Upgrade this app? A backup is taken first, and it is restored if the upgrade fails.')) { return; }
+      up.disabled = true;
+      post({ act: 'upgrade', domain: root.getAttribute('data-domain') || '', id: uid, confirm: '1' }).then(function (r) {
+        if (r && r.ok) { window.location.reload(); return; }
+        up.disabled = false;
+        window.alert((r && r.error) || 'The upgrade failed.');
+      }).catch(function () { up.disabled = false; window.alert('The panel did not answer. Check your connection and try again.'); });
+      return;
+    }
     var bk = t.closest('[data-backup]');
     if (bk) {
       var bid = bk.getAttribute('data-backup') || '';

@@ -85,15 +85,15 @@ if ($method === 'POST') {
 		}
 		kloxo_click_install_out(array('ok' => false, 'error' => (string) ($got['error'] ?? 'The app could not be removed.')));
 	}
-	if ($act === 'backup' || $act === 'restore') {
+	if ($act === 'backup' || $act === 'restore' || $act === 'upgrade') {
 		$domain = isset($_POST['domain']) && is_string($_POST['domain']) ? strtolower(trim($_POST['domain'])) : '';
 		$id = isset($_POST['id']) && is_string($_POST['id']) ? $_POST['id'] : '';
 		$confirm = isset($_POST['confirm']) && is_string($_POST['confirm']) ? $_POST['confirm'] : '';
 		if (preg_match('/^[a-z0-9.-]{1,253}$/', $domain) !== 1 || preg_match('/^[a-f0-9]{12}$/', $id) !== 1) {
 			kloxo_click_install_out(array('ok' => false, 'error' => 'The request is not valid.'), 400);
 		}
-		if ($act === 'restore' && $confirm !== '1') {
-			kloxo_click_install_out(array('ok' => false, 'error' => 'Confirm the restore and try again.'), 400);
+		if (($act === 'restore' || $act === 'upgrade') && $confirm !== '1') {
+			kloxo_click_install_out(array('ok' => false, 'error' => 'Confirm the request and try again.'), 400);
 		}
 		if (!KloxoAppsJobs::mayManage($loginName, $isAdmin, $domain)) {
 			kloxo_click_install_out(array('ok' => false, 'error' => 'You cannot manage apps on this domain.'), 403);
@@ -101,7 +101,8 @@ if ($method === 'POST') {
 		$euid = function_exists('posix_geteuid') ? (int) posix_geteuid() : -1;
 		try {
 			if ($euid === 0) {
-				$got = $act === 'backup' ? KloxoAppsJobs::backup($domain, $id) : KloxoAppsJobs::restore($domain, $id);
+				$got = $act === 'backup' ? KloxoAppsJobs::backup($domain, $id)
+					: ($act === 'upgrade' ? KloxoAppsJobs::upgrade($domain, $id) : KloxoAppsJobs::restore($domain, $id));
 			} else {
 				$got = rl_exec_get(null, 'localhost', array('KloxoAppsJobs', $act), array($domain, $id), false);
 			}

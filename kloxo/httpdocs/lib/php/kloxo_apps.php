@@ -250,6 +250,24 @@ final class KloxoAppsManifest
         foreach ((array) ($m['remove'] ?? array()) as $r) {
             $out['remove'][] = self::relative($r, 'remove');
         }
+        $out['keep'] = array();
+        foreach ((array) ($m['keep'] ?? array()) as $k) {
+            $out['keep'][] = self::relative($k, 'keep');
+        }
+        $out['upgrade'] = null;
+        if (isset($m['upgrade'])) {
+            if (!is_array($m['upgrade'])) {
+                throw self::bad('upgrade');
+            }
+            $timeout = $m['upgrade']['timeout'] ?? 300;
+            if (!is_int($timeout) || $timeout < 10 || $timeout > 1800) {
+                throw self::bad('upgrade timeout');
+            }
+            $out['upgrade'] = array(
+                'script' => self::str($m['upgrade'], 'script', '/^[A-Za-z0-9._-]{1,60}$/'),
+                'timeout' => $timeout,
+            );
+        }
         $out['db_creds'] = array('file' => '', 'format' => '');
         if (isset($m['db_creds'])) {
             if (!is_array($m['db_creds']) || $out['requires']['db'] === false) {
@@ -942,6 +960,7 @@ final class KloxoApps
             },
             'spawn' => array(self::class, 'spawnWorker'),
             'publishWebRoot' => array(self::class, 'publishWebRoot'),
+            'health' => array(self::class, 'siteAnswers'),
         );
     }
 
@@ -1551,6 +1570,106 @@ final class KloxoApps
     /** Tests point these at fake mysqldump / mysql binaries. */
     public static string $dumpBin = '';
     public static string $mysqlBin = '';
+
+    /**
+     * Upgrade one install to the pinned catalog version.
+     * A backup is taken first. On failure the backup is restored.
+     *
+     * @param array<string,callable> $deps
+     * @param array<string,string>|null $live
+     * @return array{ok:bool,id:string,version:string}
+     */
+    public static function upgrade(string $id, array $deps = array(), ?array $live = null): array
+    {
+        $ctx = self::manageContext($id, $deps, $live);
+        $m = self::manifest((string) ($ctx['rec']['app'] ?? ''));
+        $have = (string) ($ctx['rec']['version'] ?? '');
+        if ($have !== '' && version_compare($m['version'], $have, '<=')) {
+            throw new KloxoAppsException('This app is already at the catalog version.', 'up_to_date');
+        }
+        self::backup($id, $ctx['deps'], $live);
+        try {
+            $archive = $ctx['deps']['fetch']($m['download']);
+            $script = '';
+            $timeout = 300;
+            if (is_array($m['upgrade'])) {
+                $file = self::catalogDir() . '/' . $m['id'] . '/' . $m['upgrade']['script'];
+                $body = is_file($file) ? file_get_contents($file) : false;
+                if (!is_string($body)) {
+                    throw new KloxoAppsException('The app is incomplete: missing ' . $m['upgrade']['script'], 'bad_manifest');
+                }
+                $script = $body;
+                $timeout = (int) $m['upgrade']['timeout'];
+            }
+            $got = $ctx['deps']['spawn'](array(
+                'action' => 'upgrade',
+                'home' => $ctx['home'],
+                'docroot' => $ctx['docroot'],
+                'subdir' => $ctx['subdir'],
+                'install_id' => $id,
+                'archive' => $archive,
+                'sha256' => $m['download']['sha256'],
+                'format' => $m['download']['format'],
+                'strip' => $m['download']['strip'],
+                'max_bytes' => $m['download']['unpacked_max_bytes'],
+                'php_bin' => $ctx['php'],
+                'keep' => $m['keep'],
+                'upgrade_script' => $script,
+                'upgrade_timeout' => $timeout,
+            ), $ctx['user'], $ctx['php']);
+            if (empty($got['ok'])) {
+                throw new KloxoAppsException((string) ($got['error'] ?? 'The upgrade failed.'), (string) ($got['code'] ?? 'upgrade_failed'));
+            }
+            $url = (string) ($ctx['rec']['url'] ?? '');
+            $domain = (string) ($ctx['rec']['domain'] ?? '');
+            if (!isset($ctx['deps']['health']) || !is_callable($ctx['deps']['health'])
+                || $ctx['deps']['health']($url, $domain) !== true) {
+                throw new KloxoAppsException('The upgraded site did not answer.', 'upgrade_failed');
+            }
+            KloxoAppsRegistry::update($id, array('version' => $m['version']));
+
+            return array('ok' => true, 'id' => $id, 'version' => $m['version']);
+        } catch (Throwable $e) {
+            try {
+                self::restoreBackup($id, '', $ctx['deps'], $live);
+            } catch (Throwable $e2) {
+                if (function_exists('log_log')) {
+                    log_log('error', 'click-install upgrade restore: ' . $e2->getMessage());
+                }
+            }
+            if ($e instanceof KloxoAppsException) {
+                throw $e;
+            }
+            throw new KloxoAppsException('The upgrade failed.', 'upgrade_failed');
+        }
+    }
+
+    /** True when the site returns any HTTP response on loopback. */
+    public static function siteAnswers(string $url, string $domain): bool
+    {
+        if ($domain === '' || preg_match('/^[a-z0-9.-]{1,253}$/', $domain) !== 1) {
+            return false;
+        }
+        $path = '/';
+        $parts = parse_url($url);
+        if (is_array($parts) && isset($parts['path']) && is_string($parts['path']) && $parts['path'] !== '') {
+            $path = $parts['path'];
+        }
+        if ($path[0] !== '/' || str_contains($path, "\r") || str_contains($path, "\n")) {
+            return false;
+        }
+        $fp = @fsockopen('127.0.0.1', 80, $errno, $errstr, 5);
+        if ($fp === false) {
+            return false;
+        }
+        stream_set_timeout($fp, 8);
+        $req = 'GET ' . $path . " HTTP/1.0\r\nHost: " . $domain . "\r\nConnection: close\r\n\r\n";
+        fwrite($fp, $req);
+        $line = (string) fgets($fp, 128);
+        fclose($fp);
+
+        return preg_match('#^HTTP/\d(?:\.\d)?\s+[1-4][0-9][0-9]#', $line) === 1;
+    }
 
     /**
      * @param array<string,callable> $deps

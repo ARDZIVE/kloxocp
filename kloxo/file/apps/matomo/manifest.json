@@ -23,22 +23,82 @@
   },
   "requires": {
     "php_min": "8.1",
-    "extensions": ["pdo", "pdo_mysql", "json", "mbstring", "xml", "curl", "gd", "zlib"],
-    "recommended": ["iconv", "opcache"],
+    "extensions": [
+      "pdo",
+      "pdo_mysql",
+      "json",
+      "mbstring",
+      "xml",
+      "curl",
+      "gd",
+      "zlib"
+    ],
+    "recommended": [
+      "iconv",
+      "opcache"
+    ],
     "db": true
   },
   "fields": [
-    {"name": "site_title", "label": "Website name", "type": "text", "min": 1, "max": 100,
-     "help": "The first website Matomo tracks (this site)."},
-    {"name": "admin_user", "label": "Admin username", "type": "text", "min": 3, "max": 60,
-     "pattern": "^[A-Za-z0-9_.@-]+$", "help": "Letters, numbers, dot, dash, underscore and @ only."},
-    {"name": "admin_pass", "label": "Admin password", "type": "password", "min": 10, "max": 64},
-    {"name": "admin_email", "label": "Admin email", "type": "email", "max": 100}
+    {
+      "name": "site_title",
+      "label": "Website name",
+      "type": "text",
+      "min": 1,
+      "max": 100,
+      "help": "The first website Matomo tracks (this site)."
+    },
+    {
+      "name": "admin_user",
+      "label": "Admin username",
+      "type": "text",
+      "min": 3,
+      "max": 60,
+      "pattern": "^[A-Za-z0-9_.@-]+$",
+      "help": "Letters, numbers, dot, dash, underscore and @ only."
+    },
+    {
+      "name": "admin_pass",
+      "label": "Admin password",
+      "type": "password",
+      "min": 10,
+      "max": 64
+    },
+    {
+      "name": "admin_email",
+      "label": "Admin email",
+      "type": "email",
+      "max": 100
+    }
   ],
   "setup": [
-    {"script": "install.php", "timeout": 600,
-     "env": ["target_dir", "site_url", "site_title", "admin_user", "admin_pass", "admin_email", "db_host", "db_name", "db_user", "db_pass"]}
+    {
+      "script": "install.php",
+      "timeout": 600,
+      "env": [
+        "target_dir",
+        "site_url",
+        "site_title",
+        "admin_user",
+        "admin_pass",
+        "admin_email",
+        "db_host",
+        "db_name",
+        "db_user",
+        "db_pass"
+      ]
+    }
   ],
   "remove": [],
-  "db_creds": {"file": "config/config.ini.php", "format": "matomo"}
+  "db_creds": {
+    "file": "config/config.ini.php",
+    "format": "matomo"
+  },
+  "keep": [
+    "config/config.ini.php"
+  ],
+  "upgrade": {
+    "script": "upgrade.php",
+    "timeout": 600
+  }
 }

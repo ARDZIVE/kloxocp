@@ -23,21 +23,87 @@
   },
   "requires": {
     "php_min": "8.3",
-    "extensions": ["pdo", "pdo_mysql", "json", "xml", "dom", "simplexml", "gd", "ctype", "tokenizer", "zlib", "mbstring"],
-    "recommended": ["opcache", "curl", "intl", "sodium"],
+    "extensions": [
+      "pdo",
+      "pdo_mysql",
+      "json",
+      "xml",
+      "dom",
+      "simplexml",
+      "gd",
+      "ctype",
+      "tokenizer",
+      "zlib",
+      "mbstring"
+    ],
+    "recommended": [
+      "opcache",
+      "curl",
+      "intl",
+      "sodium"
+    ],
     "db": true
   },
   "fields": [
-    {"name": "site_title", "label": "Site name", "type": "text", "min": 1, "max": 100},
-    {"name": "admin_user", "label": "Admin username", "type": "text", "min": 3, "max": 60,
-     "pattern": "^[A-Za-z0-9_.-]+$", "help": "Letters, numbers, dot, dash and underscore only."},
-    {"name": "admin_pass", "label": "Admin password", "type": "password", "min": 10, "max": 64},
-    {"name": "admin_email", "label": "Admin email", "type": "email", "max": 100}
+    {
+      "name": "site_title",
+      "label": "Site name",
+      "type": "text",
+      "min": 1,
+      "max": 100
+    },
+    {
+      "name": "admin_user",
+      "label": "Admin username",
+      "type": "text",
+      "min": 3,
+      "max": 60,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "help": "Letters, numbers, dot, dash and underscore only."
+    },
+    {
+      "name": "admin_pass",
+      "label": "Admin password",
+      "type": "password",
+      "min": 10,
+      "max": 64
+    },
+    {
+      "name": "admin_email",
+      "label": "Admin email",
+      "type": "email",
+      "max": 100
+    }
   ],
   "setup": [
-    {"script": "install.php", "timeout": 900,
-     "env": ["target_dir", "site_url", "site_title", "admin_user", "admin_pass", "admin_email", "db_host", "db_name", "db_user", "db_pass"]}
+    {
+      "script": "install.php",
+      "timeout": 900,
+      "env": [
+        "target_dir",
+        "site_url",
+        "site_title",
+        "admin_user",
+        "admin_pass",
+        "admin_email",
+        "db_host",
+        "db_name",
+        "db_user",
+        "db_pass"
+      ]
+    }
   ],
   "remove": [],
-  "db_creds": {"file": "sites/default/settings.php", "format": "drupal"}
+  "db_creds": {
+    "file": "sites/default/settings.php",
+    "format": "drupal"
+  },
+  "keep": [
+    "sites/default/settings.php",
+    "sites/default/files"
+  ],
+  "upgrade": {
+    "script": "upgrade.php",
+    "timeout": 600
+  }
 }

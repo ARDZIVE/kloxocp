@@ -699,6 +699,11 @@ final class KloxoAppsWorker
 
                 return array('ok' => true) + $result;
             }
+            if (($job['action'] ?? '') === 'upgrade') {
+                $result = self::upgrade($job);
+
+                return array('ok' => true) + $result;
+            }
             $j = self::normalise($job);
             $result = self::execute($j, $state);
 
@@ -1228,6 +1233,106 @@ final class KloxoAppsWorker
         KloxoAppsPaths::rmTree($stage);
 
         return array('stamp' => $stamp);
+    }
+
+    /**
+     * Replace app files with a verified archive, then put the kept paths back.
+     *
+     * @param array<string,mixed> $job
+     * @return array<string,mixed>
+     */
+    private static function upgrade(array $job): array
+    {
+        $ctx = self::siteContext($job);
+        $id = self::jobId($job);
+        $archive = isset($job['archive']) && is_string($job['archive']) ? $job['archive'] : '';
+        $sha = isset($job['sha256']) && is_string($job['sha256']) ? $job['sha256'] : '';
+        $format = isset($job['format']) && is_string($job['format']) ? $job['format'] : '';
+        $strip = (int) ($job['strip'] ?? 0);
+        $max = (int) ($job['max_bytes'] ?? 0);
+        $php = isset($job['php_bin']) && is_string($job['php_bin']) ? $job['php_bin'] : '';
+        if (!KloxoAppsPaths::absoluteOk($archive) || !is_file($archive) || preg_match('/^[a-f0-9]{64}$/', $sha) !== 1
+            || !in_array($format, array('zip', 'tgz'), true) || $strip < 0 || $strip > 3 || $max < 1024
+            || !KloxoAppsPaths::absoluteOk($php) || !is_executable($php)) {
+            throw new KloxoAppsException('Invalid upgrade job.', 'bad_job');
+        }
+        $hash = @hash_file('sha256', $archive);
+        if (!is_string($hash) || !hash_equals($sha, $hash)) {
+            throw new KloxoAppsException('The downloaded file does not match its checksum.', 'checksum');
+        }
+        $keep = array();
+        foreach ((array) ($job['keep'] ?? array()) as $rel) {
+            if (!is_string($rel) || !KloxoAppsPaths::relativeOk($rel)) {
+                throw new KloxoAppsException('Invalid upgrade job: keep', 'bad_job');
+            }
+            $keep[] = $rel;
+        }
+
+        $stageRel = '.kloxo-apps/upgrade-' . $id;
+        $stage = $ctx['home'] . '/' . $stageRel;
+        if (is_dir($stage) || is_link($stage)) {
+            KloxoAppsPaths::rmTree($stage);
+        }
+        KloxoAppsPaths::mkdirBelow($ctx['home'], $stageRel . '/src', 0700);
+        KloxoAppsPaths::mkdirBelow($ctx['home'], $stageRel . '/old', 0700);
+        KloxoAppsArchive::extract($archive, $format, $stage . '/src', $strip, $max);
+
+        foreach ((array) scandir($ctx['target']) as $n) {
+            if ($n === '.' || $n === '..' || in_array($n, self::KEEP, true)) {
+                continue;
+            }
+            KloxoAppsPaths::moveTree($ctx['target'] . '/' . $n, $stage . '/old/' . $n);
+        }
+        foreach ((array) scandir($stage . '/src') as $n) {
+            if ($n === '.' || $n === '..') {
+                continue;
+            }
+            KloxoAppsPaths::moveTree($stage . '/src/' . $n, $ctx['target'] . '/' . $n);
+        }
+        foreach ($keep as $rel) {
+            $from = $stage . '/old/' . $rel;
+            $to = $ctx['target'] . '/' . $rel;
+            if (!file_exists($from) && !is_link($from)) {
+                continue;
+            }
+            if (is_link($from)) {
+                continue;
+            }
+            $parent = dirname($rel);
+            if ($parent !== '.' && $parent !== '') {
+                KloxoAppsPaths::mkdirBelow($ctx['target'], $parent, 0755);
+            }
+            if (file_exists($to) || is_link($to)) {
+                KloxoAppsPaths::rmTree($to);
+            }
+            KloxoAppsPaths::moveTree($from, $to);
+        }
+
+        $script = isset($job['upgrade_script']) && is_string($job['upgrade_script']) ? $job['upgrade_script'] : '';
+        if ($script !== '') {
+            $timeout = (int) ($job['upgrade_timeout'] ?? 300);
+            if ($timeout < 10 || $timeout > 1800 || strlen($script) > 1048576) {
+                throw new KloxoAppsException('Invalid upgrade job: script', 'bad_job');
+            }
+            $r = KloxoAppsProc::run(
+                array($php, '-d', 'display_errors=stderr', '--'),
+                array(
+                    'PATH' => '/usr/bin:/bin',
+                    'LC_ALL' => 'C',
+                    'HOME' => $ctx['home'],
+                    'KLOXO_TARGET_DIR' => $ctx['target'],
+                ),
+                $ctx['target'],
+                $timeout,
+                $script
+            );
+            if ($r['code'] !== 0) {
+                throw new KloxoAppsException('The app upgrade script failed.', 'upgrade_failed');
+            }
+        }
+        KloxoAppsPaths::rmTree($stage);
+
+        return array();
     }
 
     /**

@@ -24,24 +24,86 @@
   "requires": {
     "php_min": "8.3",
     "php_below": "8.5",
-    "extensions": ["curl", "gd", "iconv", "intl", "mbstring", "mysqli", "sodium", "xml", "zip"],
-    "recommended": ["soap", "opcache"],
+    "extensions": [
+      "curl",
+      "gd",
+      "iconv",
+      "intl",
+      "mbstring",
+      "mysqli",
+      "sodium",
+      "xml",
+      "zip"
+    ],
+    "recommended": [
+      "soap",
+      "opcache"
+    ],
     "db": true
   },
   "private_dir": true,
   "web_root": "public",
   "fields": [
-    {"name": "site_title", "label": "Site name", "type": "text", "min": 1, "max": 100},
-    {"name": "admin_user", "label": "Admin username", "type": "text", "min": 3, "max": 30,
-     "pattern": "^[a-z][a-z0-9_.@-]{2,29}$", "help": "Lowercase letters, numbers, dot, dash, underscore and @ only."},
-    {"name": "admin_pass", "label": "Admin password", "type": "password", "min": 8, "max": 64,
-     "help": "Moodle wants upper case, lower case, a digit and a symbol."},
-    {"name": "admin_email", "label": "Admin email", "type": "email", "max": 100}
+    {
+      "name": "site_title",
+      "label": "Site name",
+      "type": "text",
+      "min": 1,
+      "max": 100
+    },
+    {
+      "name": "admin_user",
+      "label": "Admin username",
+      "type": "text",
+      "min": 3,
+      "max": 30,
+      "pattern": "^[a-z][a-z0-9_.@-]{2,29}$",
+      "help": "Lowercase letters, numbers, dot, dash, underscore and @ only."
+    },
+    {
+      "name": "admin_pass",
+      "label": "Admin password",
+      "type": "password",
+      "min": 8,
+      "max": 64,
+      "help": "Moodle wants upper case, lower case, a digit and a symbol."
+    },
+    {
+      "name": "admin_email",
+      "label": "Admin email",
+      "type": "email",
+      "max": 100
+    }
   ],
   "setup": [
-    {"script": "install.php", "timeout": 1200,
-     "env": ["target_dir", "private_dir", "site_url", "site_title", "admin_user", "admin_pass", "admin_email", "db_host", "db_name", "db_user", "db_pass"]}
+    {
+      "script": "install.php",
+      "timeout": 1200,
+      "env": [
+        "target_dir",
+        "private_dir",
+        "site_url",
+        "site_title",
+        "admin_user",
+        "admin_pass",
+        "admin_email",
+        "db_host",
+        "db_name",
+        "db_user",
+        "db_pass"
+      ]
+    }
   ],
   "remove": [],
-  "db_creds": {"file": "config.php", "format": "moodle"}
+  "db_creds": {
+    "file": "config.php",
+    "format": "moodle"
+  },
+  "keep": [
+    "config.php"
+  ],
+  "upgrade": {
+    "script": "upgrade.php",
+    "timeout": 600
+  }
 }

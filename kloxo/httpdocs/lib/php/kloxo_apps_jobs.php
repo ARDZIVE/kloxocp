@@ -281,6 +281,16 @@ final class KloxoAppsJobs
     }
 
     /**
+     * Upgrade one installed app on $domain to the catalog version.
+     *
+     * @return array{ok:bool,stamp?:string,error?:string,code?:string}
+     */
+    public static function upgrade(string $domain, string $id): array
+    {
+        return self::manage($domain, $id, 'upgrade');
+    }
+
+    /**
      * @return array{ok:bool,stamp?:string,error?:string,code?:string}
      */
     private static function manage(string $domain, string $id, string $act): array
@@ -306,6 +316,8 @@ final class KloxoAppsJobs
             $deps = self::$installDeps;
             if ($act === 'backup') {
                 $got = KloxoApps::backup($id, $deps, $live);
+            } elseif ($act === 'upgrade') {
+                $got = KloxoApps::upgrade($id, $deps, $live);
             } else {
                 $got = KloxoApps::restoreBackup($id, '', $deps, $live);
             }

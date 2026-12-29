@@ -23,22 +23,84 @@
   },
   "requires": {
     "php_min": "8.3",
-    "extensions": ["mysqli", "json", "mbstring", "xml", "zlib", "gd", "intl"],
-    "recommended": ["zip", "curl", "sodium"],
+    "extensions": [
+      "mysqli",
+      "json",
+      "mbstring",
+      "xml",
+      "zlib",
+      "gd",
+      "intl"
+    ],
+    "recommended": [
+      "zip",
+      "curl",
+      "sodium"
+    ],
     "db": true
   },
   "fields": [
-    {"name": "site_title", "label": "Site name", "type": "text", "min": 1, "max": 100},
-    {"name": "admin_user", "label": "Admin username", "type": "text", "min": 3, "max": 30,
-     "pattern": "^[A-Za-z0-9_.-]+$", "help": "Letters, numbers, dot, dash and underscore only."},
-    {"name": "admin_pass", "label": "Admin password", "type": "password", "min": 12, "max": 64,
-     "help": "Joomla needs at least 12 characters."},
-    {"name": "admin_email", "label": "Admin email", "type": "email", "max": 100}
+    {
+      "name": "site_title",
+      "label": "Site name",
+      "type": "text",
+      "min": 1,
+      "max": 100
+    },
+    {
+      "name": "admin_user",
+      "label": "Admin username",
+      "type": "text",
+      "min": 3,
+      "max": 30,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "help": "Letters, numbers, dot, dash and underscore only."
+    },
+    {
+      "name": "admin_pass",
+      "label": "Admin password",
+      "type": "password",
+      "min": 12,
+      "max": 64,
+      "help": "Joomla needs at least 12 characters."
+    },
+    {
+      "name": "admin_email",
+      "label": "Admin email",
+      "type": "email",
+      "max": 100
+    }
   ],
   "setup": [
-    {"script": "install.php", "timeout": 600,
-     "env": ["target_dir", "site_title", "admin_user", "admin_pass", "admin_email", "db_host", "db_name", "db_user", "db_pass"]}
+    {
+      "script": "install.php",
+      "timeout": 600,
+      "env": [
+        "target_dir",
+        "site_title",
+        "admin_user",
+        "admin_pass",
+        "admin_email",
+        "db_host",
+        "db_name",
+        "db_user",
+        "db_pass"
+      ]
+    }
   ],
-  "remove": ["installation"],
-  "db_creds": {"file": "configuration.php", "format": "joomla"}
+  "remove": [
+    "installation"
+  ],
+  "db_creds": {
+    "file": "configuration.php",
+    "format": "joomla"
+  },
+  "keep": [
+    "configuration.php",
+    "images"
+  ],
+  "upgrade": {
+    "script": "upgrade.php",
+    "timeout": 600
+  }
 }

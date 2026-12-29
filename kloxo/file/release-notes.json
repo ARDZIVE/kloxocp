@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122932",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Apps: upgrade an installed app from a backup",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122931",
         "date": "2026-12-29",
         "items": [
