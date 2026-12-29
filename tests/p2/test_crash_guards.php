@@ -35,6 +35,7 @@ $lxserver = (string) file_get_contents($root . '/kloxo/httpdocs/lib/html/lxserve
 $lxlib = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/lxlib.php');
 $lxclass = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/lxclass.php');
 $linuxFs = (string) file_get_contents($root . '/kloxo/httpdocs/lib/html/linuxfslib.php');
+$remote = (string) file_get_contents($root . '/kloxo/httpdocs/lib/html/remotelib.php');
 
 // --- FPM hard caps ---
 if (str_contains($fpm, 'php_value[memory_limit] = 256M')
@@ -136,6 +137,13 @@ if ($bgFn !== ''
 	ok('lxshell_background refuses fork under panel FPM');
 } else {
 	bad('lxshell_background refuses fork under panel FPM');
+}
+
+if (str_contains($remote, "is_object(\$login) ? \$login->getThrow('no_socket_connect_to_server')")
+	&& !str_contains($remote, "throw new lxException(\$login->getThrow('no_socket_connect_to_server')")) {
+	ok('backend socket error does not call getThrow on a null login');
+} else {
+	bad('backend socket error does not call getThrow on a null login');
 }
 
 printf("\n%d passed, %d failed\n", $pass, $fail);

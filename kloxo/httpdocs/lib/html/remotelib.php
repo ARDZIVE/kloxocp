@@ -602,7 +602,8 @@ function send_to_some_stream_server($type, $size, $raddress, $var, $fd, $reexec 
 			$socket = @stream_socket_client("{$con}://{$rraddress}:{$port}", $errno, $errstr, $connectTimeout);
 		}
 		if ($socket <= 0) {
-			throw new lxException($login->getThrow('no_socket_connect_to_server'), '', $raddress);
+			$msg = is_object($login) ? $login->getThrow('no_socket_connect_to_server') : 'no_socket_connect_to_server';
+			throw new lxException($msg, '', $raddress);
 		}
 	}
 
@@ -627,8 +628,9 @@ function send_to_some_stream_server($type, $size, $raddress, $var, $fd, $reexec 
 			$meta = @stream_get_meta_data($socket);
 			if (is_array($meta) && !empty($meta['timed_out'])) {
 				fclose($socket);
+				$msg = is_object($login) ? $login->getThrow('no_socket_connect_to_server') : 'no_socket_connect_to_server';
 				throw new lxException(
-					$login->getThrow('no_socket_connect_to_server'),
+					$msg,
 					'',
 					$raddress . " (backend timed out after {$readTimeout}s)"
 				);
