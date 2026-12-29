@@ -3526,3 +3526,68 @@
 		start();
 	}
 })();
+
+/*
+ * The Modified column shows the date and the time to the minute.
+ * The full stamp, with seconds, stays on the cell title.
+ */
+(function () {
+	var painting = false;
+
+	function shortStamp(value) {
+		var raw = String(value || '').trim();
+		var hit = raw.match(/^(\d{4}[\/-]\d{1,2}[\/-]\d{1,2}[ T]\d{1,2}:\d{2}):\d{2}$/);
+		return hit ? hit[1].replace('T', ' ') : raw;
+	}
+
+	function paintCell(cell) {
+		var shown = String(cell.textContent || '').trim();
+		if (!shown) {
+			return;
+		}
+		var full = cell.getAttribute('data-kloxo-time') || '';
+		if (/^\d{4}[\/-]\d{1,2}[\/-]\d{1,2}/.test(shown) && shown !== shortStamp(shown)) {
+			full = shown;
+			cell.setAttribute('data-kloxo-time', full);
+		} else if (!full) {
+			full = shown;
+		}
+		var short = shortStamp(full);
+		if (cell.textContent !== short) {
+			cell.textContent = short;
+		}
+		if (full && cell.getAttribute('title') !== full) {
+			cell.setAttribute('title', full);
+		}
+		var row = cell.parentNode;
+		var meta = row && row.querySelector ? row.querySelector('.col-meta') : null;
+		if (meta && full && short !== full && meta.textContent.indexOf(full) !== -1) {
+			meta.textContent = meta.textContent.split(full).join(short);
+		}
+	}
+
+	function paintAll() {
+		if (painting) {
+			return;
+		}
+		painting = true;
+		var cells = document.querySelectorAll('.file-table td.col-time');
+		var i;
+		for (i = 0; i < cells.length; i++) {
+			paintCell(cells[i]);
+		}
+		painting = false;
+	}
+
+	function start() {
+		var observer = new MutationObserver(paintAll);
+		observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+		paintAll();
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', start);
+	} else {
+		start();
+	}
+})();

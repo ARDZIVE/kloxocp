@@ -219,20 +219,20 @@ body {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 22px;
-	height: 28px;
+	width: 18px;
+	height: 22px;
 	flex: none;
 }
 
 .file-table .file-icon .kloxo-fic {
 	display: block;
-	width: 22px;
-	height: 28px;
+	width: 18px;
+	height: 22px;
 }
 
 .file-table .file-icon .kloxo-fic-mark {
-	width: 20px;
-	height: 20px;
+	width: 16px;
+	height: 16px;
 	fill: none;
 	stroke: currentColor;
 	stroke-width: 1.8;
@@ -600,6 +600,11 @@ html.kloxo-tree-dragging * {
 	fill: currentColor;
 }
 
+.file-table .file-icon .kloxo-fa {
+	width: 14px;
+	height: 14px;
+}
+
 .row-menu .row-menu-icon .kloxo-fa {
 	color: #5b6578;
 }
@@ -794,6 +799,11 @@ html.kloxo-tree-dragging * {
 
 .file-table td.col-size {
 	font-size: 12px;
+}
+
+.file-table td.col-time {
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 560px) {

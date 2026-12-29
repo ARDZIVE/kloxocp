@@ -82,6 +82,11 @@
 	function svg(name, cls) {
 		return '<svg class="' + (cls || 'fm-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[name] || IC.file) + '</svg>';
 	}
+	function shortStamp(value) {
+		var raw = String(value || '').trim();
+		var hit = raw.match(/^(\d{4}[\/-]\d{1,2}[\/-]\d{1,2}[ T]\d{1,2}:\d{2}):\d{2}$/);
+		return hit ? hit[1].replace('T', ' ') : raw;
+	}
 	function hideSiblings(host, keep) {
 		Array.prototype.forEach.call(host.children, function (c) {
 			if (keep.indexOf(c) < 0 && c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE') { c.classList.add('fm-hide'); }
@@ -1764,7 +1769,10 @@
 				du.appendChild(txt('em', null, r.pct || ''));
 				row.appendChild(du);
 			}
-			row.appendChild(txt('span', 'fm-time', r.mtime || ''));
+			var stamp = shortStamp(r.mtime || '');
+			var timeCell = txt('span', 'fm-time', stamp);
+			if (r.mtime && stamp !== r.mtime) { timeCell.title = r.mtime; }
+			row.appendChild(timeCell);
 			row.appendChild(txt('span', 'fm-own', r.owner || ''));
 			var md;
 			if (r.permHref) {
