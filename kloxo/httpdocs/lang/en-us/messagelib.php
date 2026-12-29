@@ -403,9 +403,6 @@ $__information['updateform_preview_config_pre'] = "<p>Preview domain is a master
 	"<p>Then the <b>DNSless preview</b> will be redirected to domain.com.previewdomain.com.</p>".
 	"<p>If unsure, please leave this blank.</p>";
 
-$__information['updateform_stats_protect_pre'] = "<p>Stats page protection is the password that's used to protect the statistics page for your domain.</p>".
-	"<p>If set to null password, protection will be disabled, and you will be able to access the stats directly.</p>";
-
 $__information['updateform_installatron_pre'] = "<p>You have to logout of your current user, and then specifically login as this user ".
 	"to use Installatron for this particular account.</p>".
 	"<p>That is, Installatron is only available at present for the account that is directly logged in.</p>";

@@ -2169,6 +2169,10 @@ function do_updateform($object, $subaction)
 {
 	global $gbl, $sgbl, $login, $ghtml;
 
+	if (function_exists('kloxo_refuse_stats_protect')) {
+		kloxo_refuse_stats_protect($subaction);
+	}
+
 	$class = lget_class($object);
 	$parent = null;
 	try {
@@ -3926,6 +3930,9 @@ function lx_frm_inc()
 	}
 
 	$caction = $ghtml->frm_action;
+	if (function_exists('kloxo_refuse_stats_protect')) {
+		kloxo_refuse_stats_protect();
+	}
 //	$cgi_action = "__ac_desc_{$ghtml->frm_action}";
 	$cgi_action = "__ac_desc_{$caction}";
 

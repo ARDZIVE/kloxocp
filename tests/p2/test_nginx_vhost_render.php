@@ -94,6 +94,9 @@ $domainInput = array(
 $domainOut = getParseInlinePhp($domainTpl, $domainInput);
 check(is_string($domainOut) && kloxo_nginx_domain_conf_has_server($domainOut, 'example.com'),
 	'missing Unix account still renders a domain server block', substr((string) $domainOut, 0, 120));
+check(is_string($domainOut) && !str_contains($domainOut, 'stats.example.com')
+	&& !str_contains($domainOut, 'stats.conf') && !str_contains($domainOut, 'fcgiwrap'),
+	'rendered domain config has no stats.example.com AWStats vhost');
 check(!kloxo_nginx_domain_conf_has_server("### begin - web of 'example.com'\n", 'example.com'),
 	'comment-only domain config is not a server block');
 check(kloxo_nginx_body_is_default_site("<!doctype html><html><body><h1>Kloxo CP</h1><p>Default site.</p></body></html>"),
@@ -148,14 +151,15 @@ file_put_contents($globals . '/php-fpm_standard.conf', "# fpm\n");
 file_put_contents($globals . '/php-fpm_wildcards.conf', "# wild\n");
 file_put_contents($globals . '/php-fpm_standard_ssl.conf', "# fpm ssl\n");
 file_put_contents($globals . '/php-fpm_wildcards_ssl.conf', "# wild ssl\n");
-file_put_contents($globals . '/stats_awstats.conf', "# stats\n");
 putenv('KLOXO_NGINX_GLOBALS=' . $globals);
 putenv('KLOXO_ROOT=' . $tmp);
 kloxo_nginx_ensure_generated_globals($tmp);
 check(is_file($globals . '/listen_nonssl.conf') && str_contains((string) file_get_contents($globals . '/listen_nonssl.conf'), 'listen 80'),
 	'missing listen_nonssl.conf is copied from the front listen file');
-check(is_file($globals . '/stats.conf') && is_file($globals . '/switch_standard.conf'),
-	'missing stats.conf and switch_standard.conf are created');
+check(is_file($globals . '/switch_standard.conf'),
+	'missing switch_standard.conf is created');
+check(!is_file($globals . '/stats.conf'),
+	'heal does not create the old AWStats stats.conf');
 
 $pdo->exec('ALTER TABLE domain ADD COLUMN customer_name TEXT');
 $pdo->exec('ALTER TABLE domain ADD COLUMN docroot TEXT');

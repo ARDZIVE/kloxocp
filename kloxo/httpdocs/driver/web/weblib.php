@@ -400,7 +400,6 @@ class Web extends Lxdb
 	static $__acdesc_update_php_log = array("", "", "PHP_log");
 	static $__acdesc_update_error_log = array("", "", "error_log");
 	static $__acdesc_update_show_stats = array("", "", "show_stats");
-	static $__acdesc_update_stats_protect = array("", "", "stats_page_protection");
 	static $__acdesc_update_configure_misc = array("", "", "misc_config");
 	static $__acdesc_update_phpconfig = array("", "", "configure_php");
 	static $__acdesc_show = array("", "", "web");
@@ -1284,12 +1283,6 @@ class Web extends Lxdb
 
 		$domname = $this->nname;
 
-		// Protection for webstats.
-
-		$wsstring = "Stats not yet generated\n";
-
-		lfile_put_contents("{$web_home}/{$domname}/webstats/index.html", $wsstring);
-
 		lxfile_mkdir($user_home);
 
 		// Sort of hack.. Changes the domain.com/domain.com to domain.com/httpdocs.
@@ -1324,8 +1317,6 @@ class Web extends Lxdb
 			lxfile_symlink($user_home, "{$web_home}/{$this->nname}/httpdocs");
 		//	lxfile_symlink("{$web_home}/{$this->nname}/httpdocs", "{$web_home}/{$this->nname}/{$this->nname}");
 		}
-
-		self::createstatsConf($this->nname, $this->stats_username, $this->stats_password);
 
 		// MR -- must be running here!
 	//	$this->getAndUnzipSkeleton($this->__var_skelmachine, $this->__var_skelfile, "{$user_home}/");
@@ -1910,9 +1901,6 @@ class Web extends Lxdb
 			case 'clickinstall':
 				$alist['property'][] = "a=show&sa=clickinstall";
 				break;
-			case 'stats_protect':
-				$alist['property'][] = "a=updateform&sa=stats_protect";
-				break;
 			case 'statsconfig':
 				$alist['property'][] = "a=updateform&sa=statsconfig";
 				break;
@@ -2233,6 +2221,10 @@ class Web extends Lxdb
 
 		$driverapp = $gbl->getSyncClass(null, $this->__readserver, 'web');
 
+		if ($subaction === 'stats_protect') {
+			throw new lxException('This page has been removed.', '');
+		}
+
 		switch ($subaction) {
 			case "phpinfo":
 				$gbl->__this_redirect = $ghtml->getFullUrl('a=show&sa=phpinfo');
@@ -2298,18 +2290,6 @@ class Web extends Lxdb
 
 			case "lighty_rewrite":
 				$vlist['text_lighty_rewrite'] = null;
-				$vlist['__v_updateall_button'] = array();
-
-				return $vlist;
-
-			case "stats_protect":
-				if ($this->stats_username === $this->nname) {
-					$vlist['stats_username'] = array('M', $this->stats_username);
-				} else {
-					$vlist['stats_username'] = null;
-				}
-
-				$vlist['stats_password'] = null;
 				$vlist['__v_updateall_button'] = array();
 
 				return $vlist;
@@ -2529,30 +2509,6 @@ class Web extends Lxdb
 
 				return lx_array_keys($iplist);
 		}
-	}
-
-	function doStatsPageProtection()
-	{
-		$filename = $this->getStatsProtectFileName();
-		$dir = dirname($filename);
-		$owner = "{$this->username}:apache";
-
-		$password = kloxo_htpasswd_hash($this->stats_password); // security Y7
-		$content = "{$this->stats_username}:$password\n";
-
-		lxuser_mkdir($owner, $dir);
-		lxfile_generic_chmod($dir, '750');
-		lxuser_put_contents($owner, $filename, $content);
-		lxfile_generic_chmod($filename, '750');
-	}
-
-	function getStatsProtectFileName()
-	{
-		global $sgbl;
-		$dir = "{$sgbl->__path_httpd_root}/{$this->nname}/__dirprotect";
-		$filename = "$dir/__stats";
-
-		return $filename;
 	}
 
 	// MR change  input format

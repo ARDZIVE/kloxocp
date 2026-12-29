@@ -878,10 +878,6 @@ class Domaind extends DomainBase
 		$ftpuser->password = kloxo_password_hash($this->realpass); // security Y7
 		$mmail->remotelocalflag = 'local';
 
-		$web->stats_username = $this->nname;
-		// MR -- stats always protected by default
-		$web->stats_password = randomString(8);
-
 		// Gotta Add postmaster...
 		$mailaccount = new Mailaccount($this->__masterserver, $this->__readserver, "postmaster@$this->nname");
 		$mailaccount->initThisdef();
@@ -1629,7 +1625,6 @@ class Domaind extends DomainBase
 
 		$alist['__title_domain_log'] = (is_object($login) && method_exists($login, 'getKeywordUc'))
 			? $login->getKeywordUc('trafficandlog') : 'Trafficandlog';
-		$alist['__v_dialog_stat'] = "n=web&a=updateform&sa=stats_protect";
 		$tmpurl = "n=web&a=show&l[class]=ffile&l[nname]=__lx_error_log";
 		$alist[] = create_simpleObject(array('url' => "$tmpurl", 'purl' => "o=web&a=updateform&sa=error_log", 'target' => "", '__internal' => true));
 		$tmpurl = "n=web&a=show&l[class]=ffile&l[nname]=__lx_access_log";
@@ -1935,7 +1930,6 @@ class Domaind extends DomainBase
 	//	$alist['__title_web'] = $this->getTitleWithSync('web');
 
 		$alist['__title_log'] = $login->getKeywordUc('trafficandlog');
-		$alist[] = "n=web&a=updateform&sa=stats_protect";
 		$tmpurl = "n=web&a=show&l[class]=ffile&l[nname]=__lx_error_log";
 		$alist[] = create_simpleObject(array('url' => "$tmpurl", 'purl' => "o=web&a=updateform&sa=error_log", 
 				'target' => "", '__internal' => true));
@@ -1943,8 +1937,7 @@ class Domaind extends DomainBase
 		$alist[] = create_simpleObject(array('url' => "$tmpurl", 'purl' => "o=web&a=updateform&sa=access_log", 
 				'target' => "", '__internal' => true));
 
-		$alist[] = create_simpleObject(array('url' => "http://nname/stats/", 'purl' => 'a=updateform&sa=show_stats', 
-				'target' => "target='_blank'"));
+		$alist[] = "n=web&a=show&sa=stats";
 		$alist[] = "n=web&a=graph&sa=webtraffic";
 		$alist[] = 'a=list&c=domaintraffichistory';
 		$alist[] = "n=web&a=list&c=weblastvisit";

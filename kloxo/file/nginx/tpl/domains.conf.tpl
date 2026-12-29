@@ -51,19 +51,8 @@ if (($webcache === 'none') || (!$webcache)) {
 	$ports[] = '8444';
 }
 
-$statsapp = $stats['app'];
-
-$statsprotect = ($stats['protect']) ? true : false;
-
 $disabledocroot = "/home/kloxo/httpd/disable";
 $cpdocroot = "/home/kloxo/httpd/cp";
-
-if ($statsapp === 'webalizer') {
-	$statsdocroot = "/home/httpd/{$domainname}/webstats";
-} else {
-	$statsdocroot_base = "/home/kloxo/httpd/awstats/wwwroot";
-	$statsdocroot = "{$statsdocroot_base}/cgi-bin";
-}
 
 $globalspath = "/opt/configs/nginx/conf/globals";
 
@@ -232,7 +221,7 @@ if (intval($static_files_expire) > -1) {
 }
 
 if ($disabled) {
-	$cpdocroot = $statsdocroot = $webmaildocroot = $webdocroot = $disabledocroot;
+	$cpdocroot = $webmaildocroot = $webdocroot = $disabledocroot;
 }
 
 foreach ($certnamelist as $ip => $certname) {
@@ -289,68 +278,6 @@ server {
 	set $var_phpsock '<?=$defaultSock;?>';
 
 	include '<?=getLinkCustomfile($globalspath, "php-fpm_standard{$switches[$count]}.conf");?>';
-}
-
-
-## stats for '<?=$domainname;?>'
-server {
-	#disable_symlinks if_not_owner;
-
-	include '<?=getLinkCustomfile($globalspath, "{$listen}.conf");?>';
-
-	include '<?=$gzip_base_conf;?>';
-
-<?=$general_header_text;?>
-
-<?php
-		if ($count !== 0) {
-?>
-
-	include '<?=$ssl_base_conf;?>';
-
-	ssl_certificate <?=$certname;?>.pem;
-	ssl_certificate_key <?=$certname;?>.key;
-<?php
-			if (file_exists("{$certname}.ca")) {
-?>
-	ssl_trusted_certificate <?=$certname;?>.ca;
-
-<?=$https_header_text;?>
-
-<?php
-			}
-		}
-?>
-
-	server_name stats.<?=$domainname;?>;
-
-	include '<?=$acmechallenge_conf;?>';
-
-	index <?=$indexorder;?>;
-
-	set $var_domain 'stats.<?=$domainname;?>';
-	set $var_rootdir '<?=$statsdocroot;?>';
-
-	root $var_rootdir;
-
-	set $var_user 'apache';
-	set $var_fpmport '<?=$fpmportapache;?>';
-	set $var_phpselected 'php';
-	set $var_phpsock '<?=$defaultSock;?>';
-<?php
-		if ($enablestats) {
-?>
-
-	include '<?=getLinkCustomfile($globalspath, "stats.conf");?>';
-<?php
-			if ($statsprotect) {
-?>
-
-	include '<?=getLinkCustomfile($globalspath, "dirprotect_stats.conf");?>';
-<?php
-			}
-		}
-?>
 }
 
 
@@ -622,17 +549,14 @@ server {
 
 <?php
 		if ($enablestats) {
-		// MR - bug for nginx where error if using 'include stats_log.conf' (use $var_domain)
+		// In-panel Visitor Stats reads /var/log/kloxo/domains; custom_log stays for the Access Log page.
 ?>
 
-	#include '<?=getLinkCustomfile($globalspath, "stats_log.conf");?>';
 	# Modern Kloxo CP stats (kloxo-stats → stats.sqlite) plus legacy custom_log.
 	access_log /var/log/kloxo/domains/<?=$domainname;?>/access.log main;
 	access_log /home/httpd/<?=$domainname;?>/stats/<?=$domainname;?>-custom_log main;
 	error_log /var/log/kloxo/domains/<?=$domainname;?>/error.log error;
 	error_log /home/httpd/<?=$domainname;?>/stats/<?=$domainname;?>-error_log error;
-
-	rewrite ^/stats(/|) <?=$protocol;?>stats.$var_domain/ permanent;
 <?php
 		}
 

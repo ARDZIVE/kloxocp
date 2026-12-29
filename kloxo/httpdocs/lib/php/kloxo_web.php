@@ -288,7 +288,7 @@ function kloxo_nginx_globals_dir(): string
 }
 
 /**
- * Domain vhosts include listen_nonssl.conf, stats.conf and switch_standard.conf.
+ * Domain vhosts include listen_nonssl.conf and switch_standard.conf.
  * Those names are copies made by the defaults template. Create any missing copy
  * so nginx -t can load the domain configs.
  */
@@ -311,7 +311,6 @@ function kloxo_nginx_ensure_generated_globals(?string $root = null): void
 		'switch_wildcards' => 'php-fpm_wildcards',
 		'switch_standard_ssl' => 'php-fpm_standard_ssl',
 		'switch_wildcards_ssl' => 'php-fpm_wildcards_ssl',
-		'stats' => 'stats_awstats',
 	);
 	foreach ($map as $dest => $src) {
 		$to = $dir . '/' . $dest . '.conf';

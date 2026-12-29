@@ -127,12 +127,6 @@ if ($reverseproxy) {
 		'php-fpm_standard_ssl' => 'switch_standard_ssl', 'php-fpm_wildcards_ssl' => 'switch_wildcards_ssl');
 }
 
-if ($stats['app'] === 'webalizer') {
-	$confs = array_merge($confs, array('stats_webalizer' => 'stats'));
-} else {
-	$confs = array_merge($confs, array('stats_awstats' => 'stats'));
-}
-
 if (($webcache === 'none') || (!$webcache)) {
 	$http2 = function_exists('kloxo_nginx_has_http2') && kloxo_nginx_has_http2();
 

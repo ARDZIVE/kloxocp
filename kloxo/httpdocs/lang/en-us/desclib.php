@@ -1317,7 +1317,6 @@ $__description["stats_configuration"] = array("Domain Processed Log");
 $__description["access_log"] = array("Access Log");
 $__description["PHP_log"] = array("PHP Log");
 $__description["error_log"] = array("Error Log");
-$__description["stats_page_protection"] = array("Stats Page Protection");
 $__description["misc_config"] = array("WWW / HTTPS Redirect");
 $__description["configure_php"] = array("PHP Configure");
 $__description["web_traffic"] = array("Web Traffic");

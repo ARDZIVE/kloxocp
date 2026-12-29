@@ -1,7 +1,0 @@
-#!/bin/bash
-
-# release on Kloxo CP 7.0.0
-# by mustafa.ramadhan@lxcenter.org
-
-. /script/directory
-lxphp.exe ../bin/misc/fixdnsaddstatsrecord.php $*

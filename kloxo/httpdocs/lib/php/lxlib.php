@@ -1712,6 +1712,18 @@ function kloxo_refuse_removed_page($class)
 	}
 }
 
+function kloxo_refuse_stats_protect($subaction = null)
+{
+	$sa = strtolower(trim((string) $subaction));
+	if ($sa === '' && isset($GLOBALS['ghtml']) && is_object($GLOBALS['ghtml'])
+		&& isset($GLOBALS['ghtml']->frm_subaction)) {
+		$sa = strtolower(trim((string) $GLOBALS['ghtml']->frm_subaction));
+	}
+	if ($sa === 'stats_protect') {
+		throw new lxException('This page has been removed.', '');
+	}
+}
+
 function kloxo_skip_find_class($class)
 {
 	$c = strtolower((string)$class);

@@ -39,6 +39,9 @@ abstract class DomainCore extends Lxclient
 
 	function updateform($subaction, $param)
 	{
+		if (function_exists('kloxo_refuse_stats_protect')) {
+			kloxo_refuse_stats_protect($subaction);
+		}
 		switch ($subaction) {
 			case "ddatabasepserver":
 				if ($this->isLogin()) {

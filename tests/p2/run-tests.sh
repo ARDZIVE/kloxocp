@@ -306,6 +306,11 @@ if php "$HERE/test_no_domaindefault.php"; then
 else
   bad "test_no_domaindefault.php"
 fi
+if php "$HERE/test_no_stats_awstats.php"; then
+  ok "test_no_stats_awstats.php"
+else
+  bad "test_no_stats_awstats.php"
+fi
 if php "$HERE/test_login_atlas_only.php"; then
   ok "test_login_atlas_only.php"
 else

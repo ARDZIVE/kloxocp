@@ -264,7 +264,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122821**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122901**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -788,6 +788,13 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Leftover `domaindefault` table stays for schema compatibility.
     `tests/p2/test_no_domaindefault.php`. Live Home / Other menu after deploy
     is **UNVERIFIED**.
+    **Stats Page Protection** and **stats.&lt;domain&gt;** are **removed**:
+    in-panel Visitor Stats replaced AWStats. The old stats vhost pointed at
+    AWStats and fcgiwrap, which the installer does not install, and the
+    password form wrote an htpasswd file for that page. Domain Home still
+    opens Visitor Stats. A typed-in Stats Page Protection URL answers
+    "This page has been removed." `tests/p2/test_no_stats_awstats.php`.
+    Live nginx vhosts after deploy are **UNVERIFIED**.
     Security has a **UFW Firewall** tile (`a=show&o=ufwfirewall`).
     `install.sh` **enables UFW by default** (`enable_ufw` /
     `KloxoUfw::enable`, panel ports first). When inactive, show offers an
@@ -913,7 +920,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     nginx accepted it and every Host stayed on `/home/kloxo/httpd/default`.
     The template now keeps the server blocks, and a domain conf without
     `server_name` is not installed. Domain vhosts include generated copies
-    (`listen_nonssl.conf`, `stats.conf`, `switch_standard.conf`); the heal
+    (`listen_nonssl.conf`, `switch_standard.conf`); the heal
     creates any missing copy, and if a panel domain still has no server block
     it writes a direct vhost for that domain. The Apache domain template is
     rendered by the same parser and must not use `include_once` or
@@ -1102,7 +1109,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122821 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122901 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1815,7 +1822,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122821**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122901**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

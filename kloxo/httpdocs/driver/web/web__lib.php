@@ -1172,8 +1172,6 @@ class web__ extends lxDriverClass
 	*/
 		$prot = ($this->main->stats_password) ? $this->main->stats_password : null;
 
-		web::createstatsConf($this->getDomainname(), $this->main->stats_username, $this->main->stats_password);
-
 		return array('app' => $prog, 'protect' => $prot);
 	}
 
@@ -1595,8 +1593,6 @@ class web__ extends lxDriverClass
 	function dbactionAdd()
 	{
 		$this->addDomain();
-
-		$this->main->doStatsPageProtection();
 	}
 
 	function dbactionDelete()
@@ -1642,12 +1638,6 @@ class web__ extends lxDriverClass
 		$this->fixDomainSSLPath();
 
 		$this->createConfFile();
-
-		if (!file_exists("{$hroot}/{$domname}/webstats")) {
-			lxfile_mkdir("{$hroot}/{$domname}/webstats");
-		}
-
-		web::createstatsConf($domname, $this->main->stats_username, $this->main->stats_password);
 
 		$this->main->createPhpInfo();
 
@@ -1708,7 +1698,6 @@ class web__ extends lxDriverClass
 		} else {
 			switch ($subaction) {
 				case "full_update":
-					$this->main->doStatsPageProtection();
 					$this->fullUpdate();
 					break;
 
@@ -1772,9 +1761,7 @@ class web__ extends lxDriverClass
 					break;
 
 				case "stats_protect":
-					$this->main->doStatsPageProtection();
-					$this->createConfFile();
-					break;
+					throw new lxException('This page has been removed.', '');
 
 				case "default_domain":
 					$this->main->setupDefaultDomain();
