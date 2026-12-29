@@ -3708,7 +3708,7 @@ class HtmlLib
 					);
 				} elseif (csa($pname, '_lxfa:')) {
 					$icon = '';
-					if (preg_match('/^_lxfa:([a-z0-9]+(?:-[a-z0-9]+)*):$/', (string) $pname, $m)
+					if (preg_match('/^_lxfa:((?:(?:regular|brands|lucide|tabler|tablerfilled|bootstrap):)?[a-z0-9]+(?:-[a-z0-9]+)*):$/', (string) $pname, $m)
 						&& class_exists('KloxoCustomIcon', false)) {
 						$icon = KloxoCustomIcon::clean($m[1]);
 					}

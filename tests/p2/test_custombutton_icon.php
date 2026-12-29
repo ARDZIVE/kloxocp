@@ -36,8 +36,14 @@ check(KloxoCustomIcon::clean('../heart') === '', 'a path is refused');
 check(KloxoCustomIcon::clean('heart.svg') === '', 'a file name is refused');
 check(KloxoCustomIcon::clean('not-a-real-icon-zz') === '', 'an unknown name is refused');
 check(KloxoCustomIcon::clean(['heart']) === '', 'a non-string is refused');
-check(count(KloxoCustomIcon::names()) >= 2000, 'the solid set has the full Font Awesome list');
+check(count(KloxoCustomIcon::names()) >= 12000, 'the picker lists the bundled free SVG sets');
 check(is_file(KloxoCustomIcon::dir() . '/heart.svg'), 'heart.svg is on disk');
+check(KloxoCustomIcon::clean('lucide:house') === 'lucide:house', 'a Lucide icon is accepted');
+check(KloxoCustomIcon::clean('tabler:home') === 'tabler:home', 'a Tabler icon is accepted');
+check(KloxoCustomIcon::clean('bootstrap:house') === 'bootstrap:house', 'a Bootstrap icon is accepted');
+check(KloxoCustomIcon::clean('brands:wordpress') === 'brands:wordpress', 'a Font Awesome brand icon is accepted');
+check(str_contains(KloxoCustomIcon::src('lucide:house'), '/theme/icons/lucide/house.svg'), 'a prefixed icon points at its own folder');
+check(KloxoCustomIcon::clean('other:house') === '', 'an unknown icon set is refused');
 
 $kept = KloxoCustomIcon::applyParam(['icon' => 'heart', 'url' => 'http://example.test']);
 check(($kept['icon'] ?? '') === 'heart', 'a chosen icon is kept');

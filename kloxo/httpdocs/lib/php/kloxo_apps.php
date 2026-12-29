@@ -669,7 +669,15 @@ final class KloxoApps
                 'screenshots' => self::screenshots($m),
             );
         }
-        usort($out, static fn(array $a, array $b): int => strcasecmp((string) $a['name'], (string) $b['name']));
+        usort($out, static function (array $a, array $b): int {
+            $aw = ((string) ($a['id'] ?? '')) === 'wordpress';
+            $bw = ((string) ($b['id'] ?? '')) === 'wordpress';
+            if ($aw !== $bw) {
+                return $aw ? -1 : 1;
+            }
+
+            return strcasecmp((string) $a['name'], (string) $b['name']);
+        });
 
         return $out;
     }

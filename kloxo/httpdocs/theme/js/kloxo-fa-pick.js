@@ -1,6 +1,7 @@
 /*
- * Searchable Font Awesome icon list for the Custom Button add and update forms.
- * Icon names come from the JSON island printed with the form. A click writes the
+ * Searchable icon list for the Custom Button add and update forms.
+ * Icon names come from the JSON island printed with the form. A bare name is a
+ * Font Awesome solid icon. Other sets are stored as set:name. A click writes the
  * chosen name into the form field. Nothing is inserted as HTML.
  */
 (function (win, doc) {
@@ -11,6 +12,7 @@
 	}
 
 	var LIMIT = 120;
+	var NAME = /^(?:(regular|brands|lucide|tabler|tablerfilled|bootstrap):)?[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 	function namesOf(root) {
 		var node = root.querySelector('.kloxo-fa-pick-names');
@@ -23,12 +25,26 @@
 		}
 	}
 
+	function srcOf(name) {
+		var set = 'solid';
+		var icon = name;
+		var cut = name.indexOf(':');
+		if (cut > 0) {
+			set = name.slice(0, cut);
+			icon = name.slice(cut + 1);
+		}
+		if (set === 'solid' || set === 'regular' || set === 'brands') {
+			return '/theme/fontawesome/svgs/' + set + '/' + icon + '.svg';
+		}
+		return '/theme/icons/' + set + '/' + icon + '.svg';
+	}
+
 	function paint(preview, name) {
 		preview.textContent = '';
-		if (!name) { return; }
+		if (!name || !NAME.test(name)) { return; }
 		var g = doc.createElement('span');
 		g.className = 'kloxo-custom-fa';
-		g.style.setProperty('--fa', 'url(/theme/fontawesome/svgs/solid/' + name + '.svg)');
+		g.style.setProperty('--fa', 'url(' + srcOf(name) + ')');
 		g.style.width = '28px';
 		g.style.height = '28px';
 		preview.appendChild(g);
@@ -64,7 +80,7 @@
 			var i, name;
 			for (i = 0; i < names.length; i++) {
 				name = String(names[i] || '');
-				if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) { continue; }
+				if (!NAME.test(name)) { continue; }
 				if (query === '' || name.indexOf(query) !== -1) { hits.push(name); }
 			}
 			var shown = hits.slice(0, LIMIT);
@@ -81,7 +97,7 @@
 				btn.setAttribute('aria-selected', name === value.value ? 'true' : 'false');
 				var g = doc.createElement('span');
 				g.className = 'kloxo-custom-fa';
-				g.style.setProperty('--fa', 'url(/theme/fontawesome/svgs/solid/' + name + '.svg)');
+				g.style.setProperty('--fa', 'url(' + srcOf(name) + ')');
 				btn.appendChild(g);
 				btn.addEventListener('click', function (ev) {
 					var picked = ev.currentTarget.getAttribute('data-name') || '';

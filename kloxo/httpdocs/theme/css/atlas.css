@@ -1614,7 +1614,7 @@ body.atlas button.kloxo-copyfield-btn {
 body.atlas button.kloxo-copyfield-btn:hover { background: var(--btn-ghost-hover) !important; color: var(--ink) !important; }
 body.atlas button.kloxo-copyfield-btn:focus-visible { outline: 0; box-shadow: var(--focus-ring) !important; }
 body.atlas button.kloxo-copyfield-btn svg { display: block; }
-.kloxo-custom-fa {
+body.atlas .kloxo-custom-fa {
 	display: inline-block; flex: none; vertical-align: middle;
 	background-color: currentColor;
 	-webkit-mask: var(--fa) center / contain no-repeat;

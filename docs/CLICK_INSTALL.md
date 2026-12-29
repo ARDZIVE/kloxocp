@@ -34,6 +34,10 @@ A weekly cron job (`kloxo/file/cron/kloxo-app-updates`) writes `log/apps-updates
 upstream versions are shown for review. The job does not change a pinned manifest and does not
 upgrade an installed app.
 
+WordPress is listed first. The catalog also includes Grav 2.2.48, a flat-file CMS with no database.
+Grav setup writes the site title and the first admin account. A local PHP run of that setup
+answered the home page and issued an admin API token; a live Ubuntu install is UNVERIFIED.
+
 Live install, remove, backup, upgrade and clone on Ubuntu are UNVERIFIED. The behaviour above is
 covered by `tests/p2/test_apps.php` and `tests/p2/test_apps_jobs.php` with fake databases and
 local archives.

@@ -1,0 +1,104 @@
+{
+  "id": "grav",
+  "name": "Grav",
+  "category": "cms",
+  "version": "2.2.48",
+  "description": "A flat-file CMS with an admin panel. No database needed.",
+  "homepage": "https://getgrav.org/",
+  "license": "MIT",
+  "icon": "grav",
+  "admin_path": "admin",
+  "screenshots": [
+    "The start page of a new Grav site",
+    "A content page in the default theme",
+    "The admin sign-in page"
+  ],
+  "download": {
+    "url": "https://getgrav.org/download/core/grav-admin/2.2.48",
+    "sha256": "f31309f217b042c85db563cd0c0cb47cd42db5f3a066422952902b18c2a82e5a",
+    "format": "zip",
+    "strip": 1,
+    "max_bytes": 52428800,
+    "unpacked_max_bytes": 209715200
+  },
+  "requires": {
+    "php_min": "8.3",
+    "extensions": [
+      "json",
+      "openssl",
+      "curl",
+      "zip",
+      "gd"
+    ],
+    "recommended": [
+      "fileinfo",
+      "xml",
+      "mbstring"
+    ],
+    "db": false
+  },
+  "private_dir": false,
+  "fields": [
+    {
+      "name": "site_title",
+      "label": "Site title",
+      "type": "text",
+      "min": 1,
+      "max": 100
+    },
+    {
+      "name": "admin_user",
+      "label": "Admin username",
+      "type": "text",
+      "min": 3,
+      "max": 30,
+      "pattern": "^[a-z][a-z0-9._-]{2,29}$",
+      "help": "Lowercase letters, numbers, dot, dash and underscore. Start with a letter."
+    },
+    {
+      "name": "admin_pass",
+      "label": "Admin password",
+      "type": "password",
+      "min": 10,
+      "max": 64
+    },
+    {
+      "name": "admin_email",
+      "label": "Admin email",
+      "type": "email",
+      "max": 100
+    }
+  ],
+  "setup": [
+    {
+      "script": "install.php",
+      "timeout": 120,
+      "env": [
+        "target_dir",
+        "site_title",
+        "admin_user",
+        "admin_pass",
+        "admin_email"
+      ]
+    }
+  ],
+  "keep": [
+    "user/pages",
+    "user/accounts",
+    "user/config",
+    "user/images",
+    "user/data"
+  ],
+  "upgrade": {
+    "script": "upgrade.php",
+    "timeout": 600
+  },
+  "clone": {
+    "script": "clone.php",
+    "timeout": 180
+  },
+  "updates": {
+    "url": "https://getgrav.org/downloads",
+    "pattern": "grav-admin/([0-9]+\\.[0-9]+\\.[0-9]+)"
+  }
+}

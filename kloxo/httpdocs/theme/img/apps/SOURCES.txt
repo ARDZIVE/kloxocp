@@ -6,7 +6,7 @@ Application logos (logo.svg), used on Domain Home and the Click Install cards:
 wordpress, joomla, drupal, phpbb, nextcloud, matomo: Simple Icons 11.15.0
   (https://github.com/simple-icons/simple-icons), CC0 1.0. The marks themselves
   remain trademarks of the respective projects.
-prestashop, moodle: Simple Icons (https://github.com/simple-icons/simple-icons),
+prestashop, moodle, grav: Simple Icons (https://github.com/simple-icons/simple-icons),
   CC0 1.0. The marks themselves remain trademarks of the respective projects.
 mediawiki/logo.svg: MediaWiki-2020-icon.svg, Wikimedia Commons,
   https://commons.wikimedia.org/wiki/File:MediaWiki-2020-icon.svg
@@ -50,3 +50,6 @@ prestashop/3.jpg  Screenshot 1-Indon.png  |  GPL  |  Yelquin  |  https://commons
 moodle/1.jpg  Moodle 3.5 CAT demo.png  |  CC BY-SA 4.0  |  WikiPrisma  |  https://commons.wikimedia.org/wiki/File:Moodle_3.5_CAT_demo.png
 moodle/2.jpg  Moodle 2.0 on Firefox 4.0.png  |  GPL  |  Peter Kealey  |  https://commons.wikimedia.org/wiki/File:Moodle_2.0_on_Firefox_4.0.png
 moodle/3.jpg  Moodle-v2.0-comments-box.png  |  Public domain  |  Wikimedia Commons  |  https://commons.wikimedia.org/wiki/File:Moodle-v2.0-comments-box.png
+grav/1.jpg  Grav 2.2.48 start page after Apps setup  |  MIT  |  Kloxo CP contributors  |  screenshot of the installed Grav package
+grav/2.jpg  Grav 2.2.48 Typography page  |  MIT  |  Kloxo CP contributors  |  screenshot of the installed Grav package
+grav/3.jpg  Grav 2.2.48 Admin sign-in  |  MIT  |  Kloxo CP contributors  |  screenshot of the installed Grav package

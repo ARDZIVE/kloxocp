@@ -168,6 +168,9 @@ check(!str_contains($js, "mkIconBtn('bell'") && !str_contains($js, 'bell:'), 'to
 
 $icn = (string) file_get_contents($doc . '/theme/js/atlas-icons.js');
 check(str_contains($icn, "'all clients': 'Clients'") && str_contains($icn, "'all domains': 'Default Domain'") && str_contains($icn, "'all mail accounts'") && str_contains($icn, "'all databases': 'MySQL Databases'") && str_contains((string) file_get_contents($doc . '/theme/js/atlas-home.js'), 'tool-svg tool-svg-fb'), 'menu-only entries (All Clients, All Domains, All Mail ...) borrow a tool icon; unknown labels get a visible fallback icon');
+$homeJsNow = (string) file_get_contents($doc . '/theme/js/atlas-home.js');
+check(str_contains($homeJsNow, "stats: 'chart'") && str_contains($homeJsNow, "web: 'window'") && str_contains($homeJsNow, "mail: 'mail'") && str_contains($homeJsNow, "apps: 'download'") && str_contains($homeJsNow, "extra: 'spark'"), 'Domain Home sections each have their own icon');
+check(str_contains($icn, "TI['Error Log']") && str_contains($icn, "TI['Access Log']") && str_contains($icn, "TI['Mail Accounts']") && str_contains($icn, "TI['Manage DNS']") && str_contains($icn, "TI['Web Basics']") && strpos($icn, "TI['Error Log']") < strpos($icn, 'var LOOKUP'), 'Domain Home items each have their own icon, registered before the label lookup');
 
 check(str_contains($js, 'function portalToasts()') && str_contains($js, ".div_fixed_top #div_cfstatus") && str_contains($js, 'try { portalToasts(); }'), 'Status/live toasts are moved from the backdrop-filter top bar to <body> (a fixed child of the bar was laid out above the screen)');
 check(str_contains($css, '.kloxo-toast-close') && str_contains($css, 'body.atlas #kloxo-update-toast button.kloxo-toast-close') && str_contains($css, 'color: var(--toast-ink)'), 'update toast Close uses the toast text colour, not the dark generic button ink');

@@ -117,8 +117,8 @@ foreach (array('kloxo_apps.php', 'kloxo_apps_worker.php') as $f) {
 $cat = $root . '/kloxo/file/apps';
 $ids = array_map('basename', glob($cat . '/*', GLOB_ONLYDIR) ?: array());
 check('catalog has wordpress and dokuwiki', in_array('wordpress', $ids, true) && in_array('dokuwiki', $ids, true));
-$more = array('phpbb', 'joomla', 'mediawiki', 'nextcloud', 'drupal', 'matomo', 'prestashop', 'moodle');
-check('catalog has the eight added apps', array_diff($more, $ids) === array(), implode(',', array_diff($more, $ids)));
+$more = array('phpbb', 'joomla', 'mediawiki', 'nextcloud', 'drupal', 'matomo', 'prestashop', 'moodle', 'grav');
+check('catalog has the added apps', array_diff($more, $ids) === array(), implode(',', array_diff($more, $ids)));
 /** Real (non-string) uses of argv in a PHP file: a setup script must not read secrets from it. */
 $argvUse = static function (string $src): bool {
 	$t = token_get_all($src);
@@ -155,6 +155,8 @@ $errors = array();
 $list = KloxoApps::catalog($errors);
 check('real catalog loads with no broken manifest', $errors === array(), json_encode($errors) ?: '');
 check('catalog lists WordPress and DokuWiki', count(array_filter($list, static fn($a) => in_array($a['id'], array('wordpress', 'dokuwiki'), true))) === 2);
+check('WordPress is the first app in the catalog', ($list[0]['id'] ?? '') === 'wordpress');
+check('catalog lists Grav', count(array_filter($list, static fn($a) => ($a['id'] ?? '') === 'grav')) === 1);
 foreach ($ids as $id) {
 	$m = KloxoApps::manifest($id);
 	foreach ($m['setup'] as $step) {
@@ -1061,7 +1063,14 @@ foreach ($cat as $a) {
 $src = (string) file_get_contents($root . '/kloxo/httpdocs/theme/img/apps/SOURCES.txt');
 foreach ($cat as $a) {
 	foreach ($a['screenshots'] as $s) {
-		check('SOURCES.txt credits ' . substr($s['src'], strlen('/theme/img/apps/')), str_contains($src, substr($s['src'], strlen('/theme/img/apps/')) . '  ') && str_contains($src, 'commons.wikimedia.org/wiki/File:'));
+		$rel = substr($s['src'], strlen('/theme/img/apps/'));
+		$credited = str_contains($src, $rel . '  ');
+		if ($a['id'] === 'grav') {
+			$credited = $credited && str_contains($src, 'screenshot of the installed Grav package');
+		} else {
+			$credited = $credited && str_contains($src, 'commons.wikimedia.org/wiki/File:');
+		}
+		check('SOURCES.txt credits ' . $rel, $credited);
 	}
 }
 $base = json_decode((string) file_get_contents($root . '/kloxo/file/apps/wordpress/manifest.json'), true);

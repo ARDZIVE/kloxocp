@@ -3,10 +3,11 @@
 declare(strict_types=1);
 
 /**
- * Font Awesome Free solid icons for Custom Buttons.
+ * Free SVG icons for Custom Buttons.
  *
- * The add and update forms store an icon name. Only a name that matches a
- * bundled SVG under theme/fontawesome/svgs/solid is accepted.
+ * A bare name is a Font Awesome Free solid icon, which is what older buttons
+ * stored. Other sets use a prefix: regular, brands, lucide, tabler,
+ * tablerfilled, bootstrap. Only a name that matches a bundled SVG is accepted.
  *
  * Copyright (C) 2026 Kloxo CP contributors
  * GNU Affero General Public License v3 or later. See LICENSE.txt.
@@ -22,7 +23,28 @@ final class KloxoCustomIcon
 
 	public static function dir(): string
 	{
-		return dirname(__DIR__, 2) . '/theme/fontawesome/svgs/solid';
+		return self::theme() . '/fontawesome/svgs/solid';
+	}
+
+	private static function theme(): string
+	{
+		return dirname(__DIR__, 2) . '/theme';
+	}
+
+	/** @return array<string,string> set prefix => directory; solid uses a bare name */
+	public static function sets(): array
+	{
+		$theme = self::theme();
+
+		return array(
+			'solid' => $theme . '/fontawesome/svgs/solid',
+			'regular' => $theme . '/fontawesome/svgs/regular',
+			'brands' => $theme . '/fontawesome/svgs/brands',
+			'lucide' => $theme . '/icons/lucide',
+			'tabler' => $theme . '/icons/tabler',
+			'tablerfilled' => $theme . '/icons/tablerfilled',
+			'bootstrap' => $theme . '/icons/bootstrap',
+		);
 	}
 
 	public static function clean(mixed $name): string
@@ -31,14 +53,33 @@ final class KloxoCustomIcon
 			return '';
 		}
 		$name = strtolower(trim($name));
-		if ($name === '' || preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $name) !== 1) {
+		if ($name === '' || strlen($name) > 64
+			|| preg_match('/^(?:(regular|brands|lucide|tabler|tablerfilled|bootstrap):)?[a-z0-9]+(?:-[a-z0-9]+)*$/', $name) !== 1) {
 			return '';
 		}
-		if (strlen($name) > 64 || !is_file(self::dir() . '/' . $name . '.svg')) {
+		$file = self::file($name);
+		if ($file === '' || !is_file($file)) {
 			return '';
 		}
 
 		return $name;
+	}
+
+	private static function file(string $name): string
+	{
+		$sets = self::sets();
+		$set = 'solid';
+		$icon = $name;
+		$cut = strpos($name, ':');
+		if ($cut !== false) {
+			$set = substr($name, 0, $cut);
+			$icon = substr($name, $cut + 1);
+		}
+		if (!isset($sets[$set]) || $icon === '') {
+			return '';
+		}
+
+		return $sets[$set] . '/' . $icon . '.svg';
 	}
 
 	/** @return list<string> */
@@ -48,13 +89,16 @@ final class KloxoCustomIcon
 			return self::$names;
 		}
 		$out = array();
-		$dir = self::dir();
-		if (is_dir($dir)) {
+		foreach (self::sets() as $set => $dir) {
+			if (!is_dir($dir)) {
+				continue;
+			}
 			foreach (scandir($dir) ?: array() as $file) {
 				if (!str_ends_with($file, '.svg')) {
 					continue;
 				}
-				$name = self::clean(substr($file, 0, -4));
+				$stem = substr($file, 0, -4);
+				$name = self::clean($set === 'solid' ? $stem : $set . ':' . $stem);
 				if ($name !== '') {
 					$out[] = $name;
 				}
@@ -165,7 +209,13 @@ final class KloxoCustomIcon
 			return '';
 		}
 
-		return '/theme/fontawesome/svgs/solid/' . $name . '.svg';
+		$file = self::file($name);
+		$theme = self::theme();
+		if ($file === '' || !str_starts_with($file, $theme . '/')) {
+			return '';
+		}
+
+		return '/theme/' . substr($file, strlen($theme) + 1);
 	}
 
 	/**
@@ -234,7 +284,7 @@ final class KloxoCustomIcon
 			. '</div>'
 			. '<input class="kloxo-fa-pick-q textbox" type="search" autocomplete="off" spellcheck="false" placeholder="Search icons" aria-label="Search icons">'
 			. '<input class="kloxo-fa-pick-value textbox" type="text" name="' . $nameEsc . '" value="' . $valEsc . '" maxlength="64" readonly>'
-			. '<div class="kloxo-fa-pick-grid" role="listbox" aria-label="Font Awesome icons"></div>'
+			. '<div class="kloxo-fa-pick-grid" role="listbox" aria-label="Icons"></div>'
 			. '<p class="kloxo-fa-pick-count"></p>'
 			. '<script type="application/json" class="kloxo-fa-pick-names">' . $json . '</script>'
 			. '</div>';

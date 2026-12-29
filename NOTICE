@@ -22,6 +22,15 @@ own licenses and copyright notices.
 Font Awesome Free 7.3.1 (https://fontawesome.com): the SVG icons under
 kloxo/httpdocs/theme/fontawesome/ are CC BY 4.0, Copyright Fonticons, Inc.; see
 kloxo/httpdocs/theme/fontawesome/LICENSE.txt.
+Lucide 0.562.0 (https://lucide.dev): SVG icons under
+kloxo/httpdocs/theme/icons/lucide/, ISC, Copyright Lucide Contributors; see
+theme/icons/LICENSE-lucide.txt.
+Tabler Icons 3.64.0 (https://tabler.io/icons): outline and filled SVG icons under
+kloxo/httpdocs/theme/icons/tabler/ and tablerfilled/, MIT, Copyright (c) 2020-2026
+Paweł Kuna; see theme/icons/LICENSE-tabler.txt.
+Bootstrap Icons 1.13.2 (https://icons.getbootstrap.com): SVG icons under
+kloxo/httpdocs/theme/icons/bootstrap/, MIT, Copyright (c) 2019-2024 The Bootstrap
+Authors; see theme/icons/LICENSE-bootstrap.txt.
 Inter 4.1 (https://github.com/rsms/inter): the woff2 files under
 kloxo/httpdocs/theme/fonts/inter/ are SIL Open Font License 1.1, Copyright (c) 2016
 The Inter Project Authors; see kloxo/httpdocs/theme/fonts/inter/LICENSE.txt.
@@ -30,12 +39,13 @@ kloxo/httpdocs/theme/fonts/jetbrains-mono/ are SIL Open Font License 1.1, Copyri
 The JetBrains Mono Project Authors; see kloxo/httpdocs/theme/fonts/jetbrains-mono/OFL.txt.
 Click Install preview screenshots (kloxo/httpdocs/theme/img/apps/<app>/N.jpg) are resized
 copies of Wikimedia Commons files under their own free licences (CC BY / CC BY-SA / GPL /
-public domain); the file, author, licence and URL of each are listed in
+public domain), except the Grav previews, which are screenshots of Grav 2.2.48 (MIT)
+taken after the Apps setup; the file, author, licence and URL of each are listed in
 kloxo/httpdocs/theme/img/apps/SOURCES.txt.
 Click Install application logos (kloxo/httpdocs/theme/img/apps/<app>/logo.svg):
-WordPress, Joomla, Drupal, phpBB, Nextcloud, Matomo, PrestaShop and Moodle marks
-are from Simple Icons (CC0 1.0); MediaWiki and DokuWiki marks are from Wikimedia
-Commons (CC BY-SA 4.0 and GPL-2.0). Credits are in theme/img/apps/SOURCES.txt.
+WordPress, Joomla, Drupal, phpBB, Nextcloud, Matomo, PrestaShop, Moodle and Grav
+marks are from Simple Icons (CC0 1.0); MediaWiki and DokuWiki marks are from
+Wikimedia Commons (CC BY-SA 4.0 and GPL-2.0). Credits are in theme/img/apps/SOURCES.txt.
 The marks remain trademarks of their projects.
 Headless Tree 1.8.1 (https://github.com/lukasbach/headless-tree): the File Manager
 folder tree uses kloxo/httpdocs/theme/js/headless-tree/headless-tree.js, MIT,

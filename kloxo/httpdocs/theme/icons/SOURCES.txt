@@ -1,0 +1,17 @@
+Free SVG icon sets bundled for the Custom Button picker.
+
+Font Awesome Free 7.3.1 solid, regular and brands:
+  https://fontawesome.com  CC BY 4.0  Copyright Fonticons, Inc.
+  Files: theme/fontawesome/svgs/{solid,regular,brands}/
+
+Lucide 0.562.0:
+  https://lucide.dev  ISC  Copyright Lucide Contributors
+  Files: theme/icons/lucide/
+
+Tabler Icons 3.64.0 outline and filled:
+  https://tabler.io/icons  MIT  Copyright (c) 2020-2026 Paweł Kuna
+  Files: theme/icons/tabler/ and theme/icons/tablerfilled/
+
+Bootstrap Icons 1.13.2:
+  https://icons.getbootstrap.com  MIT  Copyright (c) 2019-2024 The Bootstrap Authors
+  Files: theme/icons/bootstrap/

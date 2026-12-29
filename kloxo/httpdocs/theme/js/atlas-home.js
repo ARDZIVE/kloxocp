@@ -48,7 +48,7 @@
 			return ra - rb;
 		}).map(function (x) { return x.s; });
 	}
-	var CAT_ICON = { administration: 'users', resource: 'layers', domain: 'globe', server: 'server', security: 'shield', basic: 'grid', advanced: 'gear' };
+	var CAT_ICON = { administration: 'users', resource: 'layers', domain: 'globe', server: 'server', security: 'shield', basic: 'grid', advanced: 'gear', custom: 'star', stats: 'chart', web: 'window', extra: 'spark', mail: 'mail', apps: 'download' };
 	var CAT_SUB = {
 		administration: 'Manage clients, plans and support.',
 		resource: 'Backups, SSL certificates and who can get in.',
@@ -63,7 +63,7 @@
 		'click install': 'Install an app on this site.',
 		other: 'Tools in this category.'
 	};
-	var APP_LOGO = { wordpress: 'wordpress', joomla: 'joomla', drupal: 'drupal', mediawiki: 'mediawiki', dokuwiki: 'dokuwiki', phpbb: 'phpbb', nextcloud: 'nextcloud', matomo: 'matomo', prestashop: 'prestashop', moodle: 'moodle' };
+	var APP_LOGO = { wordpress: 'wordpress', joomla: 'joomla', drupal: 'drupal', mediawiki: 'mediawiki', dokuwiki: 'dokuwiki', phpbb: 'phpbb', nextcloud: 'nextcloud', matomo: 'matomo', prestashop: 'prestashop', moodle: 'moodle', grav: 'grav' };
 	var TOOL_DESC = {
 		'All': 'Everything in one list',
 		'Action Logs': 'History of actions taken in the panel',

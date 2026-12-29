@@ -99,7 +99,11 @@
 		restart: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
 		chev: '<path d="m6 9 6 6 6-6"/>',
 		'chev-l': '<path d="m15 6-6 6 6 6"/>',
-		'chev-r': '<path d="m9 6 6 6-6 6"/>'
+		'chev-r': '<path d="m9 6 6 6-6 6"/>',
+		chart: '<path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15v-4"/><path d="M12 15V8"/><path d="M16 15v-6"/>',
+		window: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M7 6.5h.01M10 6.5h.01"/>',
+		spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m6.2 6.2 2.4 2.4M15.4 15.4l2.4 2.4M17.8 6.2l-2.4 2.4M8.6 15.4l-2.4 2.4"/>',
+		download: '<path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M5 19h14"/>'
 	};
 	function ic(name, cls) {
 		var box = name === 'logout' ? '0 0 512 512' : '0 0 24 24';
