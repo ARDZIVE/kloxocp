@@ -252,6 +252,8 @@ check(str_contains($ep, "'checked_at'") && str_contains($ep, "'check_error'") &&
 check(str_contains($ep, 'Lxupdate::rollbackSnapshots') && str_contains($ep, 'lxupdatelib.php'), 'endpoint: poll lists rollback snapshots the same way as the Update page');
 check(str_contains($src, 'clearstatcache(true, $f)') && str_contains($src, 'clearstatcache(true, $lock)'), 'status() drops the PHP stat cache so a Check redirect reads the file the backend just wrote');
 check(str_contains($js, 'freshToken = j.token') && str_contains($js, "res.j.error !== 'refused'") && str_contains($js, 'postAck(freshToken)'), 'JS: ack uses the polled token and retries once on a refused token');
+check(str_contains($js, 'function backendMiss') && str_contains($js, 'tries < 5') && str_contains($ep, "fsockopen('127.0.0.1', 7776") && str_contains($ep, 'for ($try = 0; $try < 8; $try++)'), 'Close retries while kloxo-backend is still starting after the update');
+check(str_contains(file_get_contents($repo . '/kloxo/bin/kloxocp'), 'function waitBackendReady') && str_contains(file_get_contents($repo . '/kloxo/bin/kloxocp'), "fsockopen('127.0.0.1', 7776"), 'upcp waits until kloxo-backend is listening before the update is marked done');
 check(str_contains(file_get_contents($repo . '/kloxo/httpdocs/theme/htmllib.php'), 'kloxo-update-notice.js'), 'JS is printed on panel pages');
 check(str_contains(file_get_contents($repo . '/kloxo/init/kloxo-selfupdate.service'), 'kloxo-selfupdate auto')
 	&& str_contains(file_get_contents($repo . '/kloxo/init/kloxo-selfupdate.timer'), 'OnCalendar=*-*-* 03:30:00'), 'systemd service + nightly timer shipped');

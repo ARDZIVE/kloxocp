@@ -1036,7 +1036,8 @@
 	function placeRowMenu(menu, anchor, at) {
 		var box = anchor.getBoundingClientRect();
 		var x = at ? at.x : box.right - menu.offsetWidth;
-		var y = at ? at.y : box.bottom + 4;
+		var y = at ? at.y : box.top - menu.offsetHeight - 4;
+		if (!at) { y = Math.max(8, y); }
 		var maxX = Math.max(8, win.innerWidth - menu.offsetWidth - 8);
 		var maxY = Math.max(8, win.innerHeight - menu.offsetHeight - 8);
 		menu.style.left = Math.min(Math.max(8, x), maxX) + 'px';
@@ -1443,8 +1444,117 @@
 		hideTabs();
 		watchGatorCard(frame, hero, d);
 	}
+	var infoGen = 0;
+	function closeInfo() {
+		var root = doc.getElementById('kloxo-info');
+		if (root && root.parentNode) { root.parentNode.removeChild(root); }
+		doc.removeEventListener('keydown', onInfoKey, true);
+	}
+	function onInfoKey(ev) {
+		if (ev.key === 'Escape') { ev.preventDefault(); closeInfo(); }
+	}
+	function infoFact(list, label, value) {
+		var row = el('div', 'fm-info-row');
+		row.appendChild(txt('dt', null, label));
+		var val = txt('dd', null, value || '—');
+		row.appendChild(val);
+		list.appendChild(row);
+		return val;
+	}
+	function infoKind(r) {
+		if (r.kind === 'folder' || r.kind === 'up' || r.kind === 'trash') { return 'Folder'; }
+		if (r.kind === 'link') { return 'Link'; }
+		var label = fileLabel(r.kind, r.name);
+		return label ? (label + ' file') : 'File';
+	}
+	function infoPath(r) {
+		var raw = String(r.id || '');
+		if (raw.charAt(0) === '/' && raw.indexOf('..') === -1) { return raw; }
+		return r.name || '';
+	}
+	function symbolicMode(mode) {
+		mode = String(mode || '');
+		if (!/^[0-7]{3,4}$/.test(mode)) { return ''; }
+		var bits = mode.slice(-3);
+		var out = '';
+		for (var i = 0; i < 3; i++) {
+			var n = parseInt(bits.charAt(i), 10);
+			out += (n & 4 ? 'r' : '-') + (n & 2 ? 'w' : '-') + (n & 1 ? 'x' : '-');
+		}
+		return out;
+	}
+	function openInfo(r) {
+		if (!r || !r.name || r.kind === 'up') { return; }
+		closeInfo();
+		var mine = ++infoGen;
+		var root = el('div', 'fm-info');
+		root.id = 'kloxo-info';
+		root.setAttribute('role', 'dialog');
+		root.setAttribute('aria-modal', 'true');
+		root.setAttribute('aria-labelledby', 'kloxo-info-title');
+		var back = el('button', 'fm-info-back');
+		back.type = 'button';
+		back.setAttribute('aria-label', 'Close');
+		back.addEventListener('click', closeInfo);
+		var panel = el('aside', 'fm-info-panel');
+		var head = el('header', 'fm-info-head');
+		var kind = txt('p', 'fm-info-kind', infoKind(r));
+		var title = txt('h2', null, r.name === '__zip' && r.kind === 'folder' ? 'Zipped files' : r.name);
+		title.id = 'kloxo-info-title';
+		var close = el('button', 'fm-info-x');
+		close.type = 'button';
+		close.setAttribute('aria-label', 'Close');
+		close.textContent = '\u00d7';
+		close.addEventListener('click', closeInfo);
+		head.appendChild(kind);
+		head.appendChild(title);
+		head.appendChild(close);
+		var list = el('dl', 'fm-info-list');
+		var path = infoPath(r);
+		var owner = String(r.owner || '');
+		var group = '';
+		if (owner.indexOf(':') > 0) {
+			group = owner.slice(owner.indexOf(':') + 1);
+			owner = owner.slice(0, owner.indexOf(':'));
+		}
+		var mode = String(r.mode || '');
+		var sym = symbolicMode(mode);
+		infoFact(list, 'Name', title.textContent);
+		infoFact(list, 'Type', kind.textContent);
+		infoFact(list, 'Path', path);
+		infoFact(list, 'Size', r.size || '');
+		infoFact(list, 'Modified', r.mtime || '');
+		var ownerVal = infoFact(list, 'Owner', owner);
+		var groupVal = infoFact(list, 'Group', group || (path.charAt(0) === '/' ? '\u2026' : ''));
+		var permVal = infoFact(list, 'Permissions', sym ? (mode + '  ' + sym) : mode);
+		if (r.pct) { infoFact(list, 'Share', r.pct); }
+		panel.appendChild(head);
+		panel.appendChild(list);
+		root.appendChild(back);
+		root.appendChild(panel);
+		doc.body.appendChild(root);
+		doc.addEventListener('keydown', onInfoKey, true);
+		close.focus();
+		if (path.charAt(0) !== '/') { return; }
+		fetch('/theme/lbin/file-owner.php?path=' + encodeURIComponent(path), {
+			credentials: 'same-origin',
+			headers: { Accept: 'application/json' }
+		}).then(function (res) { return res.json(); }).then(function (info) {
+			if (mine !== infoGen || !info || !info.ok) { return; }
+			if (info.type === 'dir') { kind.textContent = 'Folder'; }
+			else if (info.type === 'link') { kind.textContent = 'Link'; }
+			if (info.owner) { ownerVal.textContent = String(info.owner) + (info.uid != null ? ' (' + String(info.uid) + ')' : ''); }
+			if (info.group) { groupVal.textContent = String(info.group) + (info.gid != null ? ' (' + String(info.gid) + ')' : ''); }
+			if (info.mode) {
+				var next = String(info.mode);
+				var nextSym = symbolicMode(next);
+				permVal.textContent = nextSym ? (next + '  ' + nextSym) : next;
+			}
+		}).catch(function () {});
+	}
 	function buildList() {
 		closeRowMenu();
+		closeInfo();
 		var content = contentEl();
 		if (!content || content.querySelector('.fm')) { return; }
 		var d = data();
@@ -1788,6 +1898,57 @@
 				a.appendChild(txt('span', 'fm-act-lab', label));
 				a.setAttribute('aria-label', label + ' ' + r.name);
 			}
+			function actionHref(frmAction, sub) {
+				var src = r.downloadHref || r.renameHref || r.permHref || r.href || '';
+				if (!src) { return ''; }
+				try {
+					var u = new URL(src, win.location.href);
+					u.searchParams.set('frm_action', frmAction);
+					u.searchParams.set('frm_subaction', sub);
+					return u.pathname + u.search;
+				} catch (e) {
+					return '';
+				}
+			}
+			function textEditable() {
+				if (r.kind === 'folder' || r.kind === 'up' || r.kind === 'image' || r.kind === 'link') { return false; }
+				var name = String(r.name || '').toLowerCase();
+				var dot = name.lastIndexOf('.');
+				if (dot < 0) { return false; }
+				var ext = name.slice(dot);
+				var images = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.avif', '.svg', '.ico', '.heic', '.tif', '.tiff'];
+				var text = ['.txt', '.css', '.js', '.ts', '.html', '.htm', '.json', '.md', '.php', '.xml', '.yml', '.yaml', '.conf', '.ini', '.cfg', '.sh', '.bash', '.py', '.pl', '.cgi', '.sql', '.log', '.csv', '.env', '.htaccess', '.cnf', '.service'];
+				return images.indexOf(ext) < 0 && text.indexOf(ext) >= 0;
+			}
+			if (textEditable()) {
+				var editHref = actionHref('updateform', 'edit');
+				if (editHref) {
+					var ed = el('a', 'fm-act', svg('pen'));
+					ed.href = editHref;
+					ed.title = 'Edit';
+					actLabel(ed, 'Edit');
+					acts.appendChild(ed);
+					menuItems.push(ed);
+				}
+			}
+			if (!r.downloadHref && r.kind !== 'up') {
+				r.downloadHref = actionHref('update', 'download');
+			}
+			if (r.downloadHref) {
+				var dn = el('a', 'fm-act', svg('download'));
+				dn.href = r.downloadHref;
+				dn.title = 'Download';
+				dn.setAttribute('download', r.name || '');
+				if (r.kind === 'folder') {
+					dn.setAttribute('download', (r.name || 'folder') + '.zip');
+				}
+				dn.setAttribute('aria-label', 'Download ' + r.name);
+				dn.setAttribute('data-kloxo-nobusy', '');
+				dn.addEventListener('click', function () { closeRowMenu(); });
+				actLabel(dn, 'Download');
+				acts.appendChild(dn);
+				menuItems.push(dn);
+			}
 			if (r.renameHref) {
 				var rn = el('a', 'fm-act', svg('pen'));
 				rn.title = 'Rename';
@@ -1795,18 +1956,6 @@
 				actLabel(rn, 'Rename');
 				acts.appendChild(rn);
 				menuItems.push(rn);
-			}
-			if (r.downloadHref) {
-				var dn = el('a', 'fm-act', svg('download'));
-				dn.href = r.downloadHref;
-				dn.title = 'Download';
-				dn.setAttribute('download', r.name || '');
-				dn.setAttribute('aria-label', 'Download ' + r.name);
-				dn.setAttribute('data-kloxo-nobusy', '');
-				dn.addEventListener('click', function () { closeRowMenu(); });
-				actLabel(dn, 'Download');
-				acts.appendChild(dn);
-				menuItems.push(dn);
 			}
 			if (r.permHref) {
 				var pm = el('a', 'fm-act', svg('lock'));
@@ -1838,21 +1987,13 @@
 			}
 			row._menuItems = menuItems;
 			row.appendChild(acts);
-			/* A click on the row opens the folder or file. Only the checkbox selects it. */
+			/* A click on the row shows the file or folder details. The name still opens the item. Only the checkbox selects it. */
 			row.addEventListener('click', function (ev) {
 				if (ev.defaultPrevented || ev.button !== 0 || interactive(ev.target) || r.disabled) { return; }
+				if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) { return; }
 				var s = win.getSelection && win.getSelection();
 				if (s && !s.isCollapsed && String(s).length > 0) { return; }
-				if (!r.href) { return; }
-				if (ev.metaKey || ev.ctrlKey) {
-					win.open(r.href, '_blank');
-					return;
-				}
-				if (r.kind === 'folder' || r.kind === 'up' || r.kind === 'link') {
-					openFolder(r.href, true);
-					return;
-				}
-				win.location = r.href;
+				openInfo(r);
 			});
 			row._cb = cb;
 			rowEls.push(row);

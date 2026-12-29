@@ -219,10 +219,10 @@ class Ffile extends Lxclass
 
 		if ($var === 'pvdownload') {
 			if ($this->is_dir()) {
-				return false;
-			} else {
-				return true;
+				return $this->isPanelFileManager() && $this->nname !== '/' && $this->base !== '..';
 			}
+
+			return true;
 		}
 
 		return true;
@@ -603,6 +603,91 @@ class Ffile extends Lxclass
 		exit(0);
 	}
 
+	/**
+	 * Real folder path for a File Manager download, or empty when it is outside the root.
+	 */
+	static function folderInsideRoot($root, $path)
+	{
+		$rootReal = realpath((string) $root);
+		$pathReal = realpath((string) $path);
+		if ($rootReal === false || $pathReal === false || !is_dir($pathReal)) {
+			return '';
+		}
+		$rootReal = rtrim(str_replace('\\', '/', $rootReal), '/');
+		$pathReal = str_replace('\\', '/', $pathReal);
+		if ($pathReal === $rootReal || strpos($pathReal, $rootReal . '/') !== 0) {
+			return '';
+		}
+
+		return $pathReal;
+	}
+
+	function downloadFolder()
+	{
+		global $login;
+
+		if (!$this->isPanelFileManager() || $this->nname === '/' || str_contains((string) $this->nname, '..')) {
+			throw new lxException($login->getThrow('could_not_download_here'), '',
+				isset($this->nname) ? (string) $this->nname : '');
+		}
+		$full = self::folderInsideRoot((string) $this->root, $this->getFullPath());
+		if ($full === '' || !class_exists('ZipArchive')) {
+			throw new lxException($login->getThrow('could_not_download_here'), '',
+				isset($this->nname) ? (string) $this->nname : '');
+		}
+		$tmp = tempnam(sys_get_temp_dir(), 'kloxo-dl-');
+		if ($tmp === false) {
+			throw new lxException($login->getThrow('could_not_download_here'), '',
+				isset($this->nname) ? (string) $this->nname : '');
+		}
+		@unlink($tmp);
+		$zip = new ZipArchive();
+		if ($zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+			@unlink($tmp);
+			throw new lxException($login->getThrow('could_not_download_here'), '',
+				isset($this->nname) ? (string) $this->nname : '');
+		}
+		$base = basename($full);
+		$this->zipFolderInto($zip, $full, $base);
+		$zip->close();
+		if (!is_file($tmp)) {
+			throw new lxException($login->getThrow('could_not_download_here'), '',
+				isset($this->nname) ? (string) $this->nname : '');
+		}
+		$size = (int) filesize($tmp);
+		kloxo_send_download_headers($base . '.zip', $size);
+		readfile($tmp);
+		@unlink($tmp);
+		flush();
+		exit;
+	}
+
+	function zipFolderInto($zip, $abs, $local)
+	{
+		if ($local === '' || str_contains($local, "\0") || str_contains($local, '..') || is_link($abs)) {
+			return;
+		}
+		if (is_dir($abs)) {
+			$zip->addEmptyDir($local);
+			$dh = @opendir($abs);
+			if ($dh === false) {
+				return;
+			}
+			while (($e = readdir($dh)) !== false) {
+				if ($e === '.' || $e === '..') {
+					continue;
+				}
+				$this->zipFolderInto($zip, $abs . '/' . $e, $local . '/' . $e);
+			}
+			closedir($dh);
+
+			return;
+		}
+		if (is_file($abs)) {
+			$zip->addFile($abs, $local);
+		}
+	}
+
 	function updateDownload($param)
 	{
 		global $gbl, $sgbl, $login, $ghtml;
@@ -611,6 +696,10 @@ class Ffile extends Lxclass
 
 		ignore_user_abort(false);
 		log_log("download", "ignored user abort");
+		if ($this->is_dir()) {
+			$this->downloadFolder();
+			return;
+		}
 		$this->download_f = true;
 		$this->get();
 		$ret = $this->serverfile_data;

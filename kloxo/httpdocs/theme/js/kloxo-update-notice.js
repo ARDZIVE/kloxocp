@@ -149,15 +149,13 @@
 		note.textContent = text;
 	}
 
-	function ack(btn) {
-		if (ackBusy) {
-			return;
-		}
-		ackBusy = true;
-		if (btn) {
-			btn.disabled = true;
-		}
-		postAck(freshToken || win.kloxoCsrfToken || '').then(function (res) {
+	function backendMiss(res) {
+		var err = res && res.j && res.j.error ? String(res.j.error) : '';
+		return !res || res.status === 502 || /kloxo-backend did not answer|no_socket|could_not_connect/i.test(err);
+	}
+
+	function ackOnce() {
+		return postAck(freshToken || win.kloxoCsrfToken || '').then(function (res) {
 			if (res.ok || res.status !== 403 || !res.j || res.j.error !== 'refused') {
 				return res;
 			}
@@ -171,24 +169,48 @@
 				}
 				return res;
 			});
-		}).then(function (res) {
-			ackBusy = false;
-			if (res.ok && res.j && res.j.ok) {
-				closeToast();
-				schedule(POLL_IDLE);
-				return;
-			}
-			if (btn) {
-				btn.disabled = false;
-			}
-			setToastNote('Could not save that this notice was closed' + (res.j && res.j.error ? ': ' + res.j.error : '') + '. Try again.');
-		}).catch(function () {
-			ackBusy = false;
-			if (btn) {
-				btn.disabled = false;
-			}
-			setToastNote('The panel did not answer (it may be restarting). Try again in a moment.');
 		});
+	}
+
+	function ack(btn) {
+		if (ackBusy) {
+			return;
+		}
+		ackBusy = true;
+		if (btn) {
+			btn.disabled = true;
+		}
+		var tries = 0;
+		function fail(text) {
+			ackBusy = false;
+			if (btn) {
+				btn.disabled = false;
+			}
+			setToastNote(text);
+		}
+		function attempt() {
+			tries += 1;
+			ackOnce().then(function (res) {
+				if (res.ok && res.j && res.j.ok) {
+					ackBusy = false;
+					closeToast();
+					schedule(POLL_IDLE);
+					return;
+				}
+				if (tries < 5 && backendMiss(res)) {
+					win.setTimeout(attempt, 1200);
+					return;
+				}
+				fail('Could not save that this notice was closed' + (res.j && res.j.error ? ': ' + res.j.error : '') + '. Try again.');
+			}).catch(function () {
+				if (tries < 5) {
+					win.setTimeout(attempt, 1200);
+					return;
+				}
+				fail('The panel did not answer (it may be restarting). Try again in a moment.');
+			});
+		}
+		attempt();
 	}
 
 	function resultText(job) {

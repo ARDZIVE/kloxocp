@@ -76,7 +76,7 @@ declare(strict_types=1);
 	}
 })();
 
-const KCP_VERSION = '10.1-2026122951';
+const KCP_VERSION = '10.1-2026122952';
 
 /**
  * Panel codebase copied by snapshot / rollback, relative to the program root.
@@ -1767,8 +1767,28 @@ TXT;
             [$rc] = Proc::run(['systemctl', 'try-restart', $unit]);
             $done[] = $unit . ($rc === 0 ? ': restarted' : ': try-restart rc=' . $rc);
         }
+        // systemd reports the backend started before PHP has bound 7776.
+        // The update notice Close talks to that port, so wait until it answers.
+        $done[] = $this->waitBackendReady(25) ? 'kloxo-backend: listening' : 'kloxo-backend: not listening';
 
         return $done;
+    }
+
+    /** Wait until the local panel backend accepts a connection on 7776. */
+    private function waitBackendReady(int $seconds): bool
+    {
+        $deadline = time() + max(1, $seconds);
+        while (true) {
+            $fp = @fsockopen('127.0.0.1', 7776, $errno, $errstr, 1);
+            if (is_resource($fp)) {
+                fclose($fp);
+                return true;
+            }
+            if (time() >= $deadline) {
+                return false;
+            }
+            usleep(200000);
+        }
     }
 
     /**

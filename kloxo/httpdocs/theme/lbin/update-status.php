@@ -97,14 +97,44 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if ($action !== 'ack' || !isCSRFTokenMatch()) {
         kloxo_update_status_out(['ok' => false, 'error' => 'refused'], 403);
     }
+    // upcp restarts kloxo-backend just before the result toast appears. The
+    // first Close can land while that process is still binding 7776.
     $got = false;
-    try {
-        $got = rl_exec_get(null, 'localhost', ['KloxoSelfUpdate', 'ack'], [], false);
-    } catch (Throwable $e) {
-        kloxo_update_status_out(['ok' => false, 'error' => 'kloxo-backend did not answer'], 502);
+    $why = '';
+    for ($try = 0; $try < 8; $try++) {
+        $fp = @fsockopen('127.0.0.1', 7776, $errno, $errstr, 0.3);
+        $up = is_resource($fp);
+        if ($up) {
+            fclose($fp);
+        }
+        if (!$up) {
+            $why = 'kloxo-backend did not answer';
+            usleep(400000);
+            continue;
+        }
+        try {
+            $got = rl_exec_get(null, 'localhost', ['KloxoSelfUpdate', 'ack'], [], false);
+            $why = '';
+        } catch (Throwable $e) {
+            $got = false;
+            $why = trim($e->getMessage());
+        }
+        if (is_array($got) && !empty($got['ok'])) {
+            break;
+        }
+        if (is_array($got) && isset($got['error']) && (string) $got['error'] !== '') {
+            break;
+        }
+        usleep(400000);
     }
     if (!is_array($got) || empty($got['ok'])) {
-        kloxo_update_status_out(['ok' => false, 'error' => is_array($got) && isset($got['error']) ? (string) $got['error'] : 'kloxo-backend did not answer'], 502);
+        $error = 'kloxo-backend did not answer';
+        if (is_array($got) && isset($got['error']) && (string) $got['error'] !== '') {
+            $error = (string) $got['error'];
+        } elseif ($why !== '' && !preg_match('/no_socket|could_not_connect|timed out/i', $why)) {
+            $error = $why;
+        }
+        kloxo_update_status_out(['ok' => false, 'error' => $error], 502);
     }
     kloxo_update_status_out(kloxo_update_status_view($got));
 }

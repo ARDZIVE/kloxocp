@@ -298,7 +298,7 @@ function fg_write_state(string $state, bool $secure): void
 		'language' => 'english',
 		'language_selection' => true,
 		'upload_max_size' => 0,
-		'editable' => array('.txt', '.css', '.js', '.ts', '.html', '.htm', '.json', '.md', '.php', '.xml', '.yml', '.yaml', '.conf', '.ini'),
+		'editable' => array('.txt', '.css', '.js', '.ts', '.html', '.htm', '.json', '.md', '.php', '.xml', '.yml', '.yaml', '.conf', '.ini', '.cfg', '.sh', '.bash', '.py', '.pl', '.cgi', '.sql', '.log', '.csv', '.env', '.htaccess', '.cnf', '.service'),
 	));
 	// The installed binary accepts storage `/`, so the server File Manager
 	// and every account home open in FileGator.

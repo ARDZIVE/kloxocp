@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122952",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Files: support folder downloads as zip, text file editing, and backend readiness check for update notices",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122951",
         "date": "2026-12-29",
         "items": [

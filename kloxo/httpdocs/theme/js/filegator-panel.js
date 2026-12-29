@@ -1219,6 +1219,333 @@
 		}
 	}
 
+	var editableExt = ['.txt', '.css', '.js', '.ts', '.html', '.htm', '.json', '.md', '.php', '.xml', '.yml', '.yaml', '.conf', '.ini', '.cfg', '.sh', '.bash', '.py', '.pl', '.cgi', '.sql', '.log', '.csv', '.env', '.htaccess', '.cnf', '.service'];
+	var imageExt = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.avif', '.svg', '.ico', '.heic', '.tif', '.tiff'];
+	var editableLoaded = false;
+
+	function fileExt(path) {
+		var name = String(path || '').split('/').pop() || '';
+		var dot = name.lastIndexOf('.');
+		if (dot < 0) {
+			return '';
+		}
+		return name.slice(dot).toLowerCase();
+	}
+
+	function isImagePath(path) {
+		return imageExt.indexOf(fileExt(path)) !== -1;
+	}
+
+	function isTextPath(path) {
+		var ext = fileExt(path);
+		return ext !== '' && !isImagePath(path) && editableExt.indexOf(ext) !== -1;
+	}
+
+	function rowForPath(path) {
+		var boxes = document.querySelectorAll('.file-table .row-check');
+		var i;
+		for (i = 0; i < boxes.length; i++) {
+			if ((boxes[i].getAttribute('data-path') || '') === path) {
+				return boxes[i].closest('tr');
+			}
+		}
+		return null;
+	}
+
+	function rowIsDir(path) {
+		var row = rowForPath(path);
+		var link = row ? row.querySelector('.file-name') : null;
+		return !!(link && link.classList.contains('is-dir'));
+	}
+
+	function closeActionMenu(menu) {
+		if (menu && menu.parentNode) {
+			menu.parentNode.removeChild(menu);
+		}
+	}
+
+	function openDownload(path) {
+		var href = rowIsDir(path)
+			? fgUrl('/api/files/batch?path=' + encodeURIComponent(path))
+			: fgUrl('/api/files/download?path=' + encodeURIComponent(path));
+		var tab = window.open(href, 'filegator-download');
+		if (tab) {
+			tab.focus();
+		}
+	}
+
+	function closeEditor() {
+		var root = document.getElementById('kloxo-edit');
+		if (root && root.parentNode) {
+			root.parentNode.removeChild(root);
+		}
+		document.removeEventListener('keydown', onEditorKey, true);
+	}
+
+	function onEditorKey(ev) {
+		if (ev.key !== 'Escape') {
+			return;
+		}
+		var root = document.getElementById('kloxo-edit');
+		var area = root ? root.querySelector('textarea') : null;
+		if (area && area.value !== area.getAttribute('data-saved') && !window.confirm('Discard unsaved changes?')) {
+			return;
+		}
+		ev.preventDefault();
+		closeEditor();
+	}
+
+	function showEditor(path, name, content) {
+		closeEditor();
+		var root = document.createElement('div');
+		root.id = 'kloxo-edit';
+		root.className = 'kloxo-edit';
+		root.setAttribute('role', 'dialog');
+		root.setAttribute('aria-modal', 'true');
+		root.setAttribute('aria-label', 'Edit ' + name);
+		var head = document.createElement('div');
+		head.className = 'kloxo-edit-head';
+		var title = document.createElement('strong');
+		title.textContent = name;
+		var status = document.createElement('span');
+		status.className = 'kloxo-edit-status';
+		var save = document.createElement('button');
+		save.type = 'button';
+		save.className = 'kloxo-edit-save';
+		save.textContent = 'Save';
+		var close = document.createElement('button');
+		close.type = 'button';
+		close.className = 'kloxo-edit-close';
+		close.setAttribute('aria-label', 'Close');
+		close.textContent = '×';
+		head.appendChild(title);
+		head.appendChild(status);
+		head.appendChild(save);
+		head.appendChild(close);
+		var area = document.createElement('textarea');
+		area.className = 'kloxo-edit-text';
+		area.setAttribute('spellcheck', 'false');
+		area.value = content;
+		area.setAttribute('data-saved', content);
+		root.appendChild(head);
+		root.appendChild(area);
+		document.body.appendChild(root);
+		area.focus();
+		function askClose() {
+			if (area.value !== area.getAttribute('data-saved') && !window.confirm('Discard unsaved changes?')) {
+				return;
+			}
+			closeEditor();
+		}
+		close.addEventListener('click', askClose);
+		save.addEventListener('click', function () {
+			save.disabled = true;
+			status.textContent = 'Saving';
+			fetch(fgUrl('/api/files/save'), {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: {
+					Accept: 'application/json',
+					'Content-Type': 'application/json',
+					'X-CSRF-Token': fgCsrf()
+				},
+				body: JSON.stringify({ path: path, content: area.value })
+			}).then(function (res) {
+				return res.json().then(function (payload) {
+					if (!res.ok || (payload && payload.error)) {
+						throw new Error('save');
+					}
+					area.setAttribute('data-saved', area.value);
+					status.textContent = 'Saved';
+				});
+			}).catch(function () {
+				status.textContent = 'Could not save';
+			}).then(function () {
+				save.disabled = false;
+			});
+		});
+		document.addEventListener('keydown', onEditorKey, true);
+	}
+
+	function openEditor(path) {
+		if (!isTextPath(path) || isImagePath(path) || rowIsDir(path)) {
+			return;
+		}
+		var name = String(path || '').split('/').pop() || path;
+		fetch(fgUrl('/api/files/content?path=' + encodeURIComponent(path)), {
+			credentials: 'same-origin',
+			headers: { Accept: 'application/json' }
+		}).then(function (res) {
+			return res.json().then(function (payload) {
+				var data = payload && payload.data ? payload.data : payload;
+				if (!res.ok || !data || typeof data.content !== 'string') {
+					throw new Error('content');
+				}
+				showEditor(path, data.name || name, data.content);
+			});
+		}).catch(function () {
+			var row = rowForPath(path);
+			var link = row ? row.querySelector('.file-name') : null;
+			if (link) {
+				link.click();
+			}
+		});
+	}
+
+	function actionItem(action, label, onPick) {
+		var item = document.createElement('button');
+		item.type = 'button';
+		item.className = 'row-menu-item';
+		item.setAttribute('role', 'menuitem');
+		item.setAttribute('data-action', action);
+		var icon = document.createElement('span');
+		icon.className = 'row-menu-icon';
+		var text = document.createElement('span');
+		text.textContent = label;
+		item.appendChild(icon);
+		item.appendChild(text);
+		item.addEventListener('click', function (ev) {
+			ev.preventDefault();
+			ev.stopPropagation();
+			var path = lastPath;
+			closeActionMenu(item.parentNode);
+			if (path) {
+				onPick(path);
+			}
+		});
+		return item;
+	}
+
+	function moveFirst(menu, item) {
+		if (item && menu.firstChild !== item) {
+			menu.insertBefore(item, menu.firstChild);
+		}
+	}
+
+	function addDownload(menu) {
+		if (!isActionMenu(menu) || !lastPath || lastPath === '/') {
+			return;
+		}
+		var item = menu.querySelector('[data-action="download"]');
+		if (!item) {
+			item = actionItem('download', 'Download', openDownload);
+			menu.appendChild(item);
+		}
+		return item;
+	}
+
+	function addEdit(menu) {
+		if (!isActionMenu(menu) || !lastPath || rowIsDir(lastPath) || isImagePath(lastPath) || !isTextPath(lastPath)) {
+			dropAction(menu, 'edit');
+			return null;
+		}
+		var item = menu.querySelector('[data-action="edit"]');
+		if (!item) {
+			item = actionItem('edit', 'Edit', openEditor);
+			menu.appendChild(item);
+		}
+		return item;
+	}
+
+	function visibleBand() {
+		var frame = window.frameElement;
+		if (!frame || !window.parent) {
+			return { top: 0, height: window.innerHeight || 800 };
+		}
+		try {
+			var rect = frame.getBoundingClientRect();
+			var parentH = window.parent.innerHeight || 0;
+			var top = Math.max(0, -rect.top);
+			var bottom = Math.min(rect.height, parentH - rect.top);
+			if (bottom - top < 120) {
+				return { top: 0, height: window.innerHeight || rect.height || 800 };
+			}
+			return { top: top, height: bottom - top };
+		} catch (e) {
+			return { top: 0, height: window.innerHeight || 800 };
+		}
+	}
+
+	function placeActionMenu(menu) {
+		var row = lastPath ? rowForPath(lastPath) : null;
+		var btn = row ? row.querySelector('.row-menu-button, .col-actions button') : null;
+		if (!menu || !btn) {
+			return;
+		}
+		var band = visibleBand();
+		var box = btn.getBoundingClientRect();
+		var height = menu.offsetHeight || 0;
+		var width = menu.offsetWidth || 200;
+		var margin = 8;
+		var viewTop = band.top;
+		var viewBottom = band.top + band.height;
+		var top = box.top - height - 4;
+		if (top < viewTop + margin) {
+			top = viewTop + margin;
+		}
+		if (top + height > viewBottom - margin) {
+			top = Math.max(viewTop + margin, viewBottom - height - margin);
+		}
+		var left = box.right - width;
+		var maxLeft = Math.max(margin, (window.innerWidth || width) - width - margin);
+		menu.style.position = 'fixed';
+		menu.style.zIndex = '120';
+		menu.style.left = Math.round(Math.min(Math.max(margin, left), maxLeft)) + 'px';
+		menu.style.top = Math.round(top) + 'px';
+	}
+
+	function loadEditable() {
+		if (editableLoaded) {
+			return;
+		}
+		editableLoaded = true;
+		fetch(fgUrl('/api/config'), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+			.then(function (res) { return res.json(); })
+			.then(function (payload) {
+				var list = payload && payload.data && payload.data.editable ? payload.data.editable : (payload && payload.editable);
+				if (!list || !list.length) {
+					return;
+				}
+				var next = [];
+				var i;
+				for (i = 0; i < list.length; i++) {
+					var ext = String(list[i] || '').toLowerCase();
+					if (ext && ext.charAt(0) !== '.') {
+						ext = '.' + ext;
+					}
+					if (ext && imageExt.indexOf(ext) === -1 && next.indexOf(ext) === -1) {
+						next.push(ext);
+					}
+				}
+				if (next.length) {
+					var merged = editableExt.slice();
+					for (i = 0; i < next.length; i++) {
+						if (merged.indexOf(next[i]) === -1) {
+							merged.push(next[i]);
+						}
+					}
+					editableExt = merged;
+				}
+			}).catch(function () {});
+	}
+
+	function tidyActionMenu(menu) {
+		if (!isActionMenu(menu) || !lastPath) {
+			return;
+		}
+		loadEditable();
+		var download = addDownload(menu);
+		var edit = addEdit(menu);
+		moveFirst(menu, download);
+		moveFirst(menu, edit);
+		placeActionMenu(menu);
+		window.requestAnimationFrame(function () {
+			if (menu.parentNode) {
+				placeActionMenu(menu);
+			}
+		});
+	}
+
 	document.addEventListener('click', pathFromEvent, true);
 	document.addEventListener('contextmenu', pathFromEvent, true);
 
@@ -1228,6 +1555,7 @@
 			dropAction(menus[i], 'size');
 			addPermissions(menus[i]);
 			addOwnership(menus[i]);
+			tidyActionMenu(menus[i]);
 		}
 	}
 
@@ -2501,6 +2829,7 @@
 	var FA = {
 		download: ['0 0 448 512', 'M256 32c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 210.7-41.4-41.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l96 96c12.5 12.5 32.8 12.5 45.3 0l96-96c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 242.7 256 32zM64 320c-35.3 0-64 28.7-64 64l0 32c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-32c0-35.3-28.7-64-64-64l-46.9 0-56.6 56.6c-31.2 31.2-81.9 31.2-113.1 0L110.9 320 64 320zm304 56a24 24 0 1 1 0 48 24 24 0 1 1 0-48z'],
 		copy: ['0 0 448 512', 'M192 0c-35.3 0-64 28.7-64 64l0 256c0 35.3 28.7 64 64 64l192 0c35.3 0 64-28.7 64-64l0-200.6c0-17.4-7.1-34.1-19.7-46.2L370.6 17.8C358.7 6.4 342.8 0 326.3 0L192 0zM64 128c-35.3 0-64 28.7-64 64L0 448c0 35.3 28.7 64 64 64l192 0c35.3 0 64-28.7 64-64l0-16-64 0 0 16-192 0 0-256 16 0 0-64-16 0z'],
+		edit: ['0 0 512 512', 'M471.6 21.7c-21.9-21.9-57.3-21.9-79.2 0L368 46.1 465.9 144 490.3 119.6c21.9-21.9 21.9-57.3 0-79.2L471.6 21.7zm-299.2 220c-6.1 6.1-10.8 13.6-13.5 21.9l-29.6 88.8c-2.9 8.6-.6 18.1 5.8 24.6s15.9 8.7 24.6 5.8l88.8-29.6c8.2-2.7 15.7-7.4 21.9-13.5L432 177.9 334.1 80 172.4 241.7zM96 64C43 64 0 107 0 160L0 416c0 53 43 96 96 96l256 0c53 0 96-43 96-96l0-96c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 96c0 17.7-14.3 32-32 32L96 448c-17.7 0-32-14.3-32-32l0-256c0-17.7 14.3-32 32-32l96 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L96 64z'],
 		rename: ['0 0 512 512', 'M471.6 21.7c-21.9-21.9-57.3-21.9-79.2 0L368 46.1 465.9 144 490.3 119.6c21.9-21.9 21.9-57.3 0-79.2L471.6 21.7zm-299.2 220c-6.1 6.1-10.8 13.6-13.5 21.9l-29.6 88.8c-2.9 8.6-.6 18.1 5.8 24.6s15.9 8.7 24.6 5.8l88.8-29.6c8.2-2.7 15.7-7.4 21.9-13.5L432 177.9 334.1 80 172.4 241.7zM96 64C43 64 0 107 0 160L0 416c0 53 43 96 96 96l256 0c53 0 96-43 96-96l0-96c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 96c0 17.7-14.3 32-32 32L96 448c-17.7 0-32-14.3-32-32l0-256c0-17.7 14.3-32 32-32l96 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L96 64z'],
 		delete: ['0 0 448 512', 'M136.7 5.9C141.1-7.2 153.3-16 167.1-16l113.9 0c13.8 0 26 8.8 30.4 21.9L320 32 416 32c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 96C14.3 96 0 81.7 0 64S14.3 32 32 32l96 0 8.7-26.1zM32 144l384 0 0 304c0 35.3-28.7 64-64 64L96 512c-35.3 0-64-28.7-64-64l0-304zm88 64c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24zm104 0c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24zm104 0c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24z'],
 		ownership: ['0 0 448 512', 'M224 248a120 120 0 1 0 0-240 120 120 0 1 0 0 240zm-29.7 56C95.8 304 16 383.8 16 482.3 16 498.7 29.3 512 45.7 512l356.6 0c16.4 0 29.7-13.3 29.7-29.7 0-98.5-79.8-178.3-178.3-178.3l-59.4 0z'],
@@ -2523,7 +2852,7 @@
 	}
 
 	function menuSvg(action) {
-		var name = action === 'edit' ? 'rename' : (action === 'unzip' ? 'zip' : action);
+		var name = action === 'unzip' ? 'zip' : action;
 		return faSvg(FA[name] ? name : 'file');
 	}
 
@@ -3615,4 +3944,245 @@
 	} catch (e) {
 		return;
 	}
+})();
+
+/*
+ * A click on the row shows the file or folder details.
+ * The name still opens the item. The checkbox, the Actions button and .. keep their own clicks.
+ */
+(function () {
+	var gen = 0;
+
+	function cleanPath(path) {
+		path = String(path || '');
+		if (!path || path.charAt(0) !== '/' || path.indexOf('..') !== -1 || path.indexOf('\\') !== -1 || path.length > 1024) {
+			return '';
+		}
+		return path.replace(/\/+$/, '') || '/';
+	}
+
+	function rowPath(row) {
+		var box = row.querySelector('.row-check');
+		var path = box ? (box.getAttribute('data-path') || '') : '';
+		if (!path) {
+			var link = row.querySelector('.file-name');
+			var href = link ? (link.getAttribute('href') || '') : '';
+			if (href.charAt(0) === '#') {
+				try {
+					path = decodeURIComponent(href.slice(1));
+				} catch (e) {
+					path = '';
+				}
+			}
+		}
+		return cleanPath(path);
+	}
+
+	function cellText(row, sel) {
+		var cell = row.querySelector(sel);
+		return cell ? String(cell.textContent || '').replace(/\s+/g, ' ').trim() : '';
+	}
+
+	function kindOf(row, name) {
+		var link = row.querySelector('.file-name');
+		if (link && link.classList.contains('is-dir')) {
+			return 'Folder';
+		}
+		var dot = name.lastIndexOf('.');
+		if (dot > 0 && dot < name.length - 1) {
+			return name.slice(dot + 1).toUpperCase() + ' file';
+		}
+		return 'File';
+	}
+
+	function symbolic(mode) {
+		mode = String(mode || '');
+		if (!/^[0-7]{3,4}$/.test(mode)) {
+			return '';
+		}
+		var bits = mode.slice(-3);
+		var out = '';
+		var i;
+		for (i = 0; i < 3; i++) {
+			var n = parseInt(bits.charAt(i), 10);
+			out += (n & 4 ? 'r' : '-') + (n & 2 ? 'w' : '-') + (n & 1 ? 'x' : '-');
+		}
+		return out;
+	}
+
+	function closeInfo() {
+		var root = document.getElementById('kloxo-info');
+		if (root && root.parentNode) {
+			root.parentNode.removeChild(root);
+		}
+		document.removeEventListener('keydown', onInfoKey, true);
+	}
+
+	function onInfoKey(ev) {
+		if (ev.key === 'Escape') {
+			ev.preventDefault();
+			closeInfo();
+		}
+	}
+
+	function fact(list, label, value) {
+		var row = document.createElement('div');
+		row.className = 'kloxo-info-row';
+		var key = document.createElement('dt');
+		key.textContent = label;
+		var val = document.createElement('dd');
+		val.textContent = value || '—';
+		row.appendChild(key);
+		row.appendChild(val);
+		list.appendChild(row);
+		return val;
+	}
+
+	function openInfo(row) {
+		var nameEl = row.querySelector('.file-name span:last-child');
+		var name = nameEl ? String(nameEl.textContent || '').replace(/\s+/g, ' ').trim() : '';
+		var path = rowPath(row);
+		if (!name || !path) {
+			return;
+		}
+		closeInfo();
+		var mine = ++gen;
+		var root = document.createElement('div');
+		root.id = 'kloxo-info';
+		root.className = 'kloxo-info';
+		root.setAttribute('role', 'dialog');
+		root.setAttribute('aria-modal', 'true');
+		root.setAttribute('aria-labelledby', 'kloxo-info-title');
+		var back = document.createElement('button');
+		back.type = 'button';
+		back.className = 'kloxo-info-back';
+		back.setAttribute('aria-label', 'Close');
+		back.addEventListener('click', closeInfo);
+		var panel = document.createElement('aside');
+		panel.className = 'kloxo-info-panel';
+		var head = document.createElement('header');
+		head.className = 'kloxo-info-head';
+		var kind = document.createElement('p');
+		kind.className = 'kloxo-info-kind';
+		kind.textContent = kindOf(row, name);
+		var title = document.createElement('h2');
+		title.id = 'kloxo-info-title';
+		title.textContent = name;
+		var close = document.createElement('button');
+		close.type = 'button';
+		close.className = 'kloxo-info-x';
+		close.setAttribute('aria-label', 'Close');
+		close.textContent = '\u00d7';
+		close.addEventListener('click', closeInfo);
+		head.appendChild(kind);
+		head.appendChild(title);
+		head.appendChild(close);
+		var list = document.createElement('dl');
+		list.className = 'kloxo-info-list';
+		var time = row.querySelector('.col-time');
+		var modified = time && time.getAttribute('title') ? time.getAttribute('title') : cellText(row, '.col-time');
+		var owner = row.getAttribute('data-kloxo-owner') || cellText(row, '.col-owner');
+		var perm = row.getAttribute('data-kloxo-perm') || cellText(row, '.col-perm');
+		fact(list, 'Name', name);
+		fact(list, 'Type', kind.textContent);
+		fact(list, 'Path', path);
+		var sizeVal = fact(list, 'Size', cellText(row, '.col-size'));
+		fact(list, 'Modified', modified);
+		var ownerVal = fact(list, 'Owner', owner);
+		var groupVal = fact(list, 'Group', '\u2026');
+		var permVal = fact(list, 'Permissions', perm && symbolic(perm) ? (perm + '  ' + symbolic(perm)) : perm);
+		var ticks = 0;
+		var follow = window.setInterval(function () {
+			ticks += 1;
+			if (mine !== gen || !document.getElementById('kloxo-info') || ticks > 20) {
+				window.clearInterval(follow);
+				return;
+			}
+			var sizeNow = cellText(row, '.col-size');
+			if (sizeNow && sizeNow !== '\u2026') {
+				sizeVal.textContent = sizeNow;
+			}
+			var ownerNow = row.getAttribute('data-kloxo-owner') || cellText(row, '.col-owner');
+			if (ownerNow && ownerNow !== '\u2026' && ownerVal.textContent.indexOf('(') === -1) {
+				ownerVal.textContent = ownerNow;
+			}
+			var permNow = row.getAttribute('data-kloxo-perm') || cellText(row, '.col-perm');
+			if (permNow && permNow !== '\u2026' && permVal.textContent.indexOf(' ') === -1) {
+				permVal.textContent = symbolic(permNow) ? (permNow + '  ' + symbolic(permNow)) : permNow;
+			}
+		}, 400);
+		panel.appendChild(head);
+		panel.appendChild(list);
+		root.appendChild(back);
+		root.appendChild(panel);
+		document.body.appendChild(root);
+		document.addEventListener('keydown', onInfoKey, true);
+		close.focus();
+		fetch('/theme/lbin/file-owner.php?path=' + encodeURIComponent(path), {
+			credentials: 'same-origin',
+			headers: { Accept: 'application/json' }
+		}).then(function (res) {
+			return res.json();
+		}).then(function (info) {
+			if (mine !== gen || !info || !info.ok) {
+				return;
+			}
+			if (info.type === 'dir') {
+				kind.textContent = 'Folder';
+			} else if (info.type === 'link') {
+				kind.textContent = 'Link';
+			} else if (info.type === 'file') {
+				kind.textContent = kindOf(row, name);
+			}
+			if (info.owner) {
+				ownerVal.textContent = String(info.owner) + (info.uid != null ? ' (' + String(info.uid) + ')' : '');
+			}
+			if (info.group) {
+				groupVal.textContent = String(info.group) + (info.gid != null ? ' (' + String(info.gid) + ')' : '');
+			}
+			if (info.mode) {
+				var mode = String(info.mode);
+				var sym = symbolic(mode);
+				permVal.textContent = sym ? (mode + '  ' + sym) : mode;
+			}
+		}).catch(function () {
+			if (mine === gen && groupVal.textContent === '\u2026') {
+				groupVal.textContent = '\u2014';
+			}
+		});
+	}
+
+	document.addEventListener('click', function (ev) {
+		if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) {
+			return;
+		}
+		var target = ev.target && ev.target.closest ? ev.target : null;
+		if (!target) {
+			return;
+		}
+		var row = target.closest('.file-table tbody tr');
+		if (!row || row.classList.contains('is-back') || row.classList.contains('kloxo-undo-row') || row.hidden) {
+			return;
+		}
+		if (target.closest('.file-name, .row-check, .col-select, .col-actions, .row-menu, button, input, a')) {
+			return;
+		}
+		var sel = window.getSelection && window.getSelection();
+		if (sel && !sel.isCollapsed && String(sel).length > 0) {
+			return;
+		}
+		ev.preventDefault();
+		ev.stopPropagation();
+		openInfo(row);
+	}, true);
+
+	try {
+		if (window.parent !== window) {
+			window.parent.document.addEventListener('pointerdown', function () {
+				if (document.getElementById('kloxo-info')) {
+					closeInfo();
+				}
+			}, true);
+		}
+	} catch (e) {}
 })();
