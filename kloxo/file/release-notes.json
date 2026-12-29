@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122960",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Files: support context menu positioning at pointer on right-click, keyboard focus return, and ignore panel sessions in git",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122959",
         "date": "2026-12-29",
         "items": [

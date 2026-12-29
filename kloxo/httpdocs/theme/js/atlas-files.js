@@ -1037,11 +1037,13 @@
 		if (rowMenu.onWin) { win.removeEventListener('resize', rowMenu.onWin); }
 		rowMenu = null;
 	}
-	function placeRowMenu(menu, row) {
-		var box = row.getBoundingClientRect();
-		var x = box.right - menu.offsetWidth;
-		var y = box.top - menu.offsetHeight - 4;
-		if (y < 8) { y = 8; }
+	function placeRowMenu(menu, anchor, at) {
+		var box = anchor.getBoundingClientRect();
+		var x = at ? at.x : box.right - menu.offsetWidth;
+		var y = at ? at.y : box.top - menu.offsetHeight - 4;
+		if (!at) { y = Math.max(8, y); }
+		if (at && x + menu.offsetWidth > win.innerWidth - 8) { x = at.x - menu.offsetWidth; }
+		if (at && y + menu.offsetHeight > win.innerHeight - 8) { y = at.y - menu.offsetHeight; }
 		var maxX = Math.max(8, win.innerWidth - menu.offsetWidth - 8);
 		var maxY = Math.max(8, win.innerHeight - menu.offsetHeight - 8);
 		menu.style.left = Math.min(Math.max(8, x), maxX) + 'px';
@@ -1058,16 +1060,18 @@
 			menu.appendChild(a);
 		});
 		doc.body.appendChild(menu);
-		placeRowMenu(menu, row);
+		placeRowMenu(menu, anchor, at);
 		row.classList.add('fm-menu-open');
-		anchor.setAttribute('aria-expanded', 'true');
+		if (anchor && anchor !== row) { anchor.setAttribute('aria-expanded', 'true'); }
 		var onDoc = function (ev) {
 			if (menu.contains(ev.target)) { return; }
 			closeRowMenu();
 			menuClickGuard = true;
 		};
 		var onKey = function (ev) {
-			if (ev.key === 'Escape') { closeRowMenu(); anchor.focus(); }
+			if (ev.key !== 'Escape') { return; }
+			closeRowMenu();
+			if (anchor && typeof anchor.focus === 'function') { anchor.focus(); }
 		};
 		var onWin = function () { closeRowMenu(); };
 		rowMenu = { el: menu, row: row, acts: acts, items: items, more: anchor, onDoc: onDoc, onKey: onKey, onWin: onWin };
@@ -2021,10 +2025,11 @@
 			}
 			if (menuItems.length) {
 				acts.hidden = true;
+				row.setAttribute('tabindex', '-1');
 				row.addEventListener('contextmenu', function (ev) {
 					if (r.disabled) { return; }
 					ev.preventDefault();
-					openRowMenu(row, row, acts, menuItems, null);
+					openRowMenu(row, row, acts, menuItems, { x: ev.clientX, y: ev.clientY });
 				});
 			}
 			row._menuItems = menuItems;

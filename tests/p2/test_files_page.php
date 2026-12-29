@@ -89,7 +89,7 @@ check(str_contains($atlasJs, "n.closest('.fm-tool-wrap')"), 'the File Manager co
 check(str_contains($js, 'function parentUp') && str_contains($js, "upA.textContent = '..'") && str_contains($js, 'list.insertBefore(upRow, list.firstChild)') && str_contains($css, '.fm-k-up'), 'the first list line goes up when the folder has a parent');
 check(str_contains($js, 'A double-click opens a folder.') && str_contains($js, 'row._infoTimer') && str_contains($js, '}, 400)') && str_contains($js, 'function openInfo') && str_contains($js, 'function openItem') && str_contains($js, 'openInfo(r)') && str_contains($js, "id = 'kloxo-info'") && str_contains($js, 'linkKind') && str_contains($js, 'fm-info-open') && str_contains($css, '.fm-info-panel') && str_contains($js, 'function openFolder') && str_contains($js, 'fetchListing') && !str_contains($js, 'cb.checked = want'), 'a double-click opens a folder and a single click shows the details');
 check(str_contains($js, 'function openFolder') && str_contains($js, 'history.pushState') && str_contains($js, "popstate") && str_contains($js, 'submitListingForm') && str_contains($js, 'function listingUrl') && str_contains($js, "u.search.indexOf('frm_o_o')") && str_contains($js, 'function pagerForm'), 'folder navigation loads the listing with AJAX and keeps the page');
-check(str_contains($js, 'box.top - menu.offsetHeight - 4') && !str_contains($js, 'y = box.bottom + 4') && str_contains($css, 'z-index: 120'), 'the File Manager actions list opens above the row');
+check(str_contains($js, 'at ? at.x : box.right - menu.offsetWidth') && str_contains($js, 'at ? at.y : box.top - menu.offsetHeight - 4') && str_contains($js, '{ x: ev.clientX, y: ev.clientY }') && str_contains($js, "row.setAttribute('tabindex', '-1')") && str_contains($js, 'anchor.focus()') && !str_contains($js, 'openRowMenu(row, row, acts, menuItems, null)') && str_contains($css, 'z-index: 120') && str_contains($css, '.fm-row:focus'), 'a right-click opens the actions list at the pointer and Escape returns focus to the row');
 check(str_contains($js, "actLabel(ed, 'Edit')") && str_contains($js, "actionHref('updateform', 'edit')") && str_contains($js, "actionHref('update', 'download')") && str_contains($js, 'textEditable') && str_contains($ff, 'function downloadFolder') && str_contains($ff, 'folderInsideRoot') && str_contains($ff, "base . '.zip'"), 'the actions list has Edit for text files and Download for files and folders');
 check(str_contains($js, "return 'gz'") && str_contains($js, "gz: { band:") && str_contains($js, "fileIcon(r.kind, r.name)"), 'files ending in .gz use the gzip icon');
 check(str_contains($js, 'function typeWord') && !str_contains($js, '/previous|up|back/'), 'the up icon uses the type word, not a path that contains up or back');
@@ -156,6 +156,15 @@ JS;
 	check($kindRc === 0, 'dbbackup and backup .gz names keep folder and gzip icons' . ($kindRc === 0 ? '' : ': ' . implode(' ', $kindOut)));
 }
 check(str_contains($js, 'function fileIcon') && str_contains($js, "word: { band: '#2b579a'") && str_contains($js, "excel: { band: '#217346'") && str_contains($js, "slide: { band: '#c43e1c'") && str_contains($js, "html: { band: '#e34f26'") && str_contains($js, "css: { band: '#1572b6'") && str_contains($js, "js: { band: '#f7df1e'") && str_contains($js, "rar: { band: '#6d28d9'") && str_contains($js, "fileIcon(r.kind, r.name)") && str_contains($css, '.fm-type .fm-fic'), 'File Manager draws a type icon for Word, Excel, PowerPoint, HTML, PHP, CSS, JS, RAR and the other known types');
+$repo = dirname(__DIR__, 2);
+$ignore = (string) file_get_contents($repo . '/.gitignore');
+check(str_contains($ignore, "/kloxo/session/"), 'panel login sessions are ignored');
+if (is_dir($repo . '/.git')) {
+	$tracked = array();
+	$rc = 0;
+	exec('git -C ' . escapeshellarg($repo) . ' ls-files -- kloxo/session', $tracked, $rc);
+	check($rc === 0 && $tracked === array(), 'no panel session file is tracked');
+}
 
 echo "\n$ok passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

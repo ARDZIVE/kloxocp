@@ -5,6 +5,9 @@
 /kloxo/log/*
 !/kloxo/log/.gitkeep
 
+# Panel login sessions (JSON with session id and CSRF token)
+/kloxo/session/
+
 # Operator CLI snapshots (may contain copies of TLS keys)
 /kloxo/var/backups/
 

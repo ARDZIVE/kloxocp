@@ -202,6 +202,8 @@ body.atlas .fm-row {
 body.atlas .fm-row.fm-alt { background: var(--surface-2); }
 body.atlas .fm-row:hover,
 body.atlas .fm-row.fm-menu-open { border-color: color-mix(in srgb, var(--btn-primary) 38%, var(--line)); background: color-mix(in srgb, var(--btn-primary) 8%, var(--surface)); }
+body.atlas .fm-row:focus { outline: 1px solid var(--btn-primary); outline-offset: -1px; }
+body.atlas .fm-row:focus:not(:focus-visible) { outline: none; }
 body.atlas .fm-row.fm-checked { border-color: var(--btn-primary); background: color-mix(in srgb, var(--btn-primary) 12%, var(--surface)); }
 body.atlas .fm-row.fm-new {
 	border-color: var(--ok, #17b26a); background: color-mix(in srgb, var(--ok, #17b26a) 10%, var(--surface));
