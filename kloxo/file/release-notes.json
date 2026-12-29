@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122946",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Apps: add whole account domain map view, category filtering chips, and UI polish",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122945",
         "date": "2026-12-29",
         "items": [

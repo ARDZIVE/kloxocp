@@ -272,7 +272,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122945**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122946**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -1117,7 +1117,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122945 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122946 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1145,12 +1145,21 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   (`n=web&a=show&sa=clickinstall&app=<id>`). The form is not printed under the dashboard.
   An old Domain Home link with `app=` redirects to that page.
   The last Apps tile is **Apps** and opens the catalog page. That page lists every
-  application as a row with Install on the right, with a search box, and a `<` button
-  on the left of the Apps title returns to Domain Home. **Manage installed applications**
-  is a tab on the same page and lists the apps installed for that client. Uninstall
+  application as a card with Install on the right, category chips, a search box,
+  and a `<` button on the left of the Apps title returns to Domain Home.
+  **Installed** is a tab on the same page. **This domain** lists the apps on the
+  open domain. **Whole account** shows every domain of the account and the apps
+  on each one, including a domain with none yet. A domain card narrows that list.
+  Category chips and search sit on Applications. Uninstall
   shows the deletion steps, then asks for a confirmation click, and removes the
-  app files plus the database and database user created at install. Live Ubuntu
-  uninstall is **UNVERIFIED**.
+  app files plus the database and database user created at install.
+  Checked in the sandbox panel on `aklor.com` with a temporary second domain
+  (`shop.aklor.test`): Whole account listed both installs, This domain hid the
+  other domain, a domain card showed only that domain, category Wiki and search
+  filtered the catalog, Cancel left the uninstall recap without deleting, and
+  the Installed view fitted 390px and the dark theme. Live Ubuntu
+  uninstall and the account Apps view are **UNVERIFIED**. A real install or
+  uninstall against kloxo-backend was not run in that check.
   Logo credits are in `theme/img/apps/SOURCES.txt` and `NOTICE`.
   Checked in the sandbox panel on `aklor.com` (Apps section, descriptions, tile opens
   the install page, Back returns to Domain Home, old `app=` link redirects). Live Ubuntu **UNVERIFIED**.
@@ -1862,7 +1871,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122945**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122946**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

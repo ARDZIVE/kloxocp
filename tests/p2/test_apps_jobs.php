@@ -282,8 +282,13 @@ file_put_contents($tmp . '/registry-ui.json', json_encode(array('installs' => ar
 	array('id' => 'bbbbbbbbbbbb', 'app' => 'demo', 'name' => 'Other site', 'version' => '1', 'domain' => 'other.com', 'owner' => 'alice', 'url' => 'https://other.com/', 'admin_url' => 'https://other.com/admin/'),
 	array('id' => 'cccccccccccc', 'app' => 'demo', 'name' => 'Stranger', 'version' => '1', 'domain' => 'else.com', 'owner' => 'bob', 'url' => 'https://else.com/', 'admin_url' => 'https://else.com/admin/'),
 ))));
+KloxoAppsUi::$domainsFor = static function (string $owner): array {
+	return $owner === 'alice' ? array('example.com', 'other.com', 'empty.example.com') : array();
+};
 $htmlOwn = KloxoAppsUi::render(array('domain' => 'example.com', 'owner' => 'alice', 'account' => 'alice'));
+KloxoAppsUi::$domainsFor = null;
 check('the manage list shows this client\'s apps and hides another client', str_contains($htmlOwn, 'Demo App') && str_contains($htmlOwn, 'Other site') && str_contains($htmlOwn, 'data-domain="other.com"') && !str_contains($htmlOwn, 'Stranger') && str_contains($htmlOwn, 'data-account="alice"'));
+check('the account view groups installs by domain and can switch to this domain', str_contains($htmlOwn, 'data-scope="account"') && str_contains($htmlOwn, 'data-group="example.com"') && str_contains($htmlOwn, 'data-group="other.com"') && str_contains($htmlOwn, 'data-group="empty.example.com"') && str_contains($htmlOwn, 'No application is installed on this domain.') && str_contains($htmlOwn, 'Whole account') && str_contains($htmlOwn, 'This domain') && str_contains($htmlOwn, 'data-jump="account"') && str_contains($htmlOwn, 'class="ka-map"'));
 check('installed actions are full-width tiles with a logo above the label', str_contains($htmlOwn, 'class="ka-panel ka-manage"') && str_contains($htmlOwn, 'class="ka-tiles"') && str_contains($htmlOwn, '<span>Site</span>') && str_contains($htmlOwn, '<span>Admin</span>') && str_contains($htmlOwn, '<span>Clone</span>') && str_contains($htmlOwn, '<span>Upgrade</span>') && str_contains($htmlOwn, '<span>Backup</span>') && str_contains($htmlOwn, '<span>Restore</span>') && str_contains($htmlOwn, '<span>Uninstall</span>') && str_contains($htmlOwn, 'class="ka-btn ka-tile"'));
 check('unsafe URLs from the registry are not turned into links', !str_contains($html, 'javascript:') && !str_contains($html, 'onmouseover'));
 $htmlX = KloxoAppsUi::render(array('domain' => '"><script>alert(1)</script>.com'));

@@ -1134,7 +1134,7 @@ KloxoAppsRegistry::$path = $tmp . '/ui-registry.json';
 $html = KloxoAppsUi::render(array('domain' => 'example.com', 'unix_user' => 'u', 'email' => 'a@b.com', 'token' => 't'));
 check('every card has an info button', substr_count($html, 'class="ka-info"') === count($cat), (string) substr_count($html, 'class="ka-info"'));
 check('every card shows the application logo', substr_count($html, 'class="kloxo-app-logo"') === count($cat) && preg_match('#src="/theme/img/apps/wordpress/logo\\.svg"#', $html) === 1);
-check('app rows are lines with Install on the right', str_contains($html, 'class="ka-line ka-app"') && str_contains($html, 'data-install="wordpress"') && str_contains($html, 'Manage installed applications') && str_contains($html, 'data-open=""'));
+check('app rows are lines with Install on the right', str_contains($html, 'class="ka-line ka-app"') && str_contains($html, 'data-install="wordpress"') && str_contains($html, 'Installed applications') && str_contains($html, '>Installed <') && str_contains($html, 'data-open=""'));
 check('the Apps page has a search box', str_contains($html, 'class="ka-search"') && str_contains($html, 'Search applications') && str_contains($html, 'function filterApps'));
 check('a blocked install keeps the reasons on the form', str_contains($html, 'data-block') && str_contains($html, "act: 'preflight'") && str_contains($html, 'was not installed.'));
 foreach ($cat as $app) {
