@@ -2257,7 +2257,8 @@ function kloxo_quota_num($v)
 /**
  * Limit fields that stay stored but are no longer offered on Resource Plan,
  * client Limit, or Add Client. PHP, SSL, statistics and CGI stay on as defaults
- * when a new plan or account does not carry them.
+ * when a new plan or account does not carry them. A missing inode count
+ * defaults to Unlimited; the quota collector does not read inode usage.
  *
  * @return list<string>
  */
@@ -2266,6 +2267,7 @@ function kloxo_limit_hidden_fields(): array
 	return array(
 		'mailinglist_num',
 		'phpfcgiprocess_num',
+		'totalinode_usage',
 		'runstats_flag',
 		'cgi_flag',
 		'php_flag',
@@ -2305,7 +2307,7 @@ function kloxo_limit_apply_hidden_defaults($priv): void
 			$priv->$k = 'on';
 		}
 	}
-	foreach (array('mailinglist_num', 'phpfcgiprocess_num') as $k) {
+	foreach (array('mailinglist_num', 'phpfcgiprocess_num', 'totalinode_usage') as $k) {
 		if (!isset($priv->$k) || $priv->$k === '' || $priv->$k === null) {
 			$priv->$k = 'Unlimited';
 		}

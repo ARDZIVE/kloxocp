@@ -34,7 +34,7 @@ ini_set('display_errors', '0');
 include_once $doc . '/lib/html/include.php';
 
 $hidden = kloxo_limit_hidden_fields();
-foreach (['mailinglist_num', 'phpfcgiprocess_num', 'runstats_flag', 'cgi_flag', 'php_flag', 'awstats_flag'] as $k) {
+foreach (['mailinglist_num', 'phpfcgiprocess_num', 'totalinode_usage', 'runstats_flag', 'cgi_flag', 'php_flag', 'awstats_flag'] as $k) {
 	check(in_array($k, $hidden, true), "hidden field list includes {$k}");
 }
 check(!in_array('ssl_flag', $hidden, true) && !in_array('cron_manage_flag', $hidden, true)
@@ -78,8 +78,9 @@ kloxo_limit_apply_hidden_defaults($priv);
 check($priv->php_flag === 'off', 'an explicit PHP off is left alone');
 check($priv->ssl_flag === 'on' && $priv->awstats_flag === 'on' && $priv->cgi_flag === 'on',
 	'missing SSL, statistics and CGI default on');
-check($priv->mailinglist_num === 'Unlimited' && $priv->phpfcgiprocess_num === 'Unlimited',
-	'missing mailing-list and FastCGI counts default to Unlimited');
+check($priv->mailinglist_num === 'Unlimited' && $priv->phpfcgiprocess_num === 'Unlimited'
+	&& $priv->totalinode_usage === 'Unlimited',
+	'missing mailing-list, FastCGI and inode counts default to Unlimited');
 
 $dom = (string) file_get_contents($doc . '/lib/domain/domainlib.php');
 $base = (string) file_get_contents($doc . '/lib/domain/domainbaselib.php');
@@ -100,6 +101,7 @@ check(str_contains($core, "\$oclass === 'client'") && !preg_match("/domain.*sa=l
 
 $js = (string) file_get_contents($doc . '/theme/js/atlas-limits.js');
 check(!str_contains($js, 'mailinglist_num') && !str_contains($js, 'phpfcgiprocess_num')
+	&& !str_contains($js, 'totalinode_usage')
 	&& !str_contains($js, 'php_flag:') && !str_contains($js, 'cgi_flag:')
 	&& !str_contains($js, 'awstats_flag:') && !str_contains($js, 'runstats_flag:'),
 	'Atlas Limit metadata no longer describes the leftover fields');

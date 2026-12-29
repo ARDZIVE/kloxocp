@@ -272,7 +272,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122904**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122905**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -1117,7 +1117,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122904 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026122905 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1792,9 +1792,11 @@ Work in this order. Keep every change small, tested and committed separately. Do
    (admin) viewing a client, and stays hidden on the client’s own Home.
    Resource Plan add/edit, client Limit and Add Client no longer offer
    mailing lists, FastCGI children, Can Run Stats Program, Enable CGI,
-   Enable PHP or Enable Statistics. Those values stay stored; a Limit
-   save does not clear them. Missing PHP, SSL, statistics and CGI default
-   on for a new plan, client or domain. Can Change Limit stays on a plan
+   Enable PHP, Enable Statistics or Total Inode. Those values stay stored;
+   a Limit save does not clear them. Missing PHP, SSL, statistics and CGI
+   default on for a new plan, client or domain. A missing inode count
+   defaults to Unlimited. The quota collector does not read inode usage,
+   so that number never trips a limit. Can Change Limit stays on a plan
    and on a reseller Limit, and is omitted on a customer Limit.
    `tests/p2/test_limit_cleanup.php`. Checked in the sandbox panel:
    plan Limit, client Limit, Add Resource Plan, client Home Limit tile,
@@ -1841,7 +1843,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122904**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122905**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
