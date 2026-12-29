@@ -42,7 +42,7 @@ check(KloxoFilePreview::mimeOf('not an image') === null, 'plain text is not an i
 check(KloxoFilePreview::mimeOf('<svg xmlns="http://www.w3.org/2000/svg"></svg>') === null, 'svg markup is not served as an image');
 
 $php = (string) file_get_contents($root . '/kloxo/httpdocs/theme/lbin/file-preview.php');
-check(str_contains($php, 'declare(strict_types=1)') && str_contains($php, 'isPanelFileManager') && str_contains($php, 'getFromList'), 'preview endpoint loads the File Manager object');
+check(str_contains($php, 'declare(strict_types=1)') && str_contains($php, 'isPanelFileManager') && str_contains($php, 'KloxoFileTree::childObject'), 'preview endpoint loads the File Manager object');
 check(str_contains($php, 'Content-Disposition: inline') && str_contains($php, 'nosniff'), 'preview is inline and nosniff');
 
 echo "\n$ok passed, $fail failed\n";
