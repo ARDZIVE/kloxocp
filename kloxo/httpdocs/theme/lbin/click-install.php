@@ -53,6 +53,38 @@ if ($method === 'POST') {
 			'error' => 'The request was refused (the page token expired). Reload the page and try again.'), 403);
 	}
 	$act = isset($_POST['act']) && is_string($_POST['act']) ? $_POST['act'] : '';
+	if ($act === 'remove') {
+		$domain = isset($_POST['domain']) && is_string($_POST['domain']) ? strtolower(trim($_POST['domain'])) : '';
+		$id = isset($_POST['id']) && is_string($_POST['id']) ? $_POST['id'] : '';
+		$confirm = isset($_POST['confirm']) && is_string($_POST['confirm']) ? $_POST['confirm'] : '';
+		if (preg_match('/^[a-z0-9.-]{1,253}$/', $domain) !== 1 || preg_match('/^[a-f0-9]{12}$/', $id) !== 1 || $confirm !== '1') {
+			kloxo_click_install_out(array('ok' => false, 'error' => 'Confirm the removal and try again.'), 400);
+		}
+		if (!KloxoAppsJobs::mayManage($loginName, $isAdmin, $domain)) {
+			kloxo_click_install_out(array('ok' => false, 'error' => 'You cannot remove apps on this domain.'), 403);
+		}
+		$euid = function_exists('posix_geteuid') ? (int) posix_geteuid() : -1;
+		try {
+			if ($euid === 0) {
+				$got = KloxoAppsJobs::remove($domain, $id);
+			} else {
+				$got = rl_exec_get(null, 'localhost', array('KloxoAppsJobs', 'remove'), array($domain, $id), false);
+			}
+		} catch (Throwable $e) {
+			$got = null;
+		}
+		if (!is_array($got) || !array_key_exists('ok', $got)) {
+			kloxo_click_install_out(array('ok' => false,
+				'error' => 'The panel back end (kloxo-backend) did not answer. Check Services and try again.'), 502);
+		}
+		if (function_exists('log_log')) {
+			log_log('click_install', $loginName . ' ' . $domain . ' remove ' . $id . ' ' . (!empty($got['ok']) ? 'done' : 'refused:' . (string) ($got['code'] ?? '')));
+		}
+		if (!empty($got['ok'])) {
+			kloxo_click_install_out(array('ok' => true));
+		}
+		kloxo_click_install_out(array('ok' => false, 'error' => (string) ($got['error'] ?? 'The app could not be removed.')));
+	}
 	if ($act !== 'start') {
 		kloxo_click_install_out(array('ok' => false, 'error' => 'Unknown request.'), 400);
 	}

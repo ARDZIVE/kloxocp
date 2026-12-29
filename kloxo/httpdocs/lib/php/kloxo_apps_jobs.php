@@ -216,6 +216,51 @@ final class KloxoAppsJobs
     }
 
     /**
+     * Remove one installed app on $domain. Runs as root so the worker can switch to the site user.
+     *
+     * @return array{ok:bool,error?:string,code?:string}
+     */
+    public static function remove(string $domain, string $id): array
+    {
+        if (!self::root()) {
+            return array('ok' => false, 'error' => 'The panel back end did not answer (not root).', 'code' => 'no_backend');
+        }
+        try {
+            $domain = strtolower(trim($domain));
+            $rec = KloxoAppsRegistry::find($id);
+            if ($rec === null || strtolower((string) ($rec['domain'] ?? '')) !== $domain) {
+                throw new KloxoAppsException('This app is not installed on this domain.', 'not_found');
+            }
+            $t = self::resolveTarget($domain);
+            if ((string) ($rec['unix_user'] ?? '') !== '' && (string) $rec['unix_user'] !== $t['unix_user']) {
+                throw new KloxoAppsException('This install does not belong to the site user.', 'bad_target');
+            }
+            $deps = self::$installDeps;
+            if (!isset($deps['dropDb'])) {
+                if (!class_exists('KloxoAppsPanelDb', false)) {
+                    require_once __DIR__ . '/kloxo_apps_db.php';
+                }
+                $deps += KloxoAppsPanelDb::deps();
+            }
+            KloxoApps::uninstall($id, $deps, array(
+                'home' => $t['home'],
+                'unix_user' => $t['unix_user'],
+                'php_bin' => $t['php_bin'],
+            ));
+
+            return array('ok' => true);
+        } catch (KloxoAppsException $e) {
+            return array('ok' => false, 'error' => $e->getMessage(), 'code' => $e->errorCode);
+        } catch (Throwable $e) {
+            if (function_exists('log_log')) {
+                log_log('error', 'click-install remove: ' . $e->getMessage());
+            }
+
+            return array('ok' => false, 'error' => 'The app could not be removed.', 'code' => 'failed');
+        }
+    }
+
+    /**
      * Everything about the site comes from the panel database, never from the browser.
      *
      * @return array{domain:string,docroot:string,unix_user:string,home:string,scheme:string,php_bin:string,owner:string}

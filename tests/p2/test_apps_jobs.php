@@ -283,6 +283,8 @@ $src = static fn(string $p): string => (string) file_get_contents($root . '/klox
 $ep = $src('httpdocs/theme/lbin/click-install.php');
 check('endpoint: login, CSRF on POST, domain access check before anything runs', str_contains($ep, 'initProgram()') && str_contains($ep, 'isCSRFTokenMatch()') && strpos($ep, 'mayManage') < strpos($ep, "'KloxoAppsJobs', 'start'"));
 check('endpoint: root work goes through kloxo-backend with no local fallback', preg_match("/rl_exec_get\(null, 'localhost', array\('KloxoAppsJobs', 'start'\), array\([^)]*\), false\)/", $ep) === 1);
+check('endpoint: remove needs the page token, domain access and an explicit confirm', str_contains($ep, "act === 'remove'") && str_contains($ep, "confirm !== '1'") && strpos($ep, 'mayManage') < strpos($ep, "'KloxoAppsJobs', 'remove'") && str_contains($ep, "array('KloxoAppsJobs', 'remove')"));
+check('page asks before removing an installed app', str_contains($html, 'data-remove') && str_contains($html, 'window.confirm(') && str_contains($html, "act: 'remove'"));
 check('endpoint: never logs or echoes the form values', !preg_match('/log_log\([^;]*\$fields/', $ep) && !preg_match('/log_log\([^;]*\$_POST/', $ep));
 check('endpoint: status limited to the caller\'s domains and returns no owner or paths', str_contains($ep, "act') === 'status'") || str_contains($ep, "'status'"));
 check('Web page renders Click Install and the Domain Home tile exists', str_contains($src('httpdocs/driver/web/weblib.php'), "\$subaction === 'clickinstall'") && str_contains($src('httpdocs/lib/domain/domainlib.php'), 'n=web&a=show&sa=clickinstall'));

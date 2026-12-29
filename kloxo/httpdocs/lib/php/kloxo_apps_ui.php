@@ -86,7 +86,9 @@ final class KloxoAppsUi
                     . (($r['db_name'] ?? '') !== '' ? '<br><span class="ka-muted">Database: ' . $h((string) $r['db_name']) . ' (see Databases)</span>' : '')
                     . '</div><div class="ka-actions">'
                     . self::link((string) ($r['url'] ?? ''), 'Open site')
-                    . self::link((string) ($r['admin_url'] ?? ''), 'Open admin') . '</div></li>';
+                    . self::link((string) ($r['admin_url'] ?? ''), 'Open admin')
+                    . '<button type="button" class="ka-btn" data-remove="' . $h((string) ($r['id'] ?? '')) . '">Remove</button>'
+                    . '</div></li>';
             }
             $o .= '</ul></div>';
         }
@@ -487,6 +489,19 @@ CSS;
     if (inf) { openInfo(inf.getAttribute('data-info'), inf); return; }
     var inst = t.closest('[data-install]');
     if (inst) { showForm(inst.getAttribute('data-install')); return; }
+    var rm = t.closest('[data-remove]');
+    if (rm) {
+      var rid = rm.getAttribute('data-remove') || '';
+      if (!/^[a-f0-9]{12}$/.test(rid)) { return; }
+      if (!window.confirm('Remove this app? The files it installed and its database will be deleted.')) { return; }
+      rm.disabled = true;
+      post({ act: 'remove', domain: root.getAttribute('data-domain') || '', id: rid, confirm: '1' }).then(function (r) {
+        if (r && r.ok) { window.location.reload(); return; }
+        rm.disabled = false;
+        window.alert((r && r.error) || 'The app could not be removed.');
+      }).catch(function () { rm.disabled = false; window.alert('The panel did not answer. Check your connection and try again.'); });
+      return;
+    }
     if (t.closest('[data-back]') || t.closest('[data-again]')) { show('list'); return; }
     if (t.closest('[data-retry]')) { if (current) { showForm(current); } else { show('list'); } return; }
     var sp = t.closest('[data-show-pass]');

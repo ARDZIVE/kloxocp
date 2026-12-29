@@ -613,6 +613,12 @@ check('pipeline: dbNames dep sets a user that differs from the name, createDb ge
 KloxoAppsRegistry::$path = $regKeep;
 $reg = (string) file_get_contents(KloxoAppsRegistry::$path);
 check('pipeline: registry records the install but no password', str_contains($reg, '"app": "testapp"') && !str_contains($reg, 'correct-horse') && !str_contains($reg, $created[0][3]));
+$regRow = KloxoAppsRegistry::findTarget('example.com', 'shop');
+check('pipeline: registry stores created names, private dir and the previous document root',
+	is_array($regRow) && isset($regRow['created']) && is_array($regRow['created']) && $regRow['created'] !== array()
+	&& array_key_exists('private_dir', $regRow) && array_key_exists('web_prev', $regRow)
+	&& ($regRow['home'] ?? '') !== '',
+	json_encode($regRow));
 check('pipeline: result carries no password', !str_contains(json_encode($res) ?: '', 'correct-horse') && !str_contains(json_encode($res) ?: '', $created[0][3]));
 check('pipeline: no job file left in the temp dir', glob(sys_get_temp_dir() . '/kapp-*') === array() || count(glob(sys_get_temp_dir() . '/kapp-*') ?: array()) === 0);
 
@@ -737,6 +743,52 @@ check('pipeline: a failed registry write leaves no files and no database',
 	&& KloxoAppsRegistry::all() === array(),
 	json_encode(array($regThrow?->getMessage(), $left, $calls)));
 KloxoAppsRegistry::$path = $regBefore;
+
+$unHome = $tmp . '/un-home';
+@mkdir($unHome . '/example.com/.well-known', 0755, true);
+file_put_contents($unHome . '/example.com/.well-known/x', 'keep-me');
+$unReq = array(
+	'app' => 'testapp', 'owner' => 'Alice', 'domain' => 'example.com', 'docroot' => $unHome . '/example.com',
+	'subdir' => '', 'unix_user' => 'alice', 'home' => $unHome, 'scheme' => 'https', 'php_bin' => PHP_BINARY,
+	'fields' => array('site_title' => 'Site', 'admin_user' => 'alice', 'admin_pass' => 'correct-horse-battery', 'admin_email' => 'alice@example.com'),
+);
+$calls = array();
+$unRes = KloxoApps::install($unReq, $deps);
+$unRow = KloxoAppsRegistry::find((string) ($unRes['id'] ?? ''));
+file_put_contents($unHome . '/example.com/other.txt', 'leave-me');
+$unDrop = null;
+KloxoApps::uninstall((string) $unRes['id'], array(
+	'dropDb' => static function (string $db, string $user) use (&$unDrop): void { $unDrop = array($db, $user); },
+) + $deps);
+check('uninstall removes installed files, keeps .well-known and other content, drops the database and clears the registry',
+	($unRes['ok'] ?? false) === true && is_array($unRow)
+	&& is_file($unHome . '/example.com/.well-known/x')
+	&& is_file($unHome . '/example.com/other.txt')
+	&& !is_file($unHome . '/example.com/index.php')
+	&& !is_file($unHome . '/example.com/config.php')
+	&& $unDrop !== null && $unDrop[0] === ($unRow['db_name'] ?? '')
+	&& KloxoAppsRegistry::find((string) $unRes['id']) === null,
+	json_encode(array($unDrop, tree_files($unHome . '/example.com'), $unRow)));
+
+$oldId = 'aaaaaaaaaaaa';
+@mkdir($unHome . '/oldsite', 0755, true);
+file_put_contents($unHome . '/oldsite/index.php', 'legacy');
+KloxoAppsRegistry::add(array(
+	'id' => $oldId, 'app' => 'testapp', 'domain' => 'old.example', 'subdir' => '',
+	'docroot' => $unHome . '/oldsite', 'home' => $unHome, 'unix_user' => 'alice', 'php_bin' => PHP_BINARY,
+	'db_name' => 'alice_old', 'db_user' => 'alice_old', 'owner' => 'Alice',
+));
+$oldThrow = null;
+try {
+	KloxoApps::uninstall($oldId, $deps);
+} catch (KloxoAppsException $oldThrow) {
+}
+check('uninstall of an old record refuses to delete a folder that holds other content',
+	$oldThrow !== null && $oldThrow->errorCode === 'refuse_delete'
+	&& is_file($unHome . '/oldsite/index.php')
+	&& KloxoAppsRegistry::find($oldId) !== null,
+	$oldThrow ? $oldThrow->getMessage() : 'no throw');
+KloxoAppsRegistry::remove($oldId);
 
 foreach (array(
 	'domain with a path' => array('domain' => 'example.com/../x'),

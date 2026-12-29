@@ -476,6 +476,21 @@ final class KloxoAppsRegistry
         return null;
     }
 
+    /** @return array<string,mixed>|null */
+    public static function find(string $id): ?array
+    {
+        if (preg_match('/^[a-f0-9]{12}$/', $id) !== 1) {
+            return null;
+        }
+        foreach (self::all() as $r) {
+            if (($r['id'] ?? '') === $id) {
+                return $r;
+            }
+        }
+
+        return null;
+    }
+
     /** @param array<string,mixed> $record */
     public static function add(array $record): void
     {
@@ -1286,6 +1301,10 @@ final class KloxoApps
                 'db_name' => $vars['db_name'],
                 'db_user' => $vars['db_user'],
                 'private_dir' => (string) ($res['private_dir'] ?? ''),
+                'home' => $t['home'],
+                'php_bin' => $t['php_bin'],
+                'created' => array_values(array_filter((array) ($res['created'] ?? array()), 'is_string')),
+                'web_prev' => $webPrev,
                 'installed_at' => time(),
             );
             $say(97, 'Saving the installation');
@@ -1346,5 +1365,95 @@ final class KloxoApps
             }
             throw $e;
         }
+    }
+
+    /**
+     * Remove one installed app: files as the site user, then the database, then the registry row.
+     *
+     * @param array<string,callable> $deps
+     * @param array<string,string>|null $live home, unix_user and php_bin from the panel when available
+     * @return array{ok:bool,id:string}
+     */
+    public static function uninstall(string $id, array $deps = array(), ?array $live = null): array
+    {
+        $deps = $deps + self::defaultDeps();
+        $rec = KloxoAppsRegistry::find($id);
+        if ($rec === null) {
+            throw new KloxoAppsException('This app is not installed.', 'not_found');
+        }
+        $home = (string) ($live['home'] ?? ($rec['home'] ?? ''));
+        $user = (string) ($live['unix_user'] ?? ($rec['unix_user'] ?? ''));
+        $phpBin = (string) ($live['php_bin'] ?? ($rec['php_bin'] ?? ''));
+        $docroot = (string) ($rec['docroot'] ?? '');
+        $subdir = (string) ($rec['subdir'] ?? '');
+        $domain = (string) ($rec['domain'] ?? '');
+        if (!KloxoAppsPaths::absoluteOk($home) || !KloxoAppsPaths::absoluteOk($docroot)
+            || preg_match('/^[a-z_][a-z0-9_-]{0,31}$/', $user) !== 1 || $user === 'root'
+            || preg_match(self::$phpBinPattern, $phpBin) !== 1) {
+            throw new KloxoAppsException('This install record cannot be removed safely.', 'bad_target');
+        }
+        $realHome = realpath($home);
+        $realDoc = realpath($docroot);
+        if ($realHome === false || $realDoc === false || !str_starts_with($realDoc, $realHome . '/') || is_link($docroot)) {
+            throw new KloxoAppsException('The site folder is not usable.', 'bad_target');
+        }
+        $subdir = KloxoAppsPaths::cleanSubdir($subdir);
+        $target = $subdir === '' ? $realDoc : $realDoc . '/' . $subdir;
+        $created = $rec['created'] ?? null;
+        if (!is_array($created) || !array_is_list($created)) {
+            if (self::folderHasOtherContent($target)) {
+                throw new KloxoAppsException(
+                    'This install was recorded before file lists were kept, and the folder has other content. Remove it by hand.',
+                    'refuse_delete'
+                );
+            }
+            $created = array();
+        }
+        $undo = $deps['spawn'](array(
+            'action' => 'undo',
+            'home' => $realHome,
+            'docroot' => $realDoc,
+            'subdir' => $subdir,
+            'created' => array_values(array_filter($created, 'is_string')),
+            'private_dir' => (string) ($rec['private_dir'] ?? ''),
+        ), $user, $phpBin);
+        if (empty($undo['ok'])) {
+            throw new KloxoAppsException((string) ($undo['error'] ?? 'The app files could not be removed.'), (string) ($undo['code'] ?? 'failed'));
+        }
+        $prev = $rec['web_prev'] ?? array();
+        if (is_array($prev) && $prev !== array()) {
+            if (isset($deps['restoreWebRoot']) && is_callable($deps['restoreWebRoot'])) {
+                $deps['restoreWebRoot']($domain, $prev);
+            } else {
+                self::restoreWebRoot($domain, $prev);
+            }
+        }
+        $db = (string) ($rec['db_name'] ?? '');
+        $dbUser = (string) ($rec['db_user'] ?? '');
+        if ($db !== '') {
+            $deps['dropDb']($db, $dbUser, (string) ($rec['owner'] ?? $user));
+        }
+        KloxoAppsRegistry::remove($id);
+
+        return array('ok' => true, 'id' => $id);
+    }
+
+    /** True when the folder holds anything besides .well-known and cgi-bin. */
+    private static function folderHasOtherContent(string $target): bool
+    {
+        if (is_link($target) || !is_dir($target)) {
+            return false;
+        }
+        $names = @scandir($target);
+        if (!is_array($names)) {
+            return true;
+        }
+        foreach ($names as $n) {
+            if ($n !== '.' && $n !== '..' && $n !== '.well-known' && $n !== 'cgi-bin') {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
