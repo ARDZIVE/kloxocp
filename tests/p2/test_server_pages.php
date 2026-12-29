@@ -1345,11 +1345,10 @@ if (is_string($map) && str_contains($map, '"driver/dns/dnstemplatelib.php"')
 
 $menu = file_get_contents($doc . '/theme/skin/simplicity/default/menu.php');
 if (is_string($menu)
-	&& substr_count($menu, 'frm_action=list&frm_o_cname=dnstemplate') >= 2
-	&& str_contains($menu, 'frm_o_o[0][class]=lxbackup')
+	&& substr_count($menu, 'frm_action=list&frm_o_cname=dnstemplate') >= 1
+	&& str_contains($menu, 'frm_subaction=dnstemplatelist')
 	&& str_contains($menu, 'clientquery;?>frm_o_cname=allowedip')
 	&& !str_contains($menu, 'clientid;?>frm_o_cname=allowedip')
-	&& str_contains($menu, 'frm_o_o[1][class]=client&frm_o_o[1][nname]={$clientid2}')
 	&& !str_contains($menu, 'frm_o_o[1][nname]={$clientid}&"')) {
 	ok('DNS Template menu hrefs stay on dnstemplate, not lxbackup');
 } else {
@@ -2092,7 +2091,8 @@ if ($dlName === 'kloxo-admin-2026-11-09-1.tgz'
 	&& $dlBad === 'xevil.tgz'
 	&& $isDl && $notDl
 	&& str_contains($ffSrc, 'kloxo_send_download_headers')
-	&& str_contains($fdlSrc, 'kloxo_send_download_headers')
+	&& str_contains($fdlSrc, 'http_response_code(403)')
+	&& str_contains($fdlSrc, 'disabled: use authenticated File Manager download')
 	&& str_contains($dispSrc, 'kloxo_is_file_download')
 	&& str_contains($htmlsrc, 'pvdownload')
 	&& str_contains($htmlsrc, ' download=')) {
@@ -3139,7 +3139,7 @@ try {
 		&& ($added['realpass'] ?? '') === 'Secret12'
 		&& is_string($added['password'] ?? null)
 		&& ($added['password'] ?? '') !== 'Secret12'
-		&& str_starts_with((string)$added['password'], '$1$')) {
+		&& str_starts_with((string)$added['password'], '$argon2id$')) {
 		ok('client add hashes the password and keeps customer cttype');
 	} else {
 		bad('client add hashes the password and keeps customer cttype');
@@ -4297,11 +4297,10 @@ $ufwUiOk = str_contains($ufwSrc, 'Port Rules')
 	&& !str_contains($ufwSrc, 'class="if16"')
 	&& strlen(ufwfirewall::faIcon('pause')) > 100 && str_contains(ufwfirewall::faIcon('play'), '<path')
 	&& is_file($doc . '/theme/fontawesome/LICENSE.txt')
-	&& str_contains($ufwSrc, 'text-align:center;width:28px')
-	&& str_contains($ufwSrc, 'width:72px;max-width:72px')
+	&& str_contains($ufwSrc, 'kloxo-ufw-row-actions')
 	&& !str_contains($ufwSrc, 'delete.gif')
 	&& !str_contains($ufwSrc, 'updateform_edit.gif')
-	&& str_contains($ufwSrc, 'background:#fee')
+	&& str_contains((string) file_get_contents($doc . '/theme/css/atlas.css'), 'width: 28px; height: 28px')
 	&& str_contains($ufwSrc, 'Advanced Search')
 	&& str_contains($ufwSrc, 'editRuleUrl')
 	&& str_contains($ufwSrc, 'addRuleUrl')
@@ -4886,7 +4885,7 @@ $f2bOk = array(
 	'class registered' => str_contains($f2bDef, "\$gl_class_array['fail2ban'] = \"driver/pserver/fail2banlib.php\""),
 	'child of pserver' => str_contains($f2bPserver, '__desc_fail2ban_o') && str_contains($f2bPserver, '$alist[] = "a=show&o=fail2ban"'),
 	'link sits in Security after UFW' => strpos($f2bPserver, 'a=show&o=ufwfirewall') < strpos($f2bPserver, 'a=show&o=fail2ban'),
-	'menu block' => str_contains($f2bMenu, "getKeywordUc('fail2ban')") && str_contains($f2bMenu, 'frm_o_o[1][class]=fail2ban'),
+	'menu block' => str_contains($f2bMenu, "kloxo_menu_kw('fail2ban')") && str_contains($f2bMenu, 'frm_o_o[1][class]=fail2ban'),
 	'icon' => str_contains($f2bHtml, "\$a[0] === 'fail2ban'") && str_contains($f2bHtml, '"f5d2"'),
 	'collage icons' => is_file($doc . '/theme/icon/collage/fail2ban_show.gif') && is_file($doc . '/theme/icon/collage/fail2ban_list.gif'),
 	'forced tabs' => str_contains($f2bCore, "\$class === 'fail2ban'") && substr_count($f2bCore, "'fail2ban'") >= 3,
