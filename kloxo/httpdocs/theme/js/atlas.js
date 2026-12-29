@@ -840,7 +840,7 @@
 			var a = src && src.closest('a');
 			if (!src || !a) { return; }
 			var c = chipCount(src);
-			var b = el('a', 'at-ib at-hide-sm', ic(spec[1]));
+			var b = el('a', spec[0] === 'div_ticket' ? 'at-ib at-hide-sm at-ticket' : 'at-ib at-hide-sm', ic(spec[1]));
 			b.href = a.href;
 			var label = (src.getAttribute('title') || spec[2]) + ' ' + c.a + '/' + c.b;
 			b.title = clean(src.textContent) || label;

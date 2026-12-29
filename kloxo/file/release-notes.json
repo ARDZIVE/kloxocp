@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122906",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Atlas: Adjust top bar items for phones to hide theme and keep ticket and logout",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122905",
         "date": "2026-12-29",
         "items": [
