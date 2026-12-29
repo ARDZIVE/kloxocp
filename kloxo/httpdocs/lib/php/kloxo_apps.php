@@ -870,6 +870,207 @@ final class KloxoApps
         return $warn;
     }
 
+    /**
+     * Extensions the site PHP must load: the manifest list, plus zip or zlib
+     * so the installer can unpack the pinned archive.
+     *
+     * @param array<string,mixed> $m
+     * @return list<string>
+     */
+    public static function neededExtensions(array $m): array
+    {
+        $need = array_values(array_map('strval', $m['requires']['extensions'] ?? array()));
+        $format = (string) ($m['download']['format'] ?? '');
+        if ($format === 'zip') {
+            $need[] = 'zip';
+        } elseif ($format === 'tgz') {
+            $need[] = 'zlib';
+        }
+        $out = array();
+        foreach ($need as $e) {
+            $e = strtolower($e);
+            if ($e !== '' && !in_array($e, $out, true)) {
+                $out[] = $e;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Check PHP, unpack extensions and, when the app needs one, MariaDB.
+     * Missing PHP packages are installed when $tryInstall is true; the caller
+     * then sees the site PHP again. Nothing is installed when a check still fails.
+     *
+     * @param array<string,mixed> $m
+     * @param array<string,mixed> $deps
+     * @return list<string>
+     */
+    public static function ensureComponents(array $m, string $phpBin, array $deps, bool $tryInstall): array
+    {
+        $phpInfo = $deps['phpInfo'] ?? array(self::class, 'probePhp');
+        $php = $phpInfo($phpBin);
+        if (!is_array($php) || !isset($php['version'], $php['extensions']) || !is_array($php['extensions'])) {
+            throw new KloxoAppsException('Could not run the site PHP.', 'php_unusable');
+        }
+        $reasons = array();
+        $versionBad = false;
+        try {
+            self::checkRequirements($m, $php);
+        } catch (KloxoAppsException $e) {
+            if ($e->errorCode === 'php_too_old' || $e->errorCode === 'php_too_new') {
+                $reasons[] = $e->getMessage();
+                $versionBad = true;
+            } elseif ($e->errorCode !== 'php_missing_extensions') {
+                throw $e;
+            }
+        }
+
+        $series = self::phpSeries((string) $php['version']);
+        $missing = self::missingNeeded($m, $php);
+        $installNote = '';
+        if (!$versionBad && $missing !== array() && $tryInstall && isset($deps['installPackages']) && is_callable($deps['installPackages'])) {
+            $packages = self::extensionPackages($series, $missing);
+            $safe = array();
+            foreach ($packages as $pkg) {
+                if (preg_match('/^php[0-9]+\.[0-9]+-[a-z0-9]+$/', $pkg) === 1) {
+                    $safe[] = $pkg;
+                }
+            }
+            if ($safe !== array()) {
+                $got = $deps['installPackages']($safe);
+                if (!is_array($got) || empty($got['ok'])) {
+                    $installNote = is_array($got) ? trim((string) ($got['error'] ?? '')) : '';
+                }
+                if (isset($deps['reloadFpm']) && is_callable($deps['reloadFpm'])) {
+                    try {
+                        $deps['reloadFpm']($series);
+                    } catch (Throwable $e) {
+                        $installNote = $installNote !== '' ? $installNote : 'PHP-FPM could not be reloaded.';
+                    }
+                }
+                $php = $phpInfo($phpBin);
+                if (!is_array($php) || !isset($php['extensions']) || !is_array($php['extensions'])) {
+                    throw new KloxoAppsException('Could not run the site PHP.', 'php_unusable');
+                }
+                $missing = self::missingNeeded($m, $php);
+            }
+        }
+        if ($missing !== array()) {
+            $line = 'PHP ' . $series . ' is missing: ' . implode(', ', $missing) . '.';
+            if ($tryInstall) {
+                $line .= ' The panel tried to install ' . implode(' ', self::extensionPackages($series, $missing)) . ' and they are still missing.';
+                if ($installNote !== '') {
+                    $line .= ' ' . $installNote;
+                }
+            } else {
+                $line .= ' Install ' . implode(' ', self::extensionPackages($series, $missing)) . ' and try again.';
+            }
+            $reasons[] = $line;
+        }
+
+        if ($reasons === array() && !empty($m['requires']['db']) && isset($deps['dbReady']) && is_callable($deps['dbReady'])) {
+            $ready = (bool) $deps['dbReady']();
+            if (!$ready && $tryInstall && isset($deps['dbStart']) && is_callable($deps['dbStart'])) {
+                try {
+                    $deps['dbStart']();
+                } catch (Throwable $e) {
+                    $ready = false;
+                }
+                $ready = (bool) $deps['dbReady']();
+            }
+            if (!$ready) {
+                $reasons[] = 'MariaDB is not answering, and ' . $m['name'] . ' needs a database. Start MariaDB from Services and try again.';
+            }
+        }
+
+        if ($reasons !== array()) {
+            $code = 'missing_components';
+            if ($versionBad) {
+                $code = 'php_too_old';
+                try {
+                    self::checkRequirements($m, $php);
+                } catch (KloxoAppsException $e) {
+                    if ($e->errorCode === 'php_too_new' || $e->errorCode === 'php_too_old') {
+                        $code = $e->errorCode;
+                    }
+                }
+            } elseif (count($reasons) === 1 && $missing !== array() && !$tryInstall) {
+                $code = 'php_missing_extensions';
+            }
+            $ex = new KloxoAppsException(implode(' ', $reasons), $code);
+            $ex->reasons = $reasons;
+            throw $ex;
+        }
+
+        return self::checkRequirements($m, $php);
+    }
+
+    /**
+     * @param array<string,mixed> $m
+     * @param array{version?:string,extensions:list<string>} $php
+     * @return list<string>
+     */
+    public static function missingNeeded(array $m, array $php): array
+    {
+        $have = array_map('strtolower', $php['extensions']);
+
+        return array_values(array_filter(self::neededExtensions($m), static fn(string $e): bool => !in_array($e, $have, true)));
+    }
+
+    /** @param list<string> $packages @return array{ok:bool,error:string} */
+    public static function installExtensionPackages(array $packages): array
+    {
+        if (!class_exists('KloxoApt', false)) {
+            require_once __DIR__ . '/kloxo_apt.php';
+        }
+        $r = KloxoApt::install($packages);
+
+        return array('ok' => !empty($r['ok']), 'error' => (string) ($r['error'] ?? ''));
+    }
+
+    public static function reloadSiteFpm(string $series): void
+    {
+        if (!class_exists('KloxoPhpfpm', false)) {
+            require_once __DIR__ . '/kloxo_phpfpm.php';
+        }
+        KloxoPhpfpm::reloadFpm($series);
+    }
+
+    public static function mariadbReady(): bool
+    {
+        try {
+            if (!class_exists('KloxoMariadb', false)) {
+                require_once __DIR__ . '/kloxo_mariadb.php';
+            }
+            KloxoMariadb::connectAdmin();
+
+            return true;
+        } catch (Throwable $e) {
+            return false;
+        }
+    }
+
+    public static function startMariadb(): void
+    {
+        $bin = '';
+        foreach (array('/usr/bin/systemctl', '/bin/systemctl') as $p) {
+            if (is_executable($p)) {
+                $bin = $p;
+                break;
+            }
+        }
+        if ($bin === '') {
+            return;
+        }
+        KloxoAppsProc::run(
+            array($bin, 'start', 'mariadb'),
+            array('PATH' => '/usr/bin:/bin', 'LC_ALL' => 'C'),
+            null,
+            40
+        );
+    }
+
     public static function phpSeries(string $version): string
     {
         return preg_match('/^(\d+\.\d+)/', $version, $mm) === 1 ? $mm[1] : '0.0';
@@ -1239,8 +1440,7 @@ final class KloxoApps
             );
         }
 
-        $php = $deps['phpInfo']($t['php_bin']);
-        $warnings = self::checkRequirements($m, $php);
+        $warnings = self::ensureComponents($m, $t['php_bin'], $deps, isset($deps['installPackages']));
         $say(10, 'Checking PHP and the install location');
 
         if (KloxoAppsRegistry::findTarget($t['domain'], $t['subdir']) !== null) {

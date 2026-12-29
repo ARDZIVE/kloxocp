@@ -17,6 +17,7 @@ function check(bool $c, string $d): void
 $src = file_get_contents(dirname(__DIR__, 2) . '/kloxo/httpdocs/lib/php/lxlib.php');
 foreach (array('kloxo_request_object_class', 'kloxo_is_long_backend_update', 'kloxo_is_switchprogram_update',
 	'kloxo_is_commandcenter_update', 'kloxo_is_fail2ban_request', 'kloxo_is_spam_training_request',
+	'kloxo_is_apps_start_request',
 	'kloxo_backup_job_is_running',
 	'kloxo_backend_io_timeouts') as $fn) {
 	if (!preg_match('/^function ' . $fn . '\(.*?^\}$/ms', $src, $m)) {
@@ -60,6 +61,22 @@ $ghtml->frm_o_cname = '';
 $ghtml->frm_o_o = array();
 check(!kloxo_is_spam_training_request(), 'a page that is not Spam Training keeps the short window');
 check(kloxo_backend_io_timeouts('localhost') === array(2, 5), 'ordinary page read window stays 5s after Spam Training');
+
+$ghtml->frm_action = 'show';
+$ghtml->frm_subaction = '';
+$_SERVER['SCRIPT_NAME'] = '/theme/lbin/click-install.php';
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$_POST['act'] = 'start';
+check(kloxo_is_apps_start_request(), 'Apps install start is recognised');
+check(kloxo_backend_io_timeouts('localhost') === array(10, 540), 'Apps install local read window covers package install and the archive download');
+$_POST['act'] = 'backup';
+check(kloxo_is_apps_start_request(), 'Apps backup is recognised');
+check(kloxo_backend_io_timeouts('localhost') === array(10, 540), 'Apps backup local read window covers the file copy and database dump');
+$_POST['act'] = 'status';
+check(!kloxo_is_apps_start_request(), 'Apps status keeps the short window');
+check(kloxo_backend_io_timeouts('localhost') === array(2, 5), 'ordinary page read window stays 5s after Apps status');
+$_SERVER['SCRIPT_NAME'] = '';
+$_POST = array();
 
 $cc = file_get_contents(dirname(__DIR__, 2) . '/kloxo/httpdocs/lib/php/lxclass.php');
 check(substr_count($cc, "array('find', '/script/', '-maxdepth'") === 3 && !str_contains($cc, "array('find', '/script', "),

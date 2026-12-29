@@ -3973,6 +3973,24 @@ function kloxo_restore_fatal_shutdown(): void
 		. '</body></html>';
 }
 
+/** Apps install (component packages and the app archive) needs a longer RPC window. */
+function kloxo_is_apps_start_request(): bool
+{
+	$script = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
+	if (!str_ends_with($script, '/theme/lbin/click-install.php')) {
+		return false;
+	}
+	if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+		return false;
+	}
+	$act = isset($_POST['act']) && is_string($_POST['act']) ? $_POST['act'] : '';
+
+	// Backup copies the site files and dumps the database inside the same
+	// request. The ordinary 5s local read window then says the backend did
+	// not answer while the backup is still running.
+	return in_array($act, array('start', 'backup', 'restore', 'upgrade', 'clone', 'remove'), true);
+}
+
 /** Switch Program (web/dns/mail apt + unit swap) needs a longer RPC window than page loads. */
 function kloxo_is_switchprogram_update(): bool
 {
@@ -4157,6 +4175,11 @@ function kloxo_backend_io_timeouts(string $raddress = 'localhost'): array
 
 	if (kloxo_is_commandcenter_update()) {
 		return array($local ? 10 : 30, 540);
+	}
+
+	// Apps install, backup, restore, upgrade, clone and remove run in the backend request.
+	if (function_exists('kloxo_is_apps_start_request') && kloxo_is_apps_start_request()) {
+		return array($local ? 10 : 30, $local ? 540 : 600);
 	}
 
 	if (kloxo_is_fail2ban_request()) {

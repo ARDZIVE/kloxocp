@@ -299,6 +299,39 @@ $needs['requires']['extensions'] = array('mysqli', 'dom', 'gd');
 $x = expect_exc(fn() => KloxoApps::checkRequirements($needs, array('version' => '8.3.6', 'extensions' => array('core'))), 'php_missing_extensions');
 check('missing extensions name the apt packages', $x !== null && str_contains($x->getMessage(), 'php8.3-mysql') && str_contains($x->getMessage(), 'php8.3-xml') && str_contains($x->getMessage(), 'php8.3-gd'), $x?->getMessage() ?? '');
 
+$probeN = 0;
+$installedPk = array();
+$readyDeps = array(
+	'phpInfo' => static function (string $b) use (&$probeN): array {
+		$probeN++;
+		$ext = $probeN === 1 ? array('mysqli', 'core') : array('mysqli', 'zip', 'core');
+
+		return array('version' => '8.3.6', 'extensions' => $ext);
+	},
+	'installPackages' => static function (array $pk) use (&$installedPk): array {
+		$installedPk = $pk;
+
+		return array('ok' => true, 'error' => '');
+	},
+	'reloadFpm' => static function (string $series): void {},
+);
+$warnReady = KloxoApps::ensureComponents($wp, '/usr/bin/php8.3', $readyDeps, true);
+check('a missing unpack extension is installed and the install may continue', $installedPk === array('php8.3-zip') && is_array($warnReady), json_encode($installedPk));
+
+$failDeps = $readyDeps;
+$failDeps['phpInfo'] = static fn(string $b): array => array('version' => '8.3.6', 'extensions' => array('mysqli', 'core'));
+$failDeps['installPackages'] = static fn(array $pk): array => array('ok' => false, 'error' => 'E: Unable to locate package php8.3-zip');
+$x = expect_exc(fn() => KloxoApps::ensureComponents($wp, '/usr/bin/php8.3', $failDeps, true), 'missing_components');
+check('a package that cannot be installed stops the app and names the reason', $x !== null && in_array('PHP 8.3 is missing: zip. The panel tried to install php8.3-zip and they are still missing. E: Unable to locate package php8.3-zip', $x->reasons, true), $x ? json_encode($x->reasons) : '');
+
+$dbDeps = array(
+	'phpInfo' => static fn(string $b): array => array('version' => '8.3.6', 'extensions' => array('mysqli', 'zip')),
+	'dbReady' => static fn(): bool => false,
+	'dbStart' => static function (): void {},
+);
+$x = expect_exc(fn() => KloxoApps::ensureComponents($wp, '/usr/bin/php8.3', $dbDeps, true), 'missing_components');
+check('MariaDB that stays down stops a database app', $x !== null && str_contains(implode(' ', $x->reasons), 'MariaDB is not answering'), $x ? json_encode($x->reasons) : '');
+
 // ---------------------------------------------------------------- archives
 echo "== archives\n";
 $A = $tmp . '/arch';
@@ -1103,6 +1136,7 @@ check('every card has an info button', substr_count($html, 'class="ka-info"') ==
 check('every card shows the application logo', substr_count($html, 'class="kloxo-app-logo"') === count($cat) && preg_match('#src="/theme/img/apps/wordpress/logo\\.svg"#', $html) === 1);
 check('app rows are lines with Install on the right', str_contains($html, 'class="ka-line ka-app"') && str_contains($html, 'data-install="wordpress"') && str_contains($html, 'Manage installed applications') && str_contains($html, 'data-open=""'));
 check('the Apps page has a search box', str_contains($html, 'class="ka-search"') && str_contains($html, 'Search applications') && str_contains($html, 'function filterApps'));
+check('a blocked install keeps the reasons on the form', str_contains($html, 'data-block') && str_contains($html, "act: 'preflight'") && str_contains($html, 'was not installed.'));
 foreach ($cat as $app) {
 	$logo = $root . '/kloxo/httpdocs/theme/img/apps/' . $app['id'] . '/logo.svg';
 	check($app['id'] . ' logo is a local SVG', is_file($logo) && str_contains((string) file_get_contents($logo), '<svg') && !preg_match('/<script|onload\\s*=/i', (string) file_get_contents($logo)));

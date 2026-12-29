@@ -118,7 +118,8 @@ final class KloxoAppsUi
 
         // ---- list view
         $o .= '<div class="ka-view" data-view="list"' . ($embed && $installed === array() && $open === '' ? ' hidden' : '') . '>';
-        $o .= '<div data-pane="manage" hidden><div class="ka-panel"><h3>Installed applications</h3>';
+        $o .= '<div data-pane="manage" hidden><div class="ka-panel ka-manage"><h3>Installed applications</h3>'
+            . '<p class="ka-note" data-manage-msg hidden></p>';
         if ($installed === array()) {
             $o .= '<p class="ka-empty">No applications are installed for this client.</p>';
         } else {
@@ -132,18 +133,23 @@ final class KloxoAppsUi
                 if ($sub !== '') {
                     $where .= '/' . $sub;
                 }
-                $o .= '<li class="ka-line"><div class="ka-body"><strong>' . $h((string) ($r['name'] ?? '')) . '</strong> <span class="ka-muted">'
+                $appId = (string) ($r['app'] ?? '');
+                $logo = KloxoApps::logoSrc($appId);
+                $ico = $logo !== ''
+                    ? '<img class="kloxo-app-logo" src="' . $h($logo) . '" width="32" height="32" alt="">'
+                    : $h(strtoupper(substr((string) ($r['name'] ?? '?'), 0, 1)));
+                $o .= '<li class="ka-line ka-inst"><div class="ka-inst-head"><div class="ka-ico">' . $ico . '</div><div class="ka-body"><strong>' . $h((string) ($r['name'] ?? '')) . '</strong> <span class="ka-muted">'
                     . $h((string) ($r['version'] ?? '')) . '</span><br><span class="ka-muted">'
                     . $h($where) . '</span>'
                     . (($r['db_name'] ?? '') !== '' ? '<br><span class="ka-muted">Database: ' . $h((string) $r['db_name']) . '</span>' : '')
-                    . '</div><div class="ka-actions">'
-                    . self::link((string) ($r['url'] ?? ''), 'Open site')
-                    . self::link((string) ($r['admin_url'] ?? ''), 'Open admin')
-                    . '<button type="button" class="ka-btn" data-clone="' . $h($rid) . '">Clone</button>'
-                    . '<button type="button" class="ka-btn" data-upgrade="' . $h($rid) . '">Upgrade</button>'
-                    . '<button type="button" class="ka-btn" data-backup="' . $h($rid) . '">Backup</button>'
-                    . '<button type="button" class="ka-btn" data-restore="' . $h($rid) . '">Restore</button>'
-                    . '<button type="button" class="ka-btn" data-remove="' . $h($rid) . '" data-domain="' . $h($rdom) . '">Uninstall</button>'
+                    . '</div></div><div class="ka-tiles">'
+                    . self::tileLink((string) ($r['url'] ?? ''), 'Site', 'globe')
+                    . self::tileLink((string) ($r['admin_url'] ?? ''), 'Admin', 'user-shield')
+                    . self::tileButton('Clone', 'copy', 'data-clone="' . $h($rid) . '" data-domain="' . $h($rdom) . '"')
+                    . self::tileButton('Upgrade', 'arrow-up', 'data-upgrade="' . $h($rid) . '" data-domain="' . $h($rdom) . '"')
+                    . self::tileButton('Backup', 'box-archive', 'data-backup="' . $h($rid) . '" data-domain="' . $h($rdom) . '"')
+                    . self::tileButton('Restore', 'clock-rotate-left', 'data-restore="' . $h($rid) . '" data-domain="' . $h($rdom) . '"')
+                    . self::tileButton('Uninstall', 'trash-can', 'data-remove="' . $h($rid) . '" data-domain="' . $h($rdom) . '"')
                     . '</div></li>';
             }
             $o .= '</ul>';
@@ -313,6 +319,7 @@ final class KloxoAppsUi
             $o .= '<div class="ka-err" data-for="' . $h($name) . '"></div></div>';
         }
         $o .= '<div class="ka-err ka-err-all" data-for="_form"></div>'
+            . '<div class="ka-block" data-block hidden><p class="ka-block-title" data-block-title></p><ul data-block-reasons></ul></div>'
             . '<div class="ka-submit"><button type="submit" class="ka-btn ka-btn-primary">Install ' . $h((string) $a['name']) . '</button> '
             . '<a class="ka-muted" href="' . $h((string) $a['homepage']) . '" target="_blank" rel="noopener noreferrer">About ' . $h((string) $a['name']) . '</a></div>'
             . '</form>';
@@ -333,6 +340,46 @@ final class KloxoAppsUi
         }
 
         return '<a class="ka-btn ka-small" href="' . self::h($u) . '" target="_blank" rel="noopener noreferrer" data-kloxo-nobusy="1">' . self::h($text) . '</a> ';
+    }
+
+    /** Bundled Font Awesome Free solid icon, already in the panel. */
+    private static function fa(string $name): string
+    {
+        if (preg_match('/^[a-z0-9-]{1,40}$/', $name) !== 1) {
+            return '';
+        }
+        $file = dirname(__DIR__, 2) . '/theme/fontawesome/svgs/solid/' . $name . '.svg';
+        $raw = is_file($file) ? (string) file_get_contents($file) : '';
+        if (preg_match('/<svg\b([^>]*)>(.*)<\/svg>/s', $raw, $m) !== 1) {
+            return '';
+        }
+        $view = '0 0 512 512';
+        if (preg_match('/viewBox="([^"]+)"/', $m[1], $vm) === 1) {
+            $view = $vm[1];
+        }
+        $inner = preg_replace('/<!--.*?-->/s', '', $m[2]);
+        if (!is_string($inner) || $inner === '') {
+            return '';
+        }
+
+        return '<svg viewBox="' . self::h($view) . '" width="22" height="22" aria-hidden="true" focusable="false">' . $inner . '</svg>';
+    }
+
+    private static function tileButton(string $label, string $icon, string $attrs): string
+    {
+        return '<button type="button" class="ka-btn ka-tile" ' . $attrs . '>' . self::fa($icon)
+            . '<span>' . self::h($label) . '</span></button>';
+    }
+
+    private static function tileLink(string $url, string $label, string $icon): string
+    {
+        $u = self::safeUrl($url);
+        if ($u === '') {
+            return '';
+        }
+
+        return '<a class="ka-btn ka-tile" href="' . self::h($u) . '" target="_blank" rel="noopener noreferrer" data-kloxo-nobusy="1">'
+            . self::fa($icon) . '<span>' . self::h($label) . '</span></a>';
     }
 
     private static function css(): string
@@ -365,6 +412,7 @@ body.atlas .kloxo-apps .ka-line button.ka-info,.kloxo-apps .ka-line button.ka-in
 .kloxo-apps .ka-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .kloxo-apps .ka-card,.kloxo-apps .ka-panel{background:var(--surface,#fff);border:1px solid var(--line,#dcb);border-radius:14px;box-shadow:var(--shadow,none);padding:16px}
 .kloxo-apps .ka-panel{margin:0 0 16px;max-width:960px}
+.kloxo-apps .ka-panel.ka-manage{max-width:none;width:100%}
 .kloxo-apps .ka-card{display:grid;grid-template-columns:44px 1fr;gap:4px 12px;align-items:start}
 .kloxo-apps .ka-card.ka-app{cursor:pointer;border-radius:15px;padding:10px 12px 10px 10px;transition:border-color .16s,box-shadow .16s,background .16s}
 .kloxo-apps .ka-card.ka-app:hover,.kloxo-apps .ka-card.ka-app:focus-visible{border-color:color-mix(in srgb,var(--btn-primary,#369) 40%,var(--line,#dcb));box-shadow:var(--shadow,0 6px 18px rgba(20,24,40,.08));outline:none}
@@ -374,9 +422,15 @@ body.atlas .kloxo-apps .ka-line button.ka-info,.kloxo-apps .ka-line button.ka-in
 .kloxo-apps .ka-card h3,.kloxo-apps .ka-panel h3{margin:0 0 4px;font:inherit;font-size:15px;font-weight:700;color:var(--ink,#333);border:0;padding:0}
 .kloxo-apps .ka-card p{margin:0 0 4px;color:var(--ink,#333)}
 .kloxo-apps .ka-card p.ka-muted{color:var(--muted,#666)}
-.kloxo-apps .ka-installed{list-style:none;margin:8px 0 0;padding:0}
-.kloxo-apps .ka-installed li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#eee)}
-.kloxo-apps .ka-actions{display:flex;gap:6px;flex-wrap:wrap}
+.kloxo-apps .ka-installed{list-style:none;margin:8px 0 0;padding:0;width:100%}
+.kloxo-apps .ka-installed .ka-inst{display:block;width:100%;padding:12px}
+.kloxo-apps .ka-inst-head{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.kloxo-apps .ka-tiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;width:100%}
+body.atlas .kloxo-apps a.ka-btn.ka-tile,body.atlas .kloxo-apps button.ka-btn.ka-tile,.kloxo-apps a.ka-btn.ka-tile,.kloxo-apps button.ka-btn.ka-tile{display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:84px;padding:10px 6px;border-radius:8px !important;font-size:12.5px}
+.kloxo-apps .ka-tile svg{display:block;width:22px;height:22px}
+.kloxo-apps .ka-tile span{display:block;line-height:1.2}
+@media (max-width:760px){.kloxo-apps .ka-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:420px){.kloxo-apps .ka-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kloxo-apps .ka-row{margin:0 0 14px}
 .kloxo-apps .ka-row label{display:block;font-weight:600;margin:0 0 4px;color:var(--ink,#333)}
 .kloxo-apps .ka-row input[type=text],.kloxo-apps .ka-row input[type=email],.kloxo-apps .ka-row input[type=password]{width:100%;max-width:420px;height:36px;padding:6px 10px;border:1px solid var(--line-2,#c9a);border-radius:8px;background:var(--surface,#fff);color:var(--ink,#333);font:inherit}
@@ -391,6 +445,14 @@ body.atlas .kloxo-apps .ka-btn.ka-icon,.kloxo-apps .ka-btn.ka-icon{min-width:34p
 .kloxo-apps .ka-help{margin:4px 0 0;font-size:12.5px;color:var(--muted,#666)}
 .kloxo-apps .ka-err{margin:4px 0 0;font-size:12.5px;font-weight:600;color:var(--bad,#b3261e)}
 .kloxo-apps .ka-err:empty{display:none}
+.kloxo-apps .ka-block{margin:10px 0 0;padding:10px 12px;border:1px solid var(--bad,#b3261e);border-radius:10px;background:var(--surface,#fff)}
+.kloxo-apps .ka-block[hidden]{display:none}
+.kloxo-apps .ka-block-title{margin:0 0 6px;font-weight:700;color:var(--bad,#b3261e)}
+.kloxo-apps .ka-block ul{margin:0;padding:0 0 0 18px}
+.kloxo-apps .ka-block li{margin:0 0 4px}
+.kloxo-apps .ka-note{margin:0 0 10px;font-weight:600}
+.kloxo-apps .ka-note[hidden]{display:none}
+.kloxo-apps .ka-note.ka-note-bad{color:var(--bad,#b3261e)}
 .kloxo-apps .ka-submit{margin-top:6px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 body.atlas .kloxo-apps .ka-btn,.kloxo-apps .ka-btn{display:inline-flex;align-items:center;justify-content:center;height:auto;min-height:34px;padding:7px 16px;border-radius:999px;font:inherit;font-size:13px;font-weight:600;line-height:1.3;cursor:pointer;text-decoration:none;
   color:var(--ink,#333) !important;background:var(--surface,#fff) !important;border:1px solid var(--line-2,#c9a) !important;box-shadow:none}
@@ -474,14 +536,41 @@ CSS;
     if (name === 'form' || name === 'list') { window.scrollTo({ top: root.getBoundingClientRect().top + window.pageYOffset - 80, behavior: 'smooth' }); }
   }
   function safeUrl(u) { return /^https?:\/\/[^\s"'<>]+$/.test(String(u || '')) ? u : ''; }
-  function clearErrors(form) { var e = form.querySelectorAll('.ka-err'); for (var i = 0; i < e.length; i++) { e[i].textContent = ''; } }
+  function clearErrors(form) { var e = form.querySelectorAll('.ka-err'); for (var i = 0; i < e.length; i++) { e[i].textContent = ''; } hideBlock(form); }
   function setErr(form, name, msg) { var e = form.querySelector('.ka-err[data-for="' + name + '"]'); if (e) { e.textContent = msg; } }
+  function hideBlock(form) { var box = form.querySelector('[data-block]'); if (box) { box.hidden = true; } }
+  function manageMsg(text, bad) {
+    var el = q('[data-manage-msg]'); if (!el) { return; }
+    el.textContent = text || '';
+    el.hidden = !text;
+    el.className = bad ? 'ka-note ka-note-bad' : 'ka-note';
+  }
+  function rowDomain(btn) { return btn.getAttribute('data-domain') || root.getAttribute('data-domain') || ''; }
+  function showBlock(form, title, reasons) {
+    var box = form.querySelector('[data-block]'); if (!box) { return; }
+    var head = box.querySelector('[data-block-title]'); var list = box.querySelector('[data-block-reasons]');
+    if (head) { head.textContent = title; }
+    if (list) {
+      list.textContent = '';
+      (reasons || []).forEach(function (t) { var li = document.createElement('li'); li.textContent = String(t); list.appendChild(li); });
+    }
+    box.hidden = !(reasons && reasons.length);
+  }
   function formFor(app) { return q('form[data-app="' + app + '"]'); }
   function showForm(app) {
     var forms = root.querySelectorAll('form.ka-form'); current = app;
     for (var i = 0; i < forms.length; i++) { forms[i].hidden = forms[i].getAttribute('data-app') !== app; }
     show('form');
-    var f = formFor(app); if (f) { var first = f.querySelector('input:not([type=hidden])'); if (first) { first.focus({ preventScroll: true }); } }
+    var f = formFor(app); if (f) { hideBlock(f); var first = f.querySelector('input:not([type=hidden])'); if (first) { first.focus({ preventScroll: true }); } }
+    if (!f) { return; }
+    post({ act: 'preflight', domain: domain, app: app }).then(function (r) {
+      if (current !== app || !f) { return; }
+      if (r && r.ok) { return; }
+      var reasons = (r && r.reasons && r.reasons.length) ? r.reasons : [(r && r.error) || 'The install requirements could not be checked.'];
+      showBlock(f, 'This app cannot be installed on this site yet.', reasons);
+    }).catch(function () {
+      if (current === app && f) { showBlock(f, 'This app cannot be installed on this site yet.', ['The panel did not answer. Check your connection and try again.']); }
+    });
   }
   function post(data) {
     var body = new FormData(); body.append('frm_token', token());
@@ -566,8 +655,15 @@ CSS;
       }
       var fe = (r && r.field_errors) || {}, any = false;
       Object.keys(fe).forEach(function (k) { setErr(form, k, String(fe[k])); any = true; });
-      setErr(form, '_form', (r && r.error) || 'The install could not be started.');
-    }).catch(function () { btn.disabled = false; setErr(form, '_form', 'The panel did not answer. Check your connection and try again.'); });
+      var reasons = (r && r.reasons && r.reasons.length) ? r.reasons : [];
+      if (!reasons.length && !any) { reasons = [(r && r.error) || 'The install could not be started.']; }
+      if (reasons.length) {
+        showBlock(form, ((form.querySelector('h3') || {}).textContent || 'This app').replace(/^Install\s+/, '') + ' was not installed.', reasons);
+      }
+      if (!reasons.length) {
+        setErr(form, '_form', (r && r.error) || 'The install could not be started.');
+      }
+    }).catch(function () { btn.disabled = false; showBlock(form, 'This app was not installed.', ['The panel did not answer. Check your connection and try again.']); });
   }
   root.addEventListener('click', function (ev) {
     var t = ev.target; if (!(t instanceof Element)) { return; }
@@ -583,7 +679,7 @@ CSS;
       if (folder === null) { return; }
       if (!window.confirm('Clone this app into that folder? A new database is created when the app uses one.')) { return; }
       cl.disabled = true;
-      post({ act: 'clone', domain: root.getAttribute('data-domain') || '', id: cid, dest_domain: root.getAttribute('data-domain') || '', subdir: folder, confirm: '1' }).then(function (r) {
+      post({ act: 'clone', domain: rowDomain(cl), id: cid, dest_domain: rowDomain(cl), subdir: folder, confirm: '1' }).then(function (r) {
         if (r && r.ok) { window.location.reload(); return; }
         cl.disabled = false;
         window.alert((r && r.error) || 'The clone failed.');
@@ -596,7 +692,7 @@ CSS;
       if (!/^[a-f0-9]{12}$/.test(uid)) { return; }
       if (!window.confirm('Upgrade this app? A backup is taken first, and it is restored if the upgrade fails.')) { return; }
       up.disabled = true;
-      post({ act: 'upgrade', domain: root.getAttribute('data-domain') || '', id: uid, confirm: '1' }).then(function (r) {
+      post({ act: 'upgrade', domain: rowDomain(up), id: uid, confirm: '1' }).then(function (r) {
         if (r && r.ok) { window.location.reload(); return; }
         up.disabled = false;
         window.alert((r && r.error) || 'The upgrade failed.');
@@ -608,11 +704,12 @@ CSS;
       var bid = bk.getAttribute('data-backup') || '';
       if (!/^[a-f0-9]{12}$/.test(bid)) { return; }
       bk.disabled = true;
-      post({ act: 'backup', domain: root.getAttribute('data-domain') || '', id: bid }).then(function (r) {
+      manageMsg('Backing up…', false);
+      post({ act: 'backup', domain: rowDomain(bk), id: bid }).then(function (r) {
         bk.disabled = false;
-        if (r && r.ok) { window.alert('Backup saved.'); return; }
-        window.alert((r && r.error) || 'The backup failed.');
-      }).catch(function () { bk.disabled = false; window.alert('The panel did not answer. Check your connection and try again.'); });
+        if (r && r.ok) { manageMsg('Backup saved.', false); return; }
+        manageMsg((r && r.error) || 'The backup failed.', true);
+      }).catch(function () { bk.disabled = false; manageMsg('The panel did not answer. Check your connection and try again.', true); });
       return;
     }
     var rs = t.closest('[data-restore]');
@@ -621,7 +718,7 @@ CSS;
       if (!/^[a-f0-9]{12}$/.test(sid)) { return; }
       if (!window.confirm('Restore the last backup? The current files and database will be replaced.')) { return; }
       rs.disabled = true;
-      post({ act: 'restore', domain: root.getAttribute('data-domain') || '', id: sid, confirm: '1' }).then(function (r) {
+      post({ act: 'restore', domain: rowDomain(rs), id: sid, confirm: '1' }).then(function (r) {
         if (r && r.ok) { window.location.reload(); return; }
         rs.disabled = false;
         window.alert((r && r.error) || 'The restore failed.');

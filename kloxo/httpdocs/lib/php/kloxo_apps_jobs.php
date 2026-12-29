@@ -127,8 +127,37 @@ final class KloxoAppsJobs
     // ---- root side: start ------------------------------------------------
 
     /**
+     * Check components without installing packages or downloading the app.
+     *
+     * @return array{ok:bool,error?:string,code?:string,reasons?:list<string>}
+     */
+    public static function preflight(string $domain, string $app): array
+    {
+        if (!self::root()) {
+            return array('ok' => false, 'error' => 'The panel back end did not answer (not root).', 'code' => 'no_backend');
+        }
+        try {
+            $domain = strtolower(trim($domain));
+            $t = self::resolveTarget($domain);
+            $m = KloxoApps::manifest($app);
+            $prep = self::$installDeps;
+            $prep += array(
+                'phpInfo' => array(KloxoApps::class, 'probePhp'),
+                'dbReady' => array(KloxoApps::class, 'mariadbReady'),
+            );
+            KloxoApps::ensureComponents($m, $t['php_bin'], $prep, false);
+
+            return array('ok' => true);
+        } catch (KloxoAppsException $e) {
+            return array('ok' => false, 'error' => $e->getMessage(), 'code' => $e->errorCode, 'reasons' => $e->reasons !== array() ? $e->reasons : array($e->getMessage()));
+        } catch (Throwable $e) {
+            return array('ok' => false, 'error' => 'The install requirements could not be checked.', 'code' => 'failed', 'reasons' => array('The install requirements could not be checked.'));
+        }
+    }
+
+    /**
      * @param array<string,mixed> $fields form values by field name
-     * @return array{ok:bool,job?:string,error?:string,code?:string,field_errors?:array<string,string>}
+     * @return array{ok:bool,job?:string,error?:string,code?:string,field_errors?:array<string,string>,reasons?:list<string>}
      */
     public static function start(string $domain, string $app, string $subdir, array $fields): array
     {
@@ -142,8 +171,15 @@ final class KloxoAppsJobs
             $req = $t + array('app' => $app, 'subdir' => $subdir, 'fields' => $fields);
             $chk = KloxoApps::checkRequest($req);
             $clean = KloxoApps::validateFields($m, $fields);
-            $php = (self::$installDeps['phpInfo'] ?? array(KloxoApps::class, 'probePhp'))($chk['php_bin']);
-            KloxoApps::checkRequirements($m, $php);
+            $prep = self::$installDeps;
+            $prep += array(
+                'phpInfo' => array(KloxoApps::class, 'probePhp'),
+                'installPackages' => array(KloxoApps::class, 'installExtensionPackages'),
+                'reloadFpm' => array(KloxoApps::class, 'reloadSiteFpm'),
+                'dbReady' => array(KloxoApps::class, 'mariadbReady'),
+                'dbStart' => array(KloxoApps::class, 'startMariadb'),
+            );
+            KloxoApps::ensureComponents($m, $chk['php_bin'], $prep, true);
             if (($m['web_root'] ?? '') !== '' && $chk['subdir'] !== '') {
                 throw new KloxoAppsException(
                     $m['name'] . ' must be installed at the main address. Leave the folder empty.',
@@ -167,6 +203,15 @@ final class KloxoAppsJobs
                     . 'Wait a minute for the domain to finish setting up, then try again.',
                     'bad_target'
                 );
+            }
+            $prefetch = self::$installDeps['prefetch'] ?? array(KloxoAppsFetch::class, 'ensureArchive');
+            try {
+                $prefetch($m['download']);
+            } catch (KloxoAppsException $e) {
+                $why = $m['name'] . ' was not installed. The app files could not be downloaded. ' . $e->getMessage();
+                $ex = new KloxoAppsException($why, $e->errorCode !== '' ? $e->errorCode : 'download_failed');
+                $ex->reasons = array('The app files could not be downloaded. ' . $e->getMessage());
+                throw $ex;
             }
 
             $dir = self::ensureDir();
@@ -205,7 +250,7 @@ final class KloxoAppsJobs
 
             return array('ok' => true, 'job' => $id);
         } catch (KloxoAppsException $e) {
-            return array('ok' => false, 'error' => $e->getMessage(), 'code' => $e->errorCode, 'field_errors' => $e->fieldErrors);
+            return array('ok' => false, 'error' => $e->getMessage(), 'code' => $e->errorCode, 'field_errors' => $e->fieldErrors, 'reasons' => $e->reasons);
         } catch (Throwable $e) {
             if (function_exists('log_log')) {
                 log_log('error', 'click-install start: ' . $e->getMessage());

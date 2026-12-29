@@ -107,6 +107,10 @@ if ($method === 'POST') {
 		kloxo_click_install_out(array('ok' => false, 'error' => (string) ($got['error'] ?? 'The app could not be removed.')));
 	}
 	if ($act === 'backup' || $act === 'restore' || $act === 'upgrade') {
+		if (function_exists('set_time_limit')) {
+			@set_time_limit(0);
+		}
+		@ini_set('max_execution_time', '0');
 		$domain = isset($_POST['domain']) && is_string($_POST['domain']) ? strtolower(trim($_POST['domain'])) : '';
 		$id = isset($_POST['id']) && is_string($_POST['id']) ? $_POST['id'] : '';
 		$confirm = isset($_POST['confirm']) && is_string($_POST['confirm']) ? $_POST['confirm'] : '';
@@ -180,9 +184,49 @@ if ($method === 'POST') {
 		}
 		kloxo_click_install_out(array('ok' => false, 'error' => (string) ($got['error'] ?? 'The app could not be cloned.')));
 	}
+	if ($act === 'preflight') {
+		$domain = isset($_POST['domain']) && is_string($_POST['domain']) ? strtolower(trim($_POST['domain'])) : '';
+		$app = isset($_POST['app']) && is_string($_POST['app']) ? $_POST['app'] : '';
+		if (preg_match('/^[a-z0-9.-]{1,253}$/', $domain) !== 1 || preg_match('/^[a-z][a-z0-9-]{1,30}$/', $app) !== 1) {
+			kloxo_click_install_out(array('ok' => false, 'error' => 'The request is not valid.'), 400);
+		}
+		if (!KloxoAppsJobs::mayManage($loginName, $isAdmin, $domain)) {
+			kloxo_click_install_out(array('ok' => false, 'error' => 'You cannot install apps on this domain.'), 403);
+		}
+		$euid = function_exists('posix_geteuid') ? (int) posix_geteuid() : -1;
+		try {
+			if ($euid === 0) {
+				$got = KloxoAppsJobs::preflight($domain, $app);
+			} else {
+				$got = rl_exec_get(null, 'localhost', array('KloxoAppsJobs', 'preflight'), array($domain, $app), false);
+			}
+		} catch (Throwable $e) {
+			$got = null;
+		}
+		if (!is_array($got) || !array_key_exists('ok', $got)) {
+			kloxo_click_install_out(array('ok' => false,
+				'error' => 'The panel back end (kloxo-backend) did not answer. Check Services and try again.',
+				'reasons' => array('The panel back end did not answer, so the install requirements could not be checked.')), 502);
+		}
+		$reasons = array();
+		foreach ((array) ($got['reasons'] ?? array()) as $r) {
+			if (is_string($r) && $r !== '') {
+				$reasons[] = $r;
+			}
+		}
+		kloxo_click_install_out(array(
+			'ok' => !empty($got['ok']),
+			'error' => (string) ($got['error'] ?? ''),
+			'reasons' => $reasons,
+		));
+	}
 	if ($act !== 'start') {
 		kloxo_click_install_out(array('ok' => false, 'error' => 'Unknown request.'), 400);
 	}
+	if (function_exists('set_time_limit')) {
+		@set_time_limit(0);
+	}
+	@ini_set('max_execution_time', '0');
 	$domain = isset($_POST['domain']) && is_string($_POST['domain']) ? strtolower(trim($_POST['domain'])) : '';
 	$app = isset($_POST['app']) && is_string($_POST['app']) ? $_POST['app'] : '';
 	$subdir = isset($_POST['subdir']) && is_string($_POST['subdir']) ? $_POST['subdir'] : '';
@@ -214,7 +258,8 @@ if ($method === 'POST') {
 	}
 	if (!is_array($got) || !array_key_exists('ok', $got)) {
 		kloxo_click_install_out(array('ok' => false,
-			'error' => 'The panel back end (kloxo-backend) did not answer. Check Services and try again.'), 502);
+			'error' => 'The panel back end (kloxo-backend) did not answer. Check Services and try again.',
+			'reasons' => array('The panel back end did not answer, so the app was not installed.')), 502);
 	}
 	if (function_exists('log_log')) {
 		log_log('click_install', $loginName . ' ' . $domain . ' ' . $app . ' ' . (!empty($got['ok']) ? 'started' : 'refused:' . (string) ($got['code'] ?? '')));
@@ -231,6 +276,16 @@ if ($method === 'POST') {
 			}
 		}
 		$out['field_errors'] = (object) $fe;
+		$reasons = array();
+		foreach ((array) ($got['reasons'] ?? array()) as $r) {
+			if (is_string($r) && $r !== '') {
+				$reasons[] = $r;
+			}
+		}
+		if ($reasons === array() && $fe === array() && $out['error'] !== '') {
+			$reasons[] = $out['error'];
+		}
+		$out['reasons'] = $reasons;
 	}
 	kloxo_click_install_out($out);
 }

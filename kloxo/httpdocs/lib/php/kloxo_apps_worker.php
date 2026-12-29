@@ -30,6 +30,9 @@ final class KloxoAppsException extends RuntimeException
     /** @var array<string,string> */
     public array $fieldErrors;
 
+    /** @var list<string> */
+    public array $reasons = array();
+
     /** @param array<string,string> $fieldErrors */
     public function __construct(string $message, string $errorCode = 'failed', array $fieldErrors = array())
     {

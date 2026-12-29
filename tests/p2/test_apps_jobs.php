@@ -94,6 +94,8 @@ $GLOBALS['launched'] = array();
 KloxoAppsJobs::$starter = static function (string $id): bool { $GLOBALS['launched'][] = $id; return true; };
 $phpProbe = static fn(string $b): array => KloxoApps::probePhp($b);
 $fields = array('site_title' => "Al's Site", 'admin_user' => 'alice', 'admin_pass' => 'correct-horse-battery', 'admin_email' => 'alice@example.com');
+$prefetchOk = static fn(array $dl): string => $tmp . '/prefetch.zip';
+KloxoAppsJobs::$installDeps = array('prefetch' => $prefetchOk, 'dbReady' => static fn(): bool => true);
 
 // ---------------------------------------------------------------- access
 echo "== access\n";
@@ -163,6 +165,21 @@ check('status is queued for the right target and owner', $s !== null && $s['stat
 check('status is hidden from a different owner, visible to the owner and to admin (empty)', KloxoAppsJobs::status($job, 'bob') === null && KloxoAppsJobs::status($job, 'alice') !== null && KloxoAppsJobs::status($job, '') !== null);
 $r2 = KloxoAppsJobs::start('example.com', 'demo', 'shop', $fields);
 check('a second start for the same place while one is queued is refused', $r2['ok'] === false && ($r2['code'] ?? '') === 'busy', json_encode($r2));
+$launchedBefore = $GLOBALS['launched'];
+KloxoAppsJobs::$installDeps['phpInfo'] = static fn(string $b): array => array('version' => '8.3.6', 'extensions' => array('core'));
+KloxoAppsJobs::$installDeps['installPackages'] = static fn(array $pk): array => array('ok' => false, 'error' => 'E: package missing');
+KloxoAppsJobs::$installDeps['reloadFpm'] = static function (string $series): void {};
+$rMiss = KloxoAppsJobs::start('example.com', 'demo', 'needzip', $fields);
+check('a missing component that cannot be installed does not queue the app', $rMiss['ok'] === false && ($rMiss['code'] ?? '') === 'missing_components' && $GLOBALS['launched'] === $launchedBefore && str_contains(implode(' ', $rMiss['reasons'] ?? array()), 'zip'), json_encode($rMiss));
+$pre = KloxoAppsJobs::preflight('example.com', 'demo');
+check('preflight reports the same missing component without queueing', $pre['ok'] === false && str_contains(implode(' ', $pre['reasons'] ?? array()), 'zip') && $GLOBALS['launched'] === $launchedBefore, json_encode($pre));
+unset(KloxoAppsJobs::$installDeps['phpInfo'], KloxoAppsJobs::$installDeps['installPackages'], KloxoAppsJobs::$installDeps['reloadFpm']);
+KloxoAppsJobs::$installDeps['prefetch'] = static function (array $dl): string {
+	throw new KloxoAppsException('Could not download downloads.invalid.', 'download_failed');
+};
+$rDl = KloxoAppsJobs::start('example.com', 'demo', 'nodl', $fields);
+check('a download failure does not queue the app and names the reason', $rDl['ok'] === false && ($rDl['code'] ?? '') === 'download_failed' && $GLOBALS['launched'] === $launchedBefore && str_contains(implode(' ', $rDl['reasons'] ?? array()), 'could not be downloaded'), json_encode($rDl));
+KloxoAppsJobs::$installDeps['prefetch'] = $prefetchOk;
 check('bad ids give no status', KloxoAppsJobs::status('../etc/passwd') === null && KloxoAppsJobs::status('zzzzzzzzzzzz') === null && KloxoAppsJobs::status('') === null);
 
 // stale job
@@ -186,6 +203,8 @@ foreach (glob($tmp . '/jobs/*') ?: array() as $f) { @unlink($f); }
 echo "== run\n";
 $seen = array();
 KloxoAppsJobs::$installDeps = array(
+	'prefetch' => $prefetchOk,
+	'dbReady' => static fn(): bool => true,
 	'phpInfo' => $phpProbe,
 	'fetch' => static function (array $dl) use ($zip, &$seen, $tmp): string {
 		foreach ((array) glob($tmp . '/jobs/*.json') as $f) {
@@ -265,6 +284,7 @@ file_put_contents($tmp . '/registry-ui.json', json_encode(array('installs' => ar
 ))));
 $htmlOwn = KloxoAppsUi::render(array('domain' => 'example.com', 'owner' => 'alice', 'account' => 'alice'));
 check('the manage list shows this client\'s apps and hides another client', str_contains($htmlOwn, 'Demo App') && str_contains($htmlOwn, 'Other site') && str_contains($htmlOwn, 'data-domain="other.com"') && !str_contains($htmlOwn, 'Stranger') && str_contains($htmlOwn, 'data-account="alice"'));
+check('installed actions are full-width tiles with a logo above the label', str_contains($htmlOwn, 'class="ka-panel ka-manage"') && str_contains($htmlOwn, 'class="ka-tiles"') && str_contains($htmlOwn, '<span>Site</span>') && str_contains($htmlOwn, '<span>Admin</span>') && str_contains($htmlOwn, '<span>Clone</span>') && str_contains($htmlOwn, '<span>Upgrade</span>') && str_contains($htmlOwn, '<span>Backup</span>') && str_contains($htmlOwn, '<span>Restore</span>') && str_contains($htmlOwn, '<span>Uninstall</span>') && str_contains($htmlOwn, 'class="ka-btn ka-tile"'));
 check('unsafe URLs from the registry are not turned into links', !str_contains($html, 'javascript:') && !str_contains($html, 'onmouseover'));
 $htmlX = KloxoAppsUi::render(array('domain' => '"><script>alert(1)</script>.com'));
 check('a hostile domain string is escaped everywhere', !str_contains($htmlX, '"><script>alert(1)') && str_contains($htmlX, '&lt;script&gt;'));
@@ -295,6 +315,7 @@ check('page shows the uninstall steps and asks for a second click before removin
 check('endpoint: uninstall plan needs the page token and domain access', str_contains($ep, "act === 'remove_plan'") && str_contains($ep, 'uninstallPlan') && strpos($ep, 'mayManage') < strpos($ep, 'uninstallPlan'));
 check('endpoint: backup and restore need the page token and domain access', str_contains($ep, "act === 'backup'") && str_contains($ep, "act === 'restore'") && str_contains($ep, "confirm !== '1'") && str_contains($ep, "array('KloxoAppsJobs', \$act)") && strpos($ep, 'mayManage') < strpos($ep, "array('KloxoAppsJobs', \$act)"));
 check('page offers backup and restore', str_contains($html, 'data-backup') && str_contains($html, 'data-restore') && str_contains($html, "act: 'backup'") && str_contains($html, "act: 'restore'"));
+check('backup result stays on the manage tab', str_contains($html, 'data-manage-msg') && str_contains($html, "manageMsg('Backup saved.'") && !str_contains($html, "window.alert('Backup saved.')"));
 check('endpoint: upgrade needs confirm and domain access', str_contains($ep, "act === 'upgrade'") && str_contains($html, 'data-upgrade') && str_contains($html, "act: 'upgrade'"));
 check('endpoint: clone needs confirm and access to both domains', str_contains($ep, "act === 'clone'") && str_contains($ep, "array('KloxoAppsJobs', 'cloneApp')") && str_contains($html, 'data-clone') && str_contains($html, "act: 'clone'"));
 check('endpoint: never logs or echoes the form values', !preg_match('/log_log\([^;]*\$fields/', $ep) && !preg_match('/log_log\([^;]*\$_POST/', $ep));
