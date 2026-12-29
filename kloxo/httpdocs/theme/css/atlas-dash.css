@@ -162,11 +162,11 @@ body.atlas .at-home .sw-u { background: var(--accent); } body.atlas .at-home .sw
 
 /* tool cards (Pinned, All tools, Resource usage share .cat) */
 .at-dash .tone-indigo { --t: #5b6cff; } .at-dash .tone-sky { --t: #0ea5e9; } .at-dash .tone-emerald { --t: #10b981; } .at-dash .tone-violet { --t: #8b5cf6; }
-.at-dash .tone-rose { --t: #f43f5e; } .at-dash .tone-amber { --t: #f59e0b; } .at-dash .tone-slate { --t: #64748b; } .at-dash .tone-fuchsia { --t: #d946ef; }
+.at-dash .tone-rose { --t: #f43f5e; } .at-dash .tone-amber { --t: #f59e0b; } .at-dash .tone-slate { --t: #64748b; } .at-dash .tone-fuchsia { --t: #d946ef; } .at-dash .tone-teal { --t: #0d9488; }
 body.atlas .at-dash .cat { --t: #5b6cff; --ic-acc: var(--t); --ic-acc-soft: color-mix(in srgb, var(--t) 26%, transparent); --ic-fill: color-mix(in srgb, var(--t) 14%, transparent);
 	position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
 body.atlas .at-dash .tone-indigo { --t: #5b6cff; } body.atlas .at-dash .tone-sky { --t: #0ea5e9; } body.atlas .at-dash .tone-emerald { --t: #10b981; } body.atlas .at-dash .tone-violet { --t: #8b5cf6; }
-body.atlas .at-dash .tone-rose { --t: #f43f5e; } body.atlas .at-dash .tone-amber { --t: #f59e0b; } body.atlas .at-dash .tone-slate { --t: #64748b; } body.atlas .at-dash .tone-fuchsia { --t: #d946ef; }
+body.atlas .at-dash .tone-rose { --t: #f43f5e; } body.atlas .at-dash .tone-amber { --t: #f59e0b; } body.atlas .at-dash .tone-slate { --t: #64748b; } body.atlas .at-dash .tone-fuchsia { --t: #d946ef; } body.atlas .at-dash .tone-teal { --t: #0d9488; }
 body.atlas .at-dash .cat-h { display: flex; align-items: center; gap: 10px; padding: 11px 14px 8px; background: linear-gradient(100deg, color-mix(in srgb, var(--t) 13%, var(--surface)), var(--surface) 65%); }
 body.atlas .at-dash .cat-ic { display: grid; flex: none; width: 28px; height: 28px; place-items: center; border-radius: 9px; color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--t) 78%, #fff), var(--t)); box-shadow: 0 5px 12px -6px var(--t); }
 body.atlas .at-dash .cat-ic svg { width: 15px; height: 15px; }
@@ -193,6 +193,7 @@ body.atlas .at-dash .tool-glyph { display: grid; place-items: center; width: 18p
 body.atlas .at-dash .tool-glyph .if32 { font-size: 17px !important; line-height: 18px !important; height: 18px !important; width: 18px; color: var(--ic-acc) !important; }
 body.atlas .at-dash .tool-glyph .if16, body.atlas .at-dash .tool-glyph .if12, body.atlas .at-dash .tool-glyph .if8 { display: none; }
 body.atlas .at-dash .kloxo-app-logo, body.atlas .div_icons_image .kloxo-app-logo { width: 22px; height: 22px; object-fit: contain; display: block; }
+body.atlas .div_icons_desc { margin-top: 2px; font-size: 12px; line-height: 1.35; color: var(--muted, #667); }
 body.atlas .at-dash .tool-l { min-width: 0; overflow-wrap: anywhere; font-size: 12.5px; font-weight: 600; line-height: 1.2; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 body.atlas .at-dash .tool-l u { text-decoration: none; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--t) 35%, transparent) 62%); }
 body.atlas .at-dash .at-pin-empty { margin: 0; padding: 6px 16px 14px; }

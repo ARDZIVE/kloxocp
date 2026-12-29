@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122937",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Apps: embed Click Install form directly on Domain Home",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122936",
         "date": "2026-12-29",
         "items": [

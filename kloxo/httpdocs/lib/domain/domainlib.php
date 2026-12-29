@@ -1867,7 +1867,7 @@ class Domaind extends DomainBase
 		if (!is_array($apps) || $apps === array()) {
 			return;
 		}
-		$base = 'n=web&a=show&sa=clickinstall';
+		$base = 'a=show';
 		if (is_object($ghtml) && method_exists($ghtml, 'getFullUrl')) {
 			try {
 				$full = $ghtml->getFullUrl($base);
@@ -1881,6 +1881,7 @@ class Domaind extends DomainBase
 		foreach ($apps as $a) {
 			$id = isset($a['id']) ? (string) $a['id'] : '';
 			$name = isset($a['name']) ? (string) $a['name'] : '';
+			$desc = isset($a['description']) ? (string) $a['description'] : '';
 			if ($id === '' || $name === '' || preg_match('/^[a-z][a-z0-9-]{1,30}$/', $id) !== 1) {
 				continue;
 			}
@@ -1896,7 +1897,59 @@ class Domaind extends DomainBase
 			if ($logo !== '') {
 				$tile['applogo'] = $logo;
 			}
+			if ($desc !== '' && preg_match('/^[^\x00-\x1f]{1,300}$/u', $desc) === 1) {
+				$tile['appdesc'] = $desc;
+			}
 			$alist[] = create_simpleObject($tile);
+		}
+	}
+
+	/**
+	 * Domain Home carries the install form. The app catalog itself is the
+	 * Click Install section above; there is no separate catalog page.
+	 */
+	function showRawPrint($subaction = null)
+	{
+		if ($subaction !== null && $subaction !== '') {
+			return;
+		}
+		global $login;
+
+		include_once dirname(__DIR__) . '/php/kloxo_apps_ui.php';
+
+		$domain = (isset($this->nname) && is_string($this->nname)) ? $this->nname : '';
+		if ($domain === '') {
+			return;
+		}
+		$email = '';
+		if (is_object($login) && isset($login->contactemail) && is_string($login->contactemail)) {
+			$email = $login->contactemail;
+		}
+		$user = '';
+		try {
+			$user = (string) $this->getParentName();
+		} catch (Throwable $e) {
+			$user = '';
+		}
+		$token = function_exists('getCSRFToken') ? getCSRFToken() : '';
+		$open = '';
+		if (isset($_GET['app']) && is_string($_GET['app']) && preg_match('/^[a-z][a-z0-9-]{1,30}$/', $_GET['app']) === 1) {
+			$open = $_GET['app'];
+		}
+		try {
+			echo KloxoAppsUi::render(array(
+				'domain' => $domain,
+				'unix_user' => $user,
+				'email' => $email,
+				'token' => $token,
+				'endpoint' => '/theme/lbin/click-install.php',
+				'open' => $open,
+				'embed' => true,
+			));
+		} catch (Throwable $e) {
+			echo '<div class="kloxo-apps"><p class="kloxo-apps-empty">Click Install is unavailable: '
+				. htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8')
+				. '</p></div>';
 		}
 	}
 

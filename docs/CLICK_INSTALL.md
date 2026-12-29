@@ -18,7 +18,7 @@ a customer folder.
 
 ## What the panel can do
 
-From Domain Home → Click Install, after the login, the CSRF token and `KloxoAppsJobs::mayManage()`:
+From Domain Home, in the Click Install section, after the login, the CSRF token and `KloxoAppsJobs::mayManage()`. Each app tile shows the manifest description. Choosing a tile opens the install form on Domain Home. The old Click Install page redirects there.
 
 - Install into an empty folder (or the domain root when the manifest allows it).
 - Remove a recorded install after confirmation. Old records without a `created` list refuse to

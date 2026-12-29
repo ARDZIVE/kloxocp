@@ -1077,6 +1077,11 @@ class HtmlLib
 			&& preg_match('#^/theme/img/apps/[a-z][a-z0-9-]{1,30}/logo\\.svg$#', $url->applogo) === 1) {
 			$appLogo = $url->applogo;
 		}
+		$appDesc = '';
+		if (is_object($url) && isset($url->appdesc) && is_string($url->appdesc)
+			&& preg_match('/^[^\x00-\x1f]{1,300}$/u', $url->appdesc) === 1) {
+			$appDesc = $url->appdesc;
+		}
 
 		try {
 			$complete = $this->resolve_int_ext($url, $psuedourl, $target);
@@ -1143,6 +1148,9 @@ class HtmlLib
 		if ($appLogo !== '') {
 			$descr['applogo'] = $appLogo;
 			$image = $appLogo;
+		}
+		if ($appDesc !== '') {
+			$descr['appdesc'] = $appDesc;
 		}
 		$labelUrl = is_string($url) ? $url : $resolvedHref;
 		if (function_exists('kloxo_content_tab_label') && function_exists('kloxo_url_subaction')
@@ -6957,9 +6965,14 @@ html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block
 		}
 
 		$appLogo = '';
+		$appDesc = '';
 		if (isset($descr['applogo']) && is_string($descr['applogo'])
 			&& preg_match('#^/theme/img/apps/[a-z][a-z0-9-]{1,30}/logo\\.svg$#', $descr['applogo']) === 1) {
 			$appLogo = $descr['applogo'];
+		}
+		if (isset($descr['appdesc']) && is_string($descr['appdesc'])
+			&& preg_match('/^[^\x00-\x1f]{1,300}$/u', $descr['appdesc']) === 1) {
+			$appDesc = $descr['appdesc'];
 		}
 
 		if ($imgflag) {
@@ -7136,6 +7149,9 @@ html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block
 		<div <?= $idvar ?> <?= $onclickvar ?> class="div_container_icons" onmouseover="getElementById('aaid_<?= $formname ?>').style.textDecoration='none'; this.style.backgroundColor='<?= $selectEsc ?>';" onmouseout="this.style.backgroundColor=''; getElementById('aaid_<?= $formname ?>').style.textDecoration='none'">
 			<div class="div_icons_image"><span title="<?= $tileAltEsc ?>"><?= $imgvar ?></span></div>
 			<div class="<?= $cssEsc ?>"><span title="<?= $tileAltEsc ?>"><?= $displayvar ?></span></div>
+<?php if ($appDesc !== '') { ?>
+			<div class="div_icons_desc"><?= htmlspecialchars($appDesc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
+<?php } ?>
 		</div>
 <?php
 	}

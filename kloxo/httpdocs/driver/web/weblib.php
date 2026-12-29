@@ -1772,42 +1772,52 @@ class Web extends Lxdb
 			return;
 		}
 		if ($subaction === 'clickinstall') {
-			$this->printClickInstall();
+			$this->redirectClickInstall();
 
 			return;
 		}
 	}
 
-	/** Click Install page: app cards, prefilled form, live progress (see lib/php/kloxo_apps_ui.php). */
-	function printClickInstall()
+	/** Old Click Install page: the catalog lives on Domain Home now. */
+	function redirectClickInstall()
 	{
-		global $login;
+		global $ghtml;
 
-		include_once dirname(__DIR__, 2) . '/lib/php/kloxo_apps_ui.php';
-
-		$domain = (isset($this->nname) && is_string($this->nname)) ? $this->nname : '';
-		$email = '';
-		if (is_object($login) && isset($login->contactemail) && is_string($login->contactemail)) {
-			$email = $login->contactemail;
-		}
-		$token = function_exists('getCSRFToken') ? getCSRFToken() : '';
-		$open = '';
-		if (isset($_GET['app']) && is_string($_GET['app']) && preg_match('/^[a-z][a-z0-9-]{1,30}$/', $_GET['app']) === 1) {
-			$open = $_GET['app'];
-		}
+		$dom = null;
 		try {
-			echo KloxoAppsUi::render(array(
-				'domain' => $domain,
-				'unix_user' => (isset($this->customer_name) && is_string($this->customer_name)) ? $this->customer_name : '',
-				'email' => $email,
-				'token' => $token,
-				'endpoint' => '/theme/lbin/click-install.php',
-				'open' => $open,
-			));
+			$dom = $this->getParentO();
 		} catch (Throwable $e) {
-			echo '<div class="kloxo-apps"><p class="kloxo-apps-empty">Click Install is unavailable: '
-				. htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8')
-				. '</p></div>';
+			$dom = null;
+		}
+		$class = 'domain';
+		$name = (isset($this->nname) && is_string($this->nname)) ? $this->nname : '';
+		$client = '';
+		if (is_object($dom)) {
+			if (isset($dom->nname) && is_string($dom->nname) && $dom->nname !== '') {
+				$name = $dom->nname;
+			}
+			if (method_exists($dom, 'getClass')) {
+				$c = strtolower((string) $dom->getClass());
+				if ($c === 'domain' || $c === 'subdomain') {
+					$class = $c;
+				}
+			}
+			try {
+				$client = (string) $dom->getParentName();
+			} catch (Throwable $e) {
+				$client = '';
+			}
+		}
+		$url = 'display.php?frm_action=show';
+		if ($client !== '') {
+			$url .= '&frm_o_o[0][class]=client&frm_o_o[0][nname]=' . rawurlencode($client);
+			$url .= '&frm_o_o[1][class]=' . rawurlencode($class) . '&frm_o_o[1][nname]=' . rawurlencode($name);
+		}
+		if (isset($_GET['app']) && is_string($_GET['app']) && preg_match('/^[a-z][a-z0-9-]{1,30}$/', $_GET['app']) === 1) {
+			$url .= '&app=' . rawurlencode($_GET['app']);
+		}
+		if (is_object($ghtml) && method_exists($ghtml, 'print_redirect')) {
+			$ghtml->print_redirect($url);
 		}
 	}
 
@@ -1961,9 +1971,6 @@ class Web extends Lxdb
 				break;
 			case 'stats':
 				$alist['property'][] = "a=show&sa=stats";
-				break;
-			case 'clickinstall':
-				$alist['property'][] = "a=show&sa=clickinstall";
 				break;
 			case 'statsconfig':
 				$alist['property'][] = "a=updateform&sa=statsconfig";

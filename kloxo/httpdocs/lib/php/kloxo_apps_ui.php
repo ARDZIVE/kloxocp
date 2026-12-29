@@ -47,7 +47,7 @@ final class KloxoAppsUi
     }
 
     /**
-     * @param array{domain:string,unix_user?:string,email?:string,token?:string,endpoint?:string,open?:string} $ctx
+     * @param array{domain:string,unix_user?:string,email?:string,token?:string,endpoint?:string,open?:string,embed?:bool} $ctx
      */
     public static function render(array $ctx): string
     {
@@ -55,6 +55,7 @@ final class KloxoAppsUi
         $endpoint = (string) ($ctx['endpoint'] ?? '/theme/lbin/click-install.php');
         $token = (string) ($ctx['token'] ?? '');
         $open = (string) ($ctx['open'] ?? '');
+        $embed = !empty($ctx['embed']);
         if (preg_match('/^[a-z][a-z0-9-]{1,30}$/', $open) !== 1) {
             $open = '';
         }
@@ -69,11 +70,13 @@ final class KloxoAppsUi
             }
         }
 
-        $o = '<div class="kloxo-apps" data-endpoint="' . $h($endpoint) . '" data-token="' . $h($token)
-            . '" data-domain="' . $h($domain) . '" data-open="' . $h($open) . '">';
-        $o .= '<h2>Click Install <span class="ka-dom">' . $h($domain) . '</span></h2>';
-        $o .= '<p class="ka-sub">Pick an app and press Install. The files, the database and the admin account are set up for you, '
-            . 'and nothing is left behind if something goes wrong.</p>';
+        $o = '<div class="kloxo-apps' . ($embed ? ' ka-embed' : '') . '" data-endpoint="' . $h($endpoint) . '" data-token="' . $h($token)
+            . '" data-domain="' . $h($domain) . '" data-open="' . $h($open) . '"' . ($embed ? ' data-embed="1"' : '') . '>';
+        if (!$embed) {
+            $o .= '<h2>Click Install <span class="ka-dom">' . $h($domain) . '</span></h2>';
+            $o .= '<p class="ka-sub">Pick an app and press Install. The files, the database and the admin account are set up for you, '
+                . 'and nothing is left behind if something goes wrong.</p>';
+        }
         $newer = KloxoAppsUpdates::newer();
         if ($newer !== array()) {
             $bits = array();
@@ -85,7 +88,7 @@ final class KloxoAppsUi
         }
 
         // ---- list view
-        $o .= '<div class="ka-view" data-view="list">';
+        $o .= '<div class="ka-view" data-view="list"' . ($embed && $installed === array() && $open === '' ? ' hidden' : '') . '>';
         if ($installed !== array()) {
             $o .= '<div class="ka-panel"><h3>Installed on this site</h3><ul class="ka-installed">';
             foreach ($installed as $r) {
@@ -105,9 +108,9 @@ final class KloxoAppsUi
             }
             $o .= '</ul></div>';
         }
-        if ($apps === array()) {
+        if ($apps === array() && !$embed) {
             $o .= '<p class="ka-empty">No apps are available in this panel yet.</p>';
-        } else {
+        } elseif (!$embed) {
             $o .= '<div class="ka-grid">';
             foreach ($apps as $a) {
                 $id = (string) $a['id'];
@@ -128,8 +131,10 @@ final class KloxoAppsUi
             }
             $o .= '</div>';
         }
-        foreach ($apps as $a) {
-            $o .= self::modal($a);
+        if (!$embed) {
+            foreach ($apps as $a) {
+                $o .= self::modal($a);
+            }
         }
         foreach ($errors as $id => $why) {
             $o .= '<!-- app ' . $h((string) $id) . ' skipped: ' . $h((string) $why) . ' -->';
@@ -137,7 +142,7 @@ final class KloxoAppsUi
         $o .= '</div>';
 
         // ---- form view
-        $o .= '<div class="ka-view" data-view="form" hidden><button type="button" class="ka-btn ka-link" data-back>&larr; All apps</button>';
+        $o .= '<div class="ka-view" data-view="form" hidden><button type="button" class="ka-btn ka-link" data-back>&larr; ' . ($embed ? 'Back' : 'All apps') . '</button>';
         foreach ($apps as $a) {
             $o .= self::form($a, $domain, (string) ($ctx['unix_user'] ?? ''), (string) ($ctx['email'] ?? ''));
         }
@@ -154,7 +159,7 @@ final class KloxoAppsUi
             . '<h3>The install did not finish</h3><p data-error></p>'
             . '<p class="ka-muted">Nothing was left on your site. You can fix the problem and try again.</p>'
             . '<button type="button" class="ka-btn ka-btn-primary" data-retry>Back to the form</button> '
-            . '<button type="button" class="ka-btn" data-back>All apps</button></div></div>';
+            . '<button type="button" class="ka-btn" data-back>' . ($embed ? 'Back' : 'All apps') . '</button></div></div>';
         $o .= '<div class="ka-view" data-view="done" hidden><div class="ka-panel ka-ok">'
             . '<h3 data-done-title>Installed</h3>'
             . '<p>Your site is ready at <a data-site-link target="_blank" rel="noopener noreferrer"></a></p>'
@@ -168,7 +173,7 @@ final class KloxoAppsUi
             . '<p class="ka-muted">Write the password down now: it is not stored in the panel.</p>'
             . '<a class="ka-btn ka-btn-primary" data-open-site target="_blank" rel="noopener noreferrer">Open site</a> '
             . '<a class="ka-btn" data-open-admin target="_blank" rel="noopener noreferrer">Open admin</a> '
-            . '<button type="button" class="ka-btn" data-again>Install another app</button></div></div>';
+            . '<button type="button" class="ka-btn" data-again>' . ($embed ? 'Back' : 'Install another app') . '</button></div></div>';
         $o .= '</div>';
 
         return $o . self::css() . self::js();
@@ -284,6 +289,7 @@ final class KloxoAppsUi
         return <<<'CSS'
 <style type="text/css">
 .kloxo-apps{box-sizing:border-box;width:100%;margin:6px 0 1.5em;color:var(--ink,#333);font-family:var(--font,Tahoma,Verdana,Arial,sans-serif);font-size:14px;line-height:1.5;text-align:left}
+.kloxo-apps.ka-embed{margin-top:14px}
 .kloxo-apps *{box-sizing:border-box}
 .kloxo-apps h2{font:inherit;font-size:18px;font-weight:700;letter-spacing:-.02em;margin:4px 0 2px;color:var(--ink,#369)}
 .kloxo-apps .ka-dom{font-weight:500;color:var(--muted,#666);margin-left:6px}
@@ -568,7 +574,17 @@ CSS;
       }).catch(function () { rm.disabled = false; window.alert('The panel did not answer. Check your connection and try again.'); });
       return;
     }
-    if (t.closest('[data-back]') || t.closest('[data-again]')) { show('list'); return; }
+    if (t.closest('[data-back]') || t.closest('[data-again]')) {
+      if (root.getAttribute('data-embed') === '1') {
+        try {
+          var u = new URL(window.location.href);
+          u.searchParams.delete('app');
+          window.location.href = u.pathname + u.search;
+        } catch (e) { show('list'); }
+        return;
+      }
+      show('list'); return;
+    }
     if (t.closest('[data-retry]')) { if (current) { showForm(current); } else { show('list'); } return; }
     var sp = t.closest('[data-show-pass]');
     if (sp) { var inp = sp.parentNode.querySelector('input'); var on = inp.type === 'password'; inp.type = on ? 'text' : 'password'; sp.textContent = on ? 'Hide' : 'Show'; return; }

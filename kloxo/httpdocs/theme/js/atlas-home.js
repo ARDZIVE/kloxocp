@@ -28,7 +28,7 @@
 	var inited = false;
 
 	var TONES = ['indigo', 'sky', 'emerald', 'violet', 'rose', 'amber', 'slate', 'fuchsia'];
-	var TONE_BY_TITLE = { administration: 'indigo', resource: 'sky', domain: 'emerald', server: 'violet', security: 'rose', basic: 'fuchsia', advanced: 'slate' };
+	var TONE_BY_TITLE = { administration: 'indigo', resource: 'sky', domain: 'emerald', server: 'violet', security: 'rose', basic: 'fuchsia', advanced: 'slate', custom: 'teal' };
 	var CAT_ORDER = ['administration', 'resource', 'domain', 'server', 'security', 'basic', 'advanced'];
 	function catRank(title) {
 		var t = String(title || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -57,6 +57,7 @@
 		security: 'Keep your server safe from attacks and intruders.',
 		basic: 'The tools most people use every day.',
 		advanced: 'Expert settings. Change these only if you know why.',
+		custom: 'Links you added with Custom Buttons.',
 		mail: 'Mailboxes, forwards and spam for this account.',
 		'click install': 'Install an app on this site.',
 		other: 'Tools in this category.'
@@ -400,16 +401,18 @@
 			$$('.div_container', s).forEach(function (c) {
 				var a = $('a', c);
 				var lab = A.clean(($('.div_icons_text', c) || c).textContent);
+				var descEl = $('.div_icons_desc', c);
+				var desc = descEl ? A.clean(descEl.textContent) : '';
 				var g = $('.div_icons_image', c);
 				if (!a) {
 					// Tiles that post a form instead of linking (Disable It / Enable It, CP Disable / CP Enable on a
 					// client's Home, seen by the parent only). The legacy form stays in the page, hidden; the tile submits it.
 					var f = $('form[name]', c);
-					if (f && lab) { list.push({ label: lab, form: f.getAttribute('name'), glyph: g ? g.innerHTML : '' }); }
+					if (f && lab) { list.push({ label: lab, form: f.getAttribute('name'), glyph: g ? g.innerHTML : '', desc: desc }); }
 					return;
 				}
 				if (!lab) { return; }
-				list.push({ label: lab, a: a, glyph: g ? g.innerHTML : '' });
+				list.push({ label: lab, a: a, glyph: g ? g.innerHTML : '', desc: desc });
 			});
 			if (list.length) { out.push({ id: s.id || ('sec' + i), title: title, tone: toneFor(title, out.length), items: list }); }
 		});
@@ -499,7 +502,7 @@
 	}
 	function toolCard(it, q) {
 		var care = careTool(it.label);
-		var desc = toolDesc(it.label);
+		var desc = it.desc || toolDesc(it.label);
 		var inner = '<span class="tool-ic">' + toolIcon(it.label, it.glyph) + '</span><span class="tool-b"><span class="tool-l">' + hl(it.label, q) + '</span>' +
 			(desc ? '<span class="tool-d">' + A.esc(desc) + '</span>' : '') + '</span>';
 		var cls = 'tool' + (care ? ' tool-care' : '');

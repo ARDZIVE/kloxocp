@@ -291,11 +291,14 @@ check('endpoint: upgrade needs confirm and domain access', str_contains($ep, "ac
 check('endpoint: clone needs confirm and access to both domains', str_contains($ep, "act === 'clone'") && str_contains($ep, "array('KloxoAppsJobs', 'cloneApp')") && str_contains($html, 'data-clone') && str_contains($html, "act: 'clone'"));
 check('endpoint: never logs or echoes the form values', !preg_match('/log_log\([^;]*\$fields/', $ep) && !preg_match('/log_log\([^;]*\$_POST/', $ep));
 check('endpoint: status limited to the caller\'s domains and returns no owner or paths', str_contains($ep, "act') === 'status'") || str_contains($ep, "'status'"));
-check('Web page renders Click Install and the Domain Home tile exists', str_contains($src('httpdocs/driver/web/weblib.php'), "\$subaction === 'clickinstall'") && str_contains($src('httpdocs/lib/domain/domainlib.php'), 'n=web&a=show&sa=clickinstall'));
+check('Domain Home renders Click Install and the old page redirects there', str_contains($src('httpdocs/lib/domain/domainlib.php'), 'function showRawPrint') && str_contains($src('httpdocs/lib/domain/domainlib.php'), "'embed' => true") && str_contains($src('httpdocs/driver/web/weblib.php'), 'redirectClickInstall'));
 $dl = $src('httpdocs/lib/domain/domainlib.php');
 check('Click Install is its own section after Mail, with one tile per app', str_contains($dl, "__title_click_install") && str_contains($dl, 'appendClickInstallSection') && strpos($dl, 'appendClickInstallSection($alist') > strpos($dl, "getShowActions(\$alist, 'mmail')") && !str_contains(substr($dl, (int) strpos($dl, 'sa=webbasics'), 400), 'clickinstall'));
-check('Domain Home app tiles carry the application logo', str_contains($dl, "applogo") && str_contains($src('httpdocs/theme/htmllib.php'), 'kloxo-app-logo') && str_contains($src('httpdocs/theme/js/atlas-home.js'), 'kloxo-app-logo'));
-check('label, tab and tile icon exist', str_contains($src('httpdocs/lang/en-us/desclib.php'), '"click_install"') && str_contains($src('httpdocs/driver/web/weblib.php'), "case 'clickinstall'") && str_contains($src('httpdocs/theme/js/atlas-icons.js'), "TI['Click Install']"));
+check('Domain Home app tiles stay on Domain Home', str_contains($dl, "'a=show'") && str_contains($dl, "'app='") && !str_contains($dl, 'sa=clickinstall'));
+check('Domain Home app tiles carry the application logo and description', str_contains($dl, "applogo") && str_contains($dl, "appdesc") && str_contains($src('httpdocs/theme/htmllib.php'), 'div_icons_desc') && str_contains($src('httpdocs/theme/js/atlas-home.js'), 'div_icons_desc'));
+check('label and tile icon exist', str_contains($src('httpdocs/lang/en-us/desclib.php'), '"click_install"') && str_contains($src('httpdocs/theme/js/atlas-icons.js'), "TI['Click Install']"));
+$htmlEmbed = KloxoAppsUi::render(array('domain' => 'example.com', 'embed' => true, 'open' => 'demo'));
+check('Domain Home embed has the install form and no second app catalog', str_contains($htmlEmbed, 'data-embed="1"') && str_contains($htmlEmbed, 'data-app="demo"') && !str_contains($htmlEmbed, 'class="ka-card ka-app"') && !str_contains($htmlEmbed, 'All apps'));
 check('backend loads the jobs class', str_contains($src('httpdocs/lib/html/include.php'), 'kloxo_apps_jobs.php'));
 $runner = $src('bin/common/run-app-install.php');
 check('runner exists, validates the job id and calls runJob', str_contains($runner, '[a-f0-9]{12}') && str_contains($runner, 'KloxoAppsJobs::runJob'));
