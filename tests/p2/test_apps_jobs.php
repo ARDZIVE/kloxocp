@@ -253,7 +253,7 @@ check('app card with an Install button', str_contains($html, 'Demo App') && str_
 check('form: where-to-install folder input plus the four app fields', str_contains($html, 'name="subdir"') && str_contains($html, 'name="f[site_title]"') && str_contains($html, 'name="f[admin_user]"') && str_contains($html, 'name="f[admin_pass]"') && str_contains($html, 'name="f[admin_email]"'));
 check('form is prefilled: title from the domain, user from the owner, the account email', str_contains($html, 'name="f[site_title]" value="Example"') && str_contains($html, 'name="f[admin_user]" value="alice"') && str_contains($html, 'name="f[admin_email]" value="a@example.com"'));
 preg_match('/name="f\[admin_pass\]" value="([^"]*)"/', $html, $pm);
-check('a strong password is suggested and is a password field with Show', isset($pm[1]) && strlen($pm[1]) === 16 && str_contains($html, 'data-show-pass') && preg_match('/type="password"[^>]*name="f\[admin_pass\]"/', $html) === 1);
+check('a strong password is suggested and is a password field with Show', isset($pm[1]) && strlen(html_entity_decode($pm[1], ENT_QUOTES)) === 16 && str_contains($html, 'data-show-pass') && preg_match('/type="password"[^>]*name="f\[admin_pass\]"/', $html) === 1);
 $html2 = KloxoAppsUi::render(array('domain' => 'example.com'));
 preg_match('/name="f\[admin_pass\]" value="([^"]*)"/', $html2, $pm2);
 check('every page load suggests a different password', isset($pm2[1]) && $pm2[1] !== $pm[1]);
