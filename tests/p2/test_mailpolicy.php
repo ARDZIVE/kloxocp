@@ -352,6 +352,7 @@ if (is_resource($p)) {
 	fclose($pipes[2]);
 	proc_close($p);
 }
+clearstatcache();
 check(!is_file($ovMain) && !is_file($ovAcl), 'policy off removes the Exim overlay files');
 $mpSrc = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/kloxo_mailpolicy.php');
 check(str_contains($mpSrc, 'function phpBinary') && str_contains($mpSrc, 'php-fpm')

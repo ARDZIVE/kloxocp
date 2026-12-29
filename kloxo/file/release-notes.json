@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026122915",
+        "date": "2026-12-29",
+        "items": [
+            {
+                "subject": "Tests: clear stat cache in mail policy",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122914",
         "date": "2026-12-29",
         "items": [
