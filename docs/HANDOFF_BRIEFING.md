@@ -275,7 +275,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123009**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123010**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -405,23 +405,30 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Panel login sessions stay in `kloxo/session/` and are not committed.
     A click on a folder or file row, including the name, selects that row.
     Holding the mouse button and moving across other rows selects that range.
-    The list has no row checkbox column. Toolbar icons follow the selection:
+    Shift-click selects every row between the first selected row and the
+    clicked row.
+    The list has no row checkbox column. Every toolbar icon stays visible.
+    An action that the current folder or selection cannot use stays disabled:
     Delete, Copy, Move, Zip and Download need at least one selected row;
-    View, Rename, Permissions, Ownership and Edit need exactly one.
+    View, Rename, Permissions, Ownership and Edit need exactly one;
+    Unzip needs one zip file. Upload, New, the folder tree and Refresh stay
+    on the toolbar while a row is selected.
     View on the toolbar or the actions list opens an offcanvas with that
     item's details: name, type, path, size, modified, owner, group
     and permissions. A link shows its target and whether that target is a
     folder, a file, missing, or outside the File Manager folder. An image
     is labelled Image. A single click does not open that panel. A double-click
-    on a folder opens it. A double-click on a file downloads that file at once.
-    Open does the same. A link to a folder opens that folder. A folder
+    on a folder opens it. A double-click on a file does not download that file.
+    Open does the same. Download stays on the toolbar and the actions menu.
+    A link to a folder opens that folder. A folder
     size walk stops after eight seconds so the list stays usable, and it
     stops while the details panel is open or the folder changes.
     List rows are 28px tall.
-    Checked on the local File Manager: click and drag select rows, the toolbar
-    follows the selection, View opens the details panel, a folder double-click
-    opens the folder, and a file double-click starts the download.
-    Live Ubuntu is UNVERIFIED.
+    Checked on the local File Manager: click and drag select rows, Shift-click
+    selects every row between the first selected row and the clicked row,
+    the toolbar follows the selection, View opens the details panel, a folder
+    double-click opens the folder, and a file double-click does not download
+    the file. Live Ubuntu is UNVERIFIED.
     Permissions opens a modal with Owner, Group and Everyone else
     read, write and execute, the octal total, and a recursive change
     for a folder. Ownership opens a modal with the owner and group.
@@ -1155,7 +1162,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026123009 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026123010 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1925,7 +1932,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123009**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123010**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

@@ -1516,9 +1516,7 @@
 		closeInfo();
 		if ((r.kind === 'folder' || r.kind === 'link') && r.href) {
 			openFolder(r.href, true);
-			return;
 		}
-		downloadFile(r);
 	}
 	function infoPath(r) {
 		var raw = String(r.id || '');
@@ -1991,9 +1989,19 @@
 			row._row.cb.checked = !!on;
 			if (row._cb) { row._cb.checked = !!on; }
 		}
+		var selectAnchor = null;
 		function selectOnlyRow(row) {
 			rowEls.forEach(function (n0) { setRowOn(n0, n0 === row); });
+			selectAnchor = row;
 			updateSel();
+		}
+		function rangeAnchor(row) {
+			var vis = rowEls.filter(function (n0) { return !n0.hidden && n0._row && !n0._row.disabled; });
+			if (selectAnchor && vis.indexOf(selectAnchor) >= 0) {
+				return selectAnchor;
+			}
+			var picked = vis.filter(function (n0) { return n0._cb && n0._cb.checked; });
+			return picked.length ? picked[0] : row;
 		}
 		function selectRangeRows(from, to) {
 			var vis = rowEls.filter(function (row) { return !row.hidden && row._row && !row._row.disabled; });
@@ -2161,7 +2169,7 @@
 			}
 			row._menuItems = menuItems;
 			row.appendChild(acts);
-			/* A click selects the row. A double-click opens a folder and downloads a file. View opens the details. */
+			/* A click selects the row. A double-click opens a folder. A double-click on a file does not download it. View opens the details. */
 			row.addEventListener('click', function (ev) {
 				if (menuClickGuard || rowMenu) {
 					menuClickGuard = false;
@@ -2178,17 +2186,26 @@
 				var t = ev.target;
 				if (t && t.closest && t.closest('button, input, label, .fm-acts, .fm-mode')) { return; }
 				ev.preventDefault();
+				if (ev.shiftKey) {
+					selectRangeRows(rangeAnchor(row), row);
+					return;
+				}
 				if (ev.metaKey || ev.ctrlKey) {
 					setRowOn(row, !r.cb.checked);
+					selectAnchor = row;
 					updateSel();
 					return;
 				}
 				selectOnlyRow(row);
 			});
 			row.addEventListener('mousedown', function (ev) {
-				if (ev.button !== 0 || r.disabled || r.kind === 'up' || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) { return; }
+				if (ev.button !== 0 || r.disabled || r.kind === 'up' || ev.metaKey || ev.ctrlKey || ev.altKey) { return; }
 				var t = ev.target;
 				if (t && t.closest && t.closest('button, input, label, .fm-acts, .fm-mode')) { return; }
+				if (ev.shiftKey) {
+					ev.preventDefault();
+					return;
+				}
 				dragPick = { anchor: row, last: row };
 				row._dragged = false;
 			});
@@ -2282,6 +2299,7 @@
 			dragPick.anchor._dragged = true;
 			dragPick.last = node;
 			selectRangeRows(dragPick.anchor, node);
+			selectAnchor = dragPick.anchor;
 		});
 		doc.addEventListener('mouseup', function () { dragPick = null; });
 		list.addEventListener('click', function (ev) {

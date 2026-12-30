@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123010",
+        "date": "2026-12-30",
+        "items": [
+            {
+                "subject": "Files: add Shift-click range selection, prevent double-click from downloading files, and keep toolbar actions visible",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123009",
         "date": "2026-12-30",
         "items": [

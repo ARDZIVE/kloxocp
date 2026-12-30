@@ -267,6 +267,17 @@ body {
 	color: var(--primary-dark);
 }
 
+.pathbar-actions > .button.hidden,
+.pathbar-actions > .button[hidden] {
+	display: inline-flex !important;
+}
+
+.pathbar-actions .button:disabled,
+.selection-actions .button:disabled {
+	opacity: .34;
+	cursor: default;
+}
+
 .pathbar-actions .button:disabled,
 .selection-actions .button:disabled {
 	opacity: .34;

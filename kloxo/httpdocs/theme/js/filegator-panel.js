@@ -2642,7 +2642,7 @@
 
 	function onUploadClick(ev) {
 		var btn = ev.target && ev.target.closest ? ev.target.closest('#btn-upload') : null;
-		if (!btn || btn.classList.contains('hidden')) {
+		if (!btn || btn.disabled) {
 			return;
 		}
 		ev.preventDefault();
@@ -4373,7 +4373,7 @@
 
 /*
  * View opens the file or folder details for the selected row.
- * A double-click opens a folder and downloads a file.
+ * A double-click opens a folder. A double-click on a file does not download it.
  * Open in that panel does the same. The Actions button and .. keep their own clicks.
  */
 (function () {
@@ -4480,7 +4480,6 @@
 	}
 
 	var infoAbort = null;
-	var allowOpen = false;
 	var infoTimer = 0;
 	var infoRow = null;
 
@@ -4705,26 +4704,6 @@
 		return cleanPath('/' + parts.filter(Boolean).join('/'));
 	}
 
-	function downloadFile(path) {
-		if (!path || path === '/') {
-			return;
-		}
-		var href;
-		try {
-			href = new URL('api/files/download?path=' + encodeURIComponent(path), document.baseURI).href;
-		} catch (e) {
-			href = 'api/files/download?path=' + encodeURIComponent(path);
-		}
-		var name = path.slice(path.lastIndexOf('/') + 1);
-		var a = document.createElement('a');
-		a.href = href;
-		a.setAttribute('download', name);
-		a.setAttribute('data-kloxo-nobusy', '');
-		document.body.appendChild(a);
-		a.click();
-		a.parentNode.removeChild(a);
-	}
-
 	function openItem(row) {
 		var link = row.querySelector('.file-name');
 		if (!link) {
@@ -4733,22 +4712,17 @@
 		var path = rowPath(row);
 		var known = row.getAttribute('data-kloxo-link-dir') || '';
 		closeInfo();
-		allowOpen = true;
 		if (link.classList.contains('is-dir')) {
 			var href = link.getAttribute('href') || '';
 			if (href.charAt(0) === '#') {
 				window.location.hash = href;
 			}
-			allowOpen = false;
 			return;
 		}
 		if (known) {
 			window.location.hash = '#' + known;
-			allowOpen = false;
 			return;
 		}
-		downloadFile(path);
-		allowOpen = false;
 		fetch('/theme/lbin/file-owner.php?path=' + encodeURIComponent(path), {
 			credentials: 'same-origin',
 			headers: { Accept: 'application/json' }
@@ -4831,13 +4805,15 @@
 
 /*
  * A click selects the row. Holding the button and moving across rows selects
- * that range. The first column has no checkbox. Toolbar actions follow the
- * selection. View opens the details panel for one selected row.
+ * that range. Shift-click selects every row between the first selected row
+ * and the clicked row. The first column has no checkbox. Toolbar actions
+ * follow the selection. View opens the details panel for one selected row.
  */
 (function () {
 	var drag = null;
 	var dragged = false;
 	var painting = false;
+	var selectAnchor = null;
 	var textExt = ['.txt', '.css', '.js', '.ts', '.html', '.htm', '.json', '.md', '.php', '.xml', '.yml', '.yaml', '.conf', '.ini', '.cfg', '.sh', '.bash', '.py', '.pl', '.cgi', '.sql', '.log', '.csv', '.env', '.htaccess', '.cnf', '.service'];
 	var imageExt = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.avif', '.svg', '.ico', '.heic', '.tif', '.tiff'];
 
@@ -4889,8 +4865,21 @@
 		itemRows().forEach(function (item) {
 			setBox(rowBox(item), item === row);
 		});
+		selectAnchor = row;
 		paintRows();
 		syncActions();
+	}
+
+	function rangeAnchor(row) {
+		var rows = itemRows();
+		if (selectAnchor && rows.indexOf(selectAnchor) >= 0) {
+			return selectAnchor;
+		}
+		var picked = selectedRows();
+		if (picked.length) {
+			return picked[0];
+		}
+		return row;
 	}
 
 	function selectRange(from, to) {
@@ -5038,8 +5027,28 @@
 		}
 	}
 
+	function keepBrowseActions() {
+		['btn-upload', 'btn-new', 'btn-tree', 'btn-refresh'].forEach(function (id) {
+			var btn = document.getElementById(id);
+			if (!btn) {
+				return;
+			}
+			if (btn.classList.contains('hidden')) {
+				btn.classList.remove('hidden');
+			}
+			if (btn.hidden) {
+				btn.hidden = false;
+			}
+			var off = btn.dataset.allowed === 'false';
+			if (btn.disabled !== off) {
+				btn.disabled = off;
+			}
+		});
+	}
+
 	function syncActions() {
 		ensureActions();
+		keepBrowseActions();
 		var rows = selectedRows();
 		var one = rows.length === 1 ? rows[0] : null;
 		var many = rows.length > 0;
@@ -5054,10 +5063,6 @@
 		setOff('permissions', !one);
 		setOff('ownership', !one);
 		setOff('delete', !many);
-		var unzip = document.getElementById('btn-kloxo-unzip');
-		if (unzip) {
-			unzip.hidden = !(one && isZipRow(one));
-		}
 		paintRows();
 	}
 
@@ -5077,12 +5082,16 @@
 	}
 
 	document.addEventListener('mousedown', function (ev) {
-		if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) {
+		if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.altKey) {
 			return;
 		}
 		var row = rowFromEvent(ev);
 		if (!row) {
 			drag = null;
+			return;
+		}
+		if (ev.shiftKey) {
+			ev.preventDefault();
 			return;
 		}
 		dragged = false;
@@ -5102,6 +5111,7 @@
 		dragged = true;
 		drag.last = row;
 		selectRange(drag.anchor, row);
+		selectAnchor = drag.anchor;
 	}, true);
 
 	document.addEventListener('mouseup', function () {
@@ -5134,9 +5144,14 @@
 		}
 		ev.preventDefault();
 		ev.stopPropagation();
+		if (ev.shiftKey) {
+			selectRange(rangeAnchor(row), row);
+			return;
+		}
 		if (ev.metaKey || ev.ctrlKey) {
 			var box = rowBox(row);
 			setBox(box, !(box && box.checked));
+			selectAnchor = row;
 			paintRows();
 			syncActions();
 			return;
@@ -5172,7 +5187,7 @@
 	}
 
 	var observer = new MutationObserver(watch);
-	observer.observe(document.documentElement, { childList: true, subtree: true });
+	observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-allowed'] });
 	if (document.readyState === 'loading') {
 		document.addEventListener('DOMContentLoaded', watch);
 	} else {
