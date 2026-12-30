@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123011",
+        "date": "2026-12-30",
+        "items": [
+            {
+                "subject": "Files: support batch downloads with repeated paths in FileGator proxy and update file manager action icons",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123010",
         "date": "2026-12-30",
         "items": [

@@ -54,9 +54,7 @@ if ($path === null) {
 	kloxo_filegator_proxy_fail(400, 'bad request');
 }
 
-$query = $_GET;
-unset($query['fgpath']);
-$qs = http_build_query($query);
+$qs = KloxoFilegator::proxyQuery((string) ($_SERVER['QUERY_STRING'] ?? ''));
 $target = 'http://127.0.0.1:' . KloxoFilegator::PORT . KloxoFilegator::BASE . $path . ($qs !== '' ? '?' . $qs : '');
 
 $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));

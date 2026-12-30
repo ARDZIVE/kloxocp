@@ -275,7 +275,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123010**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123011**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -374,8 +374,10 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     The File Manager frame hides the FileGator logo and the account menu
     and uses the panel colours, Inter, and light or dark theme
     (`theme/css/filegator-panel.css`, `theme/js/filegator-panel.js`, added
-    by the proxy). Search sits on the same row as Upload, New, the folder
-    button and Refresh, aligned to the right. The search results stay on
+    by the proxy). Search sits on the same row as Upload, New folder, New file,
+    the folder tree and Refresh, aligned to the right. The folder tree button
+    uses a tree icon. New folder and New file replace the plus. Edit, Rename
+    and Zip each have their own icon. The search results stay on
     the right edge of that field, so a long result list does not widen the
     card or add a horizontal scrollbar. Those buttons, the selection
     actions, and the right-click actions menu are small icons. The name
@@ -420,6 +422,8 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     is labelled Image. A single click does not open that panel. A double-click
     on a folder opens it. A double-click on a file does not download that file.
     Open does the same. Download stays on the toolbar and the actions menu.
+    A download of several selected items is a zip of every selected item.
+    The panel proxy keeps each repeated path in that download request.
     A link to a folder opens that folder. A folder
     size walk stops after eight seconds so the list stays usable, and it
     stops while the details panel is open or the folder changes.
@@ -1162,7 +1166,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026123010 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026123011 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1932,7 +1936,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123010**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123011**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

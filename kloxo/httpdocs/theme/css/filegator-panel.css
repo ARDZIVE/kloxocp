@@ -272,6 +272,12 @@ body {
 	display: inline-flex !important;
 }
 
+.pathbar-actions > #btn-new,
+.pathbar-actions > #btn-new.hidden,
+.pathbar-actions > #btn-new[hidden] {
+	display: none !important;
+}
+
 .pathbar-actions .button:disabled,
 .selection-actions .button:disabled {
 	opacity: .34;

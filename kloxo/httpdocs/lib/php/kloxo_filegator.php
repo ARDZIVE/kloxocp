@@ -418,6 +418,33 @@ final class KloxoFilegator
 	}
 
 	/**
+	 * Query string to forward to FileGator.
+	 *
+	 * PHP keeps only the last value when the same key is repeated, so
+	 * $_GET cannot carry a batch download of several path= entries.
+	 * The original query is kept, including repeated keys, and fgpath
+	 * from the panel rewrite is dropped.
+	 */
+	public static function proxyQuery(string $queryString): string
+	{
+		$keep = array();
+		foreach (explode('&', $queryString) as $pair) {
+			if ($pair === '') {
+				continue;
+			}
+			$eq = strpos($pair, '=');
+			$rawKey = $eq === false ? $pair : substr($pair, 0, $eq);
+			$key = rawurldecode(str_replace('+', ' ', $rawKey));
+			if ($key === 'fgpath') {
+				continue;
+			}
+			$keep[] = $pair;
+		}
+
+		return implode('&', $keep);
+	}
+
+	/**
 	 * Body to forward to FileGator.
 	 *
 	 * PHP empties php://input for multipart/form-data and fills $_POST and

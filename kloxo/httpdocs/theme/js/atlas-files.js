@@ -27,7 +27,7 @@
 		folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
 		folderOpen: '<path d="M3 8V7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1"/><path d="M3 10h18l-2 8H5z"/>',
 		file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
-		zip: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><rect x="9" y="8.2" width="2.2" height="2.2" rx=".4"/><rect x="9" y="11.4" width="2.2" height="2.2" rx=".4"/><rect x="9" y="14.6" width="2.2" height="2.2" rx=".4"/><path d="M8 18.6h8"/>',
+		zip: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8h16M10 8v3h4V8M9 15h6"/>',
 		gz: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><rect x="9" y="8.2" width="2.2" height="2.2" rx=".4"/><rect x="9" y="11.4" width="2.2" height="2.2" rx=".4"/><rect x="9" y="14.6" width="2.2" height="2.2" rx=".4"/><path d="M8 18.6h8"/>',
 		pdf: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><circle cx="12" cy="15.2" r="3"/>',
 		word: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 12v7M11 13h5M11 16h5"/>',
@@ -71,6 +71,8 @@
 		refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/>',
 		download: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M5 20h14"/>',
 		pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+		edit: '<path d="M6 3h7l4 4v6"/><path d="M6 3v18h7"/><path d="m13.2 19.2 6.3-6.3 2 2-6.3 6.3H13.2z"/>',
+		rename: '<path d="M8 5h8M8 19h8M12 5v14"/>',
 		lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 		user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-4 3.2-6 7-6s6.4 2 7 6"/>',
 		check: '<path d="m5 12 4 4 10-10"/>',
@@ -1814,12 +1816,12 @@
 			var one = oneSelected();
 			if (one) { openInfo(one); }
 		});
-		editBtn = ibtn('pen', 'Edit', false, function () {
+		editBtn = ibtn('edit', 'Edit', false, function () {
 			var row = oneSelectedRow();
 			var item = row && row._menuItems ? row._menuItems.filter(function (a) { return (a.getAttribute('aria-label') || a.title || '').indexOf('Edit') === 0; })[0] : null;
 			if (item) { item.click(); }
 		});
-		renameBtn = ibtn('pen', 'Rename', false, function () {
+		renameBtn = ibtn('rename', 'Rename', false, function () {
 			var one = oneSelected();
 			if (one && one.renameHref) { openFmModal('rename', one.renameHref, one.name); }
 		});
@@ -2115,7 +2117,7 @@
 			if (textEditable()) {
 				var editHref = actionHref('updateform', 'edit');
 				if (editHref) {
-					var ed = el('a', 'fm-act', svg('pen'));
+					var ed = el('a', 'fm-act', svg('edit'));
 					ed.href = editHref;
 					ed.title = 'Edit';
 					actLabel(ed, 'Edit');
@@ -2142,7 +2144,7 @@
 				menuItems.push(dn);
 			}
 			if (r.renameHref) {
-				var rn = el('a', 'fm-act', svg('pen'));
+				var rn = el('a', 'fm-act', svg('rename'));
 				rn.title = 'Rename';
 				bindFileModal(rn, 'rename', r.renameHref, r.name);
 				actLabel(rn, 'Rename');
@@ -2871,7 +2873,7 @@
 			thumb: ['imageSize', 'Thumbnails', 'How wide and tall the small previews should be (pixels).'],
 			newdir: ['folderPlus', 'New folder', 'A new folder in this directory.'],
 			newfile: ['filePlus', 'New file', 'An empty file in this directory.'],
-			rename: ['pen', 'Rename', cur ? ('Rename “' + cur + '” in this folder.') : 'The new name, in this same folder.']
+			rename: ['rename', 'Rename', cur ? ('Rename “' + cur + '” in this folder.') : 'The new name, in this same folder.']
 		}[view] || ['file', 'File Manager', ''];
 		var sec = el('section', 'fm fm-form' + (view === 'thumb' ? ' fm-thumb' : ''));
 		var hero = el('div', 'fm-hero');
