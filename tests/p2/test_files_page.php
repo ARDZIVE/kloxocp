@@ -55,7 +55,7 @@ check(str_contains($js, 'Apply permissions') && str_contains($js, 'sendchmod') &
 check(str_contains($js, 'Apply ownership') && str_contains($js, 'sendchown'), 'Ownership submits through sendchown');
 check(str_contains($js, 'From this computer') && str_contains($js, 'From a URL') && str_contains($js, 'From FTP'), 'Upload keeps the three real forms');
 check(str_contains($js, 'function syncUploadTab') && str_contains($js, 'function withFolderPath') && str_contains($js, 'function openListedFolder') && str_contains($js, 'data-fm-upload-base'), 'Upload opens on the folder that is active in the File Manager');
-check(str_contains($js, 'function enhanceGatorUpload') && str_contains($js, 'webkitdirectory') && str_contains($js, 'KloxoFileUpload') && str_contains($css, 'fm-upload-choice'), 'Upload offers files or a folder when FileGator is serving the File Manager');
+check(str_contains($js, 'function enhanceGatorUpload') && !str_contains($js, 'filegator-panel.js') && !str_contains($js, 'KloxoFileUpload'), 'the Upload tab keeps its file field and does not load the old File Manager overlay');
 check(str_contains($js, 'fm-alert') && str_contains($js, '#fdd') && str_contains($css, 'fm-alert') && str_contains($css, 'width: 100% !important'), 'Upload fields fill the card and the overwrite warning uses the Atlas alert');
 check(str_contains($js, "['20', 'Tiny']") && str_contains($js, 'New folder') && str_contains($js, 'Rename'), 'Thumbnail, New folder and Rename wrap the real form');
 check(str_contains($js, 'fm-zip-ready') && str_contains($js, 'file_zipped') && str_contains($js, 'Zipped files') && str_contains($css, 'fm-zip-dl'), 'after Zip the archive is in __zip with a Download button');

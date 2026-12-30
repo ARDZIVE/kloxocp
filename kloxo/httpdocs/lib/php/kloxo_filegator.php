@@ -282,20 +282,15 @@ final class KloxoFilegator
 	}
 
 	/**
-	 * FileGator’s own header is not part of the panel File Manager.
-	 * The stylesheet follows the panel look and hides the FileGator logo
-	 * and the account menu. The script keeps the frame on the panel theme.
-	 * The FileGator module URL carries a version, because the browser kept
-	 * an older copy of that module and Refresh then left the folder tree
-	 * on the folders it had already loaded.
+	 * The File Manager frame runs FileGator 8.2.0's own page.
+	 * The embed stylesheet only hides the FileGator account menu and
+	 * gives the frame a full height, so the boot screen and the listing
+	 * can use FileGator's layout.
 	 */
 	public static function panelHtml(string $html): string
 	{
-		$html = self::panelVersionModules($html);
-		$tags = '<link rel="stylesheet" href="' . htmlspecialchars(self::panelAsset('/theme/fonts/panel-fonts.css'), ENT_QUOTES, 'UTF-8') . '">'
-			. '<link rel="stylesheet" href="' . htmlspecialchars(self::panelAsset('/theme/css/filegator-panel.css'), ENT_QUOTES, 'UTF-8') . '">'
-			. '<script src="' . htmlspecialchars(self::panelAsset('/theme/js/filegator-panel.js'), ENT_QUOTES, 'UTF-8') . '" defer></script>';
-		if (str_contains($html, 'filegator-panel.css')) {
+		$tags = '<link rel="stylesheet" href="' . htmlspecialchars(self::panelAsset('/theme/css/filegator-embed.css'), ENT_QUOTES, 'UTF-8') . '">';
+		if (str_contains($html, 'filegator-embed.css')) {
 			return $html;
 		}
 		$at = stripos($html, '</head>');
@@ -307,98 +302,20 @@ final class KloxoFilegator
 	}
 
 	/**
-	 * Version stamp for the FileGator modules the panel rewrites.
-	 * It changes when the panel rewrite or the FileGator binary changes.
-	 */
-	public static function panelModuleVersion(): string
-	{
-		$stamp = array(
-			(string) (@filemtime(__FILE__) ?: 0),
-			(string) (@filemtime(self::programRoot() . '/httpdocs/theme/js/filegator-panel.js') ?: 0),
-			(string) (@filemtime(self::programRoot() . '/httpdocs/theme/lbin/filegator-proxy.php') ?: 0),
-		);
-		$bin = self::binary();
-		if ($bin !== '') {
-			$stamp[] = (string) (@filemtime($bin) ?: 0);
-		}
-
-		return substr(hash('sha256', implode('|', $stamp)), 0, 16);
-	}
-
-	/** Put the version on the FileGator entry module so a cached copy is not reused. */
-	private static function panelVersionModules(string $html): string
-	{
-		$version = self::panelModuleVersion();
-		if ($html === '' || !preg_match('/^[a-f0-9]{16}$/', $version)) {
-			return $html;
-		}
-		$next = preg_replace(
-			'/(<script\b[^>]*\bsrc=["\'])((?:\/filegator\/)?js\/app\.js)(["\'])/i',
-			'${1}${2}?v=' . $version . '${3}',
-			$html,
-			1
-		);
-
-		return is_string($next) ? $next : $html;
-	}
-
-	/**
-	 * The entry module imports the browser script by a bare path. The same
-	 * version on that import makes Refresh load the rewritten tree reload.
+	 * FileGator 8.2.0 already reloads the folder tree after a change.
+	 * The panel serves that script unchanged.
 	 */
 	public static function panelAppJs(string $js): string
 	{
-		$version = self::panelModuleVersion();
-		if ($js === '' || !preg_match('/^[a-f0-9]{16}$/', $version) || !str_contains($js, './views/browser.js')) {
-			return $js;
-		}
-		$next = preg_replace('/\.\/views\/browser\.js(?!\?)/', './views/browser.js?v=' . $version, $js, 1);
-
-		return is_string($next) ? $next : $js;
+		return $js;
 	}
 
 	/**
-	 * FileGator keeps the folder tree it already loaded. A refresh or an
-	 * upload redraws the listing and leaves that tree behind. Reloading the
-	 * open folder before the tree is shown again puts the new folders in it.
+	 * FileGator 8.2.0 already reloads the folder tree after a change.
+	 * The panel serves that script unchanged.
 	 */
 	public static function panelBrowserJs(string $js): string
 	{
-		$show = 'treeView.show(currentPath).catch(() => {});';
-		$sync = 'Promise.resolve(typeof treeView.refresh === "function" ? treeView.refresh(currentPath) : null).catch(() => {}).then(() => { treeView.show(currentPath).catch(() => {}); });';
-		if ($js !== '' && !str_contains($js, $sync) && str_contains($js, $show) && str_contains($js, 'treeView.show(currentPath)')) {
-			$js = str_replace($show, $sync, $js);
-		}
-
-		return self::panelBrowserDeleteUp($js);
-	}
-
-	/**
-	 * Deleting the open folder from the sidebar left the listing on that
-	 * missing path. The rewritten script opens the folder above it instead.
-	 */
-	private static function panelBrowserDeleteUp(string $js): string
-	{
-		$single = 'run(() => api.remove([entry.path]), t("Done"));';
-		$batch = 'await api.remove(paths);';
-		$anchor = 'async function deleteEntry(entry) {';
-		if ($js === '' || str_contains($js, 'kloxoLeaveDeleted') || !str_contains($js, $single) || !str_contains($js, $batch) || !str_contains($js, $anchor)) {
-			return $js;
-		}
-		$helper = "function kloxoLeaveDeleted(deleted) {\n"
-			. "    deleted = String(deleted || '').replace(/\\/+$/, '') || '/';\n"
-			. "    if (deleted === '/' || deleted.indexOf('..') !== -1 || deleted.indexOf('\\\\') !== -1) {\n"
-			. "      return;\n"
-			. "    }\n"
-			. "    if (currentPath === deleted || currentPath.indexOf(deleted + '/') === 0) {\n"
-			. "      var at = deleted.lastIndexOf('/');\n"
-			. "      currentPath = at <= 0 ? '/' : deleted.slice(0, at);\n"
-			. "    }\n"
-			. "  }\n\n  ";
-		$js = str_replace($anchor, $helper . $anchor, $js);
-		$js = str_replace($single, 'run(() => api.remove([entry.path]).then(() => { kloxoLeaveDeleted(entry.path); }), t("Done"));', $js);
-		$js = str_replace($batch, "await api.remove(paths);\n      paths.forEach((p) => { kloxoLeaveDeleted(p); });", $js);
-
 		return $js;
 	}
 
@@ -891,6 +808,9 @@ final class KloxoFilegator
 		if (!is_string($homeReal) || !is_dir($homeReal)) {
 			return array('ok' => false, 'error' => 'That folder is not available.');
 		}
+		if ($homeReal === '/') {
+			return array('ok' => false, 'error' => 'Disk usage is not available.');
+		}
 		$full = $homeReal === '/' ? $path : rtrim($homeReal, '/') . $path;
 		$real = realpath($full);
 		if (!is_string($real) || !is_dir($real)) {
@@ -912,6 +832,9 @@ final class KloxoFilegator
 
 	private static function folderBytes(string $dir): ?int
 	{
+		if ($dir === '/') {
+			return null;
+		}
 		$du = is_executable('/usr/bin/du') ? '/usr/bin/du' : '';
 		if ($du !== '' && PHP_OS_FAMILY !== 'Darwin') {
 			$argv = array($du, '-sb');
@@ -923,12 +846,16 @@ final class KloxoFilegator
 			}
 		}
 		$total = 0;
+		$deadline = microtime(true) + 2.0;
 		try {
 			$it = new \RecursiveIteratorIterator(
 				new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
 				\RecursiveIteratorIterator::SELF_FIRST
 			);
 			foreach ($it as $item) {
+				if (microtime(true) > $deadline) {
+					return null;
+				}
 				if (!$item instanceof \SplFileInfo || $item->isLink() || !$item->isFile()) {
 					continue;
 				}

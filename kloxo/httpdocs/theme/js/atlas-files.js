@@ -1188,10 +1188,12 @@
 			chips.appendChild(c);
 		}
 		chip('Items', count, count > 0);
-		var sizeChip = el('div', 'fm-chip fm-chip-size');
-		sizeChip.appendChild(txt('em', null, 'Size'));
-		sizeChip.appendChild(txt('b', null, '…'));
-		chips.appendChild(sizeChip);
+		if (!gator) {
+			var sizeChip = el('div', 'fm-chip fm-chip-size');
+			sizeChip.appendChild(txt('em', null, 'Size'));
+			sizeChip.appendChild(txt('b', null, '…'));
+			chips.appendChild(sizeChip);
+		}
 		if (!gator && (d.base === '__zip' || /\/__zip$/.test(String(d.path || '')))) {
 			chip('Folder', '__zip', true);
 		}
@@ -1402,21 +1404,11 @@
 		return Math.ceil((parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0) + (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0));
 	}
 	function fitGatorFrame(frame) {
-		var frameDoc = null;
-		try { frameDoc = frame.contentDocument; } catch (e) { frameDoc = null; }
-		if (!frameDoc || !frameDoc.body) { return; }
-		var tree = treeColumnOpen(frameDoc);
-		// A tall folder tree would stretch the listing body. Measure the
-		// listing with the column collapsed, then give the column that height.
-		if (tree) { tree.style.height = '0px'; }
-		fitListFloor(frameDoc);
-		var height = gatorListingHeight(frameDoc);
-		if (height > 0) { height += gatorFrameChrome(frame); }
-		if (height > 0 && frame.style.height !== height + 'px') {
-			frame.style.height = height + 'px';
-		}
-		var area = frameDoc.querySelector('.file-area');
-		fitTreeColumn(frameDoc, area ? Math.ceil(area.getBoundingClientRect().height) : 0);
+		// FileGator 8.2.0 fills the frame with 100dvh and scrolls the listing
+		// inside that viewport. Measuring the listing and writing a new frame
+		// height would resize that viewport and keep the layout moving.
+		if (!frame) { return; }
+		if (frame.style.height) { frame.style.height = ''; }
 	}
 	function watchGatorCard(frame, hero, d) {
 		var timer = 0;
@@ -1430,11 +1422,7 @@
 			hero = next;
 			var openPath = crumbs.length ? crumbs[crumbs.length - 1].path : '/';
 			syncUploadTab(openPath);
-			requestFolderUsage(hero, openPath, gatorCount(frameDoc));
 			fitGatorFrame(frame);
-			// The rows can finish laying out after this paint. Fit again so a
-			// shorter folder does not keep the previous frame height.
-			win.setTimeout(function () { fitGatorFrame(frame); }, 160);
 		}
 		function schedule() {
 			if (timer) { return; }
@@ -1451,7 +1439,6 @@
 				watch.observe(frame.contentDocument.documentElement, { childList: true, subtree: true });
 			} catch (e) {}
 		});
-		win.addEventListener('resize', function () { fitGatorFrame(frame); });
 		openListedFolder(frame, d);
 	}
 	function buildFilegator(url) {
@@ -1461,7 +1448,6 @@
 		var sec = el('section', 'fm fm-gator');
 		var hero = folderCard(d, [{ name: 'Home', path: '/', href: '#' }], 0, true);
 		sec.appendChild(hero);
-		requestFolderUsage(hero, '/', 0);
 		var frame = el('iframe', 'fm-gator-frame');
 		frame.src = url;
 		frame.title = 'File Manager';
@@ -2762,78 +2748,10 @@
 		hideTabs();
 		enhanceGatorUpload(sec, local, d);
 	}
-	function loadPanelUpload(done) {
-		if (win.KloxoFileUpload) { done(); return; }
-		var existing = doc.querySelector('script[data-fm-upload]');
-		if (existing) {
-			existing.addEventListener('load', done);
-			return;
-		}
-		var script = doc.createElement('script');
-		script.src = '/theme/js/filegator-panel.js';
-		script.setAttribute('data-fm-upload', '1');
-		script.onload = done;
-		doc.head.appendChild(script);
-	}
 	function enhanceGatorUpload(sec, local, d) {
-		if (!local || !sec) { return; }
-		fetch('/filegator/api/auth/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (res) {
-			if (!res.ok) { return; }
-			loadPanelUpload(function () {
-				if (!win.KloxoFileUpload) { return; }
-				var cardEl = local.closest('.fm-up-card');
-				if (!cardEl || cardEl.querySelector('.fm-upload-choice')) { return; }
-				sec.setAttribute('data-fm-gator-upload', '1');
-				var dest = cleanFolderPath(d && d.path ? d.path : '/') || '/';
-				var sub = cardEl.querySelector('.fm-card-h p');
-				if (sub) { sub.textContent = 'Choose files, or a folder to keep its subfolders.'; }
-				local.classList.add('fm-hide');
-				var box = el('div', 'fm-upload-choice');
-				var status = txt('p', 'fm-upload-status', '');
-				status.hidden = true;
-				function pick(kind) {
-					var input = doc.createElement('input');
-					input.type = 'file';
-					input.multiple = true;
-					if (kind === 'folder') {
-						input.webkitdirectory = true;
-						input.setAttribute('webkitdirectory', '');
-					}
-					input.hidden = true;
-					input.addEventListener('change', function () {
-						var files = input.files;
-						if (!files || !files.length) { return; }
-						status.hidden = false;
-						status.textContent = 'Uploading…';
-						win.KloxoFileUpload.uploadSelection(files, dest, function (n, total, name) {
-							status.textContent = 'Uploading ' + name + ' (' + n + ' of ' + total + ')';
-						}).then(function (result) {
-							var parts = [];
-							if (result.stored) { parts.push(result.stored + (result.stored === 1 ? ' file uploaded' : ' files uploaded')); }
-							if (result.skipped) { parts.push(result.skipped + ' skipped'); }
-							if (result.failed) { parts.push(result.failed + ' failed'); }
-							status.textContent = parts.join(', ') || 'Nothing uploaded';
-						}).catch(function (err) {
-							status.textContent = err && err.message ? err.message : 'Upload failed';
-						});
-					});
-					cardEl.appendChild(input);
-					input.click();
-				}
-				function choice(label, kind) {
-					var btn = el('button', 'fm-save', label);
-					btn.type = 'button';
-					btn.addEventListener('click', function () { pick(kind); });
-					box.appendChild(btn);
-				}
-				choice('Files', 'files');
-				choice('Folder', 'folder');
-				box.appendChild(status);
-				cardEl.appendChild(box);
-				var dropHint = sec.querySelector('.fm-drop-mini b');
-				if (dropHint) { dropHint.textContent = 'You can also drop files or a folder on this page'; }
-			});
-		}).catch(function () {});
+		// FileGator's own upload stays on the listing. The panel Upload tab
+		// keeps its file field.
+		if (!local || !sec || !d) { return; }
 	}
 
 	/* ---------- thumbnail / new dir / new file / rename ---------- */

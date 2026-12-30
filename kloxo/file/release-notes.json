@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123012",
+        "date": "2026-12-30",
+        "items": [
+            {
+                "subject": "Files: revert custom FileGator panel script overlays in favor of native UI and embed styling",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123011",
         "date": "2026-12-30",
         "items": [

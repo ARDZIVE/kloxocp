@@ -275,7 +275,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123011**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123012**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -360,8 +360,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     and the FileGator opener answered `forbidden`. That link now uses `/`,
     and an empty File Manager name is treated as the root.
     That list no longer shows the File Manager / Permissions / Ownership /
-    Disk Usage / Upload / Thumbnail strip. Permissions and Ownership stay
-    on the row Actions menu, and Upload stays on the File Manager toolbar.
+    Disk Usage / Upload / Thumbnail strip.
     The panel session mints a short SSO ticket. Stock FileGator 8.2.0
     refuses child paths when storage is `/`, so install builds that
     release with the root-path check fixed and sets storage to `/`.
@@ -371,146 +370,26 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     file; the user database stays root-only. If that config is not
     readable, the File Manager list stays on the Atlas page.
     If FileGator is not answering, the Atlas list stays.
-    The File Manager frame hides the FileGator logo and the account menu
-    and uses the panel colours, Inter, and light or dark theme
-    (`theme/css/filegator-panel.css`, `theme/js/filegator-panel.js`, added
-    by the proxy). Search sits on the same row as Upload, New folder, New file,
-    the folder tree and Refresh, aligned to the right. The folder tree button
-    uses a tree icon. New folder and New file replace the plus. Edit, Rename
-    and Zip each have their own icon. The search results stay on
-    the right edge of that field, so a long result list does not widen the
-    card or add a horizontal scrollbar. Those buttons, the selection
-    actions, and the right-click actions menu are small icons. The name
-    appears in a popover on hover or keyboard focus. The file list stays. The list icons are the
-    panel file icons: a folder mark, and a typed file mark with the
-    extension. The folder tree, the New and Actions menus, and the
-    Upload choices use the bundled Font Awesome icons. The New menu
-    Folder icon uses the same orange as the folders in the file list;
-    the menu icon colour had been applied after that orange and kept
-    the Folder icon gray. A folder longer than
-    20 items is paged (10, 20, 40, 80 or All); `..` stays on every page.
-    A leftover
-    `.kloxo-undo` folder stays hidden. Move opens the folder
-    picker, a click only selects the destination, and Confirm moves the
-    files. The row Actions menu has Permissions and Ownership.
-    The menu opens at the pointer. Edit is on that menu for a text file
-    the editor can open, and not for an image. Edit opens the file in
-    the editor. Download is on that menu for every file and every
-    folder. A folder download is a zip.
-    Calculate size is left off that menu. The folder size is already
-    in the Size column. The list has no Actions column and no three-dot
-    button. Right-click on a file or folder row opens that menu. On the
-    Atlas list the menu opens at the pointer, and Escape returns focus
-    to the row. On the FileGator list the menu also opens at the pointer. A
-    click anywhere closes it, including the panel around the File
-    Manager frame, and that click does not open the details panel.
-    Panel login sessions stay in `kloxo/session/` and are not committed.
-    A click on a folder or file row, including the name, selects that row.
-    Holding the mouse button and moving across other rows selects that range.
-    Shift-click selects every row between the first selected row and the
-    clicked row.
-    The list has no row checkbox column. Every toolbar icon stays visible.
-    An action that the current folder or selection cannot use stays disabled:
-    Delete, Copy, Move, Zip and Download need at least one selected row;
-    View, Rename, Permissions, Ownership and Edit need exactly one;
-    Unzip needs one zip file. Upload, New, the folder tree and Refresh stay
-    on the toolbar while a row is selected.
-    View on the toolbar or the actions list opens an offcanvas with that
-    item's details: name, type, path, size, modified, owner, group
-    and permissions. A link shows its target and whether that target is a
-    folder, a file, missing, or outside the File Manager folder. An image
-    is labelled Image. A single click does not open that panel. A double-click
-    on a folder opens it. A double-click on a file does not download that file.
-    Open does the same. Download stays on the toolbar and the actions menu.
+    The File Manager frame runs FileGator 8.2.0's own page. The proxy
+    adds only `theme/css/filegator-embed.css`, which hides the FileGator
+    logo and account menu and lets the listing fill the frame. FileGator
+    scripts are streamed unchanged. The old overlay
+    (`theme/js/filegator-panel.js`, `theme/css/filegator-panel.css`) is
+    gone: it watched every listing change, paged rows, measured folder
+    sizes and rewrote FileGator's scripts, and that work made folder
+    open wait. The frame is a fixed viewport (`min(72vh, 760px)`), so
+    the panel no longer measures the listing and resizes the iframe.
+    The FileGator list does not start a folder size walk. A usage walk
+    of `/` is refused, and any other walk stops after two seconds, so
+    the panel request is not held by a disk scan. The Atlas fallback
+    list still shows folder size for a home that is not `/`.
+    Upload on the FileGator listing uses FileGator's own upload. The
+    panel Upload tab keeps its file field. The proxy still rebuilds a
+    multipart body when PHP leaves `php://input` empty, and it still
+    sends FileGator's HTTP status before the response body.
     A download of several selected items is a zip of every selected item.
     The panel proxy keeps each repeated path in that download request.
-    A link to a folder opens that folder. A folder
-    size walk stops after eight seconds so the list stays usable, and it
-    stops while the details panel is open or the folder changes.
-    List rows are 28px tall.
-    Checked on the local File Manager: click and drag select rows, Shift-click
-    selects every row between the first selected row and the clicked row,
-    the toolbar follows the selection, View opens the details panel, a folder
-    double-click opens the folder, and a file double-click does not download
-    the file. Live Ubuntu is UNVERIFIED.
-    Permissions opens a modal with Owner, Group and Everyone else
-    read, write and execute, the octal total, and a recursive change
-    for a folder. Ownership opens a modal with the owner and group.
-    New keeps Folder and File only. An administrator can change the user and
-    the group there, with the same choices as the Ownership form
-    (account, www-data or apache, root) and a recursive change for
-    a folder. A client still sees the owner and group only. The folder
-    column is open by default, and its width can be dragged. The list columns
-    share the width that is left: Name takes the leftover space, and Name,
-    Size, Modified, Owner and Perms can be dragged. The chosen widths are
-    remembered. The list header shows a vertical line between those columns.
-    Column fitting writes a width only when that width changed, and the list
-    reserves the scrollbar gutter, so the list does not keep resizing and
-    slow the browser. Checked on the local File Manager; live Ubuntu is UNVERIFIED.
-    Deleting the folder that is open from the sidebar left the listing on
-    that missing path with “path not found”. The File Manager script now
-    opens the folder above it, and the listing shows that folder’s items.
-    Checked on the local File Manager; live Ubuntu is UNVERIFIED.
-    The folder button above the list stays active
-    while that column is open. Upload uses the folder that is open, and
-    returning from Upload opens that same folder. Upload asks for files
-    or a folder; a folder keeps its subfolders. A file upload is stored in
-    the open folder. The proxy rebuilds the multipart body, because PHP
-    leaves `php://input` empty for that content type, and it sends
-    FileGator's HTTP status before the response body. The upload progress and
-    success bar sits beside the File Manager search field.
-    Dropping files used to leave the dashed upload border on screen: the panel
-    drop handler stops FileGator's own drop listener, which is the one that
-    removes `body.is-dragging`. The panel now clears that border when the drop
-    is accepted and again when the upload finishes. Checked on the local
-    File Manager with a simulated drop; live Ubuntu is UNVERIFIED.
-    The File Manager frame is as tall as the listing, the way the other
-    pages end with their content. A long folder grows the page, and the
-    page scrolls. The frame reads the file table and the pager, so a clipped
-    inner list cannot shrink it. The search results hang over the listing
-    and are left out of that height, so a longer result list does not add
-    empty space under the frame. The frame is border-box, so that height
-    also includes the top and bottom border; without those pixels the
-    listing sat 2px taller than the frame and a vertical scrollbar stayed
-    beside the rows. The list shows a horizontal or vertical scrollbar
-    only when the rows or the columns do not fit. Each column resize
-    handle stays inside the table; the Perms handle used to stick out 4px
-    past the hidden Actions column and keep both scrollbars on screen.
-    A short folder keeps the items list
-    at least ten rows tall. The panel stylesheet had kept the list
-    minimum at 0, so that floor did not apply; the floor is now set
-    over that rule. Checked in a local frame; live Ubuntu is UNVERIFIED. The folder column is as tall as
-    that listing body, and a longer tree scrolls inside the column. The panel
-    stylesheet and script are loaded with the file time, because the
-    panel keeps a cached copy of an unversioned stylesheet. A dialog
-    stays in the part of the frame that is on screen.
-    The folder card shows the disk usage of the open folder to the right
-    of the Items count (`theme/lbin/file-usage.php`).
-    A folder row shows that folder's size in the Size column, in the same
-    units as a file, instead of the word Folder. The Actions menu leaves
-    Calculate size out. The size comes from
-    FileGator's folder size call, and only the rows on the current page
-    are measured. The Size column text is 12px, smaller than the rest of
-    the list. The list icons are smaller than that row text. The Modified
-    column shows the date and the time to the minute (`2026/08/13 04:51`);
-    the full stamp with seconds stays on the cell title. The Modified text
-    is 12px, the same size as Size. Checked on the local localhost File
-    Manager (short stamp fits the column, sort by Modified, phone line under
-    the name). The Atlas fallback list uses the same short stamp. Live
-    Ubuntu is UNVERIFIED.
-    The items list has an Owner column and a Perms column
-    (`theme/lbin/file-owner.php`). The owner and the octal permission
-    are read inside the open File Manager root, for the rows on the
-    current page. On a phone they sit on the line under the name.
-    A change in the items list is shown in the folder tree: the proxy
-    reloads the open folder in the FileGator tree before the tree is
-    drawn again, so Refresh, Upload, and the other listing changes
-    update the tree. The browser had kept an older copy of that FileGator
-    module, and Refresh then updated the list and left the tree behind.
-    The File Manager page and the entry module now load that script with
-    a version, and the proxy sends the script with no-store after
-    FileGator's own headers. The Atlas list reloads that folder in its tree
-    when the listing is rebuilt.
+    Panel login sessions stay in `kloxo/session/` and are not committed.
     Live Ubuntu after this change is UNVERIFIED.
     Live Ubuntu is UNVERIFIED. The Atlas list has a folder tree on the left
     (`theme/lbin/file-tree.php`), rendered with the bundled Headless Tree
@@ -1166,7 +1045,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026123011 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026123012 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1936,7 +1815,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123011**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123012**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

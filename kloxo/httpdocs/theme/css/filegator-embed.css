@@ -1,0 +1,20 @@
+/*
+ * Embed FileGator 8.2.0 in the panel File Manager.
+ * The listing, toolbar, tree and dialogs stay FileGator's own interface.
+ * The panel already has the account menu, so that FileGator control stays hidden.
+ *
+ * Copyright (C) 2026 Kloxo CP contributors
+ * GNU Affero General Public License v3 or later. See LICENSE.txt.
+ */
+
+html,
+body {
+	height: 100%;
+	margin: 0;
+}
+
+.browser-view .app-brand,
+#btn-user-menu,
+#user-menu {
+	display: none !important;
+}
