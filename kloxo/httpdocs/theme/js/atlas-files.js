@@ -1490,6 +1490,17 @@
 		if (targetType === 'outside') { return 'Link outside this folder'; }
 		return 'Link';
 	}
+	function downloadFile(r) {
+		var href = r && r.downloadHref ? String(r.downloadHref) : '';
+		if (!href) { return; }
+		var a = doc.createElement('a');
+		a.href = href;
+		a.setAttribute('download', r.name || '');
+		a.setAttribute('data-kloxo-nobusy', '');
+		doc.body.appendChild(a);
+		a.click();
+		doc.body.removeChild(a);
+	}
 	function openItem(r) {
 		if (!r || r.kind === 'up') { return; }
 		closeInfo();
@@ -1497,9 +1508,7 @@
 			openFolder(r.href, true);
 			return;
 		}
-		if (r.href) {
-			win.location.assign(r.href);
-		}
+		downloadFile(r);
 	}
 	function infoPath(r) {
 		var raw = String(r.id || '');
@@ -2040,7 +2049,7 @@
 			}
 			row._menuItems = menuItems;
 			row.appendChild(acts);
-			/* A click on the row or the name shows the details. A double-click opens a folder. Only the checkbox selects it. */
+			/* A click on the row or the name shows the details. A double-click opens a folder and downloads a file. Only the checkbox selects it. */
 			row.addEventListener('click', function (ev) {
 				if (menuClickGuard || rowMenu) {
 					menuClickGuard = false;

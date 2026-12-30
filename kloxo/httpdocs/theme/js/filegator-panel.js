@@ -4212,8 +4212,8 @@
 
 /*
  * A click on the row or the name shows the file or folder details.
- * A double-click opens a folder. Open in that panel also opens the item.
- * The checkbox, the Actions button and .. keep their own clicks.
+ * A double-click opens a folder and downloads a file.
+ * Open in that panel does the same. The checkbox, the Actions button and .. keep their own clicks.
  */
 (function () {
 	var gen = 0;
@@ -4544,6 +4544,25 @@
 		return cleanPath('/' + parts.filter(Boolean).join('/'));
 	}
 
+	function downloadFile(path) {
+		if (!path || path === '/') {
+			return;
+		}
+		var href;
+		try {
+			href = new URL('api/files/download?path=' + encodeURIComponent(path), document.baseURI).href;
+		} catch (e) {
+			href = 'api/files/download?path=' + encodeURIComponent(path);
+		}
+		var a = document.createElement('a');
+		a.href = href;
+		a.setAttribute('download', '');
+		a.setAttribute('data-kloxo-nobusy', '');
+		document.body.appendChild(a);
+		a.click();
+		a.parentNode.removeChild(a);
+	}
+
 	function openItem(row) {
 		var link = row.querySelector('.file-name');
 		if (!link) {
@@ -4580,10 +4599,10 @@
 				row.setAttribute('data-kloxo-link-dir', dir);
 				window.location.hash = '#' + dir;
 			} else {
-				link.click();
+				downloadFile(path);
 			}
 		}).catch(function () {
-			link.click();
+			downloadFile(path);
 		}).then(function () {
 			allowOpen = false;
 		});

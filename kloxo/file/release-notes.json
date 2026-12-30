@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123005",
+        "date": "2026-12-30",
+        "items": [
+            {
+                "subject": "Files: trigger file download on item open or double-click in Atlas and FileGator file managers",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123004",
         "date": "2026-12-30",
         "items": [
