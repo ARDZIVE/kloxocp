@@ -275,7 +275,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123012**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123013**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -372,13 +372,69 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     If FileGator is not answering, the Atlas list stays.
     The File Manager frame runs FileGator 8.2.0's own page. The proxy
     adds only `theme/css/filegator-embed.css`, which hides the FileGator
-    logo and account menu and lets the listing fill the frame. FileGator
+    logo and account menu, drops the path breadcrumb, and lets the listing
+    use the full frame. Upload, New, the folder tree and Refresh sit on
+    the left as icon buttons; the name appears on hover. The same toolbar
+    always lists the row-menu commands as icons: Edit, View, Download,
+    Share, Copy, Move, Rename, Zip, Unzip, Mode, Calculate size and
+    Delete. A command that cannot run for the current selection stays
+    visible and disabled. When items are selected, a compact labeled bar
+    shows Selected, Download, Copy, Move, Zip, Delete and Cancel, with
+    "choose an action" beside the count. A double-click on a file or folder
+    name turns that name into a field on the line; Enter saves the new name
+    and Esc leaves the old one. A click on a row selects that row. Dragging
+    the pointer from one row to another selects every row it passes. A
+    double-click on a folder row opens that folder. Every delete opens a Trash
+    confirm: the files are listed, Confirm moves them to the trash, and Skip
+    the trash permanently deletes them. Cancel leaves them in place. A Trash
+    icon on the toolbar opens the trash so the items can be restored or
+    deleted permanently. Checked on the sandbox localhost File Manager
+    (Confirm to trash, Cancel, Skip the trash, row-menu Delete, toolbar
+    Trash, Restore, permanent delete, phone 390 px) and the Atlas fallback
+    Trash viewer on aklorcom. Atlas delete confirm was not run because
+    that listing is empty. Live Ubuntu UNVERIFIED. Move opens FileGator's folder picker; a folder
+    click only selects the destination, and Confirm runs the move. Close
+    leaves the items where they are. Search sits on
+    the right of that same toolbar row and uses the panel search bar:
+    32px tall, 11px corners, surface fill and the same hover and focus
+    ring. Search results open in a modal. Choosing a result closes the
+    modal and opens that folder, or the folder that holds that file, in
+    the listing; a chosen file is selected. Close, the backdrop and Esc
+    dismiss the modal and leave the listing where it is. Checked on the
+    sandbox localhost File Manager (desktop light, phone 390 px, file
+    click, folder click, Enter, Close, backdrop, Esc). A search from `/`
+    on this Mac still times out, so the result rows were fed through the
+    FileGator search API in the iframe. Live Ubuntu UNVERIFIED.
+    The listing has a Perms column
+    with each item's octal mode. The Perms title uses the same header type as
+    the other columns. Modified dates read as
+    `Dec 30, 2026, 4:20 PM`. The Modified title and dates are aligned left.
+    Desktop listing rows are 28px tall. Those buttons,
+    the folder tree, file rows and row menus use the panel Font Awesome
+    solid icons. Folder nodes and file rows use the panel colours. FileGator
     scripts are streamed unchanged. The old overlay
     (`theme/js/filegator-panel.js`, `theme/css/filegator-panel.css`) is
     gone: it watched every listing change, paged rows, measured folder
     sizes and rewrote FileGator's scripts, and that work made folder
-    open wait. The frame is a fixed viewport (`min(72vh, 760px)`), so
-    the panel no longer measures the listing and resizes the iframe.
+    open wait. The frame fills the page container down to the dock, so
+    the folders sidebar is as tall as that container and scrolls when the
+    tree is longer. The sidebar has no Folders title. The top of the
+    sidebar has a Home button, a folder path field, Go, and Collapse All.
+    Checked on the sandbox localhost File Manager (Go to `tmp/pear`, Home,
+    Collapse All, phone drawer) and the Atlas fallback bar on aklorcom.
+    Atlas Go and Collapse All with real folders were not run because that
+    listing is empty. Live Ubuntu UNVERIFIED.
+    FileGator's dialog rule that caps `.tree-body` at
+    `60dvh` is lifted for the sidebar and kept for the Move folder picker.
+    The panel does not measure the listing to size the iframe.
+    The folders sidebar width can be dragged from its right edge,
+    and that width is kept in `localStorage` (`kloxo-fm-tree-w`).
+    The phone folder drawer keeps FileGator's own width.
+    Checked on the sandbox localhost File Manager (sidebar matches
+    the listing height, expanded tree scrolls, 1440×900, phone
+    drawer) and the Atlas fallback on aklorcom (sidebar matches
+    the listing; that home has no folders to scroll). Live Ubuntu
+    UNVERIFIED.
     The FileGator list does not start a folder size walk. A usage walk
     of `/` is refused, and any other walk stops after two seconds, so
     the panel request is not held by a disk scan. The Atlas fallback
@@ -1045,7 +1101,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026123012 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026123013 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1815,7 +1871,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123012**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123013**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

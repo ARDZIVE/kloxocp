@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123013",
+        "date": "2026-12-30",
+        "items": [
+            {
+                "subject": "Files: enhance File Manager sidebar with path navigation, Go, and Collapse All controls",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123012",
         "date": "2026-12-30",
         "items": [

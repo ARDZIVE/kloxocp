@@ -70,7 +70,8 @@ $ht = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/headless-tree
 $lic = (string) file_get_contents($root . '/kloxo/httpdocs/theme/js/headless-tree/LICENSE.txt');
 $html = (string) file_get_contents($root . '/kloxo/httpdocs/theme/htmllib.php');
 $notice = (string) file_get_contents($root . '/NOTICE');
-check(str_contains($js, 'function buildTree') && str_contains($js, 'fm-tree') && str_contains($css, '.fm-tree'), 'the File Manager list mounts a folder tree');
+check(str_contains($js, 'function buildTree') && str_contains($js, 'fm-tree') && str_contains($css, '.fm-tree') && !str_contains($js, "fm-tree-h', 'Folders'") && !str_contains($css, '.fm-tree-h {'), 'the File Manager list mounts a folder tree');
+check(str_contains($js, 'function makeTreeJump') && str_contains($js, 'Collapse All') && str_contains($js, 'fm-tree-jump') && str_contains($css, '.fm-tree-jump') && str_contains($css, 'house.svg'), 'the folder sidebar has a path field, Go and Collapse All');
 check(str_contains($js, 'function holdTree') && str_contains($js, 'liveTree.sync') && str_contains($js, 'rowsById') && !str_contains($js, 'Loading folders'), 'folder navigation keeps the loaded tree instead of rebuilding it');
 check(str_contains($js, 'reloadDir(current)') && str_contains($js, 'treeReload = false'), 'a changed listing reloads the open folder in the tree');
 check(str_contains($js, 'folderOpen') && str_contains($js, 'fm-ic-open') && str_contains($js, 'fm-tree-open') && str_contains($css, 'fm-ic-shut') && str_contains($css, 'border-left: 1px dotted') && str_contains($js, 'aria-expanded') && str_contains($js, 'M5.4 3.2 11.2 8 5.4 12.8') && str_contains($css, 'rotate(90deg)'), 'the folder tree shows a closed folder, an open folder, and a chevron that points right when shut and down when open');

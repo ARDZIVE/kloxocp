@@ -283,9 +283,8 @@ final class KloxoFilegator
 
 	/**
 	 * The File Manager frame runs FileGator 8.2.0's own page.
-	 * The embed stylesheet only hides the FileGator account menu and
-	 * gives the frame a full height, so the boot screen and the listing
-	 * can use FileGator's layout.
+	 * The embed stylesheet fills the frame, hides the account menu and
+	 * the path breadcrumb, and paints the tree and the listing.
 	 */
 	public static function panelHtml(string $html): string
 	{
@@ -1160,5 +1159,300 @@ final class KloxoFilegator
 		}
 
 		return self::openUrl($oo);
+	}
+
+	public static function trashRoot(string $home): ?string
+	{
+		$home = self::cleanHome($home);
+		$homeReal = is_string($home) ? realpath($home) : false;
+		if (!is_string($homeReal) || !is_dir($homeReal)) {
+			return null;
+		}
+		if ($homeReal === '/') {
+			return rtrim(self::stateDir(), '/') . '/trash/root';
+		}
+
+		return rtrim($homeReal, '/') . '/.trash';
+	}
+
+	/**
+	 * @return array{ok:bool,error?:string,items?:list<array{id:string,name:string,path:string,type:string,size:int,trashed:int}>}
+	 */
+	public static function trashList(string $home): array
+	{
+		$root = self::trashReady($home);
+		if ($root === null) {
+			return array('ok' => false, 'error' => 'Trash is not available.');
+		}
+		$index = self::trashIndex($root);
+		$items = array();
+		foreach ($index as $id => $row) {
+			if (!is_string($id) || !is_array($row)) {
+				continue;
+			}
+			$stored = $root . '/items/' . $id;
+			if (!file_exists($stored) && !is_link($stored)) {
+				continue;
+			}
+			$items[] = array(
+				'id' => $id,
+				'name' => isset($row['name']) ? (string) $row['name'] : $id,
+				'path' => isset($row['path']) ? (string) $row['path'] : '',
+				'type' => is_dir($stored) && !is_link($stored) ? 'dir' : 'file',
+				'size' => is_file($stored) ? (int) filesize($stored) : 0,
+				'trashed' => isset($row['trashed']) ? (int) $row['trashed'] : 0,
+			);
+		}
+
+		return array('ok' => true, 'items' => $items);
+	}
+
+	/**
+	 * @param list<string> $paths
+	 * @return array{ok:bool,error?:string,moved?:int}
+	 */
+	public static function trashMove(string $home, array $paths): array
+	{
+		$root = self::trashReady($home);
+		$homeReal = realpath((string) self::cleanHome($home));
+		if ($root === null || !is_string($homeReal)) {
+			return array('ok' => false, 'error' => 'Trash is not available.');
+		}
+		if ($paths === array() || count($paths) > 80) {
+			return array('ok' => false, 'error' => 'Choose the items to move to the trash.');
+		}
+		$index = self::trashIndex($root);
+		$moved = 0;
+		foreach ($paths as $path) {
+			if (!is_string($path)) {
+				return array('ok' => false, 'error' => 'That path is not available.');
+			}
+			$full = self::trashSource($homeReal, $path, $root);
+			if ($full === null) {
+				return array('ok' => false, 'error' => 'That path is not available.');
+			}
+			$id = bin2hex(random_bytes(8));
+			$dest = $root . '/items/' . $id;
+			if (!@rename($full, $dest)) {
+				return array('ok' => false, 'error' => 'The item could not be moved to the trash.');
+			}
+			$index[$id] = array(
+				'name' => basename($full),
+				'path' => self::cleanEntryPath($path) ?? $path,
+				'trashed' => time(),
+			);
+			$moved++;
+		}
+		if (!self::trashWriteIndex($root, $index)) {
+			return array('ok' => false, 'error' => 'The trash list could not be saved.');
+		}
+
+		return array('ok' => true, 'moved' => $moved);
+	}
+
+	/**
+	 * @param list<string> $paths
+	 * @return array{ok:bool,error?:string,removed?:int}
+	 */
+	public static function trashPurgePaths(string $home, array $paths): array
+	{
+		$root = self::trashReady($home);
+		$homeReal = realpath((string) self::cleanHome($home));
+		if ($root === null || !is_string($homeReal)) {
+			return array('ok' => false, 'error' => 'Trash is not available.');
+		}
+		if ($paths === array() || count($paths) > 80) {
+			return array('ok' => false, 'error' => 'Choose the items to delete.');
+		}
+		$removed = 0;
+		foreach ($paths as $path) {
+			if (!is_string($path)) {
+				return array('ok' => false, 'error' => 'That path is not available.');
+			}
+			$full = self::trashSource($homeReal, $path, $root);
+			if ($full === null || !self::trashRemove($full)) {
+				return array('ok' => false, 'error' => 'The item could not be deleted.');
+			}
+			$removed++;
+		}
+
+		return array('ok' => true, 'removed' => $removed);
+	}
+
+	/**
+	 * @param list<string> $ids
+	 * @return array{ok:bool,error?:string,removed?:int}
+	 */
+	public static function trashPurgeIds(string $home, array $ids): array
+	{
+		$root = self::trashReady($home);
+		if ($root === null) {
+			return array('ok' => false, 'error' => 'Trash is not available.');
+		}
+		$index = self::trashIndex($root);
+		if ($ids === array()) {
+			$ids = array_keys($index);
+		}
+		if (count($ids) > 200) {
+			return array('ok' => false, 'error' => 'Too many items.');
+		}
+		$removed = 0;
+		foreach ($ids as $id) {
+			if (!is_string($id) || !preg_match('/^[a-f0-9]{16}$/', $id) || !isset($index[$id])) {
+				return array('ok' => false, 'error' => 'That trash item is not available.');
+			}
+			$stored = $root . '/items/' . $id;
+			if ((file_exists($stored) || is_link($stored)) && !self::trashRemove($stored)) {
+				return array('ok' => false, 'error' => 'The trash item could not be deleted.');
+			}
+			unset($index[$id]);
+			$removed++;
+		}
+		if (!self::trashWriteIndex($root, $index)) {
+			return array('ok' => false, 'error' => 'The trash list could not be saved.');
+		}
+
+		return array('ok' => true, 'removed' => $removed);
+	}
+
+	/**
+	 * @param list<string> $ids
+	 * @return array{ok:bool,error?:string,restored?:int}
+	 */
+	public static function trashRestore(string $home, array $ids): array
+	{
+		$root = self::trashReady($home);
+		$homeReal = realpath((string) self::cleanHome($home));
+		if ($root === null || !is_string($homeReal)) {
+			return array('ok' => false, 'error' => 'Trash is not available.');
+		}
+		if ($ids === array() || count($ids) > 80) {
+			return array('ok' => false, 'error' => 'Choose the items to restore.');
+		}
+		$index = self::trashIndex($root);
+		$restored = 0;
+		foreach ($ids as $id) {
+			if (!is_string($id) || !preg_match('/^[a-f0-9]{16}$/', $id) || !isset($index[$id])) {
+				return array('ok' => false, 'error' => 'That trash item is not available.');
+			}
+			$path = isset($index[$id]['path']) ? self::cleanEntryPath((string) $index[$id]['path']) : null;
+			if ($path === null || $path === '/') {
+				return array('ok' => false, 'error' => 'That trash item cannot be restored.');
+			}
+			$dest = $homeReal === '/' ? $path : rtrim($homeReal, '/') . $path;
+			if (file_exists($dest) || is_link($dest)) {
+				return array('ok' => false, 'error' => 'An item with that name is already in the original folder.');
+			}
+			$parent = dirname($dest);
+			if (!is_dir($parent)) {
+				return array('ok' => false, 'error' => 'The original folder is gone.');
+			}
+			$stored = $root . '/items/' . $id;
+			if (!@rename($stored, $dest)) {
+				return array('ok' => false, 'error' => 'The item could not be restored.');
+			}
+			unset($index[$id]);
+			$restored++;
+		}
+		if (!self::trashWriteIndex($root, $index)) {
+			return array('ok' => false, 'error' => 'The trash list could not be saved.');
+		}
+
+		return array('ok' => true, 'restored' => $restored);
+	}
+
+	private static function trashReady(string $home): ?string
+	{
+		$root = self::trashRoot($home);
+		if ($root === null) {
+			return null;
+		}
+		if (!is_dir($root) && !@mkdir($root, 0700, true) && !is_dir($root)) {
+			return null;
+		}
+		$items = $root . '/items';
+		if (!is_dir($items) && !@mkdir($items, 0700, true) && !is_dir($items)) {
+			return null;
+		}
+
+		return $root;
+	}
+
+	/** @return array<string,array<string,mixed>> */
+	private static function trashIndex(string $root): array
+	{
+		$file = $root . '/index.json';
+		if (!is_readable($file)) {
+			return array();
+		}
+		$row = json_decode((string) file_get_contents($file), true);
+
+		return is_array($row) ? $row : array();
+	}
+
+	/** @param array<string,array<string,mixed>> $index */
+	private static function trashWriteIndex(string $root, array $index): bool
+	{
+		$json = json_encode($index, JSON_UNESCAPED_SLASHES);
+		if (!is_string($json)) {
+			return false;
+		}
+
+		return file_put_contents($root . '/index.json', $json, LOCK_EX) !== false;
+	}
+
+	private static function trashSource(string $homeReal, string $path, string $trashRoot): ?string
+	{
+		$path = self::cleanEntryPath($path);
+		if ($path === null || $path === '/') {
+			return null;
+		}
+		$full = $homeReal === '/' ? $path : rtrim($homeReal, '/') . $path;
+		if (!file_exists($full) && !is_link($full)) {
+			return null;
+		}
+		$realParent = realpath(dirname($full));
+		if (!is_string($realParent)) {
+			return null;
+		}
+		$inside = $homeReal === '/'
+			? str_starts_with($realParent, '/')
+			: ($realParent === $homeReal || str_starts_with($realParent, $homeReal . '/'));
+		if (!$inside) {
+			return null;
+		}
+		$trashReal = realpath($trashRoot);
+		if (is_string($trashReal) && ($realParent === $trashReal || str_starts_with($realParent, $trashReal . '/') || $full === $trashReal)) {
+			return null;
+		}
+		if (basename($full) === '.trash') {
+			return null;
+		}
+
+		return $full;
+	}
+
+	private static function trashRemove(string $path): bool
+	{
+		if (is_link($path) || is_file($path)) {
+			return @unlink($path);
+		}
+		if (!is_dir($path)) {
+			return false;
+		}
+		$names = @scandir($path);
+		if (!is_array($names)) {
+			return false;
+		}
+		foreach ($names as $name) {
+			if ($name === '.' || $name === '..') {
+				continue;
+			}
+			if (!self::trashRemove($path . '/' . $name)) {
+				return false;
+			}
+		}
+
+		return @rmdir($path);
 	}
 }
