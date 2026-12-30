@@ -275,7 +275,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026122960**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123001**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -387,7 +387,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     `.kloxo-undo` folder stays hidden. Move opens the folder
     picker, a click only selects the destination, and Confirm moves the
     files. The row Actions menu has Permissions and Ownership.
-    The menu stays above the row. Edit is on that menu for a text file
+    The menu opens at the pointer. Edit is on that menu for a text file
     the editor can open, and not for an image. Edit opens the file in
     the editor. Download is on that menu for every file and every
     folder. A folder download is a zip.
@@ -395,7 +395,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     in the Size column. The list has no Actions column and no three-dot
     button. Right-click on a file or folder row opens that menu. On the
     Atlas list the menu opens at the pointer, and Escape returns focus
-    to the row. On the FileGator list the menu stays above the row. A
+    to the row. On the FileGator list the menu also opens at the pointer. A
     click anywhere closes it, including the panel around the File
     Manager frame, and that click does not open the details panel.
     Panel login sessions stay in `kloxo/session/` and are not committed.
@@ -1151,7 +1151,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026122960 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026123001 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1918,7 +1918,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026122960**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123001**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

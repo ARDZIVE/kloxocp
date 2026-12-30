@@ -583,6 +583,7 @@
  */
 (function () {
 	var lastPath = '';
+	var lastPointer = null;
 
 	function keepPath(path) {
 		path = String(path || '');
@@ -592,6 +593,9 @@
 	}
 
 	function pathFromEvent(ev) {
+		if (ev && ev.type === 'contextmenu' && typeof ev.clientX === 'number' && typeof ev.clientY === 'number') {
+			lastPointer = { x: ev.clientX, y: ev.clientY };
+		}
 		var target = ev.target && ev.target.closest ? ev.target : null;
 		if (!target) {
 			return;
@@ -1467,25 +1471,41 @@
 	}
 
 	function placeActionMenu(menu) {
-		var row = lastPath ? rowForPath(lastPath) : null;
-		if (!menu || !row) {
+		if (!menu) {
 			return;
 		}
 		var band = visibleBand();
-		var box = row.getBoundingClientRect();
 		var height = menu.offsetHeight || 0;
 		var width = menu.offsetWidth || 200;
 		var margin = 8;
 		var viewTop = band.top;
 		var viewBottom = band.top + band.height;
-		var top = box.top - height - 4;
+		var left;
+		var top;
+		if (lastPointer) {
+			left = lastPointer.x;
+			top = lastPointer.y;
+			if (left + width > (window.innerWidth || width) - margin) {
+				left = lastPointer.x - width;
+			}
+			if (top + height > viewBottom - margin) {
+				top = lastPointer.y - height;
+			}
+		} else {
+			var row = lastPath ? rowForPath(lastPath) : null;
+			if (!row) {
+				return;
+			}
+			var box = row.getBoundingClientRect();
+			left = box.right - width;
+			top = box.top - height - 4;
+		}
 		if (top < viewTop + margin) {
 			top = viewTop + margin;
 		}
 		if (top + height > viewBottom - margin) {
 			top = Math.max(viewTop + margin, viewBottom - height - margin);
 		}
-		var left = box.right - width;
 		var maxLeft = Math.max(margin, (window.innerWidth || width) - width - margin);
 		menu.style.position = 'fixed';
 		menu.style.zIndex = '120';

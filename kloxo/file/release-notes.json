@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123001",
+        "date": "2026-12-30",
+        "items": [
+            {
+                "subject": "Files: position FileGator action menu at pointer coordinates and update tests",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026122960",
         "date": "2026-12-29",
         "items": [
