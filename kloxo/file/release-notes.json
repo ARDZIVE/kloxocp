@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123008",
+        "date": "2026-12-30",
+        "items": [
+            {
+                "subject": "Atlas: style home custom button icons to use section line and category colors",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123007",
         "date": "2026-12-30",
         "items": [

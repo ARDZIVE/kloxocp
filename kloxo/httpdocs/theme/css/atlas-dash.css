@@ -191,7 +191,7 @@ body.atlas .at-dash .tool-svg { width: 18px; height: 18px; color: var(--ic-line)
 body.atlas .at-dash .tool-svg-fb { color: var(--ic-acc, var(--muted)); }
 body.atlas .at-dash .tool-glyph { display: grid; place-items: center; width: 18px; height: 18px; overflow: hidden; }
 body.atlas .at-dash .tool-glyph .if32 { font-size: 17px !important; line-height: 18px !important; height: 18px !important; width: 18px; color: var(--ic-acc) !important; }
-body.atlas .at-dash .tool-glyph .kloxo-custom-fa { width: 18px !important; height: 18px !important; color: var(--ic-acc); background-color: var(--ic-acc); }
+body.atlas .at-dash .tool-glyph .kloxo-custom-fa { width: 18px !important; height: 18px !important; color: var(--ic-line); background-color: var(--ic-line); }
 body.atlas .at-dash .tool-glyph.tool-glyph-custom { width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
 body.atlas .at-dash .tool-glyph-custom .kloxo-custom-fa { width: 18px !important; height: 18px !important; max-width: 100%; max-height: 100%; }
 body.atlas .at-dash .tool-glyph-custom img.kloxo-custom-img { width: 24px !important; height: 24px !important; max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
@@ -511,7 +511,7 @@ body.atlas .at-dash .at-cat-focus .tool:hover { transform: translateY(-1px); }
 body.atlas .at-dash .at-cat-focus .tool-ic { width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--t) 10%, var(--surface)); }
 body.atlas .at-dash .at-cat-focus .tool-svg { width: 20px; height: 20px; color: var(--t); }
 body.atlas .at-dash .at-cat-focus .tool-glyph.tool-glyph-custom { width: 100%; height: 100%; }
-body.atlas .at-dash .at-cat-focus .tool-glyph-custom .kloxo-custom-fa { width: 20px !important; height: 20px !important; max-width: 100%; max-height: 100%; }
+body.atlas .at-dash .at-cat-focus .tool-glyph-custom .kloxo-custom-fa { width: 20px !important; height: 20px !important; max-width: 100%; max-height: 100%; color: var(--t); background-color: var(--t); }
 body.atlas .at-dash .at-cat-focus .tool-glyph-custom img.kloxo-custom-img { width: 28px !important; height: 28px !important; max-width: 100%; max-height: 100%; object-fit: contain; }
 html.at-home-nav body.atlas .at-dash .at-cat-focus .tool-glyph-custom .kloxo-custom-fa { width: 26px !important; height: 26px !important; }
 html.at-home-nav body.atlas .at-dash .at-cat-focus .tool-glyph-custom img.kloxo-custom-img { width: 32px !important; height: 32px !important; }
