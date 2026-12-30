@@ -213,7 +213,8 @@ check(str_contains($panelJs, 'function paintTree') && str_contains($panelJs, 'fu
 $menuGray = strpos($panelCss, '.row-menu .row-menu-icon .kloxo-fa {');
 $menuFolder = strpos($panelCss, '.row-menu .row-menu-icon .kloxo-fa.kloxo-fa-folder');
 check($menuGray !== false && $menuFolder !== false && $menuFolder > $menuGray && str_contains($panelCss, "color: #f59e0b"), 'the New menu Folder icon uses the same orange as the file list');
-check(str_contains($panelCss, '.browser-view') && str_contains($panelCss, 'height: auto !important') && str_contains($panelCss, '.browser-body .file-area') && str_contains($panelCss, 'overflow: visible !important'), 'the File Manager listing grows with its rows');
+check(str_contains($panelCss, '.browser-view') && str_contains($panelCss, 'height: auto !important') && str_contains($panelCss, '.browser-body .file-area') && str_contains($panelCss, 'overflow: auto !important'), 'the File Manager listing grows with its rows');
+check(str_contains($panelCss, '.kloxo-col-split') && str_contains($panelCss, 'right: 0') && !str_contains($panelCss, 'right: -4px') && str_contains($filesCss, 'overflow: auto'), 'the File Manager shows a scrollbar only when the list does not fit');
 check(str_contains($panelJs, 'function visibleBand') && str_contains($panelJs, 'dialog-root'), 'a File Manager dialog stays in the part of the frame that is on screen');
 $usageRoot = $tmp . '/usage';
 mkdir($usageRoot . '/sub', 0700, true);

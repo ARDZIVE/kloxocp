@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123003",
+        "date": "2026-12-30",
+        "items": [
+            {
+                "subject": "Files: adjust File Manager scrollbars and column resize handles to prevent unwanted overflow",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123002",
         "date": "2026-12-30",
         "items": [

@@ -118,7 +118,8 @@ body {
 .file-area {
 	flex: none !important;
 	min-height: 0 !important;
-	overflow: visible !important;
+	/* Scroll only when the rows or the columns do not fit. */
+	overflow: auto !important;
 }
 
 /* The folder column follows the listing body. FileGator caps the tree at
@@ -1019,7 +1020,7 @@ html.kloxo-tree-dragging * {
 	.kloxo-col-split {
 		position: absolute;
 		top: 0;
-		right: -4px;
+		right: 0;
 		bottom: 0;
 		width: 8px;
 		cursor: col-resize;
