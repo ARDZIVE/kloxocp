@@ -776,7 +776,7 @@ final class KloxoFilegator
 	 * Owner name of each listed item in one File Manager folder.
 	 *
 	 * @param list<string> $names
-	 * @return array{ok:bool,error?:string,dir?:string,owners?:array<string,string>,modes?:array<string,string>}
+	 * @return array{ok:bool,error?:string,dir?:string,owners?:array<string,string>,modes?:array<string,string>,links?:array<string,string>}
 	 */
 	public static function ownershipList(string $home, string $dir, array $names): array
 	{
@@ -787,8 +787,11 @@ final class KloxoFilegator
 		if (count($names) > 80) {
 			return array('ok' => false, 'error' => 'Too many items.');
 		}
+		$homeClean = self::cleanHome($home);
+		$homeReal = is_string($homeClean) ? realpath($homeClean) : false;
 		$owners = array();
 		$modes = array();
+		$links = array();
 		foreach ($names as $name) {
 			if (!is_string($name)) {
 				continue;
@@ -811,9 +814,38 @@ final class KloxoFilegator
 			if (isset($info['mode']) && is_string($info['mode']) && preg_match('/^[0-7]{3,4}$/', $info['mode'])) {
 				$modes[$name] = $info['mode'];
 			}
+			if (is_string($homeReal) && ($info['type'] ?? '') === 'link' && ($info['target_type'] ?? '') === 'dir') {
+				$full = $homeReal === '/' ? $path : rtrim($homeReal, '/') . $path;
+				$resolved = realpath($full);
+				$linkDir = is_string($resolved) ? self::managerPath($homeReal, $resolved) : '';
+				if ($linkDir !== '') {
+					$links[$name] = $linkDir;
+				}
+			}
 		}
 
-		return array('ok' => true, 'dir' => $dir, 'owners' => $owners, 'modes' => $modes);
+		return array('ok' => true, 'dir' => $dir, 'owners' => $owners, 'modes' => $modes, 'links' => $links);
+	}
+
+	/** File Manager path for a resolved location inside the open root. */
+	private static function managerPath(string $homeReal, string $resolved): string
+	{
+		$resolved = rtrim($resolved, '/');
+		if ($resolved === '') {
+			$resolved = '/';
+		}
+		if ($homeReal === '/') {
+			return str_starts_with($resolved, '/') ? $resolved : '';
+		}
+		$homeReal = rtrim($homeReal, '/');
+		if ($resolved === $homeReal) {
+			return '/';
+		}
+		if (str_starts_with($resolved, $homeReal . '/')) {
+			return substr($resolved, strlen($homeReal));
+		}
+
+		return '';
 	}
 
 	/**

@@ -3588,6 +3588,9 @@
 						} else if (itemName && chunk.indexOf(itemName) !== -1 && !modes[itemPath]) {
 							modes[itemPath] = '—';
 						}
+						if (itemName && info.links && info.links[itemName]) {
+							list[n].setAttribute('data-kloxo-link-dir', String(info.links[itemName]));
+						}
 					}
 				}));
 			})(names.slice(startAt, startAt + 80));
@@ -4554,9 +4557,10 @@
 		} catch (e) {
 			href = 'api/files/download?path=' + encodeURIComponent(path);
 		}
+		var name = path.slice(path.lastIndexOf('/') + 1);
 		var a = document.createElement('a');
 		a.href = href;
-		a.setAttribute('download', '');
+		a.setAttribute('download', name);
 		a.setAttribute('data-kloxo-nobusy', '');
 		document.body.appendChild(a);
 		a.click();
@@ -4585,6 +4589,8 @@
 			allowOpen = false;
 			return;
 		}
+		downloadFile(path);
+		allowOpen = false;
 		fetch('/theme/lbin/file-owner.php?path=' + encodeURIComponent(path), {
 			credentials: 'same-origin',
 			headers: { Accept: 'application/json' }
@@ -4598,14 +4604,8 @@
 			if (dir) {
 				row.setAttribute('data-kloxo-link-dir', dir);
 				window.location.hash = '#' + dir;
-			} else {
-				downloadFile(path);
 			}
-		}).catch(function () {
-			downloadFile(path);
-		}).then(function () {
-			allowOpen = false;
-		});
+		}).catch(function () {});
 	}
 
 	document.addEventListener('click', function (ev) {

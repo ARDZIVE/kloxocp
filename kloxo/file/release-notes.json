@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123006",
+        "date": "2026-12-30",
+        "items": [
+            {
+                "subject": "Files: support folder resolution for directory symlinks in FileGator ownership list and set explicit download filename",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123005",
         "date": "2026-12-30",
         "items": [
