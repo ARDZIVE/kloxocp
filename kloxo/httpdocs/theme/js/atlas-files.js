@@ -28,6 +28,7 @@
 		folderOpen: '<path d="M3 8V7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1"/><path d="M3 10h18l-2 8H5z"/>',
 		file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
 		zip: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8h16M10 8v3h4V8M9 15h6"/>',
+		archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9h14v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 13h6"/>',
 		gz: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><rect x="9" y="8.2" width="2.2" height="2.2" rx=".4"/><rect x="9" y="11.4" width="2.2" height="2.2" rx=".4"/><rect x="9" y="14.6" width="2.2" height="2.2" rx=".4"/><path d="M8 18.6h8"/>',
 		pdf: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><circle cx="12" cy="15.2" r="3"/>',
 		word: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 12v7M11 13h5M11 16h5"/>',
@@ -67,12 +68,12 @@
 		clipboard: '<rect x="7" y="4" width="10" height="16" rx="2"/><path d="M9 4V3h6v1M9 12h6"/>',
 		eye: '<path d="M2 12C4.2 7.2 7.8 5 12 5s7.8 2.2 10 7c-2.2 4.8-5.8 7-10 7s-7.8-2.2-10-7z"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
 		view: '<path d="M2 12C4.2 7.2 7.8 5 12 5s7.8 2.2 10 7c-2.2 4.8-5.8 7-10 7s-7.8-2.2-10-7z"/><circle cx="12" cy="12" r="2.2"/>',
-		move: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+		move: '<path d="M4 12h9M10 8l4 4-4 4"/><path d="M16 5h4v14h-4"/>',
 		refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/>',
 		download: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M5 20h14"/>',
 		pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
 		edit: '<path d="M6 3h7l4 4v6"/><path d="M6 3v18h7"/><path d="m13.2 19.2 6.3-6.3 2 2-6.3 6.3H13.2z"/>',
-		rename: '<path d="M8 5h8M8 19h8M12 5v14"/>',
+		rename: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M14 3v6h6v3"/><path d="m12.5 20.5 7-7 2 2-7 7H12.5z"/>',
 		lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 		user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-4 3.2-6 7-6s6.4 2 7 6"/>',
 		check: '<path d="m5 12 4 4 10-10"/>',
@@ -1106,6 +1107,15 @@
 			closeRowMenu();
 			menuClickGuard = true;
 		};
+		if (doc.documentElement.getAttribute('data-kloxo-atlas-menu-dismiss') !== '1') {
+			doc.documentElement.setAttribute('data-kloxo-atlas-menu-dismiss', '1');
+			doc.addEventListener('pointerdown', function (ev) {
+				if (!rowMenu || !rowMenu.el) { return; }
+				if (rowMenu.el.contains(ev.target)) { return; }
+				closeRowMenu();
+				menuClickGuard = true;
+			}, true);
+		}
 		var onKey = function (ev) {
 			if (ev.key !== 'Escape') { return; }
 			closeRowMenu();
@@ -1177,7 +1187,7 @@
 		});
 	}
 	function folderCard(d, crumbs, count, gator) {
-		var hero = el('div', 'fm-hero');
+		var hero = el('div', 'fm-hero fm-hero-list');
 		hero.appendChild(el('div', 'fm-badge fm-badge-folder', svg('folder', 'fm-ic')));
 		var ht = el('div', 'fm-hero-txt');
 		var title = crumbs.length ? crumbs[crumbs.length - 1].name : (d.path || 'Files');
@@ -1881,6 +1891,46 @@
 			btn.click();
 		});
 	}
+	function gatorMenuOpen(frameDoc) {
+		return !!(frameDoc && frameDoc.querySelector('.row-menu'));
+	}
+	function gatorMenuKeep(target) {
+		return !!(target && target.closest && target.closest('.row-menu, .row-menu-button'));
+	}
+	function gatorDismissMenu(frameDoc) {
+		if (!gatorMenuOpen(frameDoc)) { return; }
+		var view = frameDoc.defaultView || win;
+		var ev;
+		try {
+			ev = new view.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+		} catch (e) {
+			ev = frameDoc.createEvent('Event');
+			ev.initEvent('keydown', true, true);
+			ev.key = 'Escape';
+		}
+		frameDoc.dispatchEvent(ev);
+	}
+	function bindGatorMenuDismiss(frameDoc) {
+		if (!frameDoc || !frameDoc.documentElement) { return; }
+		if (frameDoc.documentElement.getAttribute('data-kloxo-menu-dismiss') === '1') { return; }
+		frameDoc.documentElement.setAttribute('data-kloxo-menu-dismiss', '1');
+		frameDoc.addEventListener('pointerdown', function (ev) {
+			if (!gatorMenuOpen(frameDoc) || gatorMenuKeep(ev.target)) { return; }
+			gatorDismissMenu(frameDoc);
+		}, true);
+	}
+	function bindGatorMenuDismissParent() {
+		if (doc.documentElement.getAttribute('data-kloxo-gator-menu-dismiss') === '1') { return; }
+		doc.documentElement.setAttribute('data-kloxo-gator-menu-dismiss', '1');
+		doc.addEventListener('pointerdown', function (ev) {
+			var frame = doc.querySelector('iframe.fm-gator-frame');
+			if (!frame) { return; }
+			if (ev.target === frame || (ev.target && ev.target.closest && ev.target.closest('iframe.fm-gator-frame'))) { return; }
+			var frameDoc = null;
+			try { frameDoc = frame.contentDocument; } catch (e) { return; }
+			if (gatorMenuOpen(frameDoc)) { gatorDismissMenu(frameDoc); }
+		}, true);
+	}
 	function gatorRunMenu(frameDoc, row, label) {
 		var btn = row ? row.querySelector('.row-menu-button') : null;
 		if (!btn) { return; }
@@ -1922,9 +1972,48 @@
 			else { bar.appendChild(btn); }
 		});
 	}
+	function gatorChooseNew(frameDoc, kind) {
+		var neu = frameDoc.getElementById('btn-new');
+		if (!neu || neu.classList.contains('hidden')) { return; }
+		gatorCloseMenus(frameDoc);
+		neu.click();
+		var item = frameDoc.querySelector('.row-menu-item[data-action="' + kind + '"]');
+		if (item) { item.click(); }
+	}
+	function ensureGatorNewButtons(frameDoc) {
+		var bar = frameDoc.querySelector('.pathbar-actions');
+		var neu = frameDoc.getElementById('btn-new');
+		if (!bar || !neu || bar.querySelector('#kloxo-gator-new-folder')) { return; }
+		var after = neu;
+		['folder', 'file'].forEach(function (kind) {
+			var btn = frameDoc.createElement('button');
+			btn.type = 'button';
+			btn.id = kind === 'folder' ? 'kloxo-gator-new-folder' : 'kloxo-gator-new-file';
+			btn.className = 'kloxo-gator-new';
+			btn.setAttribute('data-new', kind);
+			btn.setAttribute('aria-label', kind === 'folder' ? 'New folder' : 'New file');
+			btn.title = btn.getAttribute('aria-label');
+			btn.addEventListener('click', function () {
+				if (!btn.disabled && !btn.classList.contains('hidden')) { gatorChooseNew(frameDoc, kind); }
+			});
+			bar.insertBefore(btn, after.nextSibling);
+			after = btn;
+		});
+	}
+	function paintGatorNewButtons(frameDoc) {
+		ensureGatorNewButtons(frameDoc);
+		var neu = frameDoc.getElementById('btn-new');
+		var off = !neu || neu.classList.contains('hidden');
+		Array.prototype.forEach.call(frameDoc.querySelectorAll('.kloxo-gator-new'), function (btn) {
+			btn.classList.toggle('hidden', off);
+			btn.disabled = off;
+			btn.setAttribute('aria-disabled', off ? 'true' : 'false');
+		});
+	}
 	function paintGatorTools(frameDoc) {
 		loadGatorCaps(frameDoc);
 		ensureGatorTools(frameDoc);
+		paintGatorNewButtons(frameDoc);
 		var rows = gatorSelectedRows(frameDoc);
 		Array.prototype.forEach.call(frameDoc.querySelectorAll('.kloxo-gator-cmd'), function (btn) {
 			var on = gatorCmdOn(btn.getAttribute('data-cmd'), rows);
@@ -2051,6 +2140,17 @@
 		var box = frameDoc.querySelector('.header-search');
 		return box || frameDoc.body;
 	}
+	function gatorSearchBox(frameDoc) {
+		return frameDoc ? frameDoc.querySelector('.header-search-box') : null;
+	}
+	function restoreGatorSearchBox(frameDoc) {
+		var box = gatorSearchBox(frameDoc);
+		var home = gatorSearchHome(frameDoc);
+		var results = gatorSearchResults(frameDoc);
+		if (!box || !home || box.parentNode === home) { return; }
+		if (results && results.parentNode === home) { home.insertBefore(box, results); }
+		else { home.appendChild(box); }
+	}
 	function gatorReadSearchResult(btn) {
 		if (!btn) { return null; }
 		var name = clean((btn.querySelector('.search-result-name') || {}).textContent || '');
@@ -2107,7 +2207,17 @@
 	}
 	function ensureGatorSearchModal(frameDoc) {
 		var modal = frameDoc.getElementById('kloxo-search-modal');
-		if (modal) { return modal; }
+		if (modal) {
+			var readyHead = modal.querySelector('.kloxo-search-head');
+			if (readyHead && !readyHead.querySelector('.kloxo-search-field')) {
+				var readyTitle = readyHead.querySelector('h2');
+				if (readyTitle) { readyTitle.remove(); }
+				var readyField = frameDoc.createElement('div');
+				readyField.className = 'kloxo-search-field';
+				readyHead.insertBefore(readyField, readyHead.firstChild);
+			}
+			return modal;
+		}
 		modal = frameDoc.createElement('div');
 		modal.id = 'kloxo-search-modal';
 		modal.className = 'kloxo-search-modal';
@@ -2118,14 +2228,14 @@
 		card.className = 'kloxo-search-card';
 		var head = frameDoc.createElement('div');
 		head.className = 'kloxo-search-head';
-		var title = frameDoc.createElement('h2');
-		title.textContent = 'Search';
+		var field = frameDoc.createElement('div');
+		field.className = 'kloxo-search-field';
 		var close = frameDoc.createElement('button');
 		close.type = 'button';
 		close.className = 'kloxo-search-close';
 		close.setAttribute('aria-label', 'Close');
 		close.textContent = '×';
-		head.appendChild(title);
+		head.appendChild(field);
 		head.appendChild(close);
 		var body = frameDoc.createElement('div');
 		body.className = 'kloxo-search-body';
@@ -2154,14 +2264,23 @@
 		if (!results) { return; }
 		var modal = ensureGatorSearchModal(frameDoc);
 		var body = modal.querySelector('.kloxo-search-body');
+		var slot = modal.querySelector('.kloxo-search-field');
+		var box = gatorSearchBox(frameDoc);
 		var open = !results.classList.contains('hidden');
+		var wasOpen = modal.classList.contains('is-open');
 		if (open) {
+			if (box && slot && box.parentNode !== slot) { slot.appendChild(box); }
 			if (results.parentNode !== body) { body.appendChild(results); }
 			modal.classList.add('is-open');
 			paintGatorSearchIcons(frameDoc);
+			if (!wasOpen) {
+				var input = frameDoc.getElementById('header-search-input');
+				if (input) { input.focus(); }
+			}
 			return;
 		}
 		modal.classList.remove('is-open');
+		restoreGatorSearchBox(frameDoc);
 		var home = gatorSearchHome(frameDoc);
 		if (results.parentNode !== home) { home.appendChild(results); }
 		gatorApplySearchPick(frameDoc);
@@ -2219,15 +2338,334 @@
 		if (hash.charAt(0) === '#') { hash = hash.slice(1); }
 		return hash || '/';
 	}
+	function folderSafeRel(rel) {
+		rel = String(rel || '').replace(/\\/g, '/').replace(/^\/+/, '');
+		if (!rel || rel.indexOf('..') !== -1 || rel.indexOf('\0') !== -1) { return ''; }
+		var parts = rel.split('/').filter(function (part) { return part && part !== '.'; });
+		if (!parts.length) { return ''; }
+		for (var i = 0; i < parts.length; i++) {
+			if (parts[i] === '..') { return ''; }
+		}
+		return parts.join('/');
+	}
+	function folderJoin(dir, rel) {
+		dir = cleanFolderPath(dir) || '/';
+		rel = folderSafeRel(rel);
+		if (!rel) { return dir; }
+		return dir === '/' ? '/' + rel : dir + '/' + rel;
+	}
+	function folderParent(path) {
+		path = String(path || '/');
+		if (path === '/' || path.indexOf('/') === -1) { return '/'; }
+		var cut = path.replace(/\/+$/, '').replace(/\/[^\/]+$/, '');
+		return cut || '/';
+	}
+	function folderReadEntries(reader) {
+		return new Promise(function (resolve, reject) {
+			var all = [];
+			function next() {
+				reader.readEntries(function (batch) {
+					if (!batch || !batch.length) { resolve(all); return; }
+					all = all.concat(Array.prototype.slice.call(batch));
+					next();
+				}, reject);
+			}
+			next();
+		});
+	}
+	function folderWalkEntry(entry, prefix, pack) {
+		if (!entry) { return Promise.resolve(); }
+		var name = folderSafeRel(entry.name || '');
+		if (!name) { return Promise.resolve(); }
+		var rel = prefix ? prefix + '/' + name : name;
+		if (entry.isDirectory) {
+			pack.dirs.push(rel);
+			var reader = entry.createReader ? entry.createReader() : null;
+			if (!reader) { return Promise.resolve(); }
+			return folderReadEntries(reader).then(function (kids) {
+				var chain = Promise.resolve();
+				kids.forEach(function (kid) {
+					chain = chain.then(function () { return folderWalkEntry(kid, rel, pack); });
+				});
+				return chain;
+			});
+		}
+		if (!entry.isFile || !entry.file) { return Promise.resolve(); }
+		return new Promise(function (resolve) {
+			entry.file(function (file) {
+				pack.files.push({ file: file, rel: rel });
+				resolve();
+			}, function () { resolve(); });
+		});
+	}
+	function folderPackFromList(list) {
+		var pack = { dirs: [], files: [] };
+		Array.prototype.forEach.call(list || [], function (file) {
+			var rel = folderSafeRel(file.webkitRelativePath || file.name || '');
+			if (!rel) { return; }
+			var parent = rel.indexOf('/') === -1 ? '' : rel.replace(/\/[^\/]+$/, '');
+			if (parent && pack.dirs.indexOf(parent) === -1) { pack.dirs.push(parent); }
+			pack.files.push({ file: file, rel: rel });
+		});
+		return pack;
+	}
+	function folderDropHasDir(dt) {
+		if (!dt || !dt.items) { return false; }
+		for (var i = 0; i < dt.items.length; i++) {
+			var item = dt.items[i];
+			var entry = item && item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+			if (entry && entry.isDirectory) { return true; }
+		}
+		return false;
+	}
+	function folderPackFromDrop(dt) {
+		var pack = { dirs: [], files: [] };
+		if (!dt) { return Promise.resolve(pack); }
+		var items = dt.items ? Array.prototype.slice.call(dt.items) : [];
+		if (!items.length) {
+			return Promise.resolve(folderPackFromList(dt.files));
+		}
+		var chain = Promise.resolve();
+		items.forEach(function (item) {
+			chain = chain.then(function () {
+				var entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+				if (entry) { return folderWalkEntry(entry, '', pack); }
+				var file = item.getAsFile ? item.getAsFile() : null;
+				if (file) { pack.files.push({ file: file, rel: folderSafeRel(file.name) }); }
+			});
+		});
+		return chain.then(function () { return pack; });
+	}
+	function folderPackHasTree(pack) {
+		if (!pack) { return false; }
+		if (pack.dirs && pack.dirs.length) { return true; }
+		return (pack.files || []).some(function (row) { return String(row.rel || '').indexOf('/') !== -1; });
+	}
+	function gatorCsrf(frameDoc) {
+		var cookie = '';
+		try { cookie = String((frameDoc && frameDoc.cookie) || doc.cookie || ''); } catch (e) { cookie = String(doc.cookie || ''); }
+		var parts = cookie.split(';');
+		for (var i = 0; i < parts.length; i++) {
+			var bit = parts[i].trim();
+			if (bit.indexOf('filegator_csrf=') === 0) {
+				return decodeURIComponent(bit.slice('filegator_csrf='.length));
+			}
+		}
+		return '';
+	}
+	function gatorFolderNote(frameDoc, text) {
+		var panel = frameDoc.getElementById('upload-panel');
+		var summary = frameDoc.getElementById('upload-summary');
+		if (panel) { panel.classList.remove('hidden'); }
+		if (summary) { summary.textContent = text; }
+	}
+	function gatorMkdirPath(frameDoc, path) {
+		path = cleanFolderPath(path);
+		if (!path || path === '/') { return Promise.resolve(true); }
+		var parent = folderParent(path);
+		var name = path.split('/').pop();
+		return gatorMkdirPath(frameDoc, parent).then(function () {
+			return frameDoc.defaultView.fetch('/filegator/api/files/mkdir', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': gatorCsrf(frameDoc) },
+				body: JSON.stringify({ parent: parent, name: name, on_collision: 'refuse' })
+			}).then(function (res) {
+				if (res.ok || res.status === 409) { return true; }
+				return false;
+			});
+		});
+	}
+	function gatorUploadOne(frameDoc, file, destDir) {
+		var chunkSize = 1024 * 1024;
+		var total = Math.max(1, Math.ceil((file.size || 0) / chunkSize));
+		var ident = 'up' + String(file.size || 0) + 'x' + String(file.lastModified || 0) + 'x' + String(Date.now());
+		var chain = Promise.resolve();
+		for (var n = 1; n <= total; n++) {
+			(function (chunk) {
+				chain = chain.then(function () {
+					var start = (chunk - 1) * chunkSize;
+					var blob = file.slice(start, Math.min(start + chunkSize, file.size || 0));
+					var form = new FormData();
+					form.append('resumableFilename', file.name);
+					form.append('resumableRelativePath', destDir);
+					form.append('resumableIdentifier', ident);
+					form.append('resumableChunkNumber', String(chunk));
+					form.append('resumableTotalChunks', String(total));
+					form.append('resumableTotalSize', String(file.size || 0));
+					form.append('file', blob, file.name);
+					form.append('resumableOnCollision', 'replace');
+					return frameDoc.defaultView.fetch('/filegator/api/files/upload', {
+						method: 'POST',
+						credentials: 'same-origin',
+						headers: { 'X-CSRF-Token': gatorCsrf(frameDoc) },
+						body: form
+					}).then(function (res) {
+						if (!res.ok) { throw new Error('upload'); }
+					});
+				});
+			})(n);
+		}
+		return chain;
+	}
+	function gatorUploadFolderPack(frameDoc, pack) {
+		var dest = gatorCurrentPath(frameDoc);
+		var dirs = (pack.dirs || []).slice().sort(function (a, b) { return a.split('/').length - b.split('/').length; });
+		var files = pack.files || [];
+		var done = 0;
+		var total = files.length;
+		gatorFolderNote(frameDoc, total ? 'Uploading folder: 0 of ' + total : 'Creating folder…');
+		var chain = Promise.resolve();
+		dirs.forEach(function (rel) {
+			chain = chain.then(function () { return gatorMkdirPath(frameDoc, folderJoin(dest, rel)); });
+		});
+		files.forEach(function (row) {
+			chain = chain.then(function () {
+				var parentRel = String(row.rel || '').replace(/\/[^\/]+$/, '');
+				var destDir = parentRel && parentRel !== row.rel ? folderJoin(dest, parentRel) : dest;
+				return gatorMkdirPath(frameDoc, destDir).then(function () {
+					return gatorUploadOne(frameDoc, row.file, destDir);
+				}).then(function () {
+					done += 1;
+					gatorFolderNote(frameDoc, 'Uploading folder: ' + done + ' of ' + total);
+				});
+			});
+		});
+		return chain.then(function () {
+			gatorFolderNote(frameDoc, total ? 'Folder uploaded: ' + total + ' file' + (total === 1 ? '' : 's') : 'Folder created');
+			var refresh = frameDoc.getElementById('btn-refresh');
+			if (refresh) { refresh.click(); }
+		}).catch(function () {
+			gatorFolderNote(frameDoc, 'The folder could not be uploaded.');
+		});
+	}
+	function ensureGatorFolderUpload(frameDoc) {
+		var bar = frameDoc.querySelector('.pathbar-actions');
+		var upload = frameDoc.getElementById('btn-upload');
+		if (!bar || !upload || bar.querySelector('#kloxo-gator-upload-folder')) { return; }
+		var btn = frameDoc.createElement('button');
+		btn.type = 'button';
+		btn.id = 'kloxo-gator-upload-folder';
+		btn.className = 'kloxo-gator-upload-folder';
+		btn.setAttribute('aria-label', 'Upload folder');
+		btn.title = 'Upload folder';
+		var input = frameDoc.createElement('input');
+		input.type = 'file';
+		input.id = 'kloxo-gator-folder-input';
+		input.multiple = true;
+		input.setAttribute('webkitdirectory', '');
+		input.setAttribute('directory', '');
+		input.hidden = true;
+		btn.addEventListener('click', function () {
+			if (!btn.disabled && !btn.classList.contains('hidden')) { input.click(); }
+		});
+		input.addEventListener('change', function () {
+			var pack = folderPackFromList(input.files);
+			input.value = '';
+			if (folderPackHasTree(pack) || pack.files.length) { gatorUploadFolderPack(frameDoc, pack); }
+		});
+		bar.insertBefore(btn, upload.nextSibling);
+		frameDoc.body.appendChild(input);
+	}
+	function paintGatorFolderUpload(frameDoc) {
+		ensureGatorFolderUpload(frameDoc);
+		var upload = frameDoc.getElementById('btn-upload');
+		var btn = frameDoc.getElementById('kloxo-gator-upload-folder');
+		if (!btn) { return; }
+		var off = !upload || upload.classList.contains('hidden');
+		btn.classList.toggle('hidden', off);
+		btn.disabled = off;
+	}
+	function bindGatorFolderUpload(frameDoc) {
+		if (!frameDoc || !frameDoc.documentElement) { return; }
+		paintGatorFolderUpload(frameDoc);
+		if (frameDoc.documentElement.getAttribute('data-kloxo-folder-upload') === '1') { return; }
+		frameDoc.documentElement.setAttribute('data-kloxo-folder-upload', '1');
+		var view = frameDoc.defaultView;
+		if (!view) { return; }
+		view.addEventListener('drop', function (ev) {
+			if (!folderDropHasDir(ev.dataTransfer)) { return; }
+			ev.preventDefault();
+			ev.stopImmediatePropagation();
+			folderPackFromDrop(ev.dataTransfer).then(function (pack) {
+				if (folderPackHasTree(pack) || pack.files.length) { gatorUploadFolderPack(frameDoc, pack); }
+			});
+		}, true);
+	}
+	function atlasFolderUploadOne(dir, rel, file, directory) {
+		var body = new FormData();
+		body.append('dir', dir);
+		body.append('relative', rel);
+		if (directory) { body.append('directory', '1'); }
+		else { body.append('file', file, file.name); }
+		return fetch('/theme/lbin/file-folder-upload.php', {
+			method: 'POST',
+			credentials: 'same-origin',
+			body: body
+		}).then(function (res) { return res.json(); });
+	}
+	function atlasUploadFolderPack(pack, dir, prog) {
+		dir = cleanFolderPath(dir) || '/';
+		var dirs = (pack.dirs || []).slice().sort(function (a, b) { return a.split('/').length - b.split('/').length; });
+		var files = pack.files || [];
+		var done = 0;
+		if (prog) {
+			prog.hidden = false;
+			var lab = prog.querySelector('.fm-prog-lab');
+			if (lab) { lab.textContent = files.length ? 'Uploading folder: 0 of ' + files.length : 'Creating folder…'; }
+		}
+		var chain = Promise.resolve();
+		dirs.forEach(function (rel) {
+			chain = chain.then(function () { return atlasFolderUploadOne(dir, rel, null, true); });
+		});
+		files.forEach(function (row) {
+			chain = chain.then(function () {
+				return atlasFolderUploadOne(dir, row.rel, row.file, false).then(function (info) {
+					if (!info || !info.ok) { throw new Error((info && info.error) || 'upload'); }
+					done += 1;
+					if (prog) {
+						var lab = prog.querySelector('.fm-prog-lab');
+						if (lab) { lab.textContent = 'Uploading folder: ' + done + ' of ' + files.length; }
+					}
+				});
+			});
+		});
+		return chain.then(function () {
+			if (prog) {
+				var lab = prog.querySelector('.fm-prog-lab');
+				if (lab) { lab.textContent = 'Folder uploaded'; }
+			}
+			win.location.reload();
+		}).catch(function () {
+			if (prog) {
+				var lab = prog.querySelector('.fm-prog-lab');
+				if (lab) { lab.textContent = 'The folder could not be uploaded.'; }
+			}
+		});
+	}
 	function gatorNameLabel(link) {
 		return link ? link.querySelector('span:last-child') : null;
+	}
+	function nameTextHit(node, ev) {
+		if (!node || !ev) { return false; }
+		var owner = node.ownerDocument || doc;
+		var range = owner.createRange();
+		try { range.selectNodeContents(node); } catch (e) { return false; }
+		var rects = range.getClientRects();
+		var x = ev.clientX;
+		var y = ev.clientY;
+		for (var i = 0; i < rects.length; i++) {
+			var box = rects[i];
+			if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) { return true; }
+		}
+		return false;
 	}
 	function gatorNameTextHit(ev) {
 		var t = ev.target;
 		var link = t && t.closest ? t.closest('a.file-name') : null;
 		if (!link || link.classList.contains('is-back')) { return null; }
 		var label = gatorNameLabel(link);
-		if (t === link || (label && (t === label || label.contains(t)))) { return link; }
+		if (label && nameTextHit(label, ev)) { return link; }
 		return null;
 	}
 	function gatorLinkPath(frameDoc, link) {
@@ -2737,7 +3175,9 @@
 			paintGatorSearchModal(frameDoc);
 			bindGatorInlineRename(frameDoc);
 			bindGatorRowSelect(frameDoc);
+			bindGatorMenuDismiss(frameDoc);
 			bindGatorTrash(frameDoc);
+			bindGatorFolderUpload(frameDoc);
 			paintGatorTreeJump(frameDoc);
 			paintGatorTreeWidth(frameDoc);
 			var crumbs = gatorCrumbs(frameDoc);
@@ -2762,7 +3202,9 @@
 			try { bindGatorSearchModal(frame.contentDocument); } catch (e) {}
 			try { bindGatorInlineRename(frame.contentDocument); } catch (e) {}
 			try { bindGatorRowSelect(frame.contentDocument); } catch (e) {}
+			try { bindGatorMenuDismiss(frame.contentDocument); } catch (e) {}
 			try { bindGatorTrash(frame.contentDocument); } catch (e) {}
+			try { bindGatorFolderUpload(frame.contentDocument); } catch (e) {}
 			try { paintGatorTreeJump(frame.contentDocument); } catch (e) {}
 			try { paintGatorTreeWidth(frame.contentDocument); } catch (e) {}
 			paint();
@@ -2793,6 +3235,7 @@
 		mount(content, sec);
 		hideTabs();
 		watchGatorCard(frame, hero, d);
+		bindGatorMenuDismissParent();
 	}
 	var infoGen = 0;
 	function closeInfo() {
@@ -3081,14 +3524,30 @@
 			var drop = el('label', 'fm-drop');
 			drop.appendChild(el('div', 'fm-drop-ic', svg('cloud')));
 			var dt = el('div', 'fm-drop-t');
-			dt.appendChild(txt('b', null, 'Drop files here to upload'));
-			dt.appendChild(txt('span', null, 'or click to browse — they land in this folder'));
+			dt.appendChild(txt('b', null, 'Drop files or a folder here to upload'));
+			dt.appendChild(txt('span', null, 'or click to browse files — they land in this folder'));
 			drop.appendChild(dt);
 			var fileIn = el('input');
 			fileIn.type = 'file';
 			fileIn.multiple = true;
 			fileIn.hidden = true;
 			drop.appendChild(fileIn);
+			var folderIn = el('input');
+			folderIn.type = 'file';
+			folderIn.multiple = true;
+			folderIn.hidden = true;
+			folderIn.setAttribute('webkitdirectory', '');
+			folderIn.setAttribute('directory', '');
+			drop.appendChild(folderIn);
+			var folderPick = el('button', 'fm-drop-folder');
+			folderPick.type = 'button';
+			folderPick.textContent = 'Choose a folder';
+			folderPick.addEventListener('click', function (ev) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				folderIn.click();
+			});
+			drop.appendChild(folderPick);
 			var prog = el('div', 'fm-prog');
 			prog.hidden = true;
 			var bar = el('div', 'fm-prog-bar'); bar.appendChild(el('i'));
@@ -3129,15 +3588,32 @@
 				if (!list.length) { return; }
 				sendFile(list[0]);
 			}
+			function takeDrop(dt) {
+				if (folderDropHasDir(dt)) {
+					folderPackFromDrop(dt).then(function (pack) {
+						atlasUploadFolderPack(pack, String((d && d.path) || '/'), prog);
+					});
+					return;
+				}
+				take(dt && dt.files);
+			}
 			drop.addEventListener('dragover', function (ev) { ev.preventDefault(); drop.classList.add('fm-drop-over'); });
 			drop.addEventListener('dragleave', function () { drop.classList.remove('fm-drop-over'); });
 			drop.addEventListener('drop', function (ev) {
 				ev.preventDefault();
 				drop.classList.remove('fm-drop-over');
-				take(ev.dataTransfer && ev.dataTransfer.files);
+				takeDrop(ev.dataTransfer);
 			});
 			fileIn.addEventListener('change', function () { take(fileIn.files); });
+			folderIn.addEventListener('change', function () {
+				var pack = folderPackFromList(folderIn.files);
+				folderIn.value = '';
+				if (folderPackHasTree(pack) || pack.files.length) {
+					atlasUploadFolderPack(pack, String((d && d.path) || '/'), prog);
+				}
+			});
 			drop._take = take;
+			drop._takeDrop = takeDrop;
 			if (!dropBound) {
 				dropBound = true;
 				doc.addEventListener('dragover', function (ev) {
@@ -3154,7 +3630,8 @@
 					if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length) {
 						ev.preventDefault();
 						zone.classList.remove('fm-drop-over');
-						if (!ev.target.closest('.fm-drop') && typeof zone._take === 'function') { zone._take(ev.dataTransfer.files); }
+						if (!ev.target.closest('.fm-drop') && typeof zone._takeDrop === 'function') { zone._takeDrop(ev.dataTransfer); }
+						else if (!ev.target.closest('.fm-drop') && typeof zone._take === 'function') { zone._take(ev.dataTransfer.files); }
 					}
 				});
 			}
@@ -3187,8 +3664,8 @@
 			return b;
 		}
 		if (canWrite) {
-			tbtn('newdir', 'folderPlus', 'New folder');
-			tbtn('newfile', 'filePlus', 'New file');
+			tbtn('newdir', 'folder', 'New folder');
+			tbtn('newfile', 'file', 'New file');
 		}
 		bar.appendChild(el('span', 'fm-tool-split'));
 		var viewBtn = null;
@@ -3236,7 +3713,7 @@
 			copyBtn = tbtn('copy', 'copy', 'Copy');
 			cutBtn = tbtn('cut', 'cut', 'Cut');
 			tbtn('paste', 'clipboard', 'Paste');
-			zipBtn = tbtn('zip', 'zip', 'Zip');
+			zipBtn = tbtn('zip', 'archive', 'Zip');
 			permBtn = ibtn('lock', 'Permissions', false, function () {
 				var one = oneSelected();
 				if (one && one.permHref) { openFmModal('perm', one.permHref, one.name); }
@@ -3598,7 +4075,7 @@
 			}
 			row._menuItems = menuItems;
 			row.appendChild(acts);
-			/* A click selects the row. A double-click on the name starts an inline rename. A double-click on a folder row opens it. A double-click on a file does not download it. View opens the details. */
+			/* A click selects the row. A double-click on the name text starts an inline rename. A double-click on the rest of the name column does not. A double-click on a folder row opens it. A double-click on a file does not download it. View opens the details. */
 			row.addEventListener('click', function (ev) {
 				if (menuClickGuard || rowMenu) {
 					menuClickGuard = false;
@@ -3644,7 +4121,7 @@
 				if (t && t.closest && t.closest('button, input, label, .fm-acts, .fm-mode')) { return; }
 				ev.preventDefault();
 				if (atlasNameOpenTimer) { win.clearTimeout(atlasNameOpenTimer); atlasNameOpenTimer = 0; }
-				if (t && t.closest && t.closest('.fm-name') && r.renameHref) {
+				if (nameTextHit(row.querySelector('.fm-name'), ev) && r.renameHref) {
 					startAtlasInlineRename(row, r);
 					return;
 				}
@@ -4159,14 +4636,36 @@
 			c.appendChild(form);
 			grid.appendChild(c);
 		}
-		card('cloud', 'From this computer', 'One file at a time. Zip a folder first if you have many.', local);
+		card('cloud', 'From this computer', 'A file, or a folder with its subfolders and files.', local);
 		card('globe', 'From a URL', 'The server downloads the file into this folder.', http);
 		card('ftp', 'From FTP', 'Log in to another server and fetch a file. Test the connection first.', ftp);
 		sec.appendChild(grid);
 		if (local) {
 			var dropHint = el('div', 'fm-drop fm-drop-mini');
 			dropHint.appendChild(el('div', 'fm-drop-ic', svg('cloud')));
-			dropHint.appendChild(txt('b', null, 'You can also drop a file on this page'));
+			dropHint.appendChild(txt('b', null, 'You can also drop a file or a folder on this page'));
+			var folderIn = el('input');
+			folderIn.type = 'file';
+			folderIn.multiple = true;
+			folderIn.hidden = true;
+			folderIn.setAttribute('webkitdirectory', '');
+			folderIn.setAttribute('directory', '');
+			dropHint.appendChild(folderIn);
+			var folderPick = el('button', 'fm-drop-folder');
+			folderPick.type = 'button';
+			folderPick.textContent = 'Choose a folder';
+			folderPick.addEventListener('click', function (ev) {
+				ev.preventDefault();
+				folderIn.click();
+			});
+			dropHint.appendChild(folderPick);
+			folderIn.addEventListener('change', function () {
+				var pack = folderPackFromList(folderIn.files);
+				folderIn.value = '';
+				if (folderPackHasTree(pack) || pack.files.length) {
+					atlasUploadFolderPack(pack, String((d && d.path) || '/'), null);
+				}
+			});
 			sec.insertBefore(dropHint, grid);
 			doc.addEventListener('dragover', function (ev) {
 				if (ev.dataTransfer && Array.prototype.slice.call(ev.dataTransfer.types || []).indexOf('Files') >= 0) {
@@ -4177,6 +4676,13 @@
 			doc.addEventListener('drop', function (ev) {
 				dropHint.classList.remove('fm-drop-over');
 				if (sec.getAttribute('data-fm-gator-upload') === '1') { return; }
+				if (folderDropHasDir(ev.dataTransfer)) {
+					ev.preventDefault();
+					folderPackFromDrop(ev.dataTransfer).then(function (pack) {
+						atlasUploadFolderPack(pack, String((d && d.path) || '/'), null);
+					});
+					return;
+				}
 				var files = ev.dataTransfer && ev.dataTransfer.files;
 				if (!files || !files.length) { return; }
 				ev.preventDefault();

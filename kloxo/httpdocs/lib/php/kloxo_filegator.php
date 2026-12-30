@@ -583,6 +583,109 @@ final class KloxoFilegator
 	}
 
 	/**
+	 * A relative path inside a dropped folder, with no parent segment.
+	 */
+	public static function cleanRelativePath(string $path): ?string
+	{
+		$path = str_replace('\\', '/', trim($path));
+		$path = trim($path, '/');
+		if ($path === '' || strlen($path) > 1024) {
+			return null;
+		}
+		if (str_contains($path, "\0")) {
+			return null;
+		}
+		$parts = array();
+		foreach (explode('/', $path) as $seg) {
+			if ($seg === '' || $seg === '.' || $seg === '..') {
+				return null;
+			}
+			$parts[] = $seg;
+		}
+
+		return $parts === array() ? null : implode('/', $parts);
+	}
+
+	/**
+	 * Store one uploaded file, or create one folder, under a File Manager path.
+	 *
+	 * $relative is the path inside the dropped folder, for example site/css/app.css.
+	 *
+	 * @return array{ok:bool,error?:string,path?:string}
+	 */
+	public static function folderUpload(string $home, string $dir, string $relative, string $tmp, bool $directory = false): array
+	{
+		$home = self::cleanHome($home);
+		$dir = self::cleanEntryPath($dir);
+		$relative = self::cleanRelativePath($relative);
+		if ($home === null || $dir === null || $relative === null) {
+			return array('ok' => false, 'error' => 'That path is not available.');
+		}
+		$homeReal = realpath($home);
+		if (!is_string($homeReal) || !is_dir($homeReal)) {
+			return array('ok' => false, 'error' => 'That folder is not available.');
+		}
+		$base = $homeReal === '/' ? $dir : rtrim($homeReal, '/') . ($dir === '/' ? '' : $dir);
+		$baseReal = realpath($base);
+		if (!is_string($baseReal) || !is_dir($baseReal)) {
+			return array('ok' => false, 'error' => 'That folder is not available.');
+		}
+		$inside = static function (string $candidate) use ($homeReal): bool {
+			return $homeReal === '/'
+				? str_starts_with($candidate, '/')
+				: ($candidate === $homeReal || str_starts_with($candidate, $homeReal . '/'));
+		};
+		if (!$inside($baseReal)) {
+			return array('ok' => false, 'error' => 'That path is not available.');
+		}
+		$target = rtrim($baseReal, '/') . '/' . $relative;
+		$parent = dirname($target);
+		if (!is_dir($parent) && !@mkdir($parent, 0755, true) && !is_dir($parent)) {
+			return array('ok' => false, 'error' => 'The folder could not be created.');
+		}
+		$parentReal = realpath($parent);
+		$basePrefix = $baseReal === '/' ? '/' : $baseReal . '/';
+		if (!is_string($parentReal) || !$inside($parentReal) || ($parentReal !== $baseReal && !str_starts_with($parentReal, $basePrefix))) {
+			return array('ok' => false, 'error' => 'That path is not available.');
+		}
+		if ($directory) {
+			if (is_file($target) || is_link($target)) {
+				return array('ok' => false, 'error' => 'A file already uses that name.');
+			}
+			if (!is_dir($target) && !@mkdir($target, 0755) && !is_dir($target)) {
+				return array('ok' => false, 'error' => 'The folder could not be created.');
+			}
+
+			return array('ok' => true, 'path' => ($dir === '/' ? '' : $dir) . '/' . $relative);
+		}
+		if ($tmp === '' || !is_file($tmp)) {
+			return array('ok' => false, 'error' => 'The file is not available.');
+		}
+		if (is_dir($target)) {
+			return array('ok' => false, 'error' => 'A folder already uses that name.');
+		}
+		if (is_link($target)) {
+			return array('ok' => false, 'error' => 'That path is not available.');
+		}
+		$part = $target . '.uploading.' . getmypid();
+		@unlink($part);
+		$ok = @copy($tmp, $part);
+		if (!$ok) {
+			@unlink($part);
+
+			return array('ok' => false, 'error' => 'The file could not be saved.');
+		}
+		@chmod($part, 0644);
+		if (!@rename($part, $target)) {
+			@unlink($part);
+
+			return array('ok' => false, 'error' => 'The file could not be saved.');
+		}
+
+		return array('ok' => true, 'path' => ($dir === '/' ? '' : $dir) . '/' . $relative);
+	}
+
+	/**
 	 * A File Manager path: absolute, no parent segment, no NUL or backslash.
 	 */
 	public static function cleanEntryPath(string $path): ?string

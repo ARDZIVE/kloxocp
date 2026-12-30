@@ -3,15 +3,22 @@
  * FileGator keeps its own listing, tree and dialogs. This sheet fills the
  * panel frame, hides the FileGator account menu and the path breadcrumb,
  * puts search on the right of the toolbar in the panel search style,
- * shows search results in a modal,
+ * draws the search icon with the panel magnifying glass,
+ * shows search results in a modal that keeps the search field,
+ * hides the listing checkbox column,
+ * keeps the upload panel compact,
  * adds a Perms column,
  * formats Modified as Dec 30, 2026, 4:20 PM and aligns that column left,
  * keeps listing rows compact,
  * lists every row-menu command on the icon toolbar,
- * shows a compact labeled action bar when items are selected,
+ * draws the row action menu with the panel Font Awesome icons,
+ * replaces the New plus with File and Folder icons,
+ * accepts a folder upload with its subfolders and files,
+ * keeps those toolbar commands in place when items are selected,
  * lets a double-click on the name rename the item on the line,
  * selects a row on click and selects every row the pointer drags across,
  * asks for Trash confirm before a delete and opens the trash from the toolbar,
+ * draws Delete as an X and Trash as a can,
  * asks for Confirm before a Move runs,
  * hides the Folders title on the folder sidebar,
  * puts a path field, Go and Collapse All at the top of the folder sidebar,
@@ -180,6 +187,7 @@ body {
 	display: flex !important;
 	align-items: center;
 	gap: 10px;
+	position: relative;
 	height: 32px !important;
 	padding: 0 8px 0 14px !important;
 	border: 1px solid var(--kloxo-line) !important;
@@ -188,6 +196,16 @@ body {
 	color: var(--kloxo-muted) !important;
 	box-shadow: 0 1px 2px rgb(13 22 38 / .04);
 	transition: box-shadow .15s, border-color .15s;
+}
+
+.header-search-box::before {
+	content: "";
+	flex: none;
+	width: 16px;
+	height: 16px;
+	background: var(--kloxo-muted);
+	-webkit-mask: url("/theme/fontawesome/svgs/solid/magnifying-glass.svg") center / contain no-repeat;
+	mask: url("/theme/fontawesome/svgs/solid/magnifying-glass.svg") center / contain no-repeat;
 }
 
 .header-search-box:hover {
@@ -202,15 +220,12 @@ body {
 }
 
 .header-search-icon {
-	width: 16px !important;
-	height: 16px !important;
-	flex: none;
-	color: var(--kloxo-muted) !important;
+	display: none !important;
 }
 
-.header-search-box:hover .header-search-icon,
-.header-search-box:focus-within .header-search-icon {
-	color: var(--kloxo-btn) !important;
+.header-search-box:hover::before,
+.header-search-box:focus-within::before {
+	background: var(--kloxo-btn);
 }
 
 .header-search-input {
@@ -284,10 +299,15 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 	padding: 16px 18px 12px;
 }
 
-.kloxo-search-head h2 {
-	margin: 0;
-	color: var(--kloxo-ink);
-	font: 700 17px/1.2 Inter, ui-sans-serif, system-ui, sans-serif;
+.kloxo-search-field {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.kloxo-search-modal .header-search-box {
+	display: flex !important;
+	width: 100%;
+	max-width: none;
 }
 
 .kloxo-search-close {
@@ -487,9 +507,10 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 }
 
 .pathbar-actions > #btn-upload,
-.pathbar-actions > #btn-new,
 .pathbar-actions > #btn-tree,
 .pathbar-actions > #btn-refresh,
+.pathbar-actions > .kloxo-gator-new,
+.pathbar-actions > .kloxo-gator-upload-folder,
 .pathbar-actions > .kloxo-gator-cmd,
 .pathbar-actions > .kloxo-gator-trash {
 	position: relative;
@@ -509,15 +530,17 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 }
 
 .pathbar-actions > #btn-upload:hover,
-.pathbar-actions > #btn-new:hover,
 .pathbar-actions > #btn-tree:hover,
 .pathbar-actions > #btn-refresh:hover,
+.pathbar-actions > .kloxo-gator-new:hover,
+.pathbar-actions > .kloxo-gator-upload-folder:hover,
 .pathbar-actions > .kloxo-gator-trash:hover,
 .pathbar-actions > .kloxo-gator-cmd:hover:not(:disabled),
 .pathbar-actions > #btn-upload:focus-visible,
-.pathbar-actions > #btn-new:focus-visible,
 .pathbar-actions > #btn-tree:focus-visible,
 .pathbar-actions > #btn-refresh:focus-visible,
+.pathbar-actions > .kloxo-gator-new:focus-visible,
+.pathbar-actions > .kloxo-gator-upload-folder:focus-visible,
 .pathbar-actions > .kloxo-gator-trash:focus-visible,
 .pathbar-actions > .kloxo-gator-cmd:focus-visible {
 	background: var(--kloxo-btn-soft) !important;
@@ -542,9 +565,10 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 }
 
 .pathbar-actions > #btn-upload::before,
-.pathbar-actions > #btn-new::before,
 .pathbar-actions > #btn-tree::before,
 .pathbar-actions > #btn-refresh::before,
+.pathbar-actions > .kloxo-gator-new::before,
+.pathbar-actions > .kloxo-gator-upload-folder::before,
 .pathbar-actions > .kloxo-gator-cmd::before,
 .pathbar-actions > .kloxo-gator-trash::before,
 #btn-search-expand::before,
@@ -560,7 +584,9 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 }
 
 .pathbar-actions > #btn-upload::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/upload.svg"); mask-image: url("/theme/fontawesome/svgs/solid/upload.svg"); }
-.pathbar-actions > #btn-new::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/plus.svg"); mask-image: url("/theme/fontawesome/svgs/solid/plus.svg"); }
+.pathbar-actions > .kloxo-gator-upload-folder::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/folder-open.svg"); mask-image: url("/theme/fontawesome/svgs/solid/folder-open.svg"); }
+.pathbar-actions > .kloxo-gator-new[data-new="folder"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/folder.svg"); mask-image: url("/theme/fontawesome/svgs/solid/folder.svg"); }
+.pathbar-actions > .kloxo-gator-new[data-new="file"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/file.svg"); mask-image: url("/theme/fontawesome/svgs/solid/file.svg"); }
 .pathbar-actions > #btn-tree::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/folder-tree.svg"); mask-image: url("/theme/fontawesome/svgs/solid/folder-tree.svg"); }
 .pathbar-actions > #btn-refresh::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/arrows-rotate.svg"); mask-image: url("/theme/fontawesome/svgs/solid/arrows-rotate.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="edit"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/pen-to-square.svg"); mask-image: url("/theme/fontawesome/svgs/solid/pen-to-square.svg"); }
@@ -568,13 +594,13 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="download"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/download.svg"); mask-image: url("/theme/fontawesome/svgs/solid/download.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="share"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/share-nodes.svg"); mask-image: url("/theme/fontawesome/svgs/solid/share-nodes.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="copy"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/copy.svg"); mask-image: url("/theme/fontawesome/svgs/solid/copy.svg"); }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="move"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/up-down-left-right.svg"); mask-image: url("/theme/fontawesome/svgs/solid/up-down-left-right.svg"); }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="rename"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/i-cursor.svg"); mask-image: url("/theme/fontawesome/svgs/solid/i-cursor.svg"); }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="zip"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/file-zipper.svg"); mask-image: url("/theme/fontawesome/svgs/solid/file-zipper.svg"); }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="unzip"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/box-open.svg"); mask-image: url("/theme/fontawesome/svgs/solid/box-open.svg"); }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="move"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/right-to-bracket.svg"); mask-image: url("/theme/fontawesome/svgs/solid/right-to-bracket.svg"); }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="rename"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/file-signature.svg"); mask-image: url("/theme/fontawesome/svgs/solid/file-signature.svg"); }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="zip"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/box-archive.svg"); mask-image: url("/theme/fontawesome/svgs/solid/box-archive.svg"); }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="unzip"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/file-export.svg"); mask-image: url("/theme/fontawesome/svgs/solid/file-export.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="chmod"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/lock.svg"); mask-image: url("/theme/fontawesome/svgs/solid/lock.svg"); }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="size"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/calculator.svg"); mask-image: url("/theme/fontawesome/svgs/solid/calculator.svg"); }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="delete"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/trash.svg"); mask-image: url("/theme/fontawesome/svgs/solid/trash.svg"); }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="size"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/hard-drive.svg"); mask-image: url("/theme/fontawesome/svgs/solid/hard-drive.svg"); }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="delete"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/xmark.svg"); mask-image: url("/theme/fontawesome/svgs/solid/xmark.svg"); }
 .pathbar-actions > .kloxo-gator-trash::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/trash-can.svg"); mask-image: url("/theme/fontawesome/svgs/solid/trash-can.svg"); }
 #btn-search-expand::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/magnifying-glass.svg"); mask-image: url("/theme/fontawesome/svgs/solid/magnifying-glass.svg"); }
 .row-menu-button::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/ellipsis.svg"); mask-image: url("/theme/fontawesome/svgs/solid/ellipsis.svg"); }
@@ -603,9 +629,10 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 }
 
 .pathbar-actions > #btn-upload::after,
-.pathbar-actions > #btn-new::after,
 .pathbar-actions > #btn-tree::after,
 .pathbar-actions > #btn-refresh::after,
+.pathbar-actions > .kloxo-gator-new::after,
+.pathbar-actions > .kloxo-gator-upload-folder::after,
 .pathbar-actions > .kloxo-gator-cmd::after,
 .pathbar-actions > .kloxo-gator-trash::after {
 	position: absolute;
@@ -626,7 +653,9 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 }
 
 .pathbar-actions > #btn-upload::after { content: "Upload"; }
-.pathbar-actions > #btn-new::after { content: "New"; }
+.pathbar-actions > .kloxo-gator-upload-folder::after { content: "Upload folder"; }
+.pathbar-actions > .kloxo-gator-new[data-new="folder"]::after { content: "New folder"; }
+.pathbar-actions > .kloxo-gator-new[data-new="file"]::after { content: "New file"; }
 .pathbar-actions > #btn-tree::after { content: "Folder tree"; }
 .pathbar-actions > #btn-refresh::after { content: "Refresh"; }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="edit"]::after { content: "Edit"; }
@@ -644,15 +673,17 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 .pathbar-actions > .kloxo-gator-trash::after { content: "Trash"; }
 
 .pathbar-actions > #btn-upload:hover::after,
-.pathbar-actions > #btn-new:hover::after,
 .pathbar-actions > #btn-tree:hover::after,
 .pathbar-actions > #btn-refresh:hover::after,
+.pathbar-actions > .kloxo-gator-new:hover::after,
+.pathbar-actions > .kloxo-gator-upload-folder:hover::after,
 .pathbar-actions > .kloxo-gator-cmd:hover::after,
 .pathbar-actions > .kloxo-gator-trash:hover::after,
 .pathbar-actions > #btn-upload:focus-visible::after,
-.pathbar-actions > #btn-new:focus-visible::after,
 .pathbar-actions > #btn-tree:focus-visible::after,
 .pathbar-actions > #btn-refresh:focus-visible::after,
+.pathbar-actions > .kloxo-gator-new:focus-visible::after,
+.pathbar-actions > .kloxo-gator-upload-folder:focus-visible::after,
 .pathbar-actions > .kloxo-gator-cmd:focus-visible::after,
 .pathbar-actions > .kloxo-gator-trash:focus-visible::after {
 	opacity: 1;
@@ -660,90 +691,17 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 }
 
 .pathbar-actions > .hidden,
-.selection-actions.hidden,
-.selection-actions .hidden {
-	display: none !important;
-}
-
-.browser-view.is-selecting .pathbar-actions > .kloxo-gator-cmd {
-	display: none !important;
-}
-
+#btn-new,
+#selection-actions,
 .selection-actions {
-	display: inline-flex !important;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: 4px;
-	min-width: 0;
-	padding: 2px 4px;
-	border: 1px solid var(--kloxo-line);
-	border-radius: 8px;
-	background: var(--kloxo-surface-2);
-}
-
-.selection-count {
-	color: var(--kloxo-ink) !important;
-	font: 650 12px/1.2 Inter, ui-sans-serif, system-ui, sans-serif;
-	white-space: nowrap;
-	padding: 0 4px;
-}
-
-.selection-count::after {
-	content: " · choose an action";
-	color: var(--kloxo-muted);
-	font-weight: 500;
-}
-
-.selection-actions .button {
-	display: inline-flex !important;
-	align-items: center;
-	justify-content: center;
-	min-height: 26px !important;
-	height: 26px !important;
-	padding: 0 8px !important;
-	border: 1px solid var(--kloxo-line-2) !important;
-	border-radius: 7px !important;
-	background: var(--kloxo-surface) !important;
-	color: var(--kloxo-ink) !important;
-	box-shadow: none !important;
-	font: 650 12px/1 Inter, ui-sans-serif, system-ui, sans-serif !important;
-}
-
-.selection-actions .button:hover,
-.selection-actions .button:focus-visible {
-	border-color: var(--kloxo-btn) !important;
-	color: var(--kloxo-btn) !important;
-	background: var(--kloxo-btn-soft) !important;
-}
-
-.selection-actions .button-danger {
-	border-color: #e11d48 !important;
-	background: #e11d48 !important;
-	color: #fff !important;
-}
-
-.selection-actions .button-danger:hover,
-.selection-actions .button-danger:focus-visible {
-	border-color: #be123c !important;
-	background: #be123c !important;
-	color: #fff !important;
-}
-
-.selection-actions #btn-selection-clear {
-	width: 26px !important;
-	min-width: 26px !important;
-	padding: 0 !important;
-	border-color: transparent !important;
-	background: transparent !important;
-	color: var(--kloxo-muted) !important;
-	font-size: 16px !important;
+	display: none !important;
 }
 
 .pathbar-actions > #btn-upload.hidden,
-.pathbar-actions > #btn-new.hidden,
 .pathbar-actions > #btn-tree.hidden,
 .pathbar-actions > #btn-refresh.hidden,
-.selection-actions .button.hidden {
+.pathbar-actions > .kloxo-gator-new.hidden,
+.pathbar-actions > .kloxo-gator-upload-folder.hidden {
 	display: none !important;
 }
 
@@ -1071,6 +1029,15 @@ a.file-name[data-kloxo-kind="video"] .file-icon { -webkit-mask-image: url("/them
 	font-family: "JetBrains Mono", ui-monospace, monospace;
 }
 
+.file-table th.col-select,
+.file-table td.col-select {
+	display: none !important;
+	width: 0 !important;
+	min-width: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+}
+
 .row-check {
 	accent-color: var(--kloxo-btn) !important;
 }
@@ -1102,6 +1069,48 @@ a.file-name[data-kloxo-kind="video"] .file-icon { -webkit-mask-image: url("/them
 .row-menu-button[aria-expanded="true"]::before {
 	background: var(--kloxo-btn);
 }
+
+.row-menu-icon {
+	position: relative;
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	width: 16px !important;
+	height: 16px;
+	flex: none;
+	font-size: 0 !important;
+	color: var(--kloxo-ink) !important;
+	opacity: 1 !important;
+}
+
+.row-menu-icon::before {
+	content: "";
+	display: block;
+	width: 16px;
+	height: 16px;
+	background: currentColor;
+	-webkit-mask: center / contain no-repeat;
+	mask: center / contain no-repeat;
+}
+
+.row-menu-item.is-danger .row-menu-icon {
+	color: inherit !important;
+}
+
+.row-menu-item[data-action="edit"] .row-menu-icon::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/pen-to-square.svg"); mask-image: url("/theme/fontawesome/svgs/solid/pen-to-square.svg"); }
+.row-menu-item[data-action="view"] .row-menu-icon::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/eye.svg"); mask-image: url("/theme/fontawesome/svgs/solid/eye.svg"); }
+.row-menu-item[data-action="download"] .row-menu-icon::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/download.svg"); mask-image: url("/theme/fontawesome/svgs/solid/download.svg"); }
+.row-menu-item[data-action="share"] .row-menu-icon::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/share-nodes.svg"); mask-image: url("/theme/fontawesome/svgs/solid/share-nodes.svg"); }
+.row-menu-item[data-action="copy"] .row-menu-icon::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/copy.svg"); mask-image: url("/theme/fontawesome/svgs/solid/copy.svg"); }
+.row-menu-item[data-action="move"] .row-menu-icon::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/right-to-bracket.svg"); mask-image: url("/theme/fontawesome/svgs/solid/right-to-bracket.svg"); }
+.row-menu-item[data-action="rename"] .row-menu-icon::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/file-signature.svg"); mask-image: url("/theme/fontawesome/svgs/solid/file-signature.svg"); }
+.row-menu-item[data-action="zip"] .row-menu-icon::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/box-archive.svg"); mask-image: url("/theme/fontawesome/svgs/solid/box-archive.svg"); }
+.row-menu-item[data-action="unzip"] .row-menu-icon::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/file-export.svg"); mask-image: url("/theme/fontawesome/svgs/solid/file-export.svg"); }
+.row-menu-item[data-action="chmod"] .row-menu-icon::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/lock.svg"); mask-image: url("/theme/fontawesome/svgs/solid/lock.svg"); }
+.row-menu-item[data-action="size"] .row-menu-icon::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/hard-drive.svg"); mask-image: url("/theme/fontawesome/svgs/solid/hard-drive.svg"); }
+.row-menu-item[data-action="delete"] .row-menu-icon::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/xmark.svg"); mask-image: url("/theme/fontawesome/svgs/solid/xmark.svg"); }
+.row-menu-item[data-action="folder"] .row-menu-icon::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/folder.svg"); mask-image: url("/theme/fontawesome/svgs/solid/folder.svg"); }
+.row-menu-item[data-action="file"] .row-menu-icon::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/file.svg"); mask-image: url("/theme/fontawesome/svgs/solid/file.svg"); }
 
 .sort-button {
 	color: inherit !important;
@@ -1144,14 +1153,17 @@ a.file-name[data-kloxo-kind="video"] .file-icon { -webkit-mask-image: url("/them
 	.pathbar-actions {
 		width: 100% !important;
 		order: 0 !important;
+		gap: 2px !important;
 	}
 
-	.selection-actions {
-		width: 100%;
-	}
-
-	.selection-count {
-		display: inline !important;
+	.pathbar-actions > #btn-upload,
+	.pathbar-actions > #btn-tree,
+	.pathbar-actions > #btn-refresh,
+	.pathbar-actions > .kloxo-gator-new,
+	.pathbar-actions > .kloxo-gator-upload-folder,
+	.pathbar-actions > .kloxo-gator-cmd,
+	.pathbar-actions > .kloxo-gator-trash {
+		flex: 0 0 32px;
 	}
 
 	.app-header {
@@ -1196,7 +1208,8 @@ a.file-name[data-kloxo-kind="video"] .file-icon { -webkit-mask-image: url("/them
 		max-width: none !important;
 	}
 
-	.header-search.is-expanded .header-search-box {
+	.header-search.is-expanded .header-search-box,
+	.kloxo-search-modal .header-search-box {
 		display: flex !important;
 	}
 
@@ -1205,8 +1218,8 @@ a.file-name[data-kloxo-kind="video"] .file-icon { -webkit-mask-image: url("/them
 	}
 
 	.file-table tbody tr {
-		grid-template-columns: auto minmax(0, 1fr) auto auto !important;
-		grid-template-areas: "select name perms actions" "select meta meta actions" !important;
+		grid-template-columns: minmax(0, 1fr) auto auto !important;
+		grid-template-areas: "name perms actions" "meta meta actions" !important;
 	}
 
 	.file-table td.col-perms {
@@ -1311,4 +1324,75 @@ a.file-name[data-kloxo-kind="video"] .file-icon { -webkit-mask-image: url("/them
 	background: var(--kloxo-surface);
 	color: var(--kloxo-ink);
 	font: 650 12px/1 Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.upload-panel-head {
+	min-height: 30px;
+	padding: 3px 8px !important;
+}
+
+.upload-toggle {
+	font: 600 12.5px/1.2 Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.upload-icon {
+	width: 26px !important;
+	height: 26px !important;
+	border-radius: 6px !important;
+}
+
+.upload-panel-bar {
+	height: 3px !important;
+}
+
+.upload-list {
+	padding: 2px 8px 4px !important;
+	max-height: 28dvh !important;
+}
+
+.upload-row {
+	display: grid !important;
+	grid-template-columns: minmax(0, 1fr) auto auto auto;
+	align-items: center;
+	column-gap: 8px;
+	row-gap: 2px;
+	padding: 3px 0 !important;
+}
+
+.upload-row-head {
+	display: contents !important;
+}
+
+.upload-row-name {
+	grid-column: 1;
+	grid-row: 1;
+	font-size: 12.5px !important;
+}
+
+.upload-row-detail {
+	grid-column: 2;
+	grid-row: 1;
+	font-size: 11px !important;
+	white-space: nowrap;
+}
+
+.upload-row-status {
+	grid-column: 3;
+	grid-row: 1;
+	font-size: 12px !important;
+}
+
+.upload-row-action {
+	grid-column: 4;
+	grid-row: 1;
+	width: 22px !important;
+	height: 22px !important;
+	border-radius: 6px !important;
+}
+
+.upload-row-bar {
+	grid-column: 1 / -1;
+	grid-row: 2;
+	height: 2px !important;
+	margin-top: 0 !important;
 }
