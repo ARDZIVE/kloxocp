@@ -587,7 +587,7 @@
 				'#kloxo-busy.on{display:flex !important}' +
 				'#kloxo-busy .kb-box{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;width:min(300px,100%);box-sizing:border-box;overflow:hidden;padding:30px 28px 28px;border:1px solid var(--line,rgba(13,22,38,.08));border-radius:20px;text-align:center;color:var(--ink,#0d1626);background:var(--kb-card,rgba(255,255,255,.97));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);font:500 14px/1.4 var(--font,ui-sans-serif,system-ui,-apple-system,\'Segoe UI\',Roboto,\'Helvetica Neue\',Arial,sans-serif);letter-spacing:-.005em;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 0 0 1px rgba(15,23,42,.04),0 40px 80px -24px rgba(10,14,28,.6),0 14px 28px -14px rgba(10,14,28,.3);animation:kb-pop .3s cubic-bezier(.16,1,.3,1) both}' +
 				'#kloxo-busy .kb-box *{box-sizing:border-box}' +
-				'#kloxo-busy canvas.kb-blocks{display:block;flex:none;width:60px;height:97px}' +
+				'#kloxo-busy canvas.kb-blocks{display:block;flex:none;width:30px;height:48.5px}' +
 				'#kloxo-busy .kb-label{color:var(--ink,#0d1626);font-weight:600;font-size:14px;line-height:1.4;min-height:20px;margin:0;padding:0;background:none;border:0}' +
 				'@keyframes kb-fade{from{opacity:0}to{opacity:1}}' +
 				'@keyframes kb-pop{from{opacity:0;transform:translateY(12px) scale(.95)}to{opacity:1;transform:none}}' +

@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123004",
+        "date": "2026-12-30",
+        "items": [
+            {
+                "subject": "Atlas: resize busy modal canvas block animation dimensions",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123003",
         "date": "2026-12-30",
         "items": [

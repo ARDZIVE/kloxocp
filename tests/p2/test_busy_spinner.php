@@ -29,7 +29,7 @@ if (!is_file($doc . '/theme/img/kloxo-spinner.gif')
 	&& !str_contains($js, "createElement('img')")
 	&& str_contains($js, "canvas.className = 'kb-blocks'") && str_contains($js, 'canvas.width = 180') && str_contains($js, 'canvas.height = 292')
 	&& str_contains($js, 'function startBlocks') && str_contains($js, 'function stopBlocks') && str_contains($js, '#7F77DD') && str_contains($js, '#D4537E')
-	&& str_contains($js, 'width:60px;height:97px') && !str_contains($js, 'width:90px;height:146px')
+	&& str_contains($js, 'width:30px;height:48.5px') && !str_contains($js, 'width:60px;height:97px') && !str_contains($js, 'width:90px;height:146px')
 	&& !str_contains($js, 'conic-gradient') && !str_contains($js, "'kb-spin'") && !str_contains($js, "'kb-bar'")
 	&& str_contains($js, 'prefers-reduced-motion')) {
 	ok('the one busy spinner is the canvas block animation injected by kloxo-busy.js (no GIF, no image element)');
