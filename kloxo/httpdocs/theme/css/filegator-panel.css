@@ -221,6 +221,78 @@ body {
 	font-weight: 600;
 }
 
+.pathbar-actions .button,
+.selection-actions .button {
+	width: 32px;
+	height: 32px;
+	min-width: 32px;
+	min-height: 32px;
+	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+#btn-upload-label,
+#btn-new-label,
+.selection-actions .button > .kloxo-tip-lab {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+.selection-actions .button .kloxo-fa {
+	width: 15px;
+	height: 15px;
+}
+
+.row-menu {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	padding: 4px;
+}
+
+.row-menu .row-menu-item {
+	position: relative;
+	width: 32px;
+	height: 32px;
+	min-height: 32px;
+	padding: 0;
+	justify-content: center;
+}
+
+.row-menu .row-menu-item > span:not(.row-menu-icon) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+#kloxo-tip {
+	position: fixed;
+	z-index: 200;
+	padding: 5px 8px;
+	border-radius: 7px;
+	background: #111827;
+	color: #f8fafc;
+	font: 600 12px/1.3 var(--font-sans, sans-serif);
+	pointer-events: none;
+	opacity: 0;
+	white-space: nowrap;
+}
+
+#kloxo-tip.on {
+	opacity: 1;
+}
+
 .file-table .file-icon {
 	display: inline-flex;
 	align-items: center;

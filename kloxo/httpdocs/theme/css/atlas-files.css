@@ -357,16 +357,19 @@ html body.atlas .fm-row.fm-menu-open button.fm-more {
 	background: var(--btn-ghost-hover) !important; color: var(--btn-primary) !important;
 }
 body.atlas .fm-menu {
-	position: fixed; z-index: 120; min-width: 180px; padding: 6px;
+	position: fixed; z-index: 120; display: flex; flex-wrap: wrap; align-items: center; gap: 2px;
+	min-width: 0; padding: 4px;
 	border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow);
 }
 html body.atlas .fm-menu a.fm-act {
-	display: flex !important; align-items: center; justify-content: flex-start; gap: 8px;
-	width: auto; height: 32px; min-height: 32px; padding: 0 10px; border-radius: 8px;
+	display: flex !important; align-items: center; justify-content: center; gap: 0;
+	width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 8px;
 	color: var(--ink); font-size: 13px; font-weight: 550;
 }
 body.atlas .fm-menu .fm-ic { width: 16px; height: 16px; flex: none; }
-body.atlas .fm-menu .fm-act-lab { font-size: 13px; }
+body.atlas .fm-menu .fm-act-lab {
+	position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
 body.atlas .fm-count { margin: 8px 4px 0; text-align: right; color: var(--muted); font-size: 12.5px; }
 html body.atlas .fm button.fm-sort {
 	display: inline-flex; align-items: center; gap: 4px; min-height: 0 !important; padding: 0 !important;

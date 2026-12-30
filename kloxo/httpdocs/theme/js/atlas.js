@@ -2524,7 +2524,7 @@
 	}
 	function tipTarget(n) {
 		if (!n || !n.closest) { return null; }
-		return n.closest('td.collist a.insidelist') || n.closest('.fm-tool-wrap');
+		return n.closest('td.collist a.insidelist') || n.closest('.fm-tool-wrap') || n.closest('.fm-menu [data-at-tip]');
 	}
 	function initTips() {
 		if (tipsOn) { return; }

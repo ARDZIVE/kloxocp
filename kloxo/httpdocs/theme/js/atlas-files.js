@@ -1057,6 +1057,12 @@
 		menu.setAttribute('aria-label', 'Actions for ' + ((row._row && row._row.name) || 'item'));
 		items.forEach(function (a) {
 			a.setAttribute('role', 'menuitem');
+			var tip = (a.getAttribute('title') || a.textContent || '').replace(/\s+/g, ' ').trim();
+			if (tip) {
+				a.setAttribute('data-at-tip', tip);
+				a.setAttribute('aria-label', tip);
+				a.removeAttribute('title');
+			}
 			menu.appendChild(a);
 		});
 		doc.body.appendChild(menu);

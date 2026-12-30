@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123002",
+        "date": "2026-12-30",
+        "items": [
+            {
+                "subject": "Files: streamline FileGator toolbar and action menu into small icon buttons with hover tooltips",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123001",
         "date": "2026-12-30",
         "items": [

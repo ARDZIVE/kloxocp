@@ -2900,6 +2900,98 @@
 			return;
 		}
 		paintMark(icon, 'fa:' + action, menuSvg(action));
+		var label = '';
+		var spans = item.querySelectorAll('span');
+		var s;
+		for (s = 0; s < spans.length; s++) {
+			if (!spans[s].classList.contains('row-menu-icon')) {
+				label = (spans[s].textContent || '').replace(/\s+/g, ' ').trim();
+				if (label) {
+					break;
+				}
+			}
+		}
+		if (!label) {
+			label = action.charAt(0).toUpperCase() + action.slice(1);
+		}
+		item.setAttribute('data-kloxo-tip', label);
+		item.setAttribute('aria-label', label);
+		item.removeAttribute('title');
+	}
+
+	function tipLabel(btn) {
+		var named = btn.getAttribute('data-kloxo-tip') || btn.getAttribute('aria-label') || btn.getAttribute('title') || '';
+		if (named) {
+			return named.replace(/\s+/g, ' ').trim();
+		}
+		var sr = btn.querySelector('.sr-only, #btn-upload-label, #btn-new-label');
+		if (sr) {
+			return (sr.textContent || '').replace(/\s+/g, ' ').trim();
+		}
+		return (btn.textContent || '').replace(/\s+/g, ' ').trim();
+	}
+
+	function paintToolbar() {
+		var buttons = document.querySelectorAll('.pathbar-actions .button');
+		var i;
+		for (i = 0; i < buttons.length; i++) {
+			var btn = buttons[i];
+			var label = tipLabel(btn);
+			if (label) {
+				btn.setAttribute('data-kloxo-tip', label);
+				btn.setAttribute('aria-label', label);
+				btn.removeAttribute('title');
+			}
+			if (btn.closest('.selection-actions') && btn.id !== 'btn-selection-clear' && !btn.querySelector('.kloxo-fa')) {
+				var action = (btn.id || '').replace('btn-batch-', '').replace('btn-', '');
+				var lab = document.createElement('span');
+				lab.className = 'kloxo-tip-lab';
+				lab.textContent = label || action;
+				btn.textContent = '';
+				btn.insertAdjacentHTML('afterbegin', menuSvg(action === 'delete' ? 'delete' : action));
+				btn.appendChild(lab);
+			}
+		}
+	}
+
+	var tipEl = null;
+	var tipFor = null;
+
+	function hideTip() {
+		tipFor = null;
+		if (tipEl) {
+			tipEl.classList.remove('on');
+		}
+	}
+
+	function showTip(btn) {
+		var text = btn.getAttribute('data-kloxo-tip') || '';
+		if (!text) {
+			return;
+		}
+		if (!tipEl) {
+			tipEl = document.createElement('div');
+			tipEl.id = 'kloxo-tip';
+			tipEl.setAttribute('role', 'tooltip');
+			document.body.appendChild(tipEl);
+		}
+		tipEl.textContent = text;
+		tipEl.classList.add('on');
+		var box = btn.getBoundingClientRect();
+		var left = box.left + box.width / 2 - tipEl.offsetWidth / 2;
+		var top = box.top - tipEl.offsetHeight - 6;
+		if (top < 6) {
+			top = box.bottom + 6;
+		}
+		tipEl.style.left = Math.round(Math.max(6, Math.min(left, (window.innerWidth || 800) - tipEl.offsetWidth - 6))) + 'px';
+		tipEl.style.top = Math.round(top) + 'px';
+	}
+
+	function tipButton(node) {
+		if (!node || !node.closest) {
+			return null;
+		}
+		return node.closest('.pathbar-actions .button, .row-menu .row-menu-item');
 	}
 
 	function paintChoice(btn) {
@@ -2948,12 +3040,36 @@
 		for (i = 0; i < choices.length; i++) {
 			paintChoice(choices[i]);
 		}
+		paintToolbar();
 		painting = false;
 	}
 
 	function start() {
 		var observer = new MutationObserver(paintAll);
 		observer.observe(document.documentElement, { childList: true, subtree: true });
+		document.addEventListener('mouseover', function (ev) {
+			var btn = tipButton(ev.target);
+			if (!btn || btn === tipFor) {
+				return;
+			}
+			tipFor = btn;
+			showTip(btn);
+		});
+		document.addEventListener('mouseout', function (ev) {
+			var btn = tipButton(ev.target);
+			if (!btn || (ev.relatedTarget && btn.contains(ev.relatedTarget))) {
+				return;
+			}
+			hideTip();
+		});
+		document.addEventListener('focusin', function (ev) {
+			var btn = tipButton(ev.target);
+			if (btn) {
+				tipFor = btn;
+				showTip(btn);
+			}
+		});
+		document.addEventListener('focusout', hideTip);
 		paintAll();
 	}
 
