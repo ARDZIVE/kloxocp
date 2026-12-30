@@ -1579,6 +1579,30 @@
 	function gatorTreeNarrow(frameDoc) {
 		return !!(frameDoc && frameDoc.defaultView && frameDoc.defaultView.matchMedia && frameDoc.defaultView.matchMedia('(max-width: 720px)').matches);
 	}
+	function gatorTreePref() {
+		try { return win.localStorage.getItem('filegator.tree'); } catch (e) { return null; }
+	}
+	function ensureGatorTreePref() {
+		// FileGator 8.2.0 keeps the folder tree closed until filegator.tree is
+		// "open". A first visit never builds the tree, and the embed used to
+		// keep the empty sidebar on screen.
+		try {
+			if (win.localStorage.getItem('filegator.tree') == null) {
+				win.localStorage.setItem('filegator.tree', 'open');
+			}
+		} catch (e) {}
+	}
+	function ensureGatorTreeBuilt(frameDoc) {
+		if (!frameDoc || gatorTreeNarrow(frameDoc) || gatorTreePref() === 'closed') { return; }
+		var panel = frameDoc.querySelector('#tree-panel');
+		var body = frameDoc.querySelector('#tree-panel-body');
+		var btn = frameDoc.querySelector('#btn-tree');
+		if (!panel || !body || !btn || btn.classList.contains('hidden')) { return; }
+		if (body.childElementCount > 0 || !panel.classList.contains('hidden')) { return; }
+		if (panel.getAttribute('data-kloxo-tree-open') === '1') { return; }
+		panel.setAttribute('data-kloxo-tree-open', '1');
+		btn.click();
+	}
 	function applyGatorTreeWidth(frameDoc) {
 		var tree = frameDoc ? frameDoc.querySelector('#tree-panel') : null;
 		var width = readTreeWidth();
@@ -3180,6 +3204,7 @@
 			bindGatorFolderUpload(frameDoc);
 			paintGatorTreeJump(frameDoc);
 			paintGatorTreeWidth(frameDoc);
+			ensureGatorTreeBuilt(frameDoc);
 			var crumbs = gatorCrumbs(frameDoc);
 			paintGatorPerms(frameDoc, crumbs.length ? crumbs[crumbs.length - 1].path : '/');
 			var next = folderCard(d, crumbs, gatorCount(frameDoc), true);
@@ -3207,6 +3232,7 @@
 			try { bindGatorFolderUpload(frame.contentDocument); } catch (e) {}
 			try { paintGatorTreeJump(frame.contentDocument); } catch (e) {}
 			try { paintGatorTreeWidth(frame.contentDocument); } catch (e) {}
+			try { ensureGatorTreeBuilt(frame.contentDocument); } catch (e) {}
 			paint();
 			try {
 				var watch = new MutationObserver(schedule);
@@ -3228,6 +3254,7 @@
 		var hero = folderCard(d, [{ name: 'Home', path: '/', href: '#' }], 0, true);
 		sec.appendChild(hero);
 		var frame = el('iframe', 'fm-gator-frame');
+		ensureGatorTreePref();
 		frame.src = url;
 		frame.title = 'File Manager';
 		frame.setAttribute('referrerpolicy', 'no-referrer');

@@ -439,6 +439,10 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 	position: relative;
 }
 
+.tree-panel.hidden {
+	display: none !important;
+}
+
 .kloxo-tree-resize {
 	position: absolute;
 	top: 0;

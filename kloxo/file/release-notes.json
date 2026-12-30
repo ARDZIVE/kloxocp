@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123015",
+        "date": "2026-12-30",
+        "items": [
+            {
+                "subject": "Files: open FileGator folder tree by default on first visit and hide empty sidebar when closed",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123014",
         "date": "2026-12-30",
         "items": [
