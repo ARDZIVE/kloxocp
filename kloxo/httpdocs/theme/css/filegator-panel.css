@@ -175,11 +175,23 @@ body {
 }
 
 .browser-view .pathbar .header-search {
+	position: relative;
 	flex: 0 1 240px;
 	max-width: 280px;
 	min-width: 160px;
 	margin-left: auto;
 	justify-content: flex-end;
+}
+
+/* FileGator centres a 26rem results panel on the field. The field sits on
+   the right, so that panel sticks out of the card and the card grows a
+   horizontal scrollbar. Keep the panel on the right edge of the field. */
+.browser-view .pathbar .header-search-results {
+	left: auto;
+	right: 0;
+	transform: none;
+	width: min(26rem, calc(100vw - 1.75rem));
+	max-width: calc(100vw - 1.75rem);
 }
 
 .browser-view .pathbar:has(#kloxo-upload-bar:not([hidden])) .header-search {
@@ -1039,6 +1051,7 @@ html.kloxo-tree-dragging * {
 	.browser-view .pathbar .header-search-results {
 		left: auto;
 		right: 0;
+		transform: none;
 	}
 
 	#kloxo-upload-bar {

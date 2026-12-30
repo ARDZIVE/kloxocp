@@ -1316,7 +1316,15 @@
 	}
 	function gatorBlock(node) {
 		if (!gatorShown(node)) { return 0; }
-		return Math.max(node.scrollHeight || 0, Math.ceil(node.getBoundingClientRect().height));
+		var box = Math.ceil(node.getBoundingClientRect().height);
+		var clip = node.ownerDocument.defaultView.getComputedStyle(node).overflowY;
+		// A clipped list can be shorter than its rows, so scrollHeight is the
+		// full listing. A visible overflow is the search results hanging
+		// under the path bar; counting that height stretches the frame.
+		if (clip === 'auto' || clip === 'scroll' || clip === 'hidden' || clip === 'clip') {
+			return Math.max(node.scrollHeight || 0, box);
+		}
+		return box > 0 ? box : (node.scrollHeight || 0);
 	}
 	function gatorListFloor(frameDoc) {
 		var table = frameDoc.querySelector('.file-table');
