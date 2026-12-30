@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123007",
+        "date": "2026-12-30",
+        "items": [
+            {
+                "subject": "Files: refine File Manager UI layout, row selection, range selection, toolbar commands, and action menus",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123006",
         "date": "2026-12-30",
         "items": [

@@ -222,20 +222,153 @@ body {
 	font-weight: 600;
 }
 
+.pathbar-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 1px;
+	padding: 3px;
+	border: 1px solid var(--border);
+	border-radius: 9px;
+	background: var(--surface);
+}
+
 .pathbar-actions .button,
 .selection-actions .button {
-	width: 32px;
-	height: 32px;
-	min-width: 32px;
-	min-height: 32px;
+	width: 30px;
+	height: 30px;
+	min-width: 30px;
+	min-height: 30px;
 	padding: 0;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	border: 0;
+	border-radius: 7px;
+	background: transparent;
+	color: var(--text);
+	box-shadow: none;
+}
+
+.pathbar-actions .button:hover:not(:disabled),
+.selection-actions .button:hover:not(:disabled) {
+	background: var(--primary-light);
+	color: var(--primary-dark);
+}
+
+.pathbar-actions .button:disabled,
+.selection-actions .button:disabled {
+	opacity: .34;
+	cursor: default;
+}
+
+.pathbar-actions .kloxo-stroke,
+.selection-actions .kloxo-stroke {
+	display: block;
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.7;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.pathbar-actions > .selection-actions:not(#kloxo-item-actions) {
+	display: none !important;
+}
+
+#kloxo-item-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 1px;
+	margin-left: 4px;
+	padding-left: 6px;
+	border-left: 1px solid var(--border-strong);
+}
+
+#kloxo-item-actions .button {
+	width: 30px;
+	height: 30px;
+	min-width: 30px;
+	min-height: 30px;
+	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: 7px;
+	background: transparent;
+	color: var(--text);
+	box-shadow: none;
+}
+
+#kloxo-item-actions .button:hover:not(:disabled) {
+	background: var(--primary-light);
+	color: var(--primary-dark);
+}
+
+#kloxo-item-actions .button:disabled {
+	opacity: .34;
+	cursor: default;
+}
+
+#kloxo-item-actions .kloxo-stroke {
+	display: block;
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.7;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+#selection-count {
+	margin: 0 4px 0 2px;
+	color: var(--text-light);
+	font: 600 11px/1 var(--font-sans);
+	white-space: nowrap;
+}
+
+#btn-selection-clear,
+.file-table .col-select {
+	display: none !important;
+}
+
+.file-table td,
+.file-table th {
+	padding-top: 3px !important;
+	padding-bottom: 3px !important;
+	height: 28px;
+	line-height: 1.2;
+	vertical-align: middle;
+}
+
+@media (min-width: 561px) {
+	.file-table tbody tr,
+	.file-table tbody td {
+		height: 28px;
+	}
+}
+
+.file-table .file-icon,
+.file-table .file-icon .kloxo-fic {
+	width: 16px;
+	height: 16px;
+}
+
+.file-table tbody tr.kloxo-row-on > td {
+	background: var(--primary-light);
+}
+
+.file-table tbody tr.kloxo-row-on .file-name {
+	color: var(--primary-dark);
 }
 
 #btn-upload-label,
 #btn-new-label,
+.pathbar-actions .sr-only,
+.pathbar-actions .button > .kloxo-tip-lab,
 .selection-actions .button > .kloxo-tip-lab {
 	position: absolute;
 	width: 1px;
@@ -1055,8 +1188,22 @@ html.kloxo-col-dragging * {
 	user-select: none !important;
 }
 
+.file-table tbody {
+	user-select: none;
+}
+
 .file-table tbody tr:not(.is-back) {
 	cursor: pointer;
+}
+
+.file-table .file-icon {
+	width: 16px;
+	height: 18px;
+}
+
+.file-table .file-icon .kloxo-fic {
+	width: 16px;
+	height: 18px;
 }
 
 .file-table tbody tr .file-name {

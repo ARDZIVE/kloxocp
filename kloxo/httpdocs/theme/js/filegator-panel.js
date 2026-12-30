@@ -810,7 +810,7 @@
 	}
 
 	function isActionMenu(menu) {
-		return !!(menu && !isCreateMenu(menu) && menu.querySelector('[data-action="delete"], [data-action="chmod"], [data-action="permissions"], [data-action="download"], [data-action="rename"], [data-action="copy"]'));
+		return !!(menu && !isCreateMenu(menu) && menu.querySelector('[data-action="delete"], [data-action="chmod"], [data-action="permissions"], [data-action="download"], [data-action="rename"], [data-action="copy"], [data-action="view"]'));
 	}
 
 	function fgUrl(path) {
@@ -1420,10 +1420,18 @@
 		return item;
 	}
 
-	function moveFirst(menu, item) {
-		if (item && menu.firstChild !== item) {
-			menu.insertBefore(item, menu.firstChild);
+	function addView(menu) {
+		if (!isActionMenu(menu) || !lastPath || lastPath === '/') {
+			return null;
 		}
+		var item = menu.querySelector('[data-action="view"]');
+		if (!item) {
+			item = actionItem('view', 'View', function (path) {
+				document.dispatchEvent(new CustomEvent('kloxo-fm-view', { detail: { path: path } }));
+			});
+			menu.appendChild(item);
+		}
+		return item;
 	}
 
 	function addDownload(menu) {
@@ -1553,10 +1561,32 @@
 			return;
 		}
 		loadEditable();
+		var view = addView(menu);
 		var download = addDownload(menu);
 		var edit = addEdit(menu);
-		moveFirst(menu, download);
-		moveFirst(menu, edit);
+		var want = [];
+		if (view) {
+			want.push(view);
+		}
+		if (edit) {
+			want.push(edit);
+		}
+		if (download) {
+			want.push(download);
+		}
+		var ordered = true;
+		var w;
+		for (w = 0; w < want.length; w++) {
+			if (menu.children[w] !== want[w]) {
+				ordered = false;
+				break;
+			}
+		}
+		if (!ordered) {
+			for (w = want.length - 1; w >= 0; w--) {
+				menu.insertBefore(want[w], menu.firstChild);
+			}
+		}
 		placeActionMenu(menu);
 		window.requestAnimationFrame(function () {
 			if (menu.parentNode) {
@@ -1581,6 +1611,54 @@
 	function start() {
 		var observer = new MutationObserver(watch);
 		observer.observe(document.documentElement, { childList: true, subtree: true });
+	}
+
+	document.addEventListener('kloxo-fm-run', function (ev) {
+		var action = ev.detail && ev.detail.action ? String(ev.detail.action) : '';
+		var path = ev.detail && ev.detail.path ? String(ev.detail.path) : '';
+		if (!path) {
+			return;
+		}
+		keepPath(path);
+		if (action === 'permissions') {
+			openPerm(path);
+		} else if (action === 'ownership') {
+			openOwner(path);
+		} else if (action === 'edit') {
+			openEditor(path);
+		} else if (action === 'download') {
+			openDownload(path);
+		} else if (action === 'rename') {
+			openNativeRename(path);
+		}
+	});
+
+	function openNativeRename(path) {
+		var row = rowForPath(path);
+		if (!row) {
+			return;
+		}
+		var box = row.getBoundingClientRect();
+		lastPointer = { x: Math.round(box.left + 24), y: Math.round(box.top + 8) };
+		row.dispatchEvent(new MouseEvent('contextmenu', {
+			bubbles: true,
+			cancelable: true,
+			clientX: lastPointer.x,
+			clientY: lastPointer.y,
+			view: window
+		}));
+		var tries = 0;
+		function pick() {
+			var item = document.querySelector('.row-menu [data-action="rename"]');
+			if (item) {
+				item.click();
+				return;
+			}
+			if (++tries < 10) {
+				window.setTimeout(pick, 30);
+			}
+		}
+		window.setTimeout(pick, 0);
 	}
 
 	if (document.readyState === 'loading') {
@@ -2870,6 +2948,44 @@
 		return '<svg class="kloxo-fa' + folder + '" viewBox="' + icon[0] + '" aria-hidden="true"><path fill="currentColor" d="' + icon[1] + '"/></svg>';
 	}
 
+	var STROKE = {
+		upload: '<path d="M12 16V5"/><path d="m8 9 4-4 4 4"/><path d="M5 19h14"/>',
+		plus: '<path d="M12 5v14M5 12h14"/>',
+		folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+		refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/>',
+		view: '<path d="M2 12C4.2 7.2 7.8 5 12 5s7.8 2.2 10 7c-2.2 4.8-5.8 7-10 7s-7.8-2.2-10-7z"/><circle cx="12" cy="12" r="2.2"/>',
+		edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+		rename: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+		copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+		move: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+		download: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M5 20h14"/>',
+		zip: '<path d="M8 3h6l4 4v14H8z"/><path d="M14 3v4h4M10 10h2M10 13h2M10 16h2"/>',
+		unzip: '<path d="M8 3h6l4 4v14H8z"/><path d="M14 3v4h4M10 10h2M10 13h2M10 16h2"/>',
+		permissions: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+		ownership: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-4 3.2-6 7-6s6.4 2 7 6"/>',
+		delete: '<path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/>',
+		file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'
+	};
+
+	function strokeSvg(name) {
+		return '<svg class="kloxo-stroke" viewBox="0 0 24 24" aria-hidden="true">' + (STROKE[name] || STROKE.file) + '</svg>';
+	}
+
+	function toolbarKind(btn) {
+		var id = btn.id || '';
+		if (id === 'btn-upload') { return 'upload'; }
+		if (id === 'btn-new') { return 'plus'; }
+		if (id === 'btn-tree') { return 'folder'; }
+		if (id === 'btn-refresh') { return 'refresh'; }
+		if (id.indexOf('btn-kloxo-') === 0) { return id.slice(10); }
+		var label = (btn.getAttribute('data-kloxo-tip') || btn.getAttribute('aria-label') || '').toLowerCase();
+		if (label.indexOf('upload') !== -1) { return 'upload'; }
+		if (label.indexOf('new') !== -1) { return 'plus'; }
+		if (label.indexOf('folder') !== -1 || label.indexOf('tree') !== -1) { return 'folder'; }
+		if (label.indexOf('refresh') !== -1) { return 'refresh'; }
+		return '';
+	}
+
 	function menuSvg(action) {
 		var name = action === 'unzip' ? 'zip' : action;
 		return faSvg(FA[name] ? name : 'file');
@@ -2931,26 +3047,68 @@
 		return (btn.textContent || '').replace(/\s+/g, ' ').trim();
 	}
 
+	function keepToolbarLabels(btn) {
+		var keep = [];
+		var nodes = btn.querySelectorAll('.sr-only, #btn-new-label, #btn-upload-label');
+		var i;
+		for (i = 0; i < nodes.length; i++) {
+			keep.push(nodes[i]);
+			if (nodes[i].parentNode) {
+				nodes[i].parentNode.removeChild(nodes[i]);
+			}
+		}
+		return keep;
+	}
+
+	function restoreToolbarLabels(btn, keep, label) {
+		var i;
+		for (i = 0; i < keep.length; i++) {
+			btn.appendChild(keep[i]);
+		}
+		if (!btn.querySelector('.sr-only') && !btn.querySelector('#btn-new-label, #btn-upload-label')) {
+			var sr = document.createElement('span');
+			sr.className = 'sr-only';
+			sr.textContent = label || '';
+			btn.appendChild(sr);
+		}
+	}
+
+	function toolbarPainted(btn, kind) {
+		return btn.getAttribute('data-kloxo-stroke') === kind
+			&& btn.querySelector('.kloxo-stroke')
+			&& (btn.querySelector('.sr-only') || btn.querySelector('#btn-new-label, #btn-upload-label'));
+	}
+
 	function paintToolbar() {
-		var buttons = document.querySelectorAll('.pathbar-actions .button');
+		var buttons = document.querySelectorAll('.pathbar-actions .button, #kloxo-item-actions .button');
 		var i;
 		for (i = 0; i < buttons.length; i++) {
 			var btn = buttons[i];
+			if (btn.closest('.selection-actions:not(#kloxo-item-actions)') || btn.id === 'btn-selection-clear') {
+				continue;
+			}
 			var label = tipLabel(btn);
 			if (label) {
 				btn.setAttribute('data-kloxo-tip', label);
 				btn.setAttribute('aria-label', label);
 				btn.removeAttribute('title');
 			}
-			if (btn.closest('.selection-actions') && btn.id !== 'btn-selection-clear' && !btn.querySelector('.kloxo-fa')) {
-				var action = (btn.id || '').replace('btn-batch-', '').replace('btn-', '');
-				var lab = document.createElement('span');
-				lab.className = 'kloxo-tip-lab';
-				lab.textContent = label || action;
-				btn.textContent = '';
-				btn.insertAdjacentHTML('afterbegin', menuSvg(action === 'delete' ? 'delete' : action));
-				btn.appendChild(lab);
+			var kind = toolbarKind(btn);
+			if (!kind) {
+				continue;
 			}
+			if (toolbarPainted(btn, kind)) {
+				continue;
+			}
+			var keep = keepToolbarLabels(btn);
+			var lab = document.createElement('span');
+			lab.className = 'kloxo-tip-lab';
+			lab.textContent = label || kind;
+			btn.setAttribute('data-kloxo-stroke', kind);
+			btn.textContent = '';
+			btn.insertAdjacentHTML('afterbegin', strokeSvg(kind));
+			btn.appendChild(lab);
+			restoreToolbarLabels(btn, keep, label || kind);
 		}
 	}
 
@@ -2991,7 +3149,7 @@
 		if (!node || !node.closest) {
 			return null;
 		}
-		return node.closest('.pathbar-actions .button, .row-menu .row-menu-item');
+		return node.closest('.pathbar-actions .button, #kloxo-item-actions .button, .row-menu .row-menu-item');
 	}
 
 	function paintChoice(btn) {
@@ -3845,7 +4003,7 @@
 		var treeW = tree && !tree.classList.contains('hidden') ? Math.round(tree.getBoundingClientRect().width) : 0;
 		var avail = body ? Math.max(0, body.clientWidth - treeW) : table.clientWidth;
 		setWidthStyle(table, avail + 'px');
-		var selectW = lockEdge('.col-select', 44);
+		var selectW = 0;
 		var actionsW = 0;
 		var budget = Math.max(0, avail - selectW - actionsW);
 		var keys = ['size', 'time', 'owner', 'perm'];
@@ -4214,9 +4372,9 @@
 })();
 
 /*
- * A click on the row or the name shows the file or folder details.
+ * View opens the file or folder details for the selected row.
  * A double-click opens a folder and downloads a file.
- * Open in that panel does the same. The checkbox, the Actions button and .. keep their own clicks.
+ * Open in that panel does the same. The Actions button and .. keep their own clicks.
  */
 (function () {
 	var gen = 0;
@@ -4608,45 +4766,30 @@
 		}).catch(function () {});
 	}
 
-	document.addEventListener('click', function (ev) {
-		if (allowOpen || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) {
-			return;
-		}
-		var target = ev.target && ev.target.closest ? ev.target : null;
-		if (!target) {
-			return;
-		}
-		var row = target.closest('.file-table tbody tr');
-		if (!row || row.classList.contains('is-back') || row.classList.contains('kloxo-undo-row') || row.hidden) {
-			return;
-		}
-		if (target.closest('.row-check, .col-select, .col-actions, .row-menu, button, input')) {
-			return;
-		}
-		if (target.closest('a') && !target.closest('.file-name')) {
-			return;
-		}
-		var sel = window.getSelection && window.getSelection();
-		if (sel && !sel.isCollapsed && String(sel).length > 0) {
-			return;
-		}
-		ev.preventDefault();
-		ev.stopPropagation();
-		if (infoRow === row && infoTimer) {
-			cancelPendingInfo();
-			return;
-		}
+	document.addEventListener('kloxo-fm-view', function (ev) {
 		cancelPendingInfo();
-		infoRow = row;
-		infoTimer = window.setTimeout(function () {
-			infoTimer = 0;
-			var next = infoRow;
-			infoRow = null;
-			if (next) {
-				openInfo(next);
+		var path = ev.detail && ev.detail.path ? String(ev.detail.path) : '';
+		var row = null;
+		if (path) {
+			var boxes = document.querySelectorAll('.file-table .row-check');
+			var i;
+			for (i = 0; i < boxes.length; i++) {
+				if ((boxes[i].getAttribute('data-path') || '') === path) {
+					row = boxes[i].closest('tr');
+					break;
+				}
 			}
-		}, 400);
-	}, true);
+		}
+		if (!row) {
+			var on = document.querySelectorAll('.file-table tbody tr.kloxo-row-on');
+			if (on.length === 1) {
+				row = on[0];
+			}
+		}
+		if (row && row.classList.contains('kloxo-row-on')) {
+			openInfo(row);
+		}
+	});
 
 	document.addEventListener('dblclick', function (ev) {
 		cancelPendingInfo();
@@ -4685,3 +4828,355 @@
 		}
 	} catch (e) {}
 })();
+
+/*
+ * A click selects the row. Holding the button and moving across rows selects
+ * that range. The first column has no checkbox. Toolbar actions follow the
+ * selection. View opens the details panel for one selected row.
+ */
+(function () {
+	var drag = null;
+	var dragged = false;
+	var painting = false;
+	var textExt = ['.txt', '.css', '.js', '.ts', '.html', '.htm', '.json', '.md', '.php', '.xml', '.yml', '.yaml', '.conf', '.ini', '.cfg', '.sh', '.bash', '.py', '.pl', '.cgi', '.sql', '.log', '.csv', '.env', '.htaccess', '.cnf', '.service'];
+	var imageExt = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.avif', '.svg', '.ico', '.heic', '.tif', '.tiff'];
+
+	function itemRows() {
+		var body = document.querySelector('.file-table tbody');
+		if (!body) {
+			return [];
+		}
+		return Array.prototype.filter.call(body.querySelectorAll('tr'), function (row) {
+			return !row.classList.contains('is-back') && !row.classList.contains('kloxo-undo-row') && !row.hidden && !row.classList.contains('kloxo-page-off');
+		});
+	}
+
+	function rowBox(row) {
+		return row ? row.querySelector('.row-check') : null;
+	}
+
+	function rowPath(row) {
+		var box = rowBox(row);
+		return box ? (box.getAttribute('data-path') || '') : '';
+	}
+
+	function setBox(box, on) {
+		if (!box || box.disabled || box.checked === !!on) {
+			return;
+		}
+		box.checked = !!on;
+		box.dispatchEvent(new Event('input', { bubbles: true }));
+		box.dispatchEvent(new Event('change', { bubbles: true }));
+	}
+
+	function paintRows() {
+		var rows = document.querySelectorAll('.file-table tbody tr');
+		var i;
+		for (i = 0; i < rows.length; i++) {
+			var box = rowBox(rows[i]);
+			rows[i].classList.toggle('kloxo-row-on', !!(box && box.checked));
+		}
+	}
+
+	function selectedRows() {
+		return itemRows().filter(function (row) {
+			var box = rowBox(row);
+			return !!(box && box.checked);
+		});
+	}
+
+	function selectOnly(row) {
+		itemRows().forEach(function (item) {
+			setBox(rowBox(item), item === row);
+		});
+		paintRows();
+		syncActions();
+	}
+
+	function selectRange(from, to) {
+		var rows = itemRows();
+		var a = rows.indexOf(from);
+		var b = rows.indexOf(to);
+		if (a < 0 || b < 0) {
+			return;
+		}
+		var start = Math.min(a, b);
+		var end = Math.max(a, b);
+		rows.forEach(function (row, i) {
+			setBox(rowBox(row), i >= start && i <= end);
+		});
+		paintRows();
+		syncActions();
+	}
+
+	function clearRows() {
+		itemRows().forEach(function (row) {
+			setBox(rowBox(row), false);
+		});
+		paintRows();
+		syncActions();
+	}
+
+	function fileName(row) {
+		var name = row.querySelector('.file-name span:last-child');
+		return name ? String(name.textContent || '').replace(/\s+/g, ' ').trim() : '';
+	}
+
+	function isDir(row) {
+		var link = row.querySelector('.file-name');
+		return !!(link && link.classList.contains('is-dir'));
+	}
+
+	function extOf(name) {
+		var dot = String(name || '').lastIndexOf('.');
+		return dot < 0 ? '' : name.slice(dot).toLowerCase();
+	}
+
+	function isTextRow(row) {
+		if (!row || isDir(row)) {
+			return false;
+		}
+		var ext = extOf(fileName(row));
+		return ext !== '' && imageExt.indexOf(ext) === -1 && textExt.indexOf(ext) !== -1;
+	}
+
+	function isZipRow(row) {
+		var ext = extOf(fileName(row));
+		return ext === '.zip';
+	}
+
+	function clickNative(id) {
+		window.setTimeout(function () {
+			var btn = document.getElementById(id);
+			if (btn) {
+				btn.click();
+			}
+		}, 0);
+	}
+
+	function run(action) {
+		var rows = selectedRows();
+		if (!rows.length) {
+			return;
+		}
+		if (action === 'view') {
+			if (rows.length === 1) {
+				document.dispatchEvent(new CustomEvent('kloxo-fm-view', { detail: { path: rowPath(rows[0]) } }));
+			}
+			return;
+		}
+		if (rows.length !== 1 && (action === 'rename' || action === 'permissions' || action === 'ownership' || action === 'edit')) {
+			return;
+		}
+		if (action === 'rename' || action === 'permissions' || action === 'ownership' || action === 'edit' || (action === 'download' && rows.length === 1)) {
+			document.dispatchEvent(new CustomEvent('kloxo-fm-run', { detail: { action: action, path: rowPath(rows[0]) } }));
+			return;
+		}
+		if (action === 'copy') {
+			clickNative('btn-batch-copy');
+		} else if (action === 'move') {
+			clickNative('btn-batch-move');
+		} else if (action === 'delete') {
+			clickNative('btn-batch-delete');
+		} else if (action === 'zip') {
+			clickNative('btn-zip');
+		} else if (action === 'unzip') {
+			clickNative('btn-unzip');
+		} else if (action === 'download') {
+			clickNative('btn-batch-download');
+		}
+	}
+
+	function actionButton(action, label) {
+		var btn = document.createElement('button');
+		btn.type = 'button';
+		btn.className = 'button';
+		btn.id = 'btn-kloxo-' + action;
+		btn.setAttribute('data-kloxo-tip', label);
+		btn.setAttribute('aria-label', label);
+		btn.disabled = true;
+		btn.addEventListener('click', function (ev) {
+			ev.preventDefault();
+			ev.stopPropagation();
+			if (!btn.disabled) {
+				run(action);
+			}
+		});
+		return btn;
+	}
+
+	function ensureActions() {
+		var host = document.querySelector('.pathbar-actions');
+		if (!host || document.getElementById('kloxo-item-actions')) {
+			return;
+		}
+		var wrap = document.createElement('div');
+		wrap.id = 'kloxo-item-actions';
+		wrap.className = 'selection-actions';
+		[
+			['view', 'View'],
+			['edit', 'Edit'],
+			['rename', 'Rename'],
+			['download', 'Download'],
+			['copy', 'Copy'],
+			['move', 'Move'],
+			['zip', 'Zip'],
+			['unzip', 'Unzip'],
+			['permissions', 'Permissions'],
+			['ownership', 'Ownership'],
+			['delete', 'Delete']
+		].forEach(function (pair) {
+			wrap.appendChild(actionButton(pair[0], pair[1]));
+		});
+		host.appendChild(wrap);
+	}
+
+	function setOff(action, off) {
+		var btn = document.getElementById('btn-kloxo-' + action);
+		if (btn) {
+			btn.disabled = !!off;
+		}
+	}
+
+	function syncActions() {
+		ensureActions();
+		var rows = selectedRows();
+		var one = rows.length === 1 ? rows[0] : null;
+		var many = rows.length > 0;
+		setOff('view', !one);
+		setOff('edit', !(one && isTextRow(one)));
+		setOff('rename', !one);
+		setOff('download', !many);
+		setOff('copy', !many);
+		setOff('move', !many);
+		setOff('zip', !many);
+		setOff('unzip', !(one && isZipRow(one)));
+		setOff('permissions', !one);
+		setOff('ownership', !one);
+		setOff('delete', !many);
+		var unzip = document.getElementById('btn-kloxo-unzip');
+		if (unzip) {
+			unzip.hidden = !(one && isZipRow(one));
+		}
+		paintRows();
+	}
+
+	function rowFromEvent(ev) {
+		var target = ev.target && ev.target.closest ? ev.target : null;
+		if (!target) {
+			return null;
+		}
+		var row = target.closest('.file-table tbody tr');
+		if (!row || row.classList.contains('is-back') || row.classList.contains('kloxo-undo-row') || row.hidden || row.classList.contains('kloxo-page-off')) {
+			return null;
+		}
+		if (target.closest('.row-menu, button, input, .col-actions')) {
+			return null;
+		}
+		return row;
+	}
+
+	document.addEventListener('mousedown', function (ev) {
+		if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) {
+			return;
+		}
+		var row = rowFromEvent(ev);
+		if (!row) {
+			drag = null;
+			return;
+		}
+		dragged = false;
+		drag = { anchor: row, last: row };
+		ev.preventDefault();
+	}, true);
+
+	document.addEventListener('mousemove', function (ev) {
+		if (!drag || !(ev.buttons & 1)) {
+			return;
+		}
+		var node = document.elementFromPoint(ev.clientX, ev.clientY);
+		var row = node && node.closest ? node.closest('.file-table tbody tr') : null;
+		if (!row || row === drag.last || row.classList.contains('is-back') || row.classList.contains('kloxo-undo-row') || row.hidden || row.classList.contains('kloxo-page-off')) {
+			return;
+		}
+		dragged = true;
+		drag.last = row;
+		selectRange(drag.anchor, row);
+	}, true);
+
+	document.addEventListener('mouseup', function () {
+		drag = null;
+	}, true);
+
+	document.addEventListener('click', function (ev) {
+		if (ev.button !== 0) {
+			return;
+		}
+		var target = ev.target && ev.target.closest ? ev.target : null;
+		if (!target) {
+			return;
+		}
+		if (dragged) {
+			dragged = false;
+			ev.preventDefault();
+			ev.stopPropagation();
+			return;
+		}
+		var row = rowFromEvent(ev);
+		if (!row) {
+			if (target.closest('.file-table, .file-area') && !target.closest('.row-menu, button, input, a, .kloxo-fg-pager')) {
+				clearRows();
+			}
+			return;
+		}
+		if (target.closest('a') && !target.closest('.file-name')) {
+			return;
+		}
+		ev.preventDefault();
+		ev.stopPropagation();
+		if (ev.metaKey || ev.ctrlKey) {
+			var box = rowBox(row);
+			setBox(box, !(box && box.checked));
+			paintRows();
+			syncActions();
+			return;
+		}
+		selectOnly(row);
+	}, true);
+
+	document.addEventListener('contextmenu', function (ev) {
+		var row = rowFromEvent(ev);
+		if (!row) {
+			return;
+		}
+		var box = rowBox(row);
+		if (!(box && box.checked)) {
+			selectOnly(row);
+		}
+	}, true);
+
+	document.addEventListener('change', function (ev) {
+		if (ev.target && ev.target.classList && ev.target.classList.contains('row-check')) {
+			window.setTimeout(syncActions, 0);
+		}
+	});
+
+	function watch() {
+		if (painting) {
+			return;
+		}
+		painting = true;
+		ensureActions();
+		syncActions();
+		painting = false;
+	}
+
+	var observer = new MutationObserver(watch);
+	observer.observe(document.documentElement, { childList: true, subtree: true });
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', watch);
+	} else {
+		watch();
+	}
+})();
+
