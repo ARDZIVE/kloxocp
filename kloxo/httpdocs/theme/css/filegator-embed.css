@@ -823,64 +823,16 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 	justify-content: center;
 }
 
+/* Hover names come from the parent Atlas tip. A ::after label on these
+   buttons showed the same name a second time. */
 .pathbar-actions > #btn-upload::after,
 .pathbar-actions > #btn-tree::after,
 .pathbar-actions > #btn-refresh::after,
 .pathbar-actions > .kloxo-gator-new::after,
 .pathbar-actions > .kloxo-gator-cmd::after,
 .pathbar-actions > .kloxo-gator-trash::after {
-	position: absolute;
-	left: 50%;
-	top: calc(100% + 8px);
-	z-index: 20;
-	padding: 6px 10px;
-	border-radius: 8px;
-	background: var(--kloxo-tip-bg);
-	color: var(--kloxo-tip-ink);
-	font: 600 12.5px/1.35 Inter, ui-sans-serif, system-ui, sans-serif;
-	white-space: nowrap;
-	pointer-events: none;
-	opacity: 0;
-	transform: translate(-50%, 3px);
-	transition: opacity .12s ease, transform .12s ease;
-	box-shadow: 0 8px 24px -8px rgb(0 0 0 / .45);
-}
-
-.pathbar-actions > #btn-upload::after { content: "Upload"; }
-.pathbar-actions > .kloxo-gator-new[data-new="folder"]::after { content: "New folder"; }
-.pathbar-actions > .kloxo-gator-new[data-new="file"]::after { content: "New file"; }
-.pathbar-actions > #btn-tree::after { content: "Folder tree"; }
-.pathbar-actions > #btn-refresh::after { content: "Refresh"; }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="edit"]::after { content: "Edit"; }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="view"]::after { content: "View"; }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="download"]::after { content: "Download"; }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="copy"]::after { content: "Copy"; }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="cut"]::after { content: "Cut"; }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="paste"]::after { content: "Paste"; }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="move"]::after { content: "Move"; }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="rename"]::after { content: "Rename"; }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="zip"]::after { content: "Zip"; }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="unzip"]::after { content: "Unzip"; }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="chmod"]::after { content: "Mode"; }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="own"]::after { content: "Ownership"; }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="size"]::after { content: "Calculate size"; }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="delete"]::after { content: "Delete"; }
-.pathbar-actions > .kloxo-gator-trash::after { content: "Trash"; }
-
-.pathbar-actions > #btn-upload:hover::after,
-.pathbar-actions > #btn-tree:hover::after,
-.pathbar-actions > #btn-refresh:hover::after,
-.pathbar-actions > .kloxo-gator-new:hover::after,
-.pathbar-actions > .kloxo-gator-cmd:hover::after,
-.pathbar-actions > .kloxo-gator-trash:hover::after,
-.pathbar-actions > #btn-upload:focus-visible::after,
-.pathbar-actions > #btn-tree:focus-visible::after,
-.pathbar-actions > #btn-refresh:focus-visible::after,
-.pathbar-actions > .kloxo-gator-new:focus-visible::after,
-.pathbar-actions > .kloxo-gator-cmd:focus-visible::after,
-.pathbar-actions > .kloxo-gator-trash:focus-visible::after {
-	opacity: 1;
-	transform: translate(-50%, 0);
+	content: none !important;
+	display: none !important;
 }
 
 #btn-new,

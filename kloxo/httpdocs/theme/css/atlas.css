@@ -29,6 +29,8 @@
 	--ok-soft: rgb(23 178 106 / .12); --warn-soft: rgb(245 165 36 / .16); --bad-soft: rgb(240 68 56 / .12);
 	--shadow: 0 1px 2px rgb(13 22 38 / .05), 0 14px 30px -16px rgb(13 22 38 / .2);
 	--glass: rgb(255 255 255 / .8);
+	--tip-glass: rgb(255 255 255 / .58); --tip-glass-ink: #0d1626; --tip-glass-line: rgb(255 255 255 / .74);
+	--tip-glass-shadow: 0 10px 28px rgb(13 22 38 / .18), inset 0 1px 0 rgb(255 255 255 / .82), inset 0 -1px 0 rgb(13 22 38 / .06);
 	--toast-bg: #0d1626; --toast-ink: #f3f6ff;
 	--tile-bg: #ffffff;
 	--btn-primary: #5b5f97; --btn-primary-hover: #4a4d7d; --btn-primary-active: #3e4169; --btn-primary-tint: #ecedf5; --btn-primary-ink: #ffffff;
@@ -52,6 +54,8 @@
 		--ok-soft: rgb(59 224 143 / .14); --warn-soft: rgb(255 191 71 / .16); --bad-soft: rgb(255 107 96 / .16);
 		--shadow: 0 1px 2px rgb(0 0 0 / .4), 0 14px 30px -16px rgb(0 0 0 / .7);
 		--glass: rgb(15 22 36 / .78);
+		--tip-glass: rgb(18 24 38 / .5); --tip-glass-ink: #f3f6ff; --tip-glass-line: rgb(255 255 255 / .24);
+		--tip-glass-shadow: 0 12px 32px rgb(0 0 0 / .42), inset 0 1px 0 rgb(255 255 255 / .18), inset 0 -1px 0 rgb(0 0 0 / .22);
 		--toast-bg: #e8edf7; --toast-ink: #0d1626;
 		--tile-bg: rgb(255 255 255 / .9);
 		--btn-primary: #6d71b5; --btn-primary-hover: #7a7ec4; --btn-primary-active: #5e62a2; --btn-primary-tint: rgb(124 128 194 / .16); --btn-primary-ink: #ffffff;
@@ -72,6 +76,8 @@
 	--ok-soft: rgb(59 224 143 / .14); --warn-soft: rgb(255 191 71 / .16); --bad-soft: rgb(255 107 96 / .16);
 	--shadow: 0 1px 2px rgb(0 0 0 / .4), 0 14px 30px -16px rgb(0 0 0 / .7);
 	--glass: rgb(15 22 36 / .78);
+	--tip-glass: rgb(18 24 38 / .5); --tip-glass-ink: #f3f6ff; --tip-glass-line: rgb(255 255 255 / .24);
+	--tip-glass-shadow: 0 12px 32px rgb(0 0 0 / .42), inset 0 1px 0 rgb(255 255 255 / .18), inset 0 -1px 0 rgb(0 0 0 / .22);
 	--toast-bg: #e8edf7; --toast-ink: #0d1626;
 	--tile-bg: rgb(255 255 255 / .9);
 	--btn-primary: #6d71b5; --btn-primary-hover: #7a7ec4; --btn-primary-active: #5e62a2; --btn-primary-tint: rgb(124 128 194 / .16); --btn-primary-ink: #ffffff;
@@ -1070,25 +1076,28 @@ body.atlas td.collist a.insidelist:has(> .kloxo-ri) { display: flex; align-items
 body.atlas td.collist a.insidelist:has(> .kloxo-ri):hover { background: color-mix(in srgb, var(--btn-primary) 9%, transparent); }
 body.atlas td.collist a.insidelist:has(> .kloxo-ri):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-/* Action-name popover for list-row icons and top-bar / File Manager icons (atlas.js initTips). */
+/* Action-name popover for list-row icons and top-bar / File Manager icons (atlas.js initTips).
+   Liquid glass: translucent fill, blur, and a bright inner edge. */
 body.atlas .at-tip, .at-tip {
 	position: fixed; z-index: 2147483000; left: 0; top: 0; max-width: min(280px, calc(100vw - 12px));
-	padding: 5px 9px; border: 1px solid color-mix(in srgb, var(--toast-ink) 14%, transparent); border-radius: 9px;
-	background: var(--toast-bg); color: var(--toast-ink); font-family: var(--font) !important; font-size: 12px !important; font-weight: 600 !important; line-height: 1.35; letter-spacing: 0; text-transform: none;
-	white-space: normal; pointer-events: none; box-shadow: var(--shadow);
+	padding: 6px 11px; border: 1px solid var(--tip-glass-line); border-radius: 12px;
+	background: var(--tip-glass); color: var(--tip-glass-ink);
+	-webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
+	font-family: var(--font) !important; font-size: 12px !important; font-weight: 600 !important; line-height: 1.35; letter-spacing: 0; text-transform: none;
+	white-space: normal; pointer-events: none; box-shadow: var(--tip-glass-shadow);
 	opacity: 0; transform: translateY(3px); transition: opacity .12s ease, transform .12s ease;
 }
 body.atlas .at-tip.on, .at-tip.on { opacity: 1; transform: none; }
 .at-tip::after {
 	content: ""; position: absolute; left: var(--at-tip-x, 50%); bottom: -4px; width: 8px; height: 8px; margin-left: -4px;
-	background: inherit; border-right: 1px solid color-mix(in srgb, var(--toast-ink) 14%, transparent);
-	border-bottom: 1px solid color-mix(in srgb, var(--toast-ink) 14%, transparent);
+	background: var(--tip-glass); border-right: 1px solid var(--tip-glass-line);
+	border-bottom: 1px solid var(--tip-glass-line);
 	transform: rotate(45deg); border-radius: 0 0 2px 0;
 }
 .at-tip.below::after {
 	bottom: auto; top: -4px; border-right: 0; border-bottom: 0;
-	border-left: 1px solid color-mix(in srgb, var(--toast-ink) 14%, transparent);
-	border-top: 1px solid color-mix(in srgb, var(--toast-ink) 14%, transparent);
+	border-left: 1px solid var(--tip-glass-line);
+	border-top: 1px solid var(--tip-glass-line);
 	border-radius: 2px 0 0 0;
 }
 
