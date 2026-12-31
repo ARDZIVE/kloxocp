@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123107",
+        "date": "2026-12-31",
+        "items": [
+            {
+                "subject": "Files: refine File Manager trash handling, item counting, and confirm button styling",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123106",
         "date": "2026-12-31",
         "items": [

@@ -275,7 +275,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123106**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123107**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -409,7 +409,9 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     the trash permanently deletes them. Cancel leaves them in place. Delete
     on the toolbar is a red can. A green can on the toolbar opens the trash so
     the items can be restored or deleted permanently. Restore and Confirm on
-    permanent delete close that modal. Checked on the sandbox localhost File Manager
+    permanent delete close that modal. The Items chip and the Selected
+    count skip the hidden `.trash` folder, so Home matches the visible
+    listing. Checked on the sandbox localhost File Manager
     (Confirm to trash, Cancel, Skip the trash, row-menu Delete, toolbar
     Trash, Restore, permanent delete, phone 390 px) and the Atlas fallback
     Trash viewer on aklorcom. Atlas delete confirm was not run because
@@ -431,6 +433,8 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Ownership, View and Edit cards are narrower with tighter padding.
     Every File Manager modal uses the same dark top bar as Upload,
     including Rename, Mode, Move, New folder, New file and Search.
+    The Trash Confirm button uses the same primary style as Rename
+    and the other File Manager modal actions.
     Checked on the sandbox localhost File Manager (Rename, Mode, Move,
     Upload, Trash, Ownership, View, Edit and Search on desktop; Rename
     and Upload at 390 px). Live Ubuntu UNVERIFIED. Search itself was
@@ -1154,7 +1158,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026123106 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026123107 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1924,7 +1928,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123106**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123107**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

@@ -1259,13 +1259,25 @@
 		}
 		return crumbs;
 	}
-	function gatorCount(frameDoc) {
-		var rows = frameDoc.querySelectorAll('.file-table tbody tr');
-		var n = 0;
-		Array.prototype.forEach.call(rows, function (row) {
-			if (!row.classList.contains('is-back') && !row.classList.contains('kloxo-undo-row')) { n++; }
+	function gatorVisibleRows(frameDoc) {
+		return Array.prototype.filter.call(frameDoc.querySelectorAll('.file-table tbody tr'), function (row) {
+			if (row.hidden || row.classList.contains('is-back') || row.classList.contains('kloxo-undo-row')) { return false; }
+			return gatorEntryName(row) !== '.trash';
 		});
-		return n;
+	}
+	function gatorCount(frameDoc) {
+		return gatorVisibleRows(frameDoc).length;
+	}
+	function paintGatorListingCount(frameDoc) {
+		var el = frameDoc.querySelector('.listing-count');
+		if (!el) { return; }
+		var rows = gatorVisibleRows(frameDoc);
+		var picked = rows.filter(function (row) {
+			var box = row.querySelector('input[type="checkbox"]');
+			return !!(box && box.checked);
+		}).length;
+		var text = 'Selected: ' + picked + ' of ' + rows.length;
+		if (el.textContent !== text) { el.textContent = text; }
 	}
 	function cleanFolderPath(path) {
 		path = String(path || '');
@@ -3666,6 +3678,7 @@
 			bindGatorRowSelect(frameDoc);
 			bindGatorMenuDismiss(frameDoc);
 			bindGatorTrash(frameDoc);
+			paintGatorListingCount(frameDoc);
 			bindGatorPlainEdit(frameDoc);
 			paintGatorToolbarOrder(frameDoc);
 			bindGatorFolderUpload(frameDoc);

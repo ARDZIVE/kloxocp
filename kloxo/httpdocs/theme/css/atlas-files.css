@@ -767,9 +767,18 @@ body.atlas .kloxo-trash-body { padding: 10px 12px 8px; font: 500 13px/1.4 var(--
 body.atlas .kloxo-trash-path, body.atlas .kloxo-trash-item { display: block; margin: 3px 0; word-break: break-all; }
 body.atlas .kloxo-trash-skip { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 body.atlas .kloxo-trash-foot { display: flex; justify-content: flex-end; gap: 6px; padding: 8px 12px; background: var(--surface-2); }
-body.atlas .kloxo-trash-foot button {
-	min-height: 28px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 6px;
-	background: var(--surface); color: var(--ink); font: 650 12px/1 var(--font);
+body.atlas .kloxo-trash-modal .kloxo-trash-foot button {
+	min-height: 28px !important; padding: 0 10px !important; border: 1px solid var(--line-2) !important; border-radius: 6px !important;
+	background: var(--surface) !important; color: var(--ink) !important; font: 500 12.5px/1 var(--font) !important;
+}
+body.atlas .kloxo-trash-modal .kloxo-trash-foot button:hover {
+	background: var(--btn-ghost-hover) !important; border-color: var(--line-2) !important;
+}
+body.atlas .kloxo-trash-modal .kloxo-trash-foot button.kloxo-trash-confirm {
+	background: var(--btn-primary) !important; color: #fff !important; border-color: var(--btn-primary) !important;
+}
+body.atlas .kloxo-trash-modal .kloxo-trash-foot button.kloxo-trash-confirm:hover {
+	background: var(--btn-primary-hover) !important; border-color: var(--btn-primary-hover) !important; color: #fff !important;
 }
 body.atlas .kloxo-own-modal {
 	position: fixed; inset: 0; z-index: 140; display: flex; align-items: center; justify-content: center;
@@ -879,6 +888,7 @@ body.atlas .kloxo-upload-foot button {
 @media (max-width: 767px) {
 	body.atlas .kloxo-upload-pick { min-height: 36px; }
 	body.atlas .kloxo-own-field select { min-height: 36px; }
+	body.atlas .kloxo-trash-modal .kloxo-trash-foot button { min-height: 36px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
 	body.atlas .fm-prog-bar i { animation: none; width: 40%; }

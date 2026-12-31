@@ -1490,12 +1490,17 @@ a.file-name[data-kloxo-kind="video"] .file-icon { -webkit-mask-image: url("/them
 }
 .kloxo-trash-foot button {
 	min-height: 28px;
-	padding: 0 12px;
+	padding: 0 10px;
 	border: 1px solid var(--kloxo-line-2);
 	border-radius: 6px;
 	background: var(--kloxo-surface);
 	color: var(--kloxo-ink);
-	font: 650 12px/1 Inter, ui-sans-serif, system-ui, sans-serif;
+	font: 500 12.5px/1 Inter, ui-sans-serif, system-ui, sans-serif;
+}
+.kloxo-trash-confirm {
+	background: var(--kloxo-btn);
+	color: #fff;
+	border-color: var(--kloxo-btn);
 }
 
 .upload-panel-head {
