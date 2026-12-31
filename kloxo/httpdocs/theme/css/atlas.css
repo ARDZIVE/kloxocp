@@ -1078,7 +1078,7 @@ body.atlas .at-tip, .at-tip {
 	white-space: normal; pointer-events: none; box-shadow: var(--shadow);
 	opacity: 0; transform: translateY(3px); transition: opacity .12s ease, transform .12s ease;
 }
-.at-tip.on { opacity: 1; transform: none; }
+body.atlas .at-tip.on, .at-tip.on { opacity: 1; transform: none; }
 .at-tip::after {
 	content: ""; position: absolute; left: var(--at-tip-x, 50%); bottom: -4px; width: 8px; height: 8px; margin-left: -4px;
 	background: inherit; border-right: 1px solid color-mix(in srgb, var(--toast-ink) 14%, transparent);

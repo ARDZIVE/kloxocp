@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123110",
+        "date": "2026-12-31",
+        "items": [
+            {
+                "subject": "UI/UX: support aria-label in Atlas tooltips and fix tooltip visibility rule",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123109",
         "date": "2026-12-31",
         "items": [

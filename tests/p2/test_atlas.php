@@ -230,14 +230,16 @@ if ($node !== '') {
 check(!str_contains($css, ':has(.div_home_page)') && str_contains($css, '.div_content:has(.div_home_right > *) {'), 'only a real dashboard (tiles in .div_home_right) drops the content card; pages with an empty Home table keep it');
 
 check(str_contains($js, 'function initTips') && str_contains($js, "td.collist a.insidelist") && str_contains($js, "try { initTips(); }")
-	&& str_contains($js, "removeAttribute('title')") && str_contains($css, '.at-tip.on') && str_contains($css, 'pointer-events: none'),
+	&& str_contains($js, "removeAttribute('title')") && str_contains($css, 'body.atlas .at-tip.on') && str_contains($css, 'pointer-events: none'),
 	'list-row icons get an instant Atlas action-name popover (title moved to data-at-tip, fallback from the link action)');
 check(str_contains($js, "n.closest('.at-ib')") && str_contains($js, 'function bindFrameTips') && str_contains($js, 'bindFrameTips: bindFrameTips')
 	&& str_contains($css, 'background: var(--toast-bg)') && str_contains($css, 'font-size: 12px !important; font-weight: 600 !important'),
 	'top-bar and File Manager icon labels use the Atlas tooltip in the panel toast colours');
 check(str_contains($js, 'function tipAdopt') && str_contains($js, "querySelectorAll('[title]')")
-	&& str_contains($js, "n.closest('[data-at-tip], [title]')") && str_contains($js, "attributeFilter: ['title']"),
-	'every native title is moved to the Atlas tooltip');
+	&& str_contains($js, "n.closest('[data-at-tip], [title], button[aria-label], a[aria-label], [role=\"button\"][aria-label]')")
+	&& str_contains($js, "attributeFilter: ['title', 'aria-label']") && str_contains($js, 'function tipAdoptAriaNode')
+	&& str_contains($css, 'body.atlas .at-tip.on'),
+	'hover shows data-at-tip or aria-label in a visible Atlas tooltip');
 
 $crumbSrc = (string) @file_get_contents($doc . '/lib/html/objectactionlib.php');
 $coreSrc = (string) @file_get_contents($doc . '/theme/coredisplaylib.php');

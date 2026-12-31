@@ -2486,11 +2486,18 @@
 		n.removeAttribute('title');
 		if (v) { n.setAttribute('data-at-tip', v); }
 	}
+	function tipAdoptAriaNode(n) {
+		if (tipSkip(n) || n.getAttribute('data-at-tip')) { return; }
+		if (!n.matches || !n.matches('button[aria-label], a[aria-label], [role="button"][aria-label]')) { return; }
+		var v = (n.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+		if (v) { n.setAttribute('data-at-tip', v); }
+	}
 	function tipAdopt(scope) {
 		if (!scope) { return; }
-		if (scope.nodeType === 1) { tipAdoptNode(scope); }
+		if (scope.nodeType === 1) { tipAdoptNode(scope); tipAdoptAriaNode(scope); }
 		var rootNode = scope.querySelectorAll ? scope : doc;
 		Array.prototype.forEach.call(rootNode.querySelectorAll('[title]'), tipAdoptNode);
+		Array.prototype.forEach.call(rootNode.querySelectorAll('button[aria-label], a[aria-label], [role="button"][aria-label]'), tipAdoptAriaNode);
 	}
 	function tipWatch(scopeDoc) {
 		var d = scopeDoc || doc;
@@ -2500,6 +2507,7 @@
 		var mo = new MutationObserver(function (recs) {
 			recs.forEach(function (r) {
 				if (r.type === 'attributes' && r.attributeName === 'title') { tipAdoptNode(r.target); }
+				if (r.type === 'attributes' && r.attributeName === 'aria-label') { tipAdoptAriaNode(r.target); }
 				if (r.addedNodes) {
 					Array.prototype.forEach.call(r.addedNodes, function (n) {
 						if (n.nodeType === 1) { tipAdopt(n); }
@@ -2507,7 +2515,7 @@
 				}
 			});
 		});
-		mo.observe(d.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['title'] });
+		mo.observe(d.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['title', 'aria-label'] });
 	}
 	function tipText(a) {
 		tipAdoptNode(a);
@@ -2573,7 +2581,7 @@
 	function tipTarget(n) {
 		if (!n || !n.closest) { return null; }
 		if (n.closest('.at-dk')) { return null; }
-		var hit = n.closest('[data-at-tip], [title]');
+		var hit = n.closest('[data-at-tip], [title], button[aria-label], a[aria-label], [role="button"][aria-label]');
 		if (hit && !tipSkip(hit)) { return hit; }
 		return n.closest('td.collist a.insidelist') || n.closest('.fm-tool-wrap') || n.closest('.fm-menu [data-at-tip]') || n.closest('.at-ib');
 	}
