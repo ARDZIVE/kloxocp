@@ -2478,7 +2478,8 @@
 		if (!n || n.nodeType !== 1) { return true; }
 		var tag = n.tagName;
 		if (tag === 'OPTION' || tag === 'OPTGROUP' || tag === 'HTML' || tag === 'BODY' || tag === 'SCRIPT' || tag === 'STYLE') { return true; }
-		return !!(n.closest && n.closest('.at-dk'));
+		if (n.closest && n.closest('.at-dk')) { return true; }
+		return !!(n.closest && n.closest('.at-dash .tool, .at-pinchip, .div_container_icons'));
 	}
 	function tipAdoptNode(n) {
 		if (tipSkip(n) || !n.hasAttribute('title')) { return; }

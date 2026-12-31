@@ -377,11 +377,6 @@ body.atlas .div_container > a { display: block; text-decoration: none !important
 body.atlas .div_container_icons {
 	display: flex; align-items: center; gap: 10px; width: auto !important; height: auto !important; min-height: 52px; margin: 0 !important; padding: 8px 12px 8px 8px !important;
 	border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2) !important; cursor: pointer; text-align: left;
-	transition: transform .16s, background .16s, border-color .16s, box-shadow .16s;
-}
-body.atlas .div_container_icons:hover {
-	transform: translateY(-2px); border-color: color-mix(in srgb, var(--t, var(--accent)) 55%, var(--line));
-	background: color-mix(in srgb, var(--t, var(--accent)) 8%, var(--surface)) !important; box-shadow: 0 14px 24px -16px var(--t, var(--accent));
 }
 body.atlas .div_container_icons:active { transform: translateY(-1px); }
 body.atlas .div_icons_image {

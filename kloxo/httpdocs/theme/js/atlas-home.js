@@ -444,13 +444,13 @@
 	function toolEl(it, q) {
 		var hit;
 		if (it.form) {
-			hit = '<button type="button" class="tool" data-atform="' + A.esc(it.form) + '" title="' + A.esc(it.label) + '">' +
+			hit = '<button type="button" class="tool" data-atform="' + A.esc(it.form) + '">' +
 				'<span class="tool-ic">' + toolIcon(it.label, it.glyph) + '</span><span class="tool-l">' + hl(it.label, q) + '</span></button>';
 		} else {
 			var a = it.a.cloneNode(false);
 			a.removeAttribute('style'); a.removeAttribute('id'); a.removeAttribute('onmouseover'); a.removeAttribute('onmouseout');
+			a.removeAttribute('title'); a.removeAttribute('aria-label'); a.removeAttribute('data-at-tip');
 			a.className = 'tool';
-			a.setAttribute('title', it.label);
 			a.innerHTML = '<span class="tool-ic">' + toolIcon(it.label, it.glyph) + '</span><span class="tool-l">' + hl(it.label, q) + '</span>';
 			hit = a.outerHTML;
 		}
@@ -522,12 +522,12 @@
 		var cls = 'tool' + (care ? ' tool-care' : '');
 		var hit;
 		if (it.form) {
-			hit = '<button type="button" class="' + cls + '" data-atform="' + A.esc(it.form) + '" title="' + A.esc(it.label) + '">' + inner + '</button>';
+			hit = '<button type="button" class="' + cls + '" data-atform="' + A.esc(it.form) + '">' + inner + '</button>';
 		} else {
 			var a = it.a.cloneNode(false);
 			a.removeAttribute('style'); a.removeAttribute('id'); a.removeAttribute('onmouseover'); a.removeAttribute('onmouseout');
+			a.removeAttribute('title'); a.removeAttribute('aria-label'); a.removeAttribute('data-at-tip');
 			a.className = cls;
-			a.setAttribute('title', it.label);
 			a.innerHTML = inner;
 			hit = a.outerHTML;
 		}
@@ -542,8 +542,8 @@
 		var href = p.href || (p.a ? A.realHref(p.a) : '');
 		var target = p.target === '_blank' || (p.a && p.a.getAttribute && p.a.getAttribute('target') === '_blank') ? '_blank' : '';
 		var inner = '<span class="tool-ic">' + toolIcon(p.label, '') + '</span><span class="tool-l">' + A.esc(p.label) + '</span>';
-		var hit = href ? '<a class="at-pinchip" href="' + A.esc(href) + '"' + (target ? ' target="_blank" rel="noopener noreferrer"' : '') + ' data-pinkey="' + A.esc(p.key) + '" title="' + A.esc(p.label) + '">' + inner + '</a>'
-			: '<button type="button" class="at-pinchip" data-pinkey="' + A.esc(p.key) + '" title="' + A.esc(p.label) + '">' + inner + '</button>';
+		var hit = href ? '<a class="at-pinchip" href="' + A.esc(href) + '"' + (target ? ' target="_blank" rel="noopener noreferrer"' : '') + ' data-pinkey="' + A.esc(p.key) + '">' + inner + '</a>'
+			: '<button type="button" class="at-pinchip" data-pinkey="' + A.esc(p.key) + '">' + inner + '</button>';
 		return '<div class="at-pinchip-wrap">' + hit +
 			'<button type="button" class="tool-pin on" data-pin-tool="' + A.esc(p.key) + '" aria-pressed="true" aria-label="Unpin ' + A.esc(p.label) + '">' + icon('star') + '</button></div>';
 	}

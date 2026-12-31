@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123118",
+        "date": "2026-12-31",
+        "items": [
+            {
+                "subject": "UI/UX: remove hover lift effects and title attributes on Atlas dashboard tools.",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123116",
         "date": "2026-12-31",
         "items": [
