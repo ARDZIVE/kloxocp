@@ -275,7 +275,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123105**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123106**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -375,17 +375,23 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     file; the user database stays root-only. If that config is not
     readable, the File Manager list stays on the Atlas page.
     If FileGator is not answering, the Atlas list stays.
+    The File Manager page hides the legacy list until the new UI mounts.
+    If that script never runs, the list is shown again after 2.5 seconds
+    so an update cannot leave a blank page under the Atlas header.
     The File Manager frame runs FileGator 8.2.0's own page. The proxy
     adds only `theme/css/filegator-embed.css`, which hides the FileGator
     logo and account menu, drops the path breadcrumb, and lets the listing
     use the full frame. The folder tree is the first toolbar icon and
-    Refresh is the last; the name appears on hover.
+    Refresh is the last; the name appears on hover. Refresh uses the
+    supplied circular arrow. Download sits
+    immediately to the right of Upload.
     New folder uses the panel folder icon in the folder orange #f69e00, and
     File Manager folders use that same color. New file uses the panel file
-    icon. Copy, Cut and Paste use the supplied toolbar icons. Cut keeps
-    the selection, and Paste puts those items in the open folder. The same toolbar
-    always lists every action icon: the folder tree, Upload, New folder,
-    New file, Edit, View, Download, Copy, Cut, Paste, Move, Rename, Zip,
+    icon. Copy, Cut and Paste use the supplied toolbar icons. Copy keeps
+    the selection on the clipboard, and Paste puts those items in the open
+    folder. Cut keeps the selection, and Paste then moves those items. The same toolbar
+    always lists every action icon: the folder tree, Upload, Download,
+    New folder, New file, Edit, View, Copy, Cut, Paste, Move, Rename, Zip,
     Unzip, Mode, Ownership, Calculate size, Delete, Trash and Refresh. Share stays
     on the row menu. Edit is active for a file with no extension, such as
     README, and opens an editor that can save that file. View is active for ico, gif, png, jpg, jpeg, webp and
@@ -419,7 +425,16 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     results stay on screen. Choosing a result closes the
     modal and opens that folder, or the folder that holds that file, in
     the listing; a chosen file is selected. Close, the backdrop and Esc
-    dismiss the modal and leave the listing where it is. Checked on the
+    dismiss the modal and leave the listing where it is. File Manager
+    modals stay compact: FileGator dialogs use 12px padding and shorter
+    fields, the Move tree is at most 280px tall, and the Upload, Trash,
+    Ownership, View and Edit cards are narrower with tighter padding.
+    Every File Manager modal uses the same dark top bar as Upload,
+    including Rename, Mode, Move, New folder, New file and Search.
+    Checked on the sandbox localhost File Manager (Rename, Mode, Move,
+    Upload, Trash, Ownership, View, Edit and Search on desktop; Rename
+    and Upload at 390 px). Live Ubuntu UNVERIFIED. Search itself was
+    checked on the
     sandbox localhost File Manager (desktop light, phone 390 px, no
     checkbox column, magnifying-glass icon, search field inside the
     results modal, query change, file click, folder click, Enter, Close,
@@ -1139,7 +1154,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026123105 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026123106 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1909,7 +1924,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123105**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123106**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

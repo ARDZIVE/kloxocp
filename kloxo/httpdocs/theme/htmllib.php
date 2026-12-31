@@ -5821,7 +5821,7 @@ class HtmlLib
 			$this->print_css_source($atlasClCss);
 			$this->print_css_source($atlasLmCss);
 			$this->print_css_source($atlasUpCss);
-			$this->print_css_source($atlasFmCss);
+			$this->print_css_source($atlasFmCss, true);
 			$this->print_css_source($atlasArCss);
 			$this->print_jscript_source($atlasIconsJs);
 			$this->print_jscript_source($atlasHomeJs);
@@ -5831,8 +5831,8 @@ class HtmlLib
 			$this->print_jscript_source($atlasClJs);
 			$this->print_jscript_source($atlasLmJs);
 			$this->print_jscript_source($atlasUpJs);
-			$this->print_jscript_source($atlasHtJs);
-			$this->print_jscript_source($atlasFmJs);
+			$this->print_jscript_source($atlasHtJs, true);
+			$this->print_jscript_source($atlasFmJs, true);
 			if (!function_exists('kloxo_pins_island')) {
 				require_once dirname(__DIR__) . '/lib/php/kloxo_pins.php';
 			}
@@ -5870,7 +5870,16 @@ html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block
 				try { sessionStorage.setItem(key, String(n + 1)); } catch (e) {}
 				location.reload();
 			}
-			window.addEventListener('load', function () { recover(0); });
+			function revealFileManager() {
+				var h = document.documentElement;
+				if (h.classList.contains('at-fm-page') && !h.classList.contains('at-fm') && !h.classList.contains('at-embed')) {
+					h.classList.remove('at-fm-page');
+				}
+			}
+			window.addEventListener('load', function () {
+				recover(0);
+				setTimeout(revealFileManager, 2500);
+			});
 		})();
 		</script>
 <?php

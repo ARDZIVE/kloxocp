@@ -88,7 +88,7 @@
 		if (name === 'fm-delete' || name === 'fm-trash') {
 			return '<img class="' + (cls || 'fm-ic') + '" src="/theme/img/' + name + '.svg" alt="" aria-hidden="true">';
 		}
-		if (name === 'fm-copy' || name === 'fm-cut' || name === 'fm-paste' || name === 'fm-rename') {
+		if (name === 'fm-copy' || name === 'fm-cut' || name === 'fm-paste' || name === 'fm-rename' || name === 'fm-refresh') {
 			return '<span class="' + (cls || 'fm-ic') + ' fm-mask" data-fm-mask="' + name + '" aria-hidden="true"></span>';
 		}
 		return '<svg class="' + (cls || 'fm-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[name] || IC.file) + '</svg>';
@@ -1838,7 +1838,7 @@
 		{ id: 'edit', label: 'Edit', menu: 'Edit' },
 		{ id: 'view', label: 'View', menu: 'View' },
 		{ id: 'download', label: 'Download', batch: 'btn-batch-download' },
-		{ id: 'copy', label: 'Copy', batch: 'btn-batch-copy' },
+		{ id: 'copy', label: 'Copy' },
 		{ id: 'cut', label: 'Cut' },
 		{ id: 'paste', label: 'Paste' },
 		{ id: 'move', label: 'Move', batch: 'btn-batch-move' },
@@ -1909,14 +1909,20 @@
 		var box = row ? row.querySelector('.row-check') : null;
 		return box ? (box.getAttribute('data-path') || '') : '';
 	}
-	function gatorCutSelection(frameDoc, rows) {
+	function gatorStoreClip(frameDoc, rows, action) {
 		var paths = [];
 		(rows || []).forEach(function (row) {
 			var path = gatorRowPath(row);
 			if (path) { paths.push(path); }
 		});
-		gatorClip = { action: 'cut', paths: paths };
+		gatorClip = { action: action, paths: paths };
 		paintGatorTools(frameDoc);
+	}
+	function gatorCopySelection(frameDoc, rows) {
+		gatorStoreClip(frameDoc, rows, 'copy');
+	}
+	function gatorCutSelection(frameDoc, rows) {
+		gatorStoreClip(frameDoc, rows, 'cut');
 	}
 	function gatorPasteClip(frameDoc) {
 		if (!gatorClip.paths.length || !gatorCaps.write) { return; }
@@ -2035,6 +2041,10 @@
 			if (btn) { btn.click(); }
 			return;
 		}
+		if (cmd.id === 'copy') {
+			gatorCopySelection(frameDoc, rows);
+			return;
+		}
 		if (cmd.id === 'cut') {
 			gatorCutSelection(frameDoc, rows);
 			return;
@@ -2136,9 +2146,14 @@
 		var bar = frameDoc.querySelector('.pathbar-actions');
 		if (!bar) { return; }
 		var tree = frameDoc.getElementById('btn-tree');
+		var upload = frameDoc.getElementById('btn-upload');
+		var download = bar.querySelector('.kloxo-gator-cmd[data-cmd="download"]');
 		var refresh = frameDoc.getElementById('btn-refresh');
 		if (tree && bar.firstElementChild !== tree) {
 			bar.insertBefore(tree, bar.firstElementChild);
+		}
+		if (upload && download && download.previousElementSibling !== upload) {
+			bar.insertBefore(download, upload.nextSibling);
 		}
 		if (refresh && bar.lastElementChild !== refresh) {
 			bar.appendChild(refresh);
@@ -2232,6 +2247,11 @@
 			if (gatorIsCopyStart(t)) {
 				gatorMovePick = false;
 				gatorMovePath = '';
+				if (gatorClosest(t, '.kloxo-gator-cmd[data-cmd="copy"]')) { return; }
+				ev.preventDefault();
+				ev.stopImmediatePropagation();
+				var copyRows = gatorSelectedRows(frameDoc);
+				if (gatorCmdOn('copy', copyRows)) { gatorCopySelection(frameDoc, copyRows); }
 				return;
 			}
 			if (!gatorMovePick || gatorMoveBypass) { return; }
@@ -4188,7 +4208,7 @@
 			});
 		}
 		tbtn('dot', 'eye', 'Hidden');
-		tbtn('refresh', 'refresh', 'Refresh');
+		tbtn('refresh', 'fm-refresh', 'Refresh');
 		var search = el('label', 'fm-search', svg('search'));
 		var sin = el('input');
 		sin.type = 'search';

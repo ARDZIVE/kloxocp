@@ -261,14 +261,20 @@
 		}
 	}
 
-	// Do not reload onto a panel that is still restarting: Atlas CSS/JS must answer first,
-	// otherwise the next page paints the old header until a manual refresh.
+	// Do not reload onto a panel that is still restarting: Atlas CSS/JS and the
+	// File Manager assets must answer first, otherwise the next page can paint
+	// the old header or a blank File Manager until a manual refresh.
 	function reloadWhenSettled() {
 		var tries = 0;
 		function attempt() {
 			tries++;
-			Promise.all([assetOk('/theme/css/atlas.css'), assetOk('/theme/js/atlas.js')]).then(function (ok) {
-				if (ok[0] && ok[1]) { goReload(); return; }
+			Promise.all([
+				assetOk('/theme/css/atlas.css'),
+				assetOk('/theme/js/atlas.js'),
+				assetOk('/theme/css/atlas-files.css'),
+				assetOk('/theme/js/atlas-files.js')
+			]).then(function (ok) {
+				if (ok[0] && ok[1] && ok[2] && ok[3]) { goReload(); return; }
 				if (tries < 30) { win.setTimeout(attempt, 1000); return; }
 				goReload();
 			});
