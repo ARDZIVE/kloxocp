@@ -234,21 +234,23 @@ check(str_contains($js, 'function initTips') && str_contains($js, "td.collist a.
 	&& str_contains($js, "removeAttribute('title')") && str_contains($css, 'body.atlas .at-tip.on') && str_contains($css, 'pointer-events: none'),
 	'list-row icons get an instant Atlas action-name popover (title moved to data-at-tip, fallback from the link action)');
 check(str_contains($js, "n.closest('.at-ib')") && str_contains($js, 'function bindFrameTips') && str_contains($js, 'bindFrameTips: bindFrameTips')
-	&& str_contains($css, 'background: var(--lg-fill)') && str_contains($css, 'font-size: 12px !important; font-weight: 600 !important'),
+	&& str_contains($css, 'background: var(--lg-tip-fill)') && str_contains($css, 'font-size: 12px !important; font-weight: 600 !important'),
 	'top-bar and File Manager icon labels use the Atlas liquid-glass tooltip');
 check(str_contains($js, 'function tipAdopt') && str_contains($js, "querySelectorAll('[title]')")
 	&& str_contains($js, "n.closest('[data-at-tip], [title], button[aria-label], a[aria-label], [role=\"button\"][aria-label]')")
 	&& str_contains($js, "attributeFilter: ['title', 'aria-label']") && str_contains($js, 'function tipAdoptAriaNode')
-	&& str_contains($css, 'body.atlas .at-tip.on') && str_contains($css, 'backdrop-filter: var(--lg-blur)')
-	&& str_contains($css, '--lg-fill:') && str_contains($css, '--lg-blur: blur(32px)')
+	&& str_contains($css, 'body.atlas .at-tip.on') && str_contains($css, 'backdrop-filter: var(--lg-tip-blur)')
+	&& str_contains($css, '--lg-tip-fill:') && str_contains($css, '--lg-tip-blur: blur(40px)')
+	&& str_contains($css, 'body.atlas .at-tip::before, .at-tip::before') && str_contains($css, 'background: var(--lg-tip-sheen)')
 	&& str_contains($css, '.at-dock {') && str_contains($css, '.at-bnav {')
 	&& str_contains($css, '.at-fly {') && str_contains($css, 'background: var(--lg-menu)')
-	&& str_contains($css, '.at-dk::after') && str_contains($css, 'background: var(--lg-fill); color: var(--lg-ink)')
+	&& str_contains($css, '.at-dk::after') && str_contains($css, 'background: var(--lg-tip-fill); color: var(--lg-tip-ink)')
+	&& str_contains($css, 'backdrop-filter: var(--lg-blur)') && str_contains($css, '--lg-blur: blur(32px)')
 	&& str_contains($js, 'function tipAnchor') && str_contains($js, 'box.width >= 4 && box.height >= 4')
 	&& str_contains($js, 'tipAnchor(a).getBoundingClientRect()')
 	&& str_contains($js, "n.closest('.at-dash .tool, .at-pinchip, .div_container_icons, .verb4, .div_tab_block')")
 	&& !str_contains($adash, '.tool:hover { transform:') && !str_contains($css, 'body.atlas .div_container_icons:hover'),
-	'hover shows data-at-tip or aria-label in a visible liquid-crystal Atlas tooltip, and the bottom menu uses the same glass');
+	'hover shows data-at-tip or aria-label in a visible Apple liquid-glass Atlas tooltip, and the bottom menu keeps the glass dock');
 
 $crumbSrc = (string) @file_get_contents($doc . '/lib/html/objectactionlib.php');
 $coreSrc = (string) @file_get_contents($doc . '/theme/coredisplaylib.php');
