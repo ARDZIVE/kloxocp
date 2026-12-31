@@ -253,7 +253,7 @@ check(str_contains($js, 'function tipAdopt') && str_contains($js, "querySelector
 	&& str_contains($js, 'tipAnchor(a).getBoundingClientRect()')
 	&& str_contains($js, "n.closest('.at-dash .tool, .at-pinchip, .div_container_icons, .verb4, .div_tab_block')")
 	&& str_contains($js, 'function tipListItem') && str_contains($js, ".file-table tbody tr") && str_contains($js, ".fm-row") && str_contains($js, "#tree-panel .tree-node") && str_contains($js, ".fm-tree-r")
-	&& str_contains($js, 'if (tipListItem(n))') && str_contains($js, "n.closest('.at-dk') || tipListItem(n)")
+	&& str_contains($js, 'if (tipListItem(n))') && str_contains($js, "n.closest('.at-dk') || tipListItem(n)") && str_contains($js, "tag === 'IFRAME'")
 	&& !str_contains($adash, '.tool:hover { transform:') && !str_contains($css, 'body.atlas .div_container_icons:hover'),
 	'hover shows data-at-tip or aria-label in a visible Apple liquid-glass Atlas tooltip, and the bottom menu keeps the glass dock');
 

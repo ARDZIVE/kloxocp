@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123130",
+        "date": "2026-12-31",
+        "items": [
+            {
+                "subject": "UI/UX: exclude the File Manager frame from Atlas tooltips and bump version to 10.1-2026123129",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123128",
         "date": "2026-12-31",
         "items": [

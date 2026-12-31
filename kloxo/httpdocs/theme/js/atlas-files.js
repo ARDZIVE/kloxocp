@@ -3798,7 +3798,7 @@
 		ensureGatorTreePref();
 		frame.src = url;
 		frame.setAttribute('data-kloxo-open', url);
-		frame.title = 'File Manager';
+		frame.setAttribute('aria-label', 'File Manager');
 		frame.setAttribute('referrerpolicy', 'no-referrer');
 		sec.appendChild(frame);
 		mount(content, sec);

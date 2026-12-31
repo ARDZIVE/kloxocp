@@ -2477,7 +2477,7 @@
 	function tipSkip(n) {
 		if (!n || n.nodeType !== 1) { return true; }
 		var tag = n.tagName;
-		if (tag === 'OPTION' || tag === 'OPTGROUP' || tag === 'HTML' || tag === 'BODY' || tag === 'SCRIPT' || tag === 'STYLE') { return true; }
+		if (tag === 'OPTION' || tag === 'OPTGROUP' || tag === 'HTML' || tag === 'BODY' || tag === 'SCRIPT' || tag === 'STYLE' || tag === 'IFRAME') { return true; }
 		if (n.closest && n.closest('.at-dk')) { return true; }
 		return !!(n.closest && n.closest('.at-dash .tool, .at-pinchip, .div_container_icons, .verb4, .div_tab_block'));
 	}
@@ -2487,7 +2487,7 @@
 	}
 	function tipAdoptNode(n) {
 		if (!n || n.nodeType !== 1) { return; }
-		if (tipListItem(n)) {
+		if (tipListItem(n) || n.tagName === 'IFRAME') {
 			if (n.hasAttribute('title')) { n.removeAttribute('title'); }
 			if (n.hasAttribute('data-at-tip')) { n.removeAttribute('data-at-tip'); }
 			return;
