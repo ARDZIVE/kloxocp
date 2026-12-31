@@ -3571,6 +3571,33 @@
 			row.hidden = name === '.trash';
 		});
 	}
+	function gatorIsTrashPath(path) {
+		path = String(path || '');
+		return path === '/.trash' || path.indexOf('/.trash/') === 0;
+	}
+	function hideGatorTrashTree(frameDoc) {
+		Array.prototype.forEach.call(frameDoc.querySelectorAll('#tree-panel .tree-name[data-path]'), function (btn) {
+			var path = btn.getAttribute('data-path') || '';
+			var node = btn.closest ? btn.closest('.tree-node') : btn.parentNode;
+			if (node) { node.hidden = gatorIsTrashPath(path); }
+		});
+	}
+	function leaveGatorTrashPath(frameDoc) {
+		var crumbs = gatorCrumbs(frameDoc);
+		var path = crumbs.length ? String(crumbs[crumbs.length - 1].path || '') : '';
+		if (!gatorIsTrashPath(path)) { return false; }
+		if (frameDoc.documentElement.getAttribute('data-kloxo-trash-leave') === '1') { return true; }
+		frameDoc.documentElement.setAttribute('data-kloxo-trash-leave', '1');
+		try { frameDoc.defaultView.location.hash = '#/'; } catch (e) {}
+		openTrashViewer(doc, function () {
+			var refresh = frameDoc.getElementById('btn-refresh');
+			if (refresh) { refresh.click(); }
+		});
+		win.setTimeout(function () {
+			frameDoc.documentElement.removeAttribute('data-kloxo-trash-leave');
+		}, 800);
+		return true;
+	}
 	function ensureGatorTrashButton(frameDoc) {
 		var bar = frameDoc.querySelector('.pathbar-actions');
 		if (!bar || bar.querySelector('#kloxo-gator-trash')) { return; }
@@ -3594,6 +3621,8 @@
 		if (!frameDoc || !frameDoc.documentElement) { return; }
 		ensureGatorTrashButton(frameDoc);
 		hideGatorTrashFolder(frameDoc);
+		hideGatorTrashTree(frameDoc);
+		if (leaveGatorTrashPath(frameDoc)) { return; }
 		if (frameDoc.documentElement.getAttribute('data-kloxo-trash') === '1') { return; }
 		frameDoc.documentElement.setAttribute('data-kloxo-trash', '1');
 		frameDoc.addEventListener('click', function (ev) {
@@ -3673,6 +3702,9 @@
 			paintGatorKinds(frameDoc);
 			paintGatorTimes(frameDoc);
 			paintGatorTools(frameDoc);
+			if (win.AtlasChrome && typeof win.AtlasChrome.bindFrameTips === 'function') {
+				try { win.AtlasChrome.bindFrameTips(frame); } catch (eTip) {}
+			}
 			paintGatorMoveConfirm(frameDoc);
 			paintGatorSearchModal(frameDoc);
 			bindGatorRowSelect(frameDoc);

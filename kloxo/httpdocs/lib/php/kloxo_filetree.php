@@ -53,13 +53,13 @@ final class KloxoFileTree
 
 	public static function visibleName(string $name, bool $showDot): bool
 	{
-		if ($name === '' || $name === '.' || $name === '..' || $name === '.__trash') {
+		if ($name === '' || $name === '.' || $name === '..' || $name === '.__trash' || $name === '.trash') {
 			return false;
 		}
 		if (str_contains($name, '/') || str_contains($name, "\0") || str_contains($name, '.uploading.')) {
 			return false;
 		}
-		if (!$showDot && str_starts_with($name, '.') && $name !== '.trash') {
+		if (!$showDot && str_starts_with($name, '.')) {
 			return false;
 		}
 

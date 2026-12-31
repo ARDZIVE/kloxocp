@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123108",
+        "date": "2026-12-31",
+        "items": [
+            {
+                "subject": "Files: hide trash folder in file tree and handle direct trash path navigation",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123107",
         "date": "2026-12-31",
         "items": [

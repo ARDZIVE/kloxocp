@@ -2487,6 +2487,9 @@
 		});
 		t = names[0] || '';
 		if (!t) {
+			t = (a.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+		}
+		if (!t) {
 			var href = a.getAttribute('href') || '';
 			var m = /[?&](?:frm_subaction|sa)=([A-Za-z0-9_]+)/.exec(href) || /[?&](?:frm_o_cname|c)=([A-Za-z0-9_]+)/.exec(href) || /[?&](?:frm_action|a)=([A-Za-z0-9_]+)/.exec(href);
 			if (m) { t = m[1].replace(/_+/g, ' ').replace(/^\w/, function (c) { return c.toUpperCase(); }); }
@@ -2499,7 +2502,7 @@
 		tipFor = null;
 		if (tipEl) { tipEl.classList.remove('on'); }
 	}
-	function tipShow(a) {
+	function tipShow(a, frame) {
 		var text = tipText(a);
 		if (!text) { return; }
 		if (!tipEl) {
@@ -2510,7 +2513,9 @@
 		tipEl.textContent = text;
 		tipEl.style.left = '0px';
 		tipEl.style.top = '0px';
-		var r = (a.querySelector('.kloxo-ri, img, svg') || a).getBoundingClientRect();
+		var box = (a.querySelector('.kloxo-ri, img, svg') || a).getBoundingClientRect();
+		var shift = frame ? frame.getBoundingClientRect() : { left: 0, top: 0 };
+		var r = { left: box.left + shift.left, top: box.top + shift.top, width: box.width, height: box.height, bottom: box.bottom + shift.top };
 		var w = tipEl.offsetWidth, h = tipEl.offsetHeight;
 		var left = Math.max(6, Math.min(r.left + r.width / 2 - w / 2, root.clientWidth - w - 6));
 		var top = r.top - h - 8;
@@ -2524,7 +2529,36 @@
 	}
 	function tipTarget(n) {
 		if (!n || !n.closest) { return null; }
-		return n.closest('td.collist a.insidelist') || n.closest('.fm-tool-wrap') || n.closest('.fm-menu [data-at-tip]');
+		return n.closest('td.collist a.insidelist') || n.closest('.fm-tool-wrap') || n.closest('.fm-menu [data-at-tip]') || n.closest('.at-ib');
+	}
+	function tipFrameTarget(n) {
+		if (!n || !n.closest) { return null; }
+		return n.closest('button[aria-label], button[title], a[title], [data-at-tip]');
+	}
+	function bindFrameTips(frame) {
+		var frameDoc = null;
+		try { frameDoc = frame && frame.contentDocument; } catch (e) { frameDoc = null; }
+		if (!frameDoc || !frameDoc.documentElement || frameDoc.documentElement.getAttribute('data-kloxo-tips') === '1') { return; }
+		frameDoc.documentElement.setAttribute('data-kloxo-tips', '1');
+		frameDoc.addEventListener('mouseover', function (e) {
+			var a = tipFrameTarget(e.target);
+			if (!a) { return; }
+			if (a === tipFor) { return; }
+			tipHide();
+			tipFor = a;
+			tipTimer = win.setTimeout(function () { if (tipFor === a) { tipShow(a, frame); } }, 90);
+		}, true);
+		frameDoc.addEventListener('mouseout', function (e) {
+			var a = tipFrameTarget(e.target);
+			if (a && (!e.relatedTarget || !a.contains(e.relatedTarget))) { tipHide(); }
+		}, true);
+		frameDoc.addEventListener('focusin', function (e) {
+			var a = tipFrameTarget(e.target);
+			if (a) { tipFor = a; tipShow(a, frame); }
+		}, true);
+		frameDoc.addEventListener('focusout', tipHide, true);
+		frameDoc.addEventListener('click', tipHide, true);
+		frameDoc.addEventListener('scroll', tipHide, true);
 	}
 	function initTips() {
 		if (tipsOn) { return; }
@@ -2655,5 +2689,5 @@
 		enhance();
 	}
 
-	win.AtlasChrome = { boot: boot, enhance: enhance, toggleTheme: toggleTheme, openPalette: openPalette, openHelp: openHelp, markActive: markActiveSection, api: api };
+	win.AtlasChrome = { boot: boot, enhance: enhance, toggleTheme: toggleTheme, openPalette: openPalette, openHelp: openHelp, markActive: markActiveSection, bindFrameTips: bindFrameTips, api: api };
 })(window, document);

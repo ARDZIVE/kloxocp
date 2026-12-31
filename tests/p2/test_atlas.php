@@ -232,6 +232,9 @@ check(!str_contains($css, ':has(.div_home_page)') && str_contains($css, '.div_co
 check(str_contains($js, 'function initTips') && str_contains($js, "td.collist a.insidelist") && str_contains($js, "try { initTips(); }")
 	&& str_contains($js, "removeAttribute('title')") && str_contains($css, '.at-tip.on') && str_contains($css, 'pointer-events: none'),
 	'list-row icons get an instant Atlas action-name popover (title moved to data-at-tip, fallback from the link action)');
+check(str_contains($js, "n.closest('.at-ib')") && str_contains($js, 'function bindFrameTips') && str_contains($js, 'bindFrameTips: bindFrameTips')
+	&& str_contains($css, 'background: var(--toast-bg)') && str_contains($css, 'font-size: 12px !important; font-weight: 600 !important'),
+	'top-bar and File Manager icon labels use the Atlas tooltip in the panel toast colours');
 
 $crumbSrc = (string) @file_get_contents($doc . '/lib/html/objectactionlib.php');
 $coreSrc = (string) @file_get_contents($doc . '/theme/coredisplaylib.php');

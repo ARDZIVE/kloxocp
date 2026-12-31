@@ -40,14 +40,17 @@ $rows = KloxoFileTree::foldersFromStat(array(
 	array('name' => '/home/bob/notes.docx', 'ttype' => 'file'),
 	array('name' => '/home/bob/linked', 'ttype' => 'dirlink'),
 	array('name' => '/home/bob/.cache', 'ttype' => 'directory'),
+	array('name' => '/home/bob/.trash', 'ttype' => 'directory'),
 	array('name' => '/home/bob/readme.txt', 'ttype' => 'file'),
 ), '/', false);
 $names = array_column($rows, 'name');
 check($names === array('linked', 'public_html'), 'the tree keeps folders and drops files and hidden folders');
+check(!KloxoFileTree::visibleName('.trash', true) && !KloxoFileTree::visibleName('.trash', false), 'the tree hides the trash storage folder');
 check(($rows[1]['path'] ?? '') === '/public_html', 'a folder path is the panel path');
 
 $shown = KloxoFileTree::foldersFromStat(array(
 	array('name' => '/home/bob/.cache', 'ttype' => 'directory'),
+	array('name' => '/home/bob/.trash', 'ttype' => 'directory'),
 	array('name' => '/home/bob/index.php', 'ttype' => 'file'),
 ), '/', true);
 check(array_column($shown, 'name') === array('.cache'), 'Hidden shows a dot folder and still drops files');
