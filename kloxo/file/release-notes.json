@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123113",
+        "date": "2026-12-31",
+        "items": [
+            {
+                "subject": "UI/UX: refine File Manager upload/refresh icons, theme sun icon rays, and bump version to 10.1-2026123112",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123111",
         "date": "2026-12-31",
         "items": [

@@ -745,6 +745,27 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 	display: none !important;
 }
 
+.kloxo-gator-svg {
+	display: block;
+	width: 16px;
+	height: 16px;
+	flex: none;
+	fill: currentColor;
+	pointer-events: none;
+}
+.kloxo-gator-svg.is-stroke {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.pathbar-actions > #btn-upload.kloxo-gator-drawn::before,
+.pathbar-actions > #btn-refresh.kloxo-gator-drawn::before {
+	content: none !important;
+	display: none !important;
+}
+
 .pathbar-actions > #btn-upload::before,
 .pathbar-actions > #btn-tree::before,
 .pathbar-actions > #btn-refresh::before,

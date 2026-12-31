@@ -88,7 +88,10 @@
 		if (name === 'fm-delete' || name === 'fm-trash') {
 			return '<img class="' + (cls || 'fm-ic') + '" src="/theme/img/' + name + '.svg" alt="" aria-hidden="true">';
 		}
-		if (name === 'fm-copy' || name === 'fm-cut' || name === 'fm-paste' || name === 'fm-rename' || name === 'fm-refresh') {
+		if (name === 'fm-refresh') {
+			return '<svg class="' + (cls || 'fm-ic') + '" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M 115.00 4.00 L 139.00 4.00 L 140.00 5.00 L 152.00 6.00 L 172.00 12.00 L 187.00 19.00 L 198.00 26.00 L 206.00 32.00 L 214.00 40.00 L 251.00 4.00 L 251.00 111.00 L 250.00 112.00 L 144.00 112.00 L 193.00 62.00 L 187.00 56.00 L 173.00 46.00 L 158.00 39.00 L 144.00 35.00 L 138.00 35.00 L 137.00 34.00 L 117.00 34.00 L 116.00 35.00 L 110.00 35.00 L 93.00 40.00 L 84.00 44.00 L 69.00 54.00 L 58.00 64.00 L 48.00 77.00 L 41.00 90.00 L 36.00 104.00 L 36.00 108.00 L 34.00 114.00 L 34.00 125.00 L 33.00 126.00 L 33.00 129.00 L 34.00 130.00 L 34.00 141.00 L 35.00 142.00 L 36.00 151.00 L 40.00 163.00 L 50.00 181.00 L 63.00 196.00 L 79.00 208.00 L 93.00 215.00 L 106.00 219.00 L 116.00 220.00 L 117.00 221.00 L 137.00 221.00 L 138.00 220.00 L 148.00 219.00 L 161.00 215.00 L 175.00 208.00 L 185.00 201.00 L 194.00 193.00 L 206.00 178.00 L 213.00 165.00 L 215.00 159.00 L 246.00 159.00 L 246.00 162.00 L 240.00 176.00 L 240.00 178.00 L 232.00 193.00 L 222.00 207.00 L 206.00 223.00 L 192.00 233.00 L 177.00 241.00 L 175.00 241.00 L 164.00 246.00 L 161.00 246.00 L 152.00 249.00 L 140.00 250.00 L 139.00 251.00 L 115.00 251.00 L 114.00 250.00 L 108.00 250.00 L 107.00 249.00 L 102.00 249.00 L 101.00 248.00 L 90.00 246.00 L 67.00 236.00 L 48.00 223.00 L 31.00 206.00 L 20.00 190.00 L 11.00 171.00 L 6.00 154.00 L 5.00 143.00 L 4.00 142.00 L 4.00 113.00 L 5.00 112.00 L 5.00 106.00 L 6.00 105.00 L 8.00 93.00 L 13.00 79.00 L 20.00 65.00 L 31.00 49.00 L 48.00 32.00 L 67.00 19.00 L 90.00 9.00 L 97.00 8.00 L 102.00 6.00 L 114.00 5.00 Z "/></svg>';
+		}
+		if (name === 'fm-copy' || name === 'fm-cut' || name === 'fm-paste' || name === 'fm-rename') {
 			return '<span class="' + (cls || 'fm-ic') + ' fm-mask" data-fm-mask="' + name + '" aria-hidden="true"></span>';
 		}
 		return '<svg class="' + (cls || 'fm-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[name] || IC.file) + '</svg>';
@@ -2134,6 +2137,25 @@
 	function gatorControlAllowed(btn) {
 		return !!(btn && btn.getAttribute('data-allowed') !== 'false');
 	}
+	function gatorBrowseSvg(kind) {
+		if (kind === 'upload') {
+			return '<svg class="kloxo-gator-svg is-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15.5V5"/><path d="m7.5 9.5 4.5-4.5 4.5 4.5"/><path d="M5 19h14"/></svg>';
+		}
+		return '<svg class="kloxo-gator-svg" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M 115.00 4.00 L 139.00 4.00 L 140.00 5.00 L 152.00 6.00 L 172.00 12.00 L 187.00 19.00 L 198.00 26.00 L 206.00 32.00 L 214.00 40.00 L 251.00 4.00 L 251.00 111.00 L 250.00 112.00 L 144.00 112.00 L 193.00 62.00 L 187.00 56.00 L 173.00 46.00 L 158.00 39.00 L 144.00 35.00 L 138.00 35.00 L 137.00 34.00 L 117.00 34.00 L 116.00 35.00 L 110.00 35.00 L 93.00 40.00 L 84.00 44.00 L 69.00 54.00 L 58.00 64.00 L 48.00 77.00 L 41.00 90.00 L 36.00 104.00 L 36.00 108.00 L 34.00 114.00 L 34.00 125.00 L 33.00 126.00 L 33.00 129.00 L 34.00 130.00 L 34.00 141.00 L 35.00 142.00 L 36.00 151.00 L 40.00 163.00 L 50.00 181.00 L 63.00 196.00 L 79.00 208.00 L 93.00 215.00 L 106.00 219.00 L 116.00 220.00 L 117.00 221.00 L 137.00 221.00 L 138.00 220.00 L 148.00 219.00 L 161.00 215.00 L 175.00 208.00 L 185.00 201.00 L 194.00 193.00 L 206.00 178.00 L 213.00 165.00 L 215.00 159.00 L 246.00 159.00 L 246.00 162.00 L 240.00 176.00 L 240.00 178.00 L 232.00 193.00 L 222.00 207.00 L 206.00 223.00 L 192.00 233.00 L 177.00 241.00 L 175.00 241.00 L 164.00 246.00 L 161.00 246.00 L 152.00 249.00 L 140.00 250.00 L 139.00 251.00 L 115.00 251.00 L 114.00 250.00 L 108.00 250.00 L 107.00 249.00 L 102.00 249.00 L 101.00 248.00 L 90.00 246.00 L 67.00 236.00 L 48.00 223.00 L 31.00 206.00 L 20.00 190.00 L 11.00 171.00 L 6.00 154.00 L 5.00 143.00 L 4.00 142.00 L 4.00 113.00 L 5.00 112.00 L 5.00 106.00 L 6.00 105.00 L 8.00 93.00 L 13.00 79.00 L 20.00 65.00 L 31.00 49.00 L 48.00 32.00 L 67.00 19.00 L 90.00 9.00 L 97.00 8.00 L 102.00 6.00 L 114.00 5.00 Z "/></svg>';
+	}
+	function paintGatorBrowseIcons(frameDoc) {
+		[['btn-upload', 'upload', 'Upload'], ['btn-refresh', 'refresh', 'Refresh'], ['btn-tree', 'tree', 'Folder tree']].forEach(function (row) {
+			var btn = frameDoc.getElementById(row[0]);
+			if (!btn) { return; }
+			btn.setAttribute('aria-label', row[2]);
+			btn.setAttribute('data-at-tip', row[2]);
+			if (row[1] === 'tree') { return; }
+			if (!btn.querySelector('.kloxo-gator-svg')) {
+				btn.insertAdjacentHTML('beforeend', gatorBrowseSvg(row[1]));
+			}
+			btn.classList.add('kloxo-gator-drawn');
+		});
+	}
 	function paintGatorBrowseButtons(frameDoc) {
 		['btn-upload', 'btn-tree', 'btn-refresh'].forEach(function (id) {
 			var btn = frameDoc.getElementById(id);
@@ -2143,6 +2165,7 @@
 			btn.disabled = off;
 			btn.setAttribute('aria-disabled', off ? 'true' : 'false');
 		});
+		paintGatorBrowseIcons(frameDoc);
 	}
 	function paintGatorNewButtons(frameDoc) {
 		ensureGatorNewButtons(frameDoc);

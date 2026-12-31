@@ -219,6 +219,7 @@ html body.atlas .fm button.fm-tool {
 	border: 0 !important;
 }
 html body.atlas .fm button.fm-tool .fm-ic { width: 16px; height: 16px; }
+html body.atlas .fm button.fm-tool svg.fm-ic[viewBox="0 0 256 256"] { fill: currentColor; stroke: none; }
 body.atlas .fm .fm-mask {
 	display: inline-block;
 	background: currentColor;
