@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123109",
+        "date": "2026-12-31",
+        "items": [
+            {
+                "subject": "UI/UX: expand Atlas tooltips to all native page titles with MutationObserver support",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123108",
         "date": "2026-12-31",
         "items": [

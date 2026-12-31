@@ -1256,6 +1256,7 @@
 		root.classList.add('at-ready');
 		try { win.dispatchEvent(new Event('resize')); } catch (e) { /* fit the bar now that it is visible */ }
 		try { win.sessionStorage.removeItem('kloxo-atlas-reload'); } catch (e) { /* private mode */ }
+		try { tipAdopt(doc); } catch (e) { /* cosmetic */ }
 	}
 
 	/* ------------------------------------------------------------ page enhancements */
@@ -1932,6 +1933,7 @@
 			pwd.type = show ? 'text' : 'password';
 			eye.title = show ? 'Hide password' : 'Show password';
 			eye.setAttribute('aria-label', eye.title);
+			eye.setAttribute('data-at-tip', eye.title);
 			eye.classList.toggle('sb-eye-on', show);
 		});
 		if (rows.Password) { rows.Password.appendChild(eye); }
@@ -2467,23 +2469,64 @@
 		});
 	}
 
-	/* Action-name popover for the small icons in list rows (status, type, DNS, stats, webmail, rename, ...).
-	   The rows already carry the name as a native `title`, which shows after ~1s, only on the icon's few
-	   pixels, and not at all on some browsers/screens. Here the name pops up at once above the icon. The
-	   title is moved to data-at-tip on the link (so the native bubble does not show twice) and, when a
-	   row icon has no title, the name is built from the link's own action (a=... / sa=... / c=...). */
-	var tipEl = null, tipFor = null, tipTimer = 0, tipsOn = false;
+	/* Atlas popover for every native `title` (list-row icons, top-bar buttons, service
+	   icons, toolbar labels, File Manager controls). The panel labels these with title,
+	   not alt. The title is moved to data-at-tip so the slow native bubble does not show.
+	   A list-row icon with an empty title still gets a name from its link action. */
+	var tipEl = null, tipFor = null, tipTimer = 0, tipsOn = false, tipWatchOn = false;
+	function tipSkip(n) {
+		if (!n || n.nodeType !== 1) { return true; }
+		var tag = n.tagName;
+		if (tag === 'OPTION' || tag === 'OPTGROUP' || tag === 'HTML' || tag === 'BODY' || tag === 'SCRIPT' || tag === 'STYLE') { return true; }
+		return !!(n.closest && n.closest('.at-dk'));
+	}
+	function tipAdoptNode(n) {
+		if (tipSkip(n) || !n.hasAttribute('title')) { return; }
+		var v = (n.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+		n.removeAttribute('title');
+		if (v) { n.setAttribute('data-at-tip', v); }
+	}
+	function tipAdopt(scope) {
+		if (!scope) { return; }
+		if (scope.nodeType === 1) { tipAdoptNode(scope); }
+		var rootNode = scope.querySelectorAll ? scope : doc;
+		Array.prototype.forEach.call(rootNode.querySelectorAll('[title]'), tipAdoptNode);
+	}
+	function tipWatch(scopeDoc) {
+		var d = scopeDoc || doc;
+		if (tipWatchOn && d === doc) { return; }
+		if (!win.MutationObserver || !d.documentElement) { return; }
+		if (d === doc) { tipWatchOn = true; }
+		var mo = new MutationObserver(function (recs) {
+			recs.forEach(function (r) {
+				if (r.type === 'attributes' && r.attributeName === 'title') { tipAdoptNode(r.target); }
+				if (r.addedNodes) {
+					Array.prototype.forEach.call(r.addedNodes, function (n) {
+						if (n.nodeType === 1) { tipAdopt(n); }
+					});
+				}
+			});
+		});
+		mo.observe(d.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['title'] });
+	}
 	function tipText(a) {
+		tipAdoptNode(a);
 		var t = a.getAttribute('data-at-tip');
-		if (t !== null) { return t; }
+		if (t) { return t; }
+		var child = a.querySelector && a.querySelector('[data-at-tip], [title]');
+		if (child) {
+			tipAdoptNode(child);
+			t = child.getAttribute('data-at-tip');
+			if (t) { a.setAttribute('data-at-tip', t); return t; }
+		}
+		if (t !== null && t === '') { return ''; }
 		var names = [];
 		var wrap = a.parentNode && a.parentNode.tagName === 'SPAN' ? a.parentNode : null;
-		[wrap].concat(Array.prototype.slice.call(a.querySelectorAll('[title]'))).concat([a]).forEach(function (n) {
-			if (n && n.getAttribute && n.hasAttribute('title')) {
-				var v = (n.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
-				if (v && names.indexOf(v) < 0) { names.push(v); }
-				n.removeAttribute('title');   // keep the Atlas popover the only one
-			}
+		[wrap].concat(Array.prototype.slice.call(a.querySelectorAll('[title], [data-at-tip]'))).concat([a]).forEach(function (n) {
+			if (!n || !n.getAttribute) { return; }
+			tipAdoptNode(n);
+			var v = (n.getAttribute('data-at-tip') || '').replace(/\s+/g, ' ').trim();
+			if (v && names.indexOf(v) < 0) { names.push(v); }
 		});
 		t = names[0] || '';
 		if (!t) {
@@ -2529,17 +2572,23 @@
 	}
 	function tipTarget(n) {
 		if (!n || !n.closest) { return null; }
+		if (n.closest('.at-dk')) { return null; }
+		var hit = n.closest('[data-at-tip], [title]');
+		if (hit && !tipSkip(hit)) { return hit; }
 		return n.closest('td.collist a.insidelist') || n.closest('.fm-tool-wrap') || n.closest('.fm-menu [data-at-tip]') || n.closest('.at-ib');
 	}
 	function tipFrameTarget(n) {
 		if (!n || !n.closest) { return null; }
-		return n.closest('button[aria-label], button[title], a[title], [data-at-tip]');
+		var hit = n.closest('[data-at-tip], [title], button[aria-label], a[aria-label]');
+		return (hit && !tipSkip(hit)) ? hit : null;
 	}
 	function bindFrameTips(frame) {
 		var frameDoc = null;
 		try { frameDoc = frame && frame.contentDocument; } catch (e) { frameDoc = null; }
 		if (!frameDoc || !frameDoc.documentElement || frameDoc.documentElement.getAttribute('data-kloxo-tips') === '1') { return; }
 		frameDoc.documentElement.setAttribute('data-kloxo-tips', '1');
+		tipAdopt(frameDoc);
+		tipWatch(frameDoc);
 		frameDoc.addEventListener('mouseover', function (e) {
 			var a = tipFrameTarget(e.target);
 			if (!a) { return; }
@@ -2584,6 +2633,8 @@
 		doc.addEventListener('scroll', tipHide, true);
 		win.addEventListener('resize', tipHide);
 		win.addEventListener('resize', fitHeader);
+		tipAdopt(doc);
+		tipWatch(doc);
 	}
 
 	function enhance() {
@@ -2606,6 +2657,7 @@
 				if (win.console && win.console.error) { win.console.error('Atlas home failed, legacy home kept', err); }
 			}
 		}
+		try { tipAdopt(doc); } catch (e) { /* cosmetic */ }
 		markActiveSection();   // after AtlasHome: the rebuilt dashboard is what marks the real Home page
 		var sel = doc.querySelector('.div_tab_block .verb3');
 		if (sel && sel.scrollIntoView) {
