@@ -2572,9 +2572,15 @@
 		if (!tipEl) {
 			tipEl = el('div', 'at-tip');
 			tipEl.setAttribute('role', 'tooltip');
+			var rim = el('i', 'at-tip-rim');
+			rim.setAttribute('aria-hidden', 'true');
+			tipEl.appendChild(rim);
+			tipEl.appendChild(el('span', 'at-tip-txt'));
 			(doc.body || root).appendChild(tipEl);
 		}
-		tipEl.textContent = text;
+		var tipTxt = tipEl.querySelector('.at-tip-txt');
+		if (tipTxt) { tipTxt.textContent = text; }
+		else { tipEl.textContent = text; }
 		tipEl.style.left = '0px';
 		tipEl.style.top = '0px';
 		var box = tipAnchor(a).getBoundingClientRect();
