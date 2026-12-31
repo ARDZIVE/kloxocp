@@ -2553,6 +2553,18 @@
 		tipFor = null;
 		if (tipEl) { tipEl.classList.remove('on'); }
 	}
+	function tipAnchor(a) {
+		var nodes = a.querySelectorAll ? a.querySelectorAll('.kloxo-ri, img, svg') : [];
+		var view = (a.ownerDocument && a.ownerDocument.defaultView) || win;
+		for (var i = 0; i < nodes.length; i++) {
+			var n = nodes[i];
+			var st = view.getComputedStyle(n);
+			if (st.display === 'none' || st.visibility === 'hidden') { continue; }
+			var box = n.getBoundingClientRect();
+			if (box.width >= 4 && box.height >= 4) { return n; }
+		}
+		return a;
+	}
 	function tipShow(a, frame) {
 		var text = tipText(a);
 		if (!text) { return; }
@@ -2564,7 +2576,7 @@
 		tipEl.textContent = text;
 		tipEl.style.left = '0px';
 		tipEl.style.top = '0px';
-		var box = (a.querySelector('.kloxo-ri, img, svg') || a).getBoundingClientRect();
+		var box = tipAnchor(a).getBoundingClientRect();
 		var shift = frame ? frame.getBoundingClientRect() : { left: 0, top: 0 };
 		var r = { left: box.left + shift.left, top: box.top + shift.top, width: box.width, height: box.height, bottom: box.bottom + shift.top };
 		var w = tipEl.offsetWidth, h = tipEl.offsetHeight;
