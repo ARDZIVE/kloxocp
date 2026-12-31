@@ -2483,7 +2483,11 @@
 	}
 	function tipListItem(n) {
 		if (!n || !n.closest) { return false; }
-		return !!(n.closest('.file-table tbody tr') || n.closest('.fm-row') || n.closest('#tree-panel .tree-node') || n.closest('.tree-dialog .tree-node') || n.closest('.fm-tree-r'));
+		if (n.closest('.file-table tbody tr') || n.closest('.fm-row') || n.closest('#tree-panel .tree-node') || n.closest('.tree-dialog .tree-node') || n.closest('.fm-tree-r')) { return true; }
+		if (n.closest('td.collist') || n.closest('.tableheadtext') || n.closest('a.tableheadtext')) { return true; }
+		if (n.querySelector && n.querySelector('.tableheadtext')) { return true; }
+		if (root.classList.contains('at-fm') || n.closest('.fm')) { return false; }
+		return !!n.closest('.div_showhide');
 	}
 	function tipAdoptNode(n) {
 		if (!n || n.nodeType !== 1) { return; }
