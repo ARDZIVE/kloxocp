@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123137",
+        "date": "2026-12-31",
+        "items": [
+            {
+                "subject": "UI/UX: exclude command search from Atlas tooltips",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123135",
         "date": "2026-12-31",
         "items": [
