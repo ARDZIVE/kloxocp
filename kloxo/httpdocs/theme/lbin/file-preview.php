@@ -17,6 +17,7 @@ declare(strict_types=1);
 chdir('../../');
 include_once 'lib/html/displayinclude.php';
 include_once 'lib/php/kloxo_filepreview.php';
+include_once 'lib/php/kloxo_filegator.php';
 
 header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
@@ -48,6 +49,43 @@ try {
 global $login;
 if (!is_object($login) || !isset($login->nname) || (string) $login->nname === '' || (string) $login->nname === 'guest') {
 	kloxo_file_preview_fail(403);
+}
+
+if (isset($_GET['path']) && is_string($_GET['path'])) {
+	$sessionId = isset($login->__session_id) ? (string) $login->__session_id : '';
+	$scope = KloxoFilegator::loadScope($sessionId);
+	if ($scope === null) {
+		kloxo_file_preview_fail(403);
+	}
+	$info = null;
+	try {
+		$info = rl_exec_get(
+			null,
+			'localhost',
+			array('KloxoFilePreview', 'scopedImage'),
+			array($scope['home'], $_GET['path']),
+			false
+		);
+	} catch (Throwable $e) {
+		$info = null;
+	}
+	if (!is_array($info) || empty($info['ok']) || !isset($info['bytes'], $info['mime']) || !is_string($info['bytes']) || !is_string($info['mime'])) {
+		$info = KloxoFilePreview::scopedImage($scope['home'], $_GET['path']);
+	}
+	if (!is_array($info) || empty($info['ok']) || !isset($info['bytes'], $info['mime']) || !is_string($info['bytes']) || !is_string($info['mime'])) {
+		kloxo_file_preview_fail(415);
+	}
+	while (ob_get_level() > 0) {
+		@ob_end_clean();
+	}
+	header('Content-Type: ' . $info['mime']);
+	header('Content-Length: ' . (string) strlen($info['bytes']));
+	header('Content-Disposition: inline; filename="' . str_replace(array('"', "\r", "\n"), '', (string) ($info['name'] ?? 'image')) . '"');
+	if ($info['mime'] === 'image/svg+xml') {
+		header("Content-Security-Policy: default-src 'none'; sandbox");
+	}
+	echo $info['bytes'];
+	exit;
 }
 
 $raw = $_GET['frm_o_o'] ?? null;

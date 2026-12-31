@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123102",
+        "date": "2026-12-31",
+        "items": [
+            {
+                "subject": "Files: add image viewer preview for common formats and streamline upload options with a choice modal",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123101",
         "date": "2026-12-31",
         "items": [

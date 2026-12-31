@@ -275,7 +275,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123101**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123102**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -384,7 +384,9 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     icon. The same toolbar
     always lists the row-menu commands as icons: Edit, View, Download,
     Copy, Move, Rename, Zip, Unzip, Mode, Ownership, Calculate size and
-    Delete. Share stays on the row menu. Ownership opens a modal with the
+    Delete. Share stays on the row menu. View is active for ico, gif, png,
+    jpg, jpeg, webp and svg, and opens a viewer that previews those types.
+    Ownership opens a modal with the
     current user and group; an administrator can change them there. A command that cannot run for the current selection stays
     visible and disabled. Selected items use those toolbar commands;
     the FileGator selection action bar stays hidden. A double-click on the
@@ -463,9 +465,11 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     list still shows folder size for a home that is not `/`.
     Upload on the FileGator listing uses FileGator's own upload for
     files. The upload progress panel sits at the top of the listing.
-    A drop clears the dashed drag outline. Upload folder, and a dropped
-    folder, keep the folder, its subfolders and the files in each. The panel Upload tab keeps its
-    file field and can take a folder the same way. The proxy still rebuilds a
+    A drop clears the dashed drag outline. The Upload button opens a modal
+    to choose a file or an entire folder. A dropped folder, and a folder
+    chosen from that modal, keep the folder, its subfolders and the files
+    in each. There is no separate Upload folder button. The panel Upload
+    tab keeps its file field and can take a folder the same way. The proxy still rebuilds a
     multipart body when PHP leaves `php://input` empty, and it still
     sends FileGator's HTTP status before the response body.
     A download of several selected items is a zip of every selected item.
@@ -1128,7 +1132,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026123101 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026123102 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1898,7 +1902,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123101**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123102**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

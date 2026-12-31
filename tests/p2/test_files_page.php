@@ -49,7 +49,7 @@ check(str_contains($js, "getElementById('kloxo-fm-data')") && str_contains($js, 
 check(str_contains($ff, 'static $printed = false'), 'the island is printed once');
 
 echo "== list, upload, permissions\n";
-check(str_contains($js, 'Drop files or a folder here to upload') && str_contains($js, 'DataTransfer') && str_contains($js, 'startUploading') && str_contains($js, 'webkitdirectory') && str_contains($js, 'Choose a folder') && str_contains($js, 'file-folder-upload.php'), 'list drop zone fills the real file input and can take a folder');
+check(str_contains($js, 'Drop files or a folder here to upload') && str_contains($js, 'DataTransfer') && str_contains($js, 'startUploading') && str_contains($js, 'webkitdirectory') && str_contains($js, 'function openUploadChoice') && !str_contains($js, 'Choose a folder') && str_contains($js, 'file-folder-upload.php'), 'list drop zone opens the Upload modal and can take a folder');
 check(str_contains($ff, "array('upload_s' => null)") && str_contains($ff, 'isPanelFileManager()'), 'directory show keeps a hidden local-upload form for the drop zone');
 check(str_contains($js, 'Apply permissions') && str_contains($js, 'sendchmod') && str_contains($js, "['755', 'Folders']") && str_contains($js, 'keepInForm'), 'Permissions uses rwx buttons and presets on the real chmod form');
 check(str_contains($js, 'Apply ownership') && str_contains($js, 'sendchown'), 'Ownership submits through sendchown');

@@ -96,11 +96,11 @@ class coreFfile
 	{
 	//	self::load_gd();
 		$path = expand_real_root($path);
-		list($width, $height, $type, $attr) = getimagesize($path);
-		$stat['image_width'] = $width;
-		$stat['image_height'] = $height;
-		$stat['image_type'] = $type;
-		$stat['image_attr'] = $attr;
+		$info = @getimagesize($path);
+		$stat['image_width'] = is_array($info) ? $info[0] : 0;
+		$stat['image_height'] = is_array($info) ? $info[1] : 0;
+		$stat['image_type'] = is_array($info) ? $info[2] : 0;
+		$stat['image_attr'] = is_array($info) ? ($info[3] ?? '') : '';
 		$stat['image_content'] = lfile_get_contents($path);
 	
 	//	dprintr($stat);
@@ -119,7 +119,7 @@ class coreFfile
 	static function is_image($path)
 	{
 		$ext = self::getExtension($path);
-		$list = array("GIF", "JPG", "PNG", "SWF", "SWC", "PSD", "TIFF", "BMP", "IFF", "JP2", "JPX", "JB2", "JPC", "XBM");
+		$list = array("GIF", "JPG", "JPEG", "PNG", "WEBP", "ICO", "SVG", "SWF", "SWC", "PSD", "TIFF", "BMP", "IFF", "JP2", "JPX", "JB2", "JPC", "XBM");
 		$ext = strtoupper($ext);
 		
 		if (array_search_bool($ext, $list)) {

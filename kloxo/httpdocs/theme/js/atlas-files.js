@@ -1889,12 +1889,13 @@
 		}
 		return false;
 	}
+	var gatorViewExts = ['.ico', '.gif', '.png', '.jpg', '.jpeg', '.webp', '.svg', '.bmp', '.avif'];
 	function gatorCmdOn(id, rows) {
 		var one = rows.length === 1 ? rows[0] : null;
 		var name = one ? gatorEntryName(one) : '';
 		var dir = one ? gatorRowIsDir(one) : false;
 		if (id === 'edit') { return !!(one && !dir && gatorNameEnds(name, gatorCaps.editable) && gatorCaps.write); }
-		if (id === 'view') { return !!(one && !dir && gatorNameEnds(name, ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.avif']) && gatorCaps.download); }
+		if (id === 'view') { return !!(one && !dir && gatorNameEnds(name, gatorViewExts) && gatorCaps.download); }
 		if (id === 'download') { return rows.length > 0 && gatorCaps.download; }
 		if (id === 'copy' || id === 'move' || id === 'delete') { return rows.length > 0 && gatorCaps.write; }
 		if (id === 'rename') { return !!(one && gatorCaps.write); }
@@ -1975,6 +1976,12 @@
 			var box = rows[0].querySelector('.row-check');
 			var path = box ? (box.getAttribute('data-path') || '') : '';
 			if (path) { openOwnModal(path, gatorRowIsDir(rows[0])); }
+			return;
+		}
+		if (cmd.id === 'view' && rows.length === 1) {
+			var viewBox = rows[0].querySelector('.row-check');
+			var viewPath = viewBox ? (viewBox.getAttribute('data-path') || '') : '';
+			if (viewPath) { openImageViewer(viewPath, gatorEntryName(rows[0])); }
 			return;
 		}
 		if (rows.length === 1) { gatorRunMenu(frameDoc, rows[0], cmd.menu); }
@@ -2580,42 +2587,115 @@
 			gatorFolderNote(frameDoc, 'The folder could not be uploaded.');
 		});
 	}
+	function closeUploadChoice() {
+		var modal = doc.getElementById('kloxo-upload-modal');
+		if (modal && modal.parentNode) { modal.parentNode.removeChild(modal); }
+		doc.removeEventListener('keydown', onUploadKey, true);
+	}
+	function onUploadKey(ev) {
+		if (ev.key === 'Escape') { ev.preventDefault(); closeUploadChoice(); }
+	}
+	function openUploadChoice(onFile, onFolder) {
+		closeUploadChoice();
+		var modal = doc.createElement('div');
+		modal.id = 'kloxo-upload-modal';
+		modal.className = 'kloxo-upload-modal';
+		modal.setAttribute('role', 'dialog');
+		modal.setAttribute('aria-modal', 'true');
+		modal.setAttribute('aria-label', 'Upload');
+		var card = doc.createElement('div');
+		card.className = 'kloxo-upload-card';
+		var head = doc.createElement('div');
+		head.className = 'kloxo-upload-head';
+		head.textContent = 'Upload';
+		var body = doc.createElement('div');
+		body.className = 'kloxo-upload-body';
+		var hint = doc.createElement('p');
+		hint.className = 'kloxo-upload-hint';
+		hint.textContent = 'Choose a file or an entire folder.';
+		var picks = doc.createElement('div');
+		picks.className = 'kloxo-upload-picks';
+		function pick(kind, label) {
+			var btn = doc.createElement('button');
+			btn.type = 'button';
+			btn.className = 'kloxo-upload-pick';
+			btn.setAttribute('data-upload', kind);
+			btn.textContent = label;
+			return btn;
+		}
+		var fileBtn = pick('file', 'File');
+		var folderBtn = pick('folder', 'Folder');
+		picks.appendChild(fileBtn);
+		picks.appendChild(folderBtn);
+		body.appendChild(hint);
+		body.appendChild(picks);
+		var foot = doc.createElement('div');
+		foot.className = 'kloxo-upload-foot';
+		var close = doc.createElement('button');
+		close.type = 'button';
+		close.className = 'kloxo-upload-close';
+		close.textContent = 'Close';
+		foot.appendChild(close);
+		card.appendChild(head);
+		card.appendChild(body);
+		card.appendChild(foot);
+		modal.appendChild(card);
+		fileBtn.addEventListener('click', function () {
+			closeUploadChoice();
+			if (typeof onFile === 'function') { onFile(); }
+		});
+		folderBtn.addEventListener('click', function () {
+			closeUploadChoice();
+			if (typeof onFolder === 'function') { onFolder(); }
+		});
+		close.addEventListener('click', closeUploadChoice);
+		modal.addEventListener('click', function (ev) { if (ev.target === modal) { closeUploadChoice(); } });
+		doc.addEventListener('keydown', onUploadKey, true);
+		doc.body.appendChild(modal);
+		fileBtn.focus();
+	}
 	function ensureGatorFolderUpload(frameDoc) {
-		var bar = frameDoc.querySelector('.pathbar-actions');
 		var upload = frameDoc.getElementById('btn-upload');
-		if (!bar || !upload || bar.querySelector('#kloxo-gator-upload-folder')) { return; }
-		var btn = frameDoc.createElement('button');
-		btn.type = 'button';
-		btn.id = 'kloxo-gator-upload-folder';
-		btn.className = 'kloxo-gator-upload-folder';
-		btn.setAttribute('aria-label', 'Upload folder');
-		btn.title = 'Upload folder';
-		var input = frameDoc.createElement('input');
-		input.type = 'file';
-		input.id = 'kloxo-gator-folder-input';
-		input.multiple = true;
-		input.setAttribute('webkitdirectory', '');
-		input.setAttribute('directory', '');
-		input.hidden = true;
-		btn.addEventListener('click', function () {
-			if (!btn.disabled && !btn.classList.contains('hidden')) { input.click(); }
-		});
-		input.addEventListener('change', function () {
-			var pack = folderPackFromList(input.files);
-			input.value = '';
-			if (folderPackHasTree(pack) || pack.files.length) { gatorUploadFolderPack(frameDoc, pack); }
-		});
-		bar.insertBefore(btn, upload.nextSibling);
-		frameDoc.body.appendChild(input);
+		if (!upload) { return; }
+		var old = frameDoc.getElementById('kloxo-gator-upload-folder');
+		if (old && old.parentNode) { old.parentNode.removeChild(old); }
+		var input = frameDoc.getElementById('kloxo-gator-folder-input');
+		if (!input) {
+			input = frameDoc.createElement('input');
+			input.type = 'file';
+			input.id = 'kloxo-gator-folder-input';
+			input.multiple = true;
+			input.setAttribute('webkitdirectory', '');
+			input.setAttribute('directory', '');
+			input.hidden = true;
+			input.addEventListener('change', function () {
+				var pack = folderPackFromList(input.files);
+				input.value = '';
+				if (folderPackHasTree(pack) || pack.files.length) { gatorUploadFolderPack(frameDoc, pack); }
+			});
+			frameDoc.body.appendChild(input);
+		}
+		if (upload.getAttribute('data-kloxo-upload-modal') === '1') { return; }
+		upload.setAttribute('data-kloxo-upload-modal', '1');
+		upload.addEventListener('click', function (ev) {
+			if (upload.getAttribute('data-kloxo-upload-go') === '1') {
+				upload.removeAttribute('data-kloxo-upload-go');
+				return;
+			}
+			if (upload.classList.contains('hidden')) { return; }
+			ev.preventDefault();
+			ev.stopImmediatePropagation();
+			openUploadChoice(function () {
+				upload.setAttribute('data-kloxo-upload-go', '1');
+				upload.click();
+			}, function () {
+				var folderIn = frameDoc.getElementById('kloxo-gator-folder-input');
+				if (folderIn) { folderIn.click(); }
+			});
+		}, true);
 	}
 	function paintGatorFolderUpload(frameDoc) {
 		ensureGatorFolderUpload(frameDoc);
-		var upload = frameDoc.getElementById('btn-upload');
-		var btn = frameDoc.getElementById('kloxo-gator-upload-folder');
-		if (!btn) { return; }
-		var off = !upload || upload.classList.contains('hidden');
-		btn.classList.toggle('hidden', off);
-		btn.disabled = off;
 	}
 	function bindGatorFolderUpload(frameDoc) {
 		if (!frameDoc || !frameDoc.documentElement) { return; }
@@ -2944,6 +3024,60 @@
 			ev.stopImmediatePropagation();
 			gatorOpenFolderRow(frameDoc, row);
 		}, true);
+	}
+	function closeImageViewer() {
+		var modal = doc.getElementById('kloxo-image-modal');
+		if (modal && modal.parentNode) { modal.parentNode.removeChild(modal); }
+		doc.removeEventListener('keydown', onImageKey, true);
+	}
+	function onImageKey(ev) {
+		if (ev.key === 'Escape') { ev.preventDefault(); closeImageViewer(); }
+	}
+	function openImageViewer(path, name) {
+		if (!path) { return; }
+		closeImageViewer();
+		var modal = doc.createElement('div');
+		modal.id = 'kloxo-image-modal';
+		modal.className = 'kloxo-image-modal';
+		modal.setAttribute('role', 'dialog');
+		modal.setAttribute('aria-modal', 'true');
+		modal.setAttribute('aria-label', name ? ('View ' + name) : 'View');
+		var card = doc.createElement('div');
+		card.className = 'kloxo-image-card';
+		var head = doc.createElement('div');
+		head.className = 'kloxo-image-head';
+		head.textContent = name || 'View';
+		var body = doc.createElement('div');
+		body.className = 'kloxo-image-body';
+		var img = doc.createElement('img');
+		img.alt = name || '';
+		img.src = '/theme/lbin/file-preview.php?path=' + encodeURIComponent(path);
+		var fail = doc.createElement('p');
+		fail.className = 'kloxo-image-fail';
+		fail.hidden = true;
+		fail.textContent = 'This image could not be previewed.';
+		img.addEventListener('error', function () {
+			img.hidden = true;
+			fail.hidden = false;
+		});
+		body.appendChild(img);
+		body.appendChild(fail);
+		var foot = doc.createElement('div');
+		foot.className = 'kloxo-image-foot';
+		var close = doc.createElement('button');
+		close.type = 'button';
+		close.className = 'kloxo-image-close';
+		close.textContent = 'Close';
+		foot.appendChild(close);
+		card.appendChild(head);
+		card.appendChild(body);
+		card.appendChild(foot);
+		modal.appendChild(card);
+		close.addEventListener('click', closeImageViewer);
+		modal.addEventListener('click', function (ev) { if (ev.target === modal) { closeImageViewer(); } });
+		doc.addEventListener('keydown', onImageKey, true);
+		doc.body.appendChild(modal);
+		close.focus();
 	}
 	function closeOwnModal() {
 		var modal = doc.getElementById('kloxo-own-modal');
@@ -3753,11 +3887,13 @@
 		win.setTimeout(function () { fitFilePane(body); applyAtlasTreeWidth(body); }, 0);
 
 		if (canWrite) {
-			var drop = el('label', 'fm-drop');
+			var drop = el('div', 'fm-drop');
+			drop.setAttribute('role', 'button');
+			drop.tabIndex = 0;
 			drop.appendChild(el('div', 'fm-drop-ic', svg('cloud')));
 			var dt = el('div', 'fm-drop-t');
 			dt.appendChild(txt('b', null, 'Drop files or a folder here to upload'));
-			dt.appendChild(txt('span', null, 'or click to browse files — they land in this folder'));
+			dt.appendChild(txt('span', null, 'or click to choose a file or a folder'));
 			drop.appendChild(dt);
 			var fileIn = el('input');
 			fileIn.type = 'file';
@@ -3771,15 +3907,19 @@
 			folderIn.setAttribute('webkitdirectory', '');
 			folderIn.setAttribute('directory', '');
 			drop.appendChild(folderIn);
-			var folderPick = el('button', 'fm-drop-folder');
-			folderPick.type = 'button';
-			folderPick.textContent = 'Choose a folder';
-			folderPick.addEventListener('click', function (ev) {
-				ev.preventDefault();
-				ev.stopPropagation();
-				folderIn.click();
+			function openDropUpload() {
+				openUploadChoice(function () { fileIn.click(); }, function () { folderIn.click(); });
+			}
+			drop.addEventListener('click', function (ev) {
+				if (ev.target.closest('input')) { return; }
+				openDropUpload();
 			});
-			drop.appendChild(folderPick);
+			drop.addEventListener('keydown', function (ev) {
+				if (ev.key === 'Enter' || ev.key === ' ') {
+					ev.preventDefault();
+					openDropUpload();
+				}
+			});
 			var prog = el('div', 'fm-prog');
 			prog.hidden = true;
 			var bar = el('div', 'fm-prog-bar'); bar.appendChild(el('i'));
@@ -3928,7 +4068,17 @@
 		}
 		viewBtn = ibtn('view', 'View', false, function () {
 			var one = oneSelected();
-			if (one) { openInfo(one); }
+			if (!one) { return; }
+			var ext = '';
+			var name = String(one.name || '').toLowerCase();
+			var dot = name.lastIndexOf('.');
+			if (dot >= 0) { ext = name.slice(dot); }
+			var path = infoPath(one);
+			if (path.charAt(0) === '/' && gatorViewExts.indexOf(ext) >= 0) {
+				openImageViewer(path, one.name);
+				return;
+			}
+			openInfo(one);
 		});
 		editBtn = ibtn('edit', 'Edit', false, function () {
 			var row = oneSelectedRow();
@@ -4913,8 +5063,10 @@
 		sec.appendChild(grid);
 		if (local) {
 			var dropHint = el('div', 'fm-drop fm-drop-mini');
+			dropHint.setAttribute('role', 'button');
+			dropHint.tabIndex = 0;
 			dropHint.appendChild(el('div', 'fm-drop-ic', svg('cloud')));
-			dropHint.appendChild(txt('b', null, 'You can also drop a file or a folder on this page'));
+			dropHint.appendChild(txt('b', null, 'Click to choose a file or a folder, or drop one here'));
 			var folderIn = el('input');
 			folderIn.type = 'file';
 			folderIn.multiple = true;
@@ -4922,14 +5074,22 @@
 			folderIn.setAttribute('webkitdirectory', '');
 			folderIn.setAttribute('directory', '');
 			dropHint.appendChild(folderIn);
-			var folderPick = el('button', 'fm-drop-folder');
-			folderPick.type = 'button';
-			folderPick.textContent = 'Choose a folder';
-			folderPick.addEventListener('click', function (ev) {
-				ev.preventDefault();
-				folderIn.click();
+			function openHintUpload() {
+				openUploadChoice(function () {
+					var real = local.querySelector('input.filebox[type="file"]');
+					if (real) { real.click(); }
+				}, function () { folderIn.click(); });
+			}
+			dropHint.addEventListener('click', function (ev) {
+				if (ev.target.closest('input')) { return; }
+				openHintUpload();
 			});
-			dropHint.appendChild(folderPick);
+			dropHint.addEventListener('keydown', function (ev) {
+				if (ev.key === 'Enter' || ev.key === ' ') {
+					ev.preventDefault();
+					openHintUpload();
+				}
+			});
 			folderIn.addEventListener('change', function () {
 				var pack = folderPackFromList(folderIn.files);
 				folderIn.value = '';
