@@ -2481,14 +2481,24 @@
 		if (n.closest && n.closest('.at-dk')) { return true; }
 		return !!(n.closest && n.closest('.at-dash .tool, .at-pinchip, .div_container_icons, .verb4, .div_tab_block'));
 	}
+	function tipListItem(n) {
+		if (!n || !n.closest) { return false; }
+		return !!(n.closest('.file-table tbody tr') || n.closest('.fm-row') || n.closest('#tree-panel .tree-node') || n.closest('.tree-dialog .tree-node') || n.closest('.fm-tree-r'));
+	}
 	function tipAdoptNode(n) {
+		if (!n || n.nodeType !== 1) { return; }
+		if (tipListItem(n)) {
+			if (n.hasAttribute('title')) { n.removeAttribute('title'); }
+			if (n.hasAttribute('data-at-tip')) { n.removeAttribute('data-at-tip'); }
+			return;
+		}
 		if (tipSkip(n) || !n.hasAttribute('title')) { return; }
 		var v = (n.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
 		n.removeAttribute('title');
 		if (v) { n.setAttribute('data-at-tip', v); }
 	}
 	function tipAdoptAriaNode(n) {
-		if (tipSkip(n) || n.getAttribute('data-at-tip')) { return; }
+		if (tipListItem(n) || tipSkip(n) || n.getAttribute('data-at-tip')) { return; }
 		if (!n.matches || !n.matches('button[aria-label], a[aria-label], [role="button"][aria-label]')) { return; }
 		var v = (n.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
 		if (v) { n.setAttribute('data-at-tip', v); }
@@ -2599,15 +2609,16 @@
 	}
 	function tipTarget(n) {
 		if (!n || !n.closest) { return null; }
-		if (n.closest('.at-dk')) { return null; }
+		if (n.closest('.at-dk') || tipListItem(n)) { return null; }
 		var hit = n.closest('[data-at-tip], [title], button[aria-label], a[aria-label], [role="button"][aria-label]');
-		if (hit && !tipSkip(hit)) { return hit; }
+		if (hit && !tipSkip(hit) && !tipListItem(hit)) { return hit; }
 		return n.closest('td.collist a.insidelist') || n.closest('.fm-tool-wrap') || n.closest('.fm-menu [data-at-tip]') || n.closest('.at-ib');
 	}
 	function tipFrameTarget(n) {
 		if (!n || !n.closest) { return null; }
+		if (tipListItem(n)) { return null; }
 		var hit = n.closest('[data-at-tip], [title], button[aria-label], a[aria-label]');
-		return (hit && !tipSkip(hit)) ? hit : null;
+		return (hit && !tipSkip(hit) && !tipListItem(hit)) ? hit : null;
 	}
 	function bindFrameTips(frame) {
 		var frameDoc = null;
