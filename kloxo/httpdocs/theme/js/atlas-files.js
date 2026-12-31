@@ -91,15 +91,12 @@
 		var raw = String(value || '').trim();
 		var hit = raw.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})[ T](\d{1,2}):(\d{2})(?::\d{2})?$/);
 		if (!hit) { return raw; }
-		var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-		var month = months[parseInt(hit[2], 10) - 1];
+		var month = parseInt(hit[2], 10);
 		var day = parseInt(hit[3], 10);
 		var hour = parseInt(hit[4], 10);
-		if (!month || day < 1 || day > 31 || hour > 23) { return raw; }
-		var suffix = hour >= 12 ? 'PM' : 'AM';
-		var hour12 = hour % 12;
-		if (hour12 === 0) { hour12 = 12; }
-		return month + ' ' + day + ', ' + hit[1] + ', ' + hour12 + ':' + hit[5] + ' ' + suffix;
+		if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23) { return raw; }
+		function pad(n) { return (n < 10 ? '0' : '') + n; }
+		return hit[1] + '-' + pad(month) + '-' + pad(day) + ', ' + pad(hour) + ':' + hit[5];
 	}
 	function hideSiblings(host, keep) {
 		Array.prototype.forEach.call(host.children, function (c) {
@@ -949,11 +946,12 @@
 			var cb = tr.querySelector('input[type="checkbox"]');
 			if (!cb) { return; }
 			var tds = tr.querySelectorAll('td.collist');
-			var nameA = null, permA = null, renA = null, dnA = null;
+			var nameA = null, permA = null, ownA = null, renA = null, dnA = null;
 			Array.prototype.forEach.call(tr.querySelectorAll('a.insidelist[href]'), function (a) {
 				var h = a.getAttribute('href') || '';
 				var lab = clean(a.textContent);
 				if (/frm_subaction=perm|sa=perm/.test(h)) { permA = a; }
+				else if (/frm_subaction=own|sa=own/.test(h)) { ownA = a; }
 				else if (/frm_subaction=rename|sa=rename/.test(h)) { renA = a; }
 				else if (/frm_subaction=download|sa=download/.test(h)) { dnA = a; }
 				else if (lab && !nameA) { nameA = a; }
@@ -1002,6 +1000,7 @@
 				mode: mode,
 				pct: pct,
 				permHref: permA ? permA.getAttribute('href') : '',
+				ownHref: ownA ? ownA.getAttribute('href') : (permA ? String(permA.getAttribute('href') || '').replace(/sa=perm/, 'sa=own').replace(/subaction=perm/, 'subaction=own') : ''),
 				renameHref: renA ? renA.getAttribute('href') : '',
 				downloadHref: dnA ? dnA.getAttribute('href') : '',
 				disabled: !!cb.disabled
@@ -1827,20 +1826,19 @@
 		download: true,
 		zip: true,
 		chmod: true,
-		share: false,
 		editable: ['.txt', '.css', '.js', '.ts', '.html', '.htm', '.json', '.md', '.php', '.xml', '.yml', '.yaml', '.conf', '.ini']
 	};
 	var gatorCmds = [
 		{ id: 'edit', label: 'Edit', menu: 'Edit' },
 		{ id: 'view', label: 'View', menu: 'View' },
 		{ id: 'download', label: 'Download', batch: 'btn-batch-download' },
-		{ id: 'share', label: 'Share', menu: 'Share' },
 		{ id: 'copy', label: 'Copy', batch: 'btn-batch-copy' },
 		{ id: 'move', label: 'Move', batch: 'btn-batch-move' },
 		{ id: 'rename', label: 'Rename', menu: 'Rename' },
 		{ id: 'zip', label: 'Zip', batch: 'btn-zip' },
 		{ id: 'unzip', label: 'Unzip', batch: 'btn-unzip' },
 		{ id: 'chmod', label: 'Mode', menu: 'Mode' },
+		{ id: 'own', label: 'Ownership' },
 		{ id: 'size', label: 'Calculate size', menu: 'Calculate size' },
 		{ id: 'delete', label: 'Delete', batch: 'btn-batch-delete', danger: true }
 	];
@@ -1855,18 +1853,15 @@
 		gatorCaps.pending = true;
 		Promise.all([
 			gatorFetchJson(frameDoc, '/filegator/api/auth/me'),
-			gatorFetchJson(frameDoc, '/filegator/api/config'),
-			gatorFetchJson(frameDoc, '/filegator/api/capabilities')
+			gatorFetchJson(frameDoc, '/filegator/api/config')
 		]).then(function (parts) {
 			var me = parts[0] || {};
 			var cfg = parts[1] || {};
-			var cap = parts[2] || {};
 			var perms = me.permissions || [];
 			gatorCaps.write = perms.indexOf('write') !== -1;
 			gatorCaps.download = perms.indexOf('download') !== -1 || perms.indexOf('batchdownload') !== -1;
 			gatorCaps.zip = perms.indexOf('zip') !== -1;
 			gatorCaps.chmod = perms.indexOf('chmod') !== -1;
-			gatorCaps.share = !!cap.sharing_enabled;
 			if (cfg.editable && cfg.editable.length) { gatorCaps.editable = cfg.editable; }
 			gatorCaps.ready = true;
 			gatorCaps.pending = false;
@@ -1901,12 +1896,12 @@
 		if (id === 'edit') { return !!(one && !dir && gatorNameEnds(name, gatorCaps.editable) && gatorCaps.write); }
 		if (id === 'view') { return !!(one && !dir && gatorNameEnds(name, ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.avif']) && gatorCaps.download); }
 		if (id === 'download') { return rows.length > 0 && gatorCaps.download; }
-		if (id === 'share') { return !!(one && !dir && gatorCaps.share); }
 		if (id === 'copy' || id === 'move' || id === 'delete') { return rows.length > 0 && gatorCaps.write; }
 		if (id === 'rename') { return !!(one && gatorCaps.write); }
 		if (id === 'zip') { return rows.length > 0 && gatorCaps.write && gatorCaps.zip && !(one && gatorNameEnds(name, ['.zip', '.tar', '.gz', '.tgz'])); }
 		if (id === 'unzip') { return !!(one && !dir && gatorNameEnds(name, ['.zip', '.tar', '.gz', '.tgz']) && gatorCaps.write && gatorCaps.zip); }
 		if (id === 'chmod') { return !!(one && gatorCaps.write && gatorCaps.chmod); }
+		if (id === 'own') { return !!one; }
 		if (id === 'size') { return !!(one && dir); }
 		return false;
 	}
@@ -1974,6 +1969,12 @@
 		if (cmd.batch) {
 			var btn = frameDoc.getElementById(cmd.batch);
 			if (btn) { btn.click(); }
+			return;
+		}
+		if (cmd.id === 'own' && rows.length === 1) {
+			var box = rows[0].querySelector('.row-check');
+			var path = box ? (box.getAttribute('data-path') || '') : '';
+			if (path) { openOwnModal(path, gatorRowIsDir(rows[0])); }
 			return;
 		}
 		if (rows.length === 1) { gatorRunMenu(frameDoc, rows[0], cmd.menu); }
@@ -2336,7 +2337,7 @@
 			var cell = row.querySelector('.col-time');
 			if (cell) {
 				var shown = String(cell.textContent || '').trim();
-				if (/^\d{4}[\/-]/.test(shown)) { cell.setAttribute('data-kloxo-mtime', shown); }
+				if (/^\d{4}[\/-]\d{1,2}[\/-]\d{1,2}[ T]\d{1,2}:\d{2}/.test(shown)) { cell.setAttribute('data-kloxo-mtime', shown); }
 				var raw = cell.getAttribute('data-kloxo-mtime') || shown;
 				var stamp = shortStamp(raw);
 				if (cell.textContent !== stamp) { cell.textContent = stamp; }
@@ -2477,11 +2478,27 @@
 		}
 		return '';
 	}
-	function gatorFolderNote(frameDoc, text) {
+	function gatorFolderNote(frameDoc, text, ratio) {
 		var panel = frameDoc.getElementById('upload-panel');
 		var summary = frameDoc.getElementById('upload-summary');
+		var fill = frameDoc.getElementById('upload-overall-fill');
 		if (panel) { panel.classList.remove('hidden'); }
 		if (summary) { summary.textContent = text; }
+		if (fill && ratio != null) {
+			fill.style.width = Math.max(0, Math.min(100, Math.round(ratio * 100))) + '%';
+		}
+	}
+	function clearGatorDrop(frameDoc) {
+		if (!frameDoc) { return; }
+		if (frameDoc.body) { frameDoc.body.classList.remove('is-dragging'); }
+		var view = frameDoc.defaultView;
+		if (!view) { return; }
+		// FileGator resets its drag depth only in its own drop handler. A folder
+		// drop stops that handler, so send dragleave until the depth is back to 0.
+		for (var i = 0; i < 24; i++) {
+			try { view.dispatchEvent(new view.Event('dragleave', { bubbles: true })); } catch (e) { break; }
+		}
+		if (frameDoc.body) { frameDoc.body.classList.remove('is-dragging'); }
 	}
 	function gatorMkdirPath(frameDoc, path) {
 		path = cleanFolderPath(path);
@@ -2538,7 +2555,7 @@
 		var files = pack.files || [];
 		var done = 0;
 		var total = files.length;
-		gatorFolderNote(frameDoc, total ? 'Uploading folder: 0 of ' + total : 'Creating folder…');
+		gatorFolderNote(frameDoc, total ? 'Uploading folder: 0 of ' + total : 'Creating folder…', 0);
 		var chain = Promise.resolve();
 		dirs.forEach(function (rel) {
 			chain = chain.then(function () { return gatorMkdirPath(frameDoc, folderJoin(dest, rel)); });
@@ -2551,12 +2568,12 @@
 					return gatorUploadOne(frameDoc, row.file, destDir);
 				}).then(function () {
 					done += 1;
-					gatorFolderNote(frameDoc, 'Uploading folder: ' + done + ' of ' + total);
+					gatorFolderNote(frameDoc, 'Uploading folder: ' + done + ' of ' + total, total ? done / total : 1);
 				});
 			});
 		});
 		return chain.then(function () {
-			gatorFolderNote(frameDoc, total ? 'Folder uploaded: ' + total + ' file' + (total === 1 ? '' : 's') : 'Folder created');
+			gatorFolderNote(frameDoc, total ? 'Folder uploaded: ' + total + ' file' + (total === 1 ? '' : 's') : 'Folder created', 1);
 			var refresh = frameDoc.getElementById('btn-refresh');
 			if (refresh) { refresh.click(); }
 		}).catch(function () {
@@ -2608,6 +2625,7 @@
 		var view = frameDoc.defaultView;
 		if (!view) { return; }
 		view.addEventListener('drop', function (ev) {
+			clearGatorDrop(frameDoc);
 			if (!folderDropHasDir(ev.dataTransfer)) { return; }
 			ev.preventDefault();
 			ev.stopImmediatePropagation();
@@ -2615,6 +2633,7 @@
 				if (folderPackHasTree(pack) || pack.files.length) { gatorUploadFolderPack(frameDoc, pack); }
 			});
 		}, true);
+		view.addEventListener('dragend', function () { clearGatorDrop(frameDoc); }, true);
 	}
 	function atlasFolderUploadOne(dir, rel, file, directory) {
 		var body = new FormData();
@@ -2926,6 +2945,141 @@
 			gatorOpenFolderRow(frameDoc, row);
 		}, true);
 	}
+	function closeOwnModal() {
+		var modal = doc.getElementById('kloxo-own-modal');
+		if (modal && modal.parentNode) { modal.parentNode.removeChild(modal); }
+		doc.removeEventListener('keydown', onOwnKey, true);
+	}
+	function onOwnKey(ev) {
+		if (ev.key === 'Escape') { ev.preventDefault(); closeOwnModal(); }
+	}
+	function fileOwnerRequest(method, path, body) {
+		var init = { method: method, credentials: 'same-origin', headers: { Accept: 'application/json' } };
+		var url = '/theme/lbin/file-owner.php';
+		if (method === 'GET') { url += '?path=' + encodeURIComponent(path); }
+		if (body) {
+			init.headers['Content-Type'] = 'application/json';
+			init.body = JSON.stringify(body);
+		}
+		return fetch(url, init).then(function (res) {
+			return res.json().catch(function () { return { ok: false, error: 'Ownership is not available.' }; });
+		});
+	}
+	function openOwnModal(path, isDir) {
+		if (!path) { return; }
+		closeOwnModal();
+		var modal = doc.createElement('div');
+		modal.id = 'kloxo-own-modal';
+		modal.className = 'kloxo-own-modal';
+		modal.setAttribute('role', 'dialog');
+		modal.setAttribute('aria-modal', 'true');
+		modal.setAttribute('aria-label', 'Ownership');
+		var card = doc.createElement('div');
+		card.className = 'kloxo-own-card';
+		var head = doc.createElement('div');
+		head.className = 'kloxo-own-head';
+		head.textContent = 'Ownership';
+		var body = doc.createElement('div');
+		body.className = 'kloxo-own-body';
+		body.textContent = 'Loading…';
+		var foot = doc.createElement('div');
+		foot.className = 'kloxo-own-foot';
+		var apply = doc.createElement('button');
+		apply.type = 'button';
+		apply.className = 'kloxo-own-apply';
+		apply.textContent = 'Apply';
+		apply.disabled = true;
+		var close = doc.createElement('button');
+		close.type = 'button';
+		close.className = 'kloxo-own-close';
+		close.textContent = 'Close';
+		foot.appendChild(apply);
+		foot.appendChild(close);
+		card.appendChild(head);
+		card.appendChild(body);
+		card.appendChild(foot);
+		modal.appendChild(card);
+		close.addEventListener('click', closeOwnModal);
+		modal.addEventListener('click', function (ev) { if (ev.target === modal) { closeOwnModal(); } });
+		doc.addEventListener('keydown', onOwnKey, true);
+		doc.body.appendChild(modal);
+		fileOwnerRequest('GET', path).then(function (info) {
+			if (!modal.parentNode) { return; }
+			body.textContent = '';
+			if (!info || !info.ok) {
+				body.textContent = (info && info.error) ? info.error : 'Ownership is not available.';
+				return;
+			}
+			var name = doc.createElement('p');
+			name.className = 'kloxo-own-path';
+			name.textContent = info.path || path;
+			body.appendChild(name);
+			var now = doc.createElement('p');
+			now.className = 'kloxo-own-now';
+			now.textContent = 'Currently ' + (info.owner || '—') + ' : ' + (info.group || '—');
+			body.appendChild(now);
+			function field(label, values, current) {
+				var lab = doc.createElement('label');
+				lab.className = 'kloxo-own-field';
+				var span = doc.createElement('span');
+				span.textContent = label;
+				var sel = doc.createElement('select');
+				(values || []).forEach(function (value) {
+					var opt = doc.createElement('option');
+					opt.value = value;
+					opt.textContent = value;
+					if (value === current) { opt.selected = true; }
+					sel.appendChild(opt);
+				});
+				lab.appendChild(span);
+				lab.appendChild(sel);
+				body.appendChild(lab);
+				return sel;
+			}
+			var userSel = field('User', info.users, info.owner);
+			var groupSel = field('Group', info.groups, info.group);
+			var rec = null;
+			if (isDir || info.type === 'dir') {
+				var recLab = doc.createElement('label');
+				recLab.className = 'kloxo-own-rec';
+				rec = doc.createElement('input');
+				rec.type = 'checkbox';
+				recLab.appendChild(rec);
+				recLab.appendChild(doc.createTextNode(' Also change everything inside this folder'));
+				body.appendChild(recLab);
+			}
+			if (!info.can_change) {
+				userSel.disabled = true;
+				groupSel.disabled = true;
+				if (rec) { rec.disabled = true; }
+				apply.hidden = true;
+				return;
+			}
+			apply.disabled = false;
+			apply.addEventListener('click', function () {
+				apply.disabled = true;
+				fileOwnerRequest('POST', path, {
+					path: path,
+					user: userSel.value,
+					group: groupSel.value,
+					recursive: !!(rec && rec.checked)
+				}).then(function (saved) {
+					if (!saved || !saved.ok) {
+						apply.disabled = false;
+						now.textContent = (saved && saved.error) ? saved.error : 'Ownership could not be changed.';
+						return;
+					}
+					closeOwnModal();
+				}).catch(function () {
+					apply.disabled = false;
+					now.textContent = 'Ownership could not be changed.';
+				});
+			});
+			userSel.focus();
+		}).catch(function () {
+			if (modal.parentNode) { body.textContent = 'Ownership is not available.'; }
+		});
+	}
 	function fileTrashRequest(method, body) {
 		var init = { method: method, credentials: 'same-origin', headers: { Accept: 'application/json' } };
 		if (body) {
@@ -3183,11 +3337,55 @@
 			});
 		}, true);
 	}
+	function gatorResume(frame) {
+		if (!frame || win.__kloxoFmResume) { return; }
+		var open = frame.getAttribute('data-kloxo-open') || '';
+		if (open === '') { return; }
+		win.__kloxoFmResume = true;
+		frame.src = open;
+		win.setTimeout(function () { win.__kloxoFmResume = false; }, 2500);
+	}
+	function gatorFrameLostSession(frameDoc) {
+		if (!frameDoc) { return false; }
+		var login = frameDoc.getElementById('login-view');
+		return !!(login && !login.classList.contains('hidden') && !login.hasAttribute('hidden'));
+	}
+	function gatorFrameOnApp(frameDoc) {
+		try {
+			var path = String(frameDoc.location.pathname || '');
+			return path.indexOf('/filegator') === 0 && path.indexOf('/filegator/auth/') !== 0;
+		} catch (e) {
+			return false;
+		}
+	}
+	function checkGatorSession(frame) {
+		var frameDoc = null;
+		var frameWin = null;
+		try { frameDoc = frame.contentDocument; } catch (e) { frameDoc = null; }
+		try { frameWin = frame.contentWindow; } catch (e) { frameWin = null; }
+		if (gatorFrameLostSession(frameDoc)) { gatorResume(frame); return; }
+		if (!frameDoc || !gatorFrameOnApp(frameDoc) || !frameWin || typeof frameWin.fetch !== 'function') { return; }
+		frameWin.fetch('/filegator/api/auth/me', {
+			credentials: 'same-origin',
+			headers: { Accept: 'application/json' }
+		}).then(function (res) {
+			if (res.status === 401) { gatorResume(frame); return null; }
+			var type = String(res.headers.get('content-type') || '');
+			if (type.indexOf('text/html') === -1) { return null; }
+			return res.text().then(function (html) {
+				if (String(html).indexOf('top.location') !== -1 && String(html).indexOf('/login/') !== -1) {
+					try { (win.top || win).location.href = '/login/'; } catch (e) { win.location.href = '/login/'; }
+				}
+			});
+		}).catch(function () {});
+	}
 	function watchGatorCard(frame, hero, d) {
 		var timer = 0;
+		var sessionTimer = 0;
 		function paint() {
 			var frameDoc = null;
 			try { frameDoc = frame.contentDocument; } catch (e) { frameDoc = null; }
+			if (gatorFrameLostSession(frameDoc)) { gatorResume(frame); return; }
 			if (!frameDoc || !frameDoc.querySelector('.file-table')) { return; }
 			var theme = doc.documentElement.getAttribute('data-theme');
 			if (theme) { frameDoc.documentElement.setAttribute('data-theme', theme); }
@@ -3222,6 +3420,7 @@
 			}, 40);
 		}
 		frame.addEventListener('load', function () {
+			checkGatorSession(frame);
 			openListedFolder(frame, d);
 			try { bindGatorMoveGuard(frame.contentDocument); } catch (e) {}
 			try { bindGatorSearchModal(frame.contentDocument); } catch (e) {}
@@ -3245,6 +3444,11 @@
 		});
 		fitGatorFrame(frame);
 		openListedFolder(frame, d);
+		checkGatorSession(frame);
+		sessionTimer = win.setInterval(function () { checkGatorSession(frame); }, 4000);
+		win.addEventListener('pagehide', function () {
+			if (sessionTimer) { win.clearInterval(sessionTimer); sessionTimer = 0; }
+		});
 	}
 	function buildFilegator(url) {
 		var content = contentEl();
@@ -3256,6 +3460,7 @@
 		var frame = el('iframe', 'fm-gator-frame');
 		ensureGatorTreePref();
 		frame.src = url;
+		frame.setAttribute('data-kloxo-open', url);
 		frame.title = 'File Manager';
 		frame.setAttribute('referrerpolicy', 'no-referrer');
 		sec.appendChild(frame);
@@ -3700,6 +3905,7 @@
 		var renameBtn = null;
 		var downBtn = null;
 		var permBtn = null;
+		var ownBtn = null;
 		var copyBtn = null;
 		var cutBtn = null;
 		var zipBtn = null;
@@ -3745,6 +3951,17 @@
 				var one = oneSelected();
 				if (one && one.permHref) { openFmModal('perm', one.permHref, one.name); }
 			});
+			ownBtn = ibtn('user', 'Ownership', false, function () {
+				var one = oneSelected();
+				if (!one) { return; }
+				if (one.ownHref) { openFmModal('own', one.ownHref, one.name); return; }
+				var path = infoPath(one);
+				if (path.charAt(0) !== '/') {
+					var base = String((data().path || '/'));
+					path = (base === '/' ? '' : base) + '/' + (one.name || '');
+				}
+				if (path) { openOwnModal(path, one.kind === 'folder'); }
+			});
 			trashBtn = ibtn('trash', 'Trash', true, function () {
 				openTrashViewer(doc, function () {
 					var form = doc.forms.form_refresh;
@@ -3769,6 +3986,17 @@
 			permBtn = ibtn('lock', 'Permissions', false, function () {
 				var one = oneSelected();
 				if (one && one.permHref) { openFmModal('perm', one.permHref, one.name); }
+			});
+			ownBtn = ibtn('user', 'Ownership', false, function () {
+				var one = oneSelected();
+				if (!one) { return; }
+				if (one.ownHref) { openFmModal('own', one.ownHref, one.name); return; }
+				var path = infoPath(one);
+				if (path.charAt(0) !== '/') {
+					var base = String((data().path || '/'));
+					path = (base === '/' ? '' : base) + '/' + (one.name || '');
+				}
+				if (path) { openOwnModal(path, one.kind === 'folder'); }
 			});
 		}
 		tbtn('dot', 'eye', 'Hidden');
@@ -3904,6 +4132,7 @@
 			setTool(viewBtn, !!one);
 			setTool(renameBtn, !!(one && one.renameHref));
 			setTool(permBtn, !!(one && one.permHref));
+			setTool(ownBtn, !!one);
 			setTool(editBtn, !!(one && textEditableRow(one)));
 		}
 		var count = el('p', 'fm-count');
@@ -4356,7 +4585,7 @@
 		var back = el('div', 'fm-modal');
 		back.setAttribute('role', 'dialog');
 		back.setAttribute('aria-modal', 'true');
-		var title = kind === 'perm' ? 'Permissions' : 'Rename';
+		var title = kind === 'perm' ? 'Permissions' : (kind === 'own' ? 'Ownership' : 'Rename');
 		back.setAttribute('aria-label', label ? (title + ' ' + label) : title);
 		var box = el('div', 'fm-modal-box');
 		var head = el('div', 'fm-modal-h');
@@ -4403,6 +4632,15 @@
 					ensureSendChmod(chmodQuestion(html));
 					primeChmod(doc.forms.chmod);
 					buildPerm(body);
+				} else if (kind === 'own') {
+					var chown = parsed.querySelector('form[name="chown"]');
+					var sendOwn = parsed.querySelector('form[name="frmsend"]');
+					if (!chown || !sendOwn) { throw new Error('form'); }
+					var ownHost = el('div', 'fm-modal-src');
+					ownHost.appendChild(doc.importNode(sendOwn, true));
+					ownHost.appendChild(doc.importNode(chown, true));
+					body.appendChild(ownHost);
+					buildOwn(body);
 				} else {
 					var inp = parsed.querySelector('input[name$="new_name_f"], textarea[name$="new_name_f"]');
 					var form = inp && inp.form;
@@ -4559,21 +4797,23 @@
 	}
 
 	/* ---------- ownership ---------- */
-	function buildOwn() {
-		var content = contentEl();
+	function buildOwn(root) {
+		var modal = !!root;
+		var content = root || contentEl();
 		var f = doc.forms.chown;
 		var send = doc.forms.frmsend;
-		if (!content || !f || !send || content.querySelector('.fm')) { return; }
+		if (!content || !f || !send || (!modal && content.querySelector('.fm'))) { return; }
 		var d = data();
+		var named = content.getAttribute ? (content.getAttribute('data-fm-item') || '') : '';
 		var sec = el('section', 'fm fm-form');
 		var hero = el('div', 'fm-hero');
 		hero.appendChild(el('div', 'fm-badge', svg('user', 'fm-ic')));
 		var ht = el('div', 'fm-hero-txt');
 		ht.appendChild(txt('h2', null, 'Ownership'));
-		ht.appendChild(txt('p', null, 'Who owns ' + (d.path || 'this item') + (d.owner ? ' — currently ' + d.owner : '') + '.'));
+		ht.appendChild(txt('p', null, 'Who owns ' + (named || d.path || 'this item') + (d.owner ? ' — currently ' + d.owner : '') + '.'));
 		hero.appendChild(ht);
 		sec.appendChild(hero);
-		addTabs(sec);
+		if (!modal) { addTabs(sec); }
 		var card = el('div', 'fm-card');
 		Array.prototype.forEach.call(f.querySelectorAll('select'), function (sel) {
 			keepInForm(f, sel);
@@ -4606,6 +4846,10 @@
 		f.classList.add('fm-hide');
 		var wrap = f.closest('div[style]') || f.parentNode;
 		if (wrap && wrap !== content) { wrap.classList.add('fm-hide'); }
+		if (modal) {
+			content.insertBefore(sec, content.firstChild);
+			return;
+		}
 		mount(content, sec);
 		hideTabs();
 	}

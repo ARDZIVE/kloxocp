@@ -177,6 +177,9 @@ try {
 	$info = null;
 }
 if (!is_array($info) || !array_key_exists('ok', $info)) {
+	$info = KloxoFilegator::changeOwnership($scope['home'], $path, $user, $group, $recursive, $account, true);
+}
+if (!is_array($info) || !array_key_exists('ok', $info)) {
 	kloxo_file_owner_fail(503, 'Ownership could not be changed.');
 }
 if (empty($info['ok'])) {

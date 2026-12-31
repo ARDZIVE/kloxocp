@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123101",
+        "date": "2026-12-31",
+        "items": [
+            {
+                "subject": "Files: integrate FileGator session management with panel auth, add file ownership management modal, and refine UI/UX",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123015",
         "date": "2026-12-30",
         "items": [

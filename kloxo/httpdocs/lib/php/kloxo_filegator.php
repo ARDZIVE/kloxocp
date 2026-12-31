@@ -282,12 +282,129 @@ final class KloxoFilegator
 	}
 
 	/**
+	 * FileGator password, MFA and logout paths. The panel session is the
+	 * only sign-in; these FileGator endpoints stay closed.
+	 */
+	public static function blockedAuthPath(string $path): bool
+	{
+		$path = strtolower($path);
+		foreach (array('/api/auth/login', '/api/auth/logout', '/api/auth/mfa', '/api/auth/password') as $blocked) {
+			if ($path === $blocked || str_starts_with($path, $blocked . '/')) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Replace the FileGator login card with a hidden stub.
+	 * FileGator 8.2.0 still looks up those ids, and its scripts stay unchanged.
+	 * The panel session is the only sign-in, so the card has no fields.
+	 */
+	public static function stripLogin(string $html): string
+	{
+		$start = stripos($html, '<div id="login-view"');
+		if ($start === false) {
+			return $html;
+		}
+		$end = stripos($html, '<div id="share-view"', $start);
+		if ($end === false) {
+			$end = stripos($html, '<div id="browser-view"', $start);
+		}
+		if ($end === false) {
+			return $html;
+		}
+		$stub = '<div id="login-view" class="login-view hidden" hidden>'
+			. '<form id="login-form" hidden>'
+			. '<img id="login-logo-light" class="hidden" alt="" />'
+			. '<img id="login-logo-dark" class="hidden" alt="" />'
+			. '<div id="login-name" class="hidden"></div>'
+			. '<label id="login-username-field" class="hidden"><span id="label-username"></span>'
+			. '<input id="login-username" type="hidden" /></label>'
+			. '<label id="login-password-field" class="hidden"><span id="label-password"></span>'
+			. '<input id="login-password" type="hidden" /></label>'
+			. '<label id="login-code-field" class="hidden"><span id="label-code"></span>'
+			. '<input id="login-code" type="hidden" /></label>'
+			. '<p id="login-error" class="hidden"></p>'
+			. '<button id="login-submit" type="button" hidden></button>'
+			. '<button id="login-language" type="button" hidden><span id="login-language-label"></span></button>'
+			. '</form></div>';
+
+		return substr($html, 0, $start) . $stub . substr($html, $end);
+	}
+
+	/**
+	 * Open a FileGator session for a panel File Manager user.
+	 * The ticket is spent on loopback; the browser never sees a FileGator login.
+	 *
+	 * @return array{pairs:list<string>,set:list<string>}|null
+	 */
+	public static function issueSession(string $username): ?array
+	{
+		if ($username === '' || !preg_match('/^[A-Za-z0-9._-]{1,64}$/', $username)) {
+			return null;
+		}
+		$secret = self::secret();
+		if ($secret === '') {
+			return null;
+		}
+		$nonce = bin2hex(random_bytes(16));
+		$url = 'http://127.0.0.1:' . self::PORT . self::ssoUrl($username, $secret, time(), $nonce);
+		$ch = curl_init($url);
+		if ($ch === false) {
+			return null;
+		}
+		$set = array();
+		curl_setopt_array($ch, array(
+			CURLOPT_RETURNTRANSFER => true,
+			CURLOPT_HEADER => false,
+			CURLOPT_FOLLOWLOCATION => false,
+			CURLOPT_TIMEOUT => 5,
+			CURLOPT_CONNECTTIMEOUT => 2,
+			CURLOPT_HTTPHEADER => array('Host: 127.0.0.1:' . self::PORT),
+			CURLOPT_HEADERFUNCTION => static function ($ch, string $line) use (&$set): int {
+				$trim = trim($line);
+				if (stripos($trim, 'Set-Cookie:') === 0) {
+					$value = trim(substr($trim, strlen('Set-Cookie:')));
+					$value = preg_replace('/;\s*Domain=[^;]*/i', '', $value) ?? $value;
+					if ($value !== '') {
+						$set[] = $value;
+					}
+				}
+
+				return strlen($line);
+			},
+		));
+		curl_exec($ch);
+		$code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+		curl_close($ch);
+		if ($code < 300 || $code >= 400 || $set === array()) {
+			return null;
+		}
+		$pairs = array();
+		foreach ($set as $cookie) {
+			$pair = trim((string) strtok($cookie, ';'));
+			if ($pair !== '' && str_contains($pair, '=')) {
+				$pairs[] = $pair;
+			}
+		}
+		if ($pairs === array()) {
+			return null;
+		}
+
+		return array('pairs' => $pairs, 'set' => $set);
+	}
+
+	/**
 	 * The File Manager frame runs FileGator 8.2.0's own page.
 	 * The embed stylesheet fills the frame, hides the account menu and
 	 * the path breadcrumb, and paints the tree and the listing.
+	 * The FileGator login card is removed.
 	 */
 	public static function panelHtml(string $html): string
 	{
+		$html = self::stripLogin($html);
 		$tags = '<link rel="stylesheet" href="' . htmlspecialchars(self::panelAsset('/theme/css/filegator-embed.css'), ENT_QUOTES, 'UTF-8') . '">';
 		if (str_contains($html, 'filegator-embed.css')) {
 			return $html;
