@@ -5,7 +5,8 @@
  * puts search on the right of the toolbar in the panel search style,
  * draws the search icon with the panel magnifying glass,
  * shows search results in a modal that keeps the search field,
- * hides the listing checkbox column,
+ * hides the listing checkbox column and the actions column,
+ * keeps the right-click actions list,
  * keeps the upload panel compact and at the top of the listing,
  * clears the drop outline as soon as a file or folder is dropped,
  * adds a Perms column,
@@ -573,7 +574,11 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 	color: var(--kloxo-btn) !important;
 }
 
-.pathbar-actions > .kloxo-gator-cmd:disabled {
+.pathbar-actions > .kloxo-gator-cmd:disabled,
+.pathbar-actions > #btn-upload:disabled,
+.pathbar-actions > #btn-tree:disabled,
+.pathbar-actions > #btn-refresh:disabled,
+.pathbar-actions > .kloxo-gator-new:disabled {
 	opacity: .35;
 	cursor: default;
 }
@@ -710,18 +715,17 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 	transform: translate(-50%, 0);
 }
 
-.pathbar-actions > .hidden,
 #btn-new,
 #selection-actions,
 .selection-actions {
 	display: none !important;
 }
 
-.pathbar-actions > #btn-upload.hidden,
-.pathbar-actions > #btn-tree.hidden,
-.pathbar-actions > #btn-refresh.hidden,
-.pathbar-actions > .kloxo-gator-new.hidden {
-	display: none !important;
+.pathbar-actions > #btn-upload,
+.pathbar-actions > #btn-tree,
+.pathbar-actions > #btn-refresh,
+.pathbar-actions > .kloxo-gator-new {
+	display: inline-flex !important;
 }
 
 .tree-panel {
@@ -1049,7 +1053,10 @@ a.file-name[data-kloxo-kind="video"] .file-icon { -webkit-mask-image: url("/them
 }
 
 .file-table th.col-select,
-.file-table td.col-select {
+.file-table td.col-select,
+.file-table th.col-actions,
+.file-table td.col-actions,
+.file-table tbody .col-actions {
 	display: none !important;
 	width: 0 !important;
 	min-width: 0 !important;
@@ -1236,8 +1243,8 @@ a.file-name[data-kloxo-kind="video"] .file-icon { -webkit-mask-image: url("/them
 	}
 
 	.file-table tbody tr {
-		grid-template-columns: minmax(0, 1fr) auto auto !important;
-		grid-template-areas: "name perms actions" "meta meta actions" !important;
+		grid-template-columns: minmax(0, 1fr) auto !important;
+		grid-template-areas: "name perms" "meta meta" !important;
 	}
 
 	.file-table td.col-perms {
@@ -1279,12 +1286,6 @@ a.file-name[data-kloxo-kind="video"] .file-icon { -webkit-mask-image: url("/them
 		line-height: 1.2;
 	}
 
-	.row-menu-button {
-		width: 28px !important;
-		height: 28px !important;
-		min-width: 28px !important;
-		min-height: 28px !important;
-	}
 }
 
 .kloxo-trash-modal {

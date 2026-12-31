@@ -275,7 +275,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123102**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123103**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -382,13 +382,15 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Refresh sit on the left as icon buttons; the name appears on hover.
     New folder uses the panel folder icon and New file uses the panel file
     icon. The same toolbar
-    always lists the row-menu commands as icons: Edit, View, Download,
-    Copy, Move, Rename, Zip, Unzip, Mode, Ownership, Calculate size and
-    Delete. Share stays on the row menu. View is active for ico, gif, png,
-    jpg, jpeg, webp and svg, and opens a viewer that previews those types.
-    Ownership opens a modal with the
-    current user and group; an administrator can change them there. A command that cannot run for the current selection stays
-    visible and disabled. Selected items use those toolbar commands;
+    always lists every action icon: Upload, New folder, New file, the
+    folder tree, Refresh, Edit, View, Download, Copy, Move, Rename, Zip,
+    Unzip, Mode, Ownership, Calculate size, Delete and Trash. Share stays
+    on the row menu. View is active for ico, gif, png, jpg, jpeg, webp and
+    svg, and opens a viewer that previews those types. Ownership opens a
+    modal with the current user and group; an administrator can change
+    them there. A command that cannot run stays visible and disabled.
+    Selecting a row does not hide Upload, New folder, New file, the folder
+    tree or Refresh. Selected items use those toolbar commands;
     the FileGator selection action bar stays hidden. A double-click on the
     name text of a file or folder turns that name into a field on the line;
     Enter saves the new name and Esc leaves the old one. A double-click on
@@ -408,7 +410,8 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     the right of that same toolbar row and uses the panel search bar:
     32px tall, 11px corners, surface fill, the panel magnifying glass,
     and the same hover and focus ring. The listing has no checkbox
-    column; a row click still selects. Search results open in a modal
+    column and no actions column; a row click still selects, and a
+    right-click still opens the actions list. Search results open in a modal
     that keeps the search field, so the query can be changed while the
     results stay on screen. Choosing a result closes the
     modal and opens that folder, or the folder that holds that file, in
@@ -1132,7 +1135,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026123102 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026123103 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1902,7 +1905,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123102**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123103**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
