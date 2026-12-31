@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123104",
+        "date": "2026-12-31",
+        "items": [
+            {
+                "subject": "Files: update File Manager toolbar icons, styling, and clipboard actions",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123103",
         "date": "2026-12-31",
         "items": [

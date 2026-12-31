@@ -20,7 +20,7 @@
  * lets a double-click on the name rename the item on the line,
  * selects a row on click and selects every row the pointer drags across,
  * asks for Trash confirm before a delete and opens the trash from the toolbar,
- * draws Delete as an X and Trash as a can,
+ * draws Delete as a red can and Trash as a green can,
  * removes the FileGator login card,
  * asks for Confirm before a Move runs,
  * hides the Folders title on the folder sidebar,
@@ -46,7 +46,7 @@
 	--kloxo-btn: #5b5f97;
 	--kloxo-btn-soft: #ecedf5;
 	--kloxo-focus: 0 0 0 3px rgb(91 95 151 / .28);
-	--kloxo-folder: #e0b15a;
+	--kloxo-folder: #f69e00;
 	--kloxo-tip-bg: #111827;
 	--kloxo-tip-ink: #f8fafc;
 	--max-width: none;
@@ -76,7 +76,7 @@
 	--kloxo-btn: #6d71b5;
 	--kloxo-btn-soft: rgb(124 128 194 / .16);
 	--kloxo-focus: 0 0 0 3px rgb(139 143 214 / .38);
-	--kloxo-folder: #d4a24a;
+	--kloxo-folder: #f69e00;
 	--kloxo-tip-bg: #e8edf7;
 	--kloxo-tip-ink: #0d1626;
 	--primary: #6d71b5;
@@ -106,7 +106,7 @@
 		--kloxo-btn: #6d71b5;
 		--kloxo-btn-soft: rgb(124 128 194 / .16);
 		--kloxo-focus: 0 0 0 3px rgb(139 143 214 / .38);
-		--kloxo-folder: #d4a24a;
+		--kloxo-folder: #f69e00;
 		--kloxo-tip-bg: #e8edf7;
 		--kloxo-tip-ink: #0d1626;
 		--primary: #6d71b5;
@@ -615,22 +615,38 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 
 .pathbar-actions > #btn-upload::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/upload.svg"); mask-image: url("/theme/fontawesome/svgs/solid/upload.svg"); }
 .pathbar-actions > .kloxo-gator-new[data-new="folder"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/folder.svg"); mask-image: url("/theme/fontawesome/svgs/solid/folder.svg"); }
+.pathbar-actions > .kloxo-gator-new[data-new="folder"],
+.pathbar-actions > .kloxo-gator-new[data-new="folder"]:hover,
+.pathbar-actions > .kloxo-gator-new[data-new="folder"]:focus-visible {
+	color: var(--kloxo-folder) !important;
+}
 .pathbar-actions > .kloxo-gator-new[data-new="file"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/file.svg"); mask-image: url("/theme/fontawesome/svgs/solid/file.svg"); }
 .pathbar-actions > #btn-tree::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/folder-tree.svg"); mask-image: url("/theme/fontawesome/svgs/solid/folder-tree.svg"); }
 .pathbar-actions > #btn-refresh::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/arrows-rotate.svg"); mask-image: url("/theme/fontawesome/svgs/solid/arrows-rotate.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="edit"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/pen-to-square.svg"); mask-image: url("/theme/fontawesome/svgs/solid/pen-to-square.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="view"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/eye.svg"); mask-image: url("/theme/fontawesome/svgs/solid/eye.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="download"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/download.svg"); mask-image: url("/theme/fontawesome/svgs/solid/download.svg"); }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="copy"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/copy.svg"); mask-image: url("/theme/fontawesome/svgs/solid/copy.svg"); }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="move"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/right-to-bracket.svg"); mask-image: url("/theme/fontawesome/svgs/solid/right-to-bracket.svg"); }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="copy"]::before { -webkit-mask-image: url("/theme/img/fm-copy.svg"); mask-image: url("/theme/img/fm-copy.svg"); }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="cut"]::before { -webkit-mask-image: url("/theme/img/fm-cut.svg"); mask-image: url("/theme/img/fm-cut.svg"); }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="paste"]::before { -webkit-mask-image: url("/theme/img/fm-paste.svg"); mask-image: url("/theme/img/fm-paste.svg"); }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="move"]::before { -webkit-mask-image: url("/theme/img/fm-move.svg"); mask-image: url("/theme/img/fm-move.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="rename"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/file-signature.svg"); mask-image: url("/theme/fontawesome/svgs/solid/file-signature.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="zip"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/box-archive.svg"); mask-image: url("/theme/fontawesome/svgs/solid/box-archive.svg"); }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="unzip"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/file-export.svg"); mask-image: url("/theme/fontawesome/svgs/solid/file-export.svg"); }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="unzip"]::before { -webkit-mask-image: url("/theme/img/fm-unzip.svg"); mask-image: url("/theme/img/fm-unzip.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="chmod"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/lock.svg"); mask-image: url("/theme/fontawesome/svgs/solid/lock.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="own"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/user.svg"); mask-image: url("/theme/fontawesome/svgs/solid/user.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="size"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/hard-drive.svg"); mask-image: url("/theme/fontawesome/svgs/solid/hard-drive.svg"); }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="delete"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/xmark.svg"); mask-image: url("/theme/fontawesome/svgs/solid/xmark.svg"); }
-.pathbar-actions > .kloxo-gator-trash::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/trash-can.svg"); mask-image: url("/theme/fontawesome/svgs/solid/trash-can.svg"); }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="delete"]::before,
+.pathbar-actions > .kloxo-gator-trash::before {
+	background-color: transparent;
+	background-repeat: no-repeat;
+	background-position: center;
+	background-size: contain;
+	-webkit-mask: none;
+	mask: none;
+}
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="delete"]::before { background-image: url("/theme/img/fm-delete.svg"); }
+.pathbar-actions > .kloxo-gator-trash::before { background-image: url("/theme/img/fm-trash.svg"); }
 #btn-search-expand::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/magnifying-glass.svg"); mask-image: url("/theme/fontawesome/svgs/solid/magnifying-glass.svg"); }
 .row-menu-button::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/ellipsis.svg"); mask-image: url("/theme/fontawesome/svgs/solid/ellipsis.svg"); }
 .tree-toggle::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/chevron-right.svg"); mask-image: url("/theme/fontawesome/svgs/solid/chevron-right.svg"); }
@@ -689,6 +705,8 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="view"]::after { content: "View"; }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="download"]::after { content: "Download"; }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="copy"]::after { content: "Copy"; }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="cut"]::after { content: "Cut"; }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="paste"]::after { content: "Paste"; }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="move"]::after { content: "Move"; }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="rename"]::after { content: "Rename"; }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="zip"]::after { content: "Zip"; }
@@ -877,7 +895,8 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 }
 
 .tree-icon,
-.file-icon {
+.file-icon,
+a.file-name.is-dir .file-icon {
 	display: inline-block !important;
 	flex: none;
 	width: 16px;
