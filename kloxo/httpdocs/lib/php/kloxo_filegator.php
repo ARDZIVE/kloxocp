@@ -1675,4 +1675,107 @@ final class KloxoFilegator
 
 		return @rmdir($path);
 	}
+
+	public const PLAIN_EDIT_MAX = 2097152;
+
+	/** A file name with no dot, such as README or Makefile. */
+	public static function plainTextName(string $name): bool
+	{
+		$base = basename(str_replace('\\', '/', $name));
+
+		return $base !== '' && $base !== '.' && $base !== '..' && !str_contains($base, '.');
+	}
+
+	/**
+	 * Resolve one extensionless text file inside a File Manager root.
+	 *
+	 * @return array{ok:bool,error?:string,real?:string,name?:string,path?:string}
+	 */
+	private static function plainTextFile(string $home, string $path): array
+	{
+		$home = self::cleanHome($home);
+		$path = self::cleanEntryPath($path);
+		if ($home === null || $path === null || $path === '/' || !self::plainTextName($path)) {
+			return array('ok' => false, 'error' => 'That file is not available.');
+		}
+		$homeReal = realpath($home);
+		if (!is_string($homeReal) || !is_dir($homeReal)) {
+			return array('ok' => false, 'error' => 'That folder is not available.');
+		}
+		$full = $homeReal === '/' ? $path : rtrim($homeReal, '/') . $path;
+		if (is_link($full) || !is_file($full)) {
+			return array('ok' => false, 'error' => 'That file is not available.');
+		}
+		$real = realpath($full);
+		$inside = is_string($real) && ($homeReal === '/'
+			? str_starts_with($real, '/')
+			: ($real === $homeReal || str_starts_with($real, $homeReal . '/')));
+		if (!$inside || !is_string($real)) {
+			return array('ok' => false, 'error' => 'That path is not available.');
+		}
+
+		return array('ok' => true, 'real' => $real, 'name' => basename($path), 'path' => $path);
+	}
+
+	private static function plainTextBinary(string $bytes): bool
+	{
+		$head = substr($bytes, 0, 1024);
+
+		return str_contains($head, "\0");
+	}
+
+	/**
+	 * @return array{ok:bool,error?:string,name?:string,path?:string,content?:string}
+	 */
+	public static function readPlainText(string $home, string $path): array
+	{
+		$file = self::plainTextFile($home, $path);
+		if (empty($file['ok']) || !isset($file['real'], $file['name'], $file['path'])) {
+			return array('ok' => false, 'error' => isset($file['error']) ? (string) $file['error'] : 'That file is not available.');
+		}
+		$size = @filesize($file['real']);
+		if (!is_int($size) || $size > self::PLAIN_EDIT_MAX) {
+			return array('ok' => false, 'error' => 'That file is too large to edit.');
+		}
+		$bytes = $size === 0 ? '' : @file_get_contents($file['real']);
+		if (!is_string($bytes) || strlen($bytes) > self::PLAIN_EDIT_MAX) {
+			return array('ok' => false, 'error' => 'That file is not available.');
+		}
+		if (self::plainTextBinary($bytes)) {
+			return array('ok' => false, 'error' => 'This file is not text.');
+		}
+
+		return array(
+			'ok' => true,
+			'name' => $file['name'],
+			'path' => $file['path'],
+			'content' => $bytes,
+		);
+	}
+
+	/**
+	 * @return array{ok:bool,error?:string,name?:string,path?:string}
+	 */
+	public static function savePlainText(string $home, string $path, string $content): array
+	{
+		$file = self::plainTextFile($home, $path);
+		if (empty($file['ok']) || !isset($file['real'], $file['name'], $file['path'])) {
+			return array('ok' => false, 'error' => isset($file['error']) ? (string) $file['error'] : 'That file is not available.');
+		}
+		if (strlen($content) > self::PLAIN_EDIT_MAX) {
+			return array('ok' => false, 'error' => 'That file is too large to edit.');
+		}
+		if (self::plainTextBinary($content)) {
+			return array('ok' => false, 'error' => 'This file is not text.');
+		}
+		$current = self::readPlainText($home, $path);
+		if (empty($current['ok'])) {
+			return array('ok' => false, 'error' => isset($current['error']) ? (string) $current['error'] : 'That file is not available.');
+		}
+		if (@file_put_contents($file['real'], $content, LOCK_EX) === false) {
+			return array('ok' => false, 'error' => 'The file could not be saved.');
+		}
+
+		return array('ok' => true, 'name' => $file['name'], 'path' => $file['path']);
+	}
 }

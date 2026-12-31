@@ -275,7 +275,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123104**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123105**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -387,22 +387,23 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     always lists every action icon: the folder tree, Upload, New folder,
     New file, Edit, View, Download, Copy, Cut, Paste, Move, Rename, Zip,
     Unzip, Mode, Ownership, Calculate size, Delete, Trash and Refresh. Share stays
-    on the row menu. View is active for ico, gif, png, jpg, jpeg, webp and
+    on the row menu. Edit is active for a file with no extension, such as
+    README, and opens an editor that can save that file. View is active for ico, gif, png, jpg, jpeg, webp and
     svg, and opens a viewer that previews those types. Ownership opens a
     modal with the current user and group; an administrator can change
     them there. A command that cannot run stays visible and disabled.
     Selecting a row does not hide Upload, New folder, New file, the folder
     tree or Refresh. Selected items use those toolbar commands;
-    the FileGator selection action bar stays hidden. A double-click on the
-    name text of a file or folder turns that name into a field on the line;
-    Enter saves the new name and Esc leaves the old one. A double-click on
-    the empty part of the name column does not rename. A click on a row
+    the FileGator selection action bar stays hidden. A double-click on a
+    name does not rename on the line; Rename stays on the toolbar and the
+    right-click list. A click on a row
     selects that row. Dragging the pointer from one row to another selects
     every row it passes. A double-click on a folder row opens that folder. Every delete opens a Trash
     confirm: the files are listed, Confirm moves them to the trash, and Skip
     the trash permanently deletes them. Cancel leaves them in place. Delete
     on the toolbar is a red can. A green can on the toolbar opens the trash so
-    the items can be restored or deleted permanently. Checked on the sandbox localhost File Manager
+    the items can be restored or deleted permanently. Restore and Confirm on
+    permanent delete close that modal. Checked on the sandbox localhost File Manager
     (Confirm to trash, Cancel, Skip the trash, row-menu Delete, toolbar
     Trash, Restore, permanent delete, phone 390 px) and the Atlas fallback
     Trash viewer on aklorcom. Atlas delete confirm was not run because
@@ -434,8 +435,8 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     the folder tree, file rows and row menus use the panel Font Awesome
     solid icons. The row action menu draws Edit, Download, Copy, Move,
     Rename, Zip, Mode and Delete with those same icons. The Move toolbar
-    icon is the curved arrow beside two squares, Rename uses a
-    file with a pen, Zip uses an archive box, the Unzip toolbar icon is
+    icon is the curved arrow beside two squares, the Rename toolbar icon is
+    the supplied mark with an A and a text cursor, Zip uses an archive box, the Unzip toolbar icon is
     the open box with an arrow rising out of it, and Calculate size uses
     a hard drive. While that list
     is open, a click anywhere on the screen hides it. Folder nodes and file rows use the panel colours. FileGator
@@ -1138,7 +1139,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026123104 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2026123105 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1908,7 +1909,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123104**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123105**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

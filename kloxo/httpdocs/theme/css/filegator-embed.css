@@ -17,7 +17,7 @@
  * replaces the New plus with File and Folder icons,
  * opens Upload in a modal that chooses a file or an entire folder,
  * keeps those toolbar commands in place when items are selected,
- * lets a double-click on the name rename the item on the line,
+ * leaves a double-click on a name as folder open, not an inline rename,
  * selects a row on click and selects every row the pointer drags across,
  * asks for Trash confirm before a delete and opens the trash from the toolbar,
  * draws Delete as a red can and Trash as a green can,
@@ -630,7 +630,7 @@ html[data-kloxo-search-modal="1"] .header-search > .header-search-results {
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="cut"]::before { -webkit-mask-image: url("/theme/img/fm-cut.svg"); mask-image: url("/theme/img/fm-cut.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="paste"]::before { -webkit-mask-image: url("/theme/img/fm-paste.svg"); mask-image: url("/theme/img/fm-paste.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="move"]::before { -webkit-mask-image: url("/theme/img/fm-move.svg"); mask-image: url("/theme/img/fm-move.svg"); }
-.pathbar-actions > .kloxo-gator-cmd[data-cmd="rename"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/file-signature.svg"); mask-image: url("/theme/fontawesome/svgs/solid/file-signature.svg"); }
+.pathbar-actions > .kloxo-gator-cmd[data-cmd="rename"]::before { -webkit-mask-image: url("/theme/img/fm-rename.svg"); mask-image: url("/theme/img/fm-rename.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="zip"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/box-archive.svg"); mask-image: url("/theme/fontawesome/svgs/solid/box-archive.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="unzip"]::before { -webkit-mask-image: url("/theme/img/fm-unzip.svg"); mask-image: url("/theme/img/fm-unzip.svg"); }
 .pathbar-actions > .kloxo-gator-cmd[data-cmd="chmod"]::before { -webkit-mask-image: url("/theme/fontawesome/svgs/solid/lock.svg"); mask-image: url("/theme/fontawesome/svgs/solid/lock.svg"); }
@@ -1016,22 +1016,6 @@ a.file-name[data-kloxo-kind="video"] .file-icon { -webkit-mask-image: url("/them
 
 .file-name.is-dir:hover {
 	color: var(--kloxo-accent) !important;
-}
-
-.kloxo-inline-rename {
-	display: inline-block;
-	min-width: 8rem;
-	max-width: calc(100% - 28px);
-	height: 22px;
-	margin: 0;
-	padding: 0 6px;
-	border: 2px solid #3b82f6;
-	border-radius: 4px;
-	background: var(--kloxo-surface);
-	color: var(--kloxo-ink);
-	font: 650 13.5px/1.2 Inter, ui-sans-serif, system-ui, sans-serif;
-	outline: none;
-	box-shadow: 0 0 0 2px rgb(59 130 246 / .2);
 }
 
 .file-table td.col-size,

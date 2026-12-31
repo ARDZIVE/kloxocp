@@ -88,7 +88,7 @@
 		if (name === 'fm-delete' || name === 'fm-trash') {
 			return '<img class="' + (cls || 'fm-ic') + '" src="/theme/img/' + name + '.svg" alt="" aria-hidden="true">';
 		}
-		if (name === 'fm-copy' || name === 'fm-cut' || name === 'fm-paste') {
+		if (name === 'fm-copy' || name === 'fm-cut' || name === 'fm-paste' || name === 'fm-rename') {
 			return '<span class="' + (cls || 'fm-ic') + ' fm-mask" data-fm-mask="' + name + '" aria-hidden="true"></span>';
 		}
 		return '<svg class="' + (cls || 'fm-ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[name] || IC.file) + '</svg>';
@@ -1897,6 +1897,12 @@
 		}
 		return false;
 	}
+	function gatorNoExt(name) {
+		var base = String(name || '');
+		var slash = Math.max(base.lastIndexOf('/'), base.lastIndexOf('\\'));
+		if (slash >= 0) { base = base.slice(slash + 1); }
+		return base !== '' && base.indexOf('.') < 0;
+	}
 	var gatorViewExts = ['.ico', '.gif', '.png', '.jpg', '.jpeg', '.webp', '.svg', '.bmp', '.avif'];
 	var gatorClip = { action: '', paths: [] };
 	function gatorRowPath(row) {
@@ -1943,7 +1949,7 @@
 		var one = rows.length === 1 ? rows[0] : null;
 		var name = one ? gatorEntryName(one) : '';
 		var dir = one ? gatorRowIsDir(one) : false;
-		if (id === 'edit') { return !!(one && !dir && gatorNameEnds(name, gatorCaps.editable) && gatorCaps.write); }
+		if (id === 'edit') { return !!(one && !dir && gatorCaps.write && (gatorNameEnds(name, gatorCaps.editable) || gatorNoExt(name))); }
 		if (id === 'view') { return !!(one && !dir && gatorNameEnds(name, gatorViewExts) && gatorCaps.download); }
 		if (id === 'download') { return rows.length > 0 && gatorCaps.download; }
 		if (id === 'copy' || id === 'cut' || id === 'move' || id === 'delete') { return rows.length > 0 && gatorCaps.write; }
@@ -2047,6 +2053,12 @@
 			var viewBox = rows[0].querySelector('.row-check');
 			var viewPath = viewBox ? (viewBox.getAttribute('data-path') || '') : '';
 			if (viewPath) { openImageViewer(viewPath, gatorEntryName(rows[0])); }
+			return;
+		}
+		if (cmd.id === 'edit' && rows.length === 1 && gatorNoExt(gatorEntryName(rows[0]))) {
+			var editBox = rows[0].querySelector('.row-check');
+			var editPath = editBox ? (editBox.getAttribute('data-path') || '') : '';
+			if (editPath) { openPlainEditor(editPath, gatorEntryName(rows[0])); }
 			return;
 		}
 		if (rows.length === 1) { gatorRunMenu(frameDoc, rows[0], cmd.menu); }
@@ -2858,45 +2870,6 @@
 			}
 		});
 	}
-	function gatorNameLabel(link) {
-		return link ? link.querySelector('span:last-child') : null;
-	}
-	function nameTextHit(node, ev) {
-		if (!node || !ev) { return false; }
-		var owner = node.ownerDocument || doc;
-		var range = owner.createRange();
-		try { range.selectNodeContents(node); } catch (e) { return false; }
-		var rects = range.getClientRects();
-		var x = ev.clientX;
-		var y = ev.clientY;
-		for (var i = 0; i < rects.length; i++) {
-			var box = rects[i];
-			if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) { return true; }
-		}
-		return false;
-	}
-	function gatorNameTextHit(ev) {
-		var t = ev.target;
-		var link = t && t.closest ? t.closest('a.file-name') : null;
-		if (!link || link.classList.contains('is-back')) { return null; }
-		var label = gatorNameLabel(link);
-		if (label && nameTextHit(label, ev)) { return link; }
-		return null;
-	}
-	function gatorLinkPath(frameDoc, link) {
-		var href = link ? (link.getAttribute('href') || '') : '';
-		if (link && link.classList.contains('is-dir') && href.charAt(0) === '#') {
-			return href.slice(1) || '/';
-		}
-		var hit = href.match(/[?&]path=([^&]+)/);
-		if (hit) {
-			try { return decodeURIComponent(hit[1]); } catch (e) { return hit[1]; }
-		}
-		var dir = gatorCurrentPath(frameDoc);
-		var name = gatorNameLabel(link);
-		name = name ? clean(name.textContent) : '';
-		return (dir === '/' ? '' : dir) + '/' + name;
-	}
 	function gatorCsrfToken(frameDoc) {
 		var cookie = '';
 		try { cookie = String(frameDoc.cookie || ''); } catch (e) { cookie = ''; }
@@ -2909,114 +2882,10 @@
 		}
 		return '';
 	}
-	function gatorInvalidName(name) {
-		var trimmed = String(name || '').trim();
-		if (!trimmed) { return 'Required'; }
-		if (trimmed === '.' || trimmed === '..' || /[\/\\]/.test(trimmed)) { return 'File name is not allowed'; }
-		return '';
-	}
 	function gatorRefreshListing(frameDoc) {
 		var refresh = frameDoc.getElementById('btn-refresh');
 		if (refresh) { refresh.click(); return; }
 		try { frameDoc.defaultView.location.hash = '#' + gatorCurrentPath(frameDoc); } catch (e) {}
-	}
-	function gatorRenameEntry(frameDoc, from, to) {
-		var winFrame = frameDoc.defaultView;
-		var headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
-		var token = gatorCsrfToken(frameDoc);
-		if (token) { headers['X-CSRF-Token'] = token; }
-		return winFrame.fetch('/filegator/api/files/rename', {
-			method: 'POST',
-			credentials: 'same-origin',
-			headers: headers,
-			body: JSON.stringify({ from: from, to: to })
-		}).then(function (res) {
-			return res.json().catch(function () { return {}; }).then(function (body) {
-				if (!res.ok) {
-					var err = body && body.error;
-					throw new Error((err && err.message) || 'Rename failed');
-				}
-				return body && body.data ? body.data : body;
-			});
-		});
-	}
-	function startGatorInlineRename(frameDoc, link) {
-		if (!frameDoc || !link || !gatorCaps.write) { return; }
-		var existing = frameDoc.querySelector('.kloxo-inline-rename');
-		if (existing) {
-			if (existing._cancel) { existing._cancel(); }
-		}
-		var label = gatorNameLabel(link);
-		if (!label) { return; }
-		var oldName = clean(label.textContent);
-		var input = frameDoc.createElement('input');
-		input.type = 'text';
-		input.className = 'kloxo-inline-rename';
-		input.value = oldName;
-		input.setAttribute('aria-label', 'Rename ' + oldName);
-		label.hidden = true;
-		link.appendChild(input);
-		var done = false;
-		function restore() {
-			if (input.parentNode) { input.parentNode.removeChild(input); }
-			label.hidden = false;
-		}
-		function cancel() {
-			if (done) { return; }
-			done = true;
-			restore();
-		}
-		function commit() {
-			if (done) { return; }
-			var next = String(input.value || '').trim();
-			var bad = gatorInvalidName(next);
-			if (bad) {
-				input.focus();
-				input.select();
-				return;
-			}
-			if (next === oldName) { cancel(); return; }
-			done = true;
-			var from = gatorLinkPath(frameDoc, link);
-			var dir = from.replace(/\/[^\/]+$/, '') || '/';
-			var to = (dir === '/' ? '' : dir) + '/' + next;
-			input.disabled = true;
-			gatorRenameEntry(frameDoc, from, to).then(function () {
-				gatorRefreshListing(frameDoc);
-			}).catch(function (err) {
-				done = false;
-				input.disabled = false;
-				input.focus();
-				input.select();
-				input.title = err && err.message ? err.message : 'Rename failed';
-			});
-		}
-		input._cancel = cancel;
-		input.addEventListener('keydown', function (ev) {
-			if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
-			else if (ev.key === 'Escape') { ev.preventDefault(); cancel(); }
-			ev.stopPropagation();
-		});
-		input.addEventListener('click', function (ev) { ev.stopPropagation(); });
-		input.addEventListener('dblclick', function (ev) { ev.stopPropagation(); });
-		input.addEventListener('blur', function () { commit(); });
-		input.focus();
-		input.select();
-	}
-	function bindGatorInlineRename(frameDoc) {
-		if (!frameDoc || !frameDoc.documentElement) { return; }
-		if (frameDoc.documentElement.getAttribute('data-kloxo-inline-rename') === '1') { return; }
-		frameDoc.documentElement.setAttribute('data-kloxo-inline-rename', '1');
-		var pending = 0;
-		var replay = false;
-		frameDoc.addEventListener('dblclick', function (ev) {
-			var link = gatorNameTextHit(ev);
-			if (!link) { return; }
-			ev.preventDefault();
-			ev.stopImmediatePropagation();
-			loadGatorCaps(frameDoc);
-			startGatorInlineRename(frameDoc, link);
-		}, true);
 	}
 	function gatorListRow(target) {
 		var row = target && target.closest ? target.closest('.file-table tbody tr') : null;
@@ -3024,7 +2893,7 @@
 		return row;
 	}
 	function gatorSelectSkip(target) {
-		return !!(target && target.closest && target.closest('button, input, label, .row-menu, .kloxo-inline-rename'));
+		return !!(target && target.closest && target.closest('button, input, label, .row-menu'));
 	}
 	function gatorListRows(frameDoc) {
 		return Array.prototype.filter.call(frameDoc.querySelectorAll('.file-table tbody tr'), function (row) {
@@ -3039,6 +2908,7 @@
 	}
 	function gatorSelectOnly(frameDoc, row) {
 		gatorListRows(frameDoc).forEach(function (item) { gatorSetChecked(item, item === row); });
+		paintGatorTools(frameDoc);
 	}
 	function gatorSelectRange(frameDoc, from, to) {
 		var rows = gatorListRows(frameDoc);
@@ -3048,6 +2918,7 @@
 		var start = Math.min(a, b);
 		var end = Math.max(a, b);
 		rows.forEach(function (item, i) { gatorSetChecked(item, i >= start && i <= end); });
+		paintGatorTools(frameDoc);
 	}
 	function gatorOpenFolderRow(frameDoc, row) {
 		var link = row ? row.querySelector('a.file-name.is-dir') : null;
@@ -3103,13 +2974,19 @@
 				var box = row.querySelector('.row-check');
 				gatorSetChecked(row, !(box && box.checked));
 				anchor = row;
+				paintGatorTools(frameDoc);
 				return;
 			}
 			gatorSelectOnly(frameDoc, row);
 			anchor = row;
 		}, true);
+		frameDoc.addEventListener('change', function (ev) {
+			var box = ev.target;
+			if (!box || !box.matches || !box.matches('.file-table input[type="checkbox"]')) { return; }
+			paintGatorTools(frameDoc);
+		}, true);
 		frameDoc.addEventListener('dblclick', function (ev) {
-			if (gatorNameTextHit(ev) || gatorSelectSkip(ev.target)) { return; }
+			if (gatorSelectSkip(ev.target)) { return; }
 			var row = gatorListRow(ev.target);
 			if (!row || !gatorRowIsDir(row)) { return; }
 			ev.preventDefault();
@@ -3170,6 +3047,143 @@
 		doc.addEventListener('keydown', onImageKey, true);
 		doc.body.appendChild(modal);
 		close.focus();
+	}
+	function closePlainEditor() {
+		var modal = doc.getElementById('kloxo-edit-modal');
+		if (modal && modal.parentNode) { modal.parentNode.removeChild(modal); }
+		doc.removeEventListener('keydown', onPlainEditKey, true);
+	}
+	function onPlainEditKey(ev) {
+		if (ev.key === 'Escape') { ev.preventDefault(); closePlainEditor(); }
+	}
+	function openPlainEditor(path, name) {
+		if (!path) { return; }
+		closePlainEditor();
+		var modal = doc.createElement('div');
+		modal.id = 'kloxo-edit-modal';
+		modal.className = 'kloxo-edit-modal';
+		modal.setAttribute('role', 'dialog');
+		modal.setAttribute('aria-modal', 'true');
+		modal.setAttribute('aria-label', name ? ('Edit ' + name) : 'Edit');
+		var card = doc.createElement('div');
+		card.className = 'kloxo-edit-card';
+		var head = doc.createElement('div');
+		head.className = 'kloxo-edit-head';
+		head.textContent = name || 'Edit';
+		var body = doc.createElement('div');
+		body.className = 'kloxo-edit-body';
+		var area = doc.createElement('textarea');
+		area.className = 'kloxo-edit-text';
+		area.setAttribute('spellcheck', 'false');
+		area.disabled = true;
+		var fail = doc.createElement('p');
+		fail.className = 'kloxo-edit-fail';
+		fail.hidden = true;
+		body.appendChild(area);
+		body.appendChild(fail);
+		var foot = doc.createElement('div');
+		foot.className = 'kloxo-edit-foot';
+		var close = doc.createElement('button');
+		close.type = 'button';
+		close.className = 'kloxo-edit-close';
+		close.textContent = 'Close';
+		var save = doc.createElement('button');
+		save.type = 'button';
+		save.className = 'kloxo-edit-save';
+		save.textContent = 'Save';
+		save.disabled = true;
+		foot.appendChild(close);
+		foot.appendChild(save);
+		card.appendChild(head);
+		card.appendChild(body);
+		card.appendChild(foot);
+		modal.appendChild(card);
+		close.addEventListener('click', closePlainEditor);
+		modal.addEventListener('click', function (ev) { if (ev.target === modal) { closePlainEditor(); } });
+		save.addEventListener('click', function () {
+			save.disabled = true;
+			fetch('/theme/lbin/file-edit.php', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+				body: JSON.stringify({ path: path, content: area.value })
+			}).then(function (res) {
+				return res.json().catch(function () { return { ok: false, error: 'The file could not be saved.' }; });
+			}).then(function (info) {
+				if (!info || !info.ok) {
+					fail.hidden = false;
+					fail.textContent = (info && info.error) || 'The file could not be saved.';
+					save.disabled = false;
+					return;
+				}
+				closePlainEditor();
+				var frame = doc.querySelector('iframe.fm-gator-frame');
+				var frameDoc = null;
+				try { frameDoc = frame && frame.contentDocument; } catch (e) { frameDoc = null; }
+				if (frameDoc) { gatorRefreshListing(frameDoc); }
+			}).catch(function () {
+				fail.hidden = false;
+				fail.textContent = 'The file could not be saved.';
+				save.disabled = false;
+			});
+		});
+		doc.addEventListener('keydown', onPlainEditKey, true);
+		doc.body.appendChild(modal);
+		fetch('/theme/lbin/file-edit.php?path=' + encodeURIComponent(path), {
+			credentials: 'same-origin',
+			headers: { Accept: 'application/json' }
+		}).then(function (res) {
+			return res.json().catch(function () { return { ok: false, error: 'That file could not be opened.' }; });
+		}).then(function (info) {
+			if (!info || !info.ok) {
+				area.hidden = true;
+				fail.hidden = false;
+				fail.textContent = (info && info.error) || 'That file could not be opened.';
+				return;
+			}
+			area.disabled = false;
+			area.value = info.content == null ? '' : String(info.content);
+			save.disabled = false;
+			area.focus();
+		}).catch(function () {
+			area.hidden = true;
+			fail.hidden = false;
+			fail.textContent = 'That file could not be opened.';
+		});
+	}
+	function bindGatorPlainEdit(frameDoc) {
+		if (!frameDoc || !frameDoc.documentElement) { return; }
+		if (frameDoc.documentElement.getAttribute('data-kloxo-plain-edit') === '1') { return; }
+		frameDoc.documentElement.setAttribute('data-kloxo-plain-edit', '1');
+		frameDoc.addEventListener('contextmenu', function (ev) {
+			var row = gatorListRow(ev.target);
+			if (!row || gatorRowIsDir(row) || !gatorNoExt(gatorEntryName(row))) { return; }
+			frameDoc.defaultView.setTimeout(function () {
+				var menu = frameDoc.querySelector('.row-menu');
+				if (!menu || menu.querySelector('.row-menu-item[data-action="edit"]')) { return; }
+				var box = row.querySelector('.row-check');
+				var path = box ? (box.getAttribute('data-path') || '') : '';
+				if (!path) { return; }
+				var item = frameDoc.createElement('button');
+				item.type = 'button';
+				item.className = 'row-menu-item';
+				item.setAttribute('role', 'menuitem');
+				item.setAttribute('data-action', 'edit');
+				var icon = frameDoc.createElement('span');
+				icon.className = 'row-menu-icon';
+				var label = frameDoc.createElement('span');
+				label.textContent = 'Edit';
+				item.appendChild(icon);
+				item.appendChild(label);
+				item.addEventListener('click', function (clickEv) {
+					clickEv.preventDefault();
+					clickEv.stopPropagation();
+					if (menu.parentNode) { menu.parentNode.removeChild(menu); }
+					openPlainEditor(path, gatorEntryName(row));
+				});
+				menu.insertBefore(item, menu.firstChild);
+			}, 0);
+		}, true);
 	}
 	function closeOwnModal() {
 		var modal = doc.getElementById('kloxo-own-modal');
@@ -3493,10 +3507,18 @@
 		restore.addEventListener('click', function () {
 			var ids = chosen();
 			if (!ids.length) { return; }
+			restore.disabled = true;
 			fileTrashRequest('POST', { action: 'restore', ids: ids }).then(function (info) {
-				if (!info || !info.ok) { body.textContent = (info && info.error) ? info.error : 'The items could not be restored.'; return; }
-				fileTrashRequest('GET').then(paint);
+				if (!info || !info.ok) {
+					restore.disabled = false;
+					body.textContent = (info && info.error) ? info.error : 'The items could not be restored.';
+					return;
+				}
+				shut();
 				if (onDone) { onDone(); }
+			}).catch(function () {
+				restore.disabled = false;
+				body.textContent = 'The items could not be restored.';
 			});
 		});
 		purge.addEventListener('click', function () {
@@ -3506,7 +3528,7 @@
 				return box.parentNode && box.parentNode.textContent ? box.parentNode.textContent.trim() : box.value;
 			});
 			openTrashConfirm(hostDoc, labels, function () {
-				openTrashViewer(hostDoc, onDone);
+				if (onDone) { onDone(); }
 			}, true, ids);
 		});
 		hostDoc.body.appendChild(modal);
@@ -3621,10 +3643,10 @@
 			paintGatorTools(frameDoc);
 			paintGatorMoveConfirm(frameDoc);
 			paintGatorSearchModal(frameDoc);
-			bindGatorInlineRename(frameDoc);
 			bindGatorRowSelect(frameDoc);
 			bindGatorMenuDismiss(frameDoc);
 			bindGatorTrash(frameDoc);
+			bindGatorPlainEdit(frameDoc);
 			paintGatorToolbarOrder(frameDoc);
 			bindGatorFolderUpload(frameDoc);
 			paintGatorTreeJump(frameDoc);
@@ -3651,10 +3673,10 @@
 			openListedFolder(frame, d);
 			try { bindGatorMoveGuard(frame.contentDocument); } catch (e) {}
 			try { bindGatorSearchModal(frame.contentDocument); } catch (e) {}
-			try { bindGatorInlineRename(frame.contentDocument); } catch (e) {}
 			try { bindGatorRowSelect(frame.contentDocument); } catch (e) {}
 			try { bindGatorMenuDismiss(frame.contentDocument); } catch (e) {}
 			try { bindGatorTrash(frame.contentDocument); } catch (e) {}
+			try { bindGatorPlainEdit(frame.contentDocument); } catch (e) {}
 			try { bindGatorFolderUpload(frame.contentDocument); } catch (e) {}
 			try { paintGatorTreeJump(frame.contentDocument); } catch (e) {}
 			try { paintGatorTreeWidth(frame.contentDocument); } catch (e) {}
@@ -3746,83 +3768,6 @@
 		}
 	}
 	var atlasNameOpenTimer = 0;
-	function startAtlasInlineRename(row, r) {
-		if (!row || !r || !r.renameHref || r.kind === 'up') { return; }
-		var nm = row.querySelector('.fm-name');
-		if (!nm) { return; }
-		var current = doc.querySelector('.fm-inline-rename');
-		if (current && current._cancel) { current._cancel(); }
-		var oldName = r.name || clean(nm.textContent);
-		var input = el('input', 'fm-inline-rename');
-		input.type = 'text';
-		input.value = oldName;
-		input.setAttribute('aria-label', 'Rename ' + oldName);
-		nm.hidden = true;
-		nm.parentNode.insertBefore(input, nm.nextSibling);
-		var done = false;
-		function restore() {
-			if (input.parentNode) { input.parentNode.removeChild(input); }
-			nm.hidden = false;
-		}
-		function cancel() {
-			if (done) { return; }
-			done = true;
-			restore();
-		}
-		function commit() {
-			if (done) { return; }
-			var next = String(input.value || '').trim();
-			if (!next || next === '.' || next === '..' || /[\/\\]/.test(next)) {
-				input.focus();
-				input.select();
-				return;
-			}
-			if (next === oldName) { cancel(); return; }
-			done = true;
-			input.disabled = true;
-			fetch(r.renameHref, { credentials: 'same-origin', headers: { Accept: 'text/html' } })
-				.then(function (res) {
-					if (!res.ok) { throw new Error('load'); }
-					return res.text();
-				})
-				.then(function (html) {
-					var parsed = new DOMParser().parseFromString(html, 'text/html');
-					var field = parsed.querySelector('input[name$="new_name_f"], textarea[name$="new_name_f"]');
-					var form = field && field.form;
-					if (!form) { throw new Error('form'); }
-					field.value = next;
-					var body = new FormData(form);
-					return fetch(form.getAttribute('action') || r.renameHref, {
-						method: (form.getAttribute('method') || 'post').toUpperCase(),
-						credentials: 'same-origin',
-						body: body
-					});
-				})
-				.then(function (res) {
-					if (!res.ok) { throw new Error('save'); }
-					var d = data();
-					var href = listingUrl(win.location.href, win.location.href);
-					openFolder(href || (d && d.path) || win.location.href, false);
-				})
-				.catch(function () {
-					done = false;
-					input.disabled = false;
-					input.focus();
-					input.select();
-				});
-		}
-		input._cancel = cancel;
-		input.addEventListener('keydown', function (ev) {
-			if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
-			else if (ev.key === 'Escape') { ev.preventDefault(); cancel(); }
-			ev.stopPropagation();
-		});
-		input.addEventListener('click', function (ev) { ev.stopPropagation(); });
-		input.addEventListener('dblclick', function (ev) { ev.stopPropagation(); });
-		input.addEventListener('blur', function () { commit(); });
-		input.focus();
-		input.select();
-	}
 	function infoPath(r) {
 		var raw = String(r.id || '');
 		if (raw.charAt(0) === '/' && raw.indexOf('..') === -1) { return raw; }
@@ -4178,7 +4123,7 @@
 			var item = row && row._menuItems ? row._menuItems.filter(function (a) { return (a.getAttribute('aria-label') || a.title || '').indexOf('Edit') === 0; })[0] : null;
 			if (item) { item.click(); }
 		});
-		renameBtn = ibtn('rename', 'Rename', false, function () {
+		renameBtn = ibtn('fm-rename', 'Rename', false, function () {
 			var one = oneSelected();
 			if (one && one.renameHref) { openFmModal('rename', one.renameHref, one.name); }
 		});
@@ -4361,7 +4306,7 @@
 			if (!r || r.kind === 'folder' || r.kind === 'up' || r.kind === 'image' || r.kind === 'link') { return false; }
 			var name = String(r.name || '').toLowerCase();
 			var dot = name.lastIndexOf('.');
-			if (dot < 0) { return false; }
+			if (dot < 0) { return true; }
 			var ext = name.slice(dot);
 			var images = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.avif', '.svg', '.ico', '.heic', '.tif', '.tiff'];
 			var text = ['.txt', '.css', '.js', '.ts', '.html', '.htm', '.json', '.md', '.php', '.xml', '.yml', '.yaml', '.conf', '.ini', '.cfg', '.sh', '.bash', '.py', '.pl', '.cgi', '.sql', '.log', '.csv', '.env', '.htaccess', '.cnf', '.service'];
@@ -4500,7 +4445,7 @@
 				if (r.kind === 'folder' || r.kind === 'up' || r.kind === 'image' || r.kind === 'link') { return false; }
 				var name = String(r.name || '').toLowerCase();
 				var dot = name.lastIndexOf('.');
-				if (dot < 0) { return false; }
+				if (dot < 0) { return true; }
 				var ext = name.slice(dot);
 				var images = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.avif', '.svg', '.ico', '.heic', '.tif', '.tiff'];
 				var text = ['.txt', '.css', '.js', '.ts', '.html', '.htm', '.json', '.md', '.php', '.xml', '.yml', '.yaml', '.conf', '.ini', '.cfg', '.sh', '.bash', '.py', '.pl', '.cgi', '.sql', '.log', '.csv', '.env', '.htaccess', '.cnf', '.service'];
@@ -4574,7 +4519,7 @@
 			}
 			row._menuItems = menuItems;
 			row.appendChild(acts);
-			/* A click selects the row. A double-click on the name text starts an inline rename. A double-click on the rest of the name column does not. A double-click on a folder row opens it. A double-click on a file does not download it. View opens the details. */
+			/* A click selects the row. A double-click does not rename. A double-click on a folder row opens it. A double-click on a file does not download it. View opens the details. */
 			row.addEventListener('click', function (ev) {
 				if (menuClickGuard || rowMenu) {
 					menuClickGuard = false;
@@ -4620,10 +4565,6 @@
 				if (t && t.closest && t.closest('button, input, label, .fm-acts, .fm-mode')) { return; }
 				ev.preventDefault();
 				if (atlasNameOpenTimer) { win.clearTimeout(atlasNameOpenTimer); atlasNameOpenTimer = 0; }
-				if (nameTextHit(row.querySelector('.fm-name'), ev) && r.renameHref) {
-					startAtlasInlineRename(row, r);
-					return;
-				}
 				openItem(r);
 			});
 			row._cb = cb;
