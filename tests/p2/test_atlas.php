@@ -246,7 +246,7 @@ check(str_contains($js, 'function tipAdopt') && str_contains($js, "querySelector
 	&& str_contains($css, '.at-dk::after') && str_contains($css, 'background: var(--lg-fill); color: var(--lg-ink)')
 	&& str_contains($js, 'function tipAnchor') && str_contains($js, 'box.width >= 4 && box.height >= 4')
 	&& str_contains($js, 'tipAnchor(a).getBoundingClientRect()')
-	&& str_contains($js, "n.closest('.at-dash .tool, .at-pinchip, .div_container_icons')")
+	&& str_contains($js, "n.closest('.at-dash .tool, .at-pinchip, .div_container_icons, .verb4, .div_tab_block')")
 	&& !str_contains($adash, '.tool:hover { transform:') && !str_contains($css, 'body.atlas .div_container_icons:hover'),
 	'hover shows data-at-tip or aria-label in a visible liquid-crystal Atlas tooltip, and the bottom menu uses the same glass');
 

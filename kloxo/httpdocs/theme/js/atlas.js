@@ -2479,7 +2479,7 @@
 		var tag = n.tagName;
 		if (tag === 'OPTION' || tag === 'OPTGROUP' || tag === 'HTML' || tag === 'BODY' || tag === 'SCRIPT' || tag === 'STYLE') { return true; }
 		if (n.closest && n.closest('.at-dk')) { return true; }
-		return !!(n.closest && n.closest('.at-dash .tool, .at-pinchip, .div_container_icons'));
+		return !!(n.closest && n.closest('.at-dash .tool, .at-pinchip, .div_container_icons, .verb4, .div_tab_block'));
 	}
 	function tipAdoptNode(n) {
 		if (tipSkip(n) || !n.hasAttribute('title')) { return; }
