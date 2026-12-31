@@ -251,7 +251,7 @@ check(str_contains($js, 'function tipAdopt') && str_contains($js, "querySelector
 	&& str_contains($css, 'backdrop-filter: var(--lg-blur)') && str_contains($css, '--lg-blur: blur(32px)')
 	&& str_contains($js, 'function tipAnchor') && str_contains($js, 'box.width >= 4 && box.height >= 4')
 	&& str_contains($js, 'tipAnchor(a).getBoundingClientRect()')
-	&& str_contains($js, "n.closest('.at-dash .tool, .at-pinchip, .div_container_icons, .verb4, .div_tab_block')")
+	&& str_contains($js, "n.closest('.at-brand, .at-dash .tool, .at-pinchip, .div_container_icons, .verb4, .div_tab_block')")
 	&& str_contains($js, 'function tipListItem') && str_contains($js, ".file-table tbody tr") && str_contains($js, ".fm-row") && str_contains($js, "#tree-panel .tree-node") && str_contains($js, ".fm-tree-r")
 	&& str_contains($js, "n.closest('.div_showhide')") && str_contains($js, "root.classList.contains('at-fm')")
 	&& str_contains($js, "n.closest('td.collist')") && str_contains($js, "n.closest('.tableheadtext')")

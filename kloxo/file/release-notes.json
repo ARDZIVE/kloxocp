@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2026123135",
+        "date": "2026-12-31",
+        "items": [
+            {
+                "subject": "UI/UX: exclude Vahanak logo from Atlas tooltips",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123133",
         "date": "2026-12-31",
         "items": [
