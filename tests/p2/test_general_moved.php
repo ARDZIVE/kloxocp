@@ -71,6 +71,11 @@ preg_match('/case "portconfig":(.*?)case "attempts"\s*:/s', $gen, $mm);
 check(str_contains($mm[1] ?? '', "\$vlist['login_pre']"), 'portconfig form has the Login Message');
 check(str_contains($gen, '$this->__ports_changed = ($before !== $after);')
 	&& str_contains($gen, '$this->__ports_changed === false'), 'a Login Message-only save does not restart the panel');
+check(str_contains($gen, 'Welcome to Vahanak') && !str_contains($gen, '<%programname%>'), 'default login message uses Vahanak');
+$msg = (string) file_get_contents($h . 'lang/en-us/messagelib.php');
+check(str_contains($msg, 'general_updateform_portconfig_pre')
+	&& !str_contains($msg, 'kloxo.exe') && !str_contains($msg, 'defaultport')
+	&& str_contains($msg, 'Login Message'), 'Control Panel Configure help text matches Ubuntu panel behaviour');
 
 echo "== HelpDesk URL on HelpDesk Configuration\n";
 check(str_contains($tk, "\$vlist['ticket_url'] = null;") && str_contains($tk, '$__desc_ticket_url'), 'ticketconfig form has HelpDesk URL');

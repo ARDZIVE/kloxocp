@@ -1432,6 +1432,12 @@ TXT;
 
     public static function defaultLoginMessage(): string
     {
+        return '<p> Welcome to Vahanak </p><p>Use a valid username and password to gain access to the console. </p>';
+    }
+
+    /** Stock Kloxo-MR template before Vahanak branding (do not change). */
+    public static function legacyDefaultLoginMessage(): string
+    {
         return '<p> Welcome to <%programname%>  </p><p>Use a valid username and password to gain access to the console. </p>';
     }
 
@@ -1678,7 +1684,7 @@ TXT;
                 $stmt->execute([$blob]);
             }
             $lp = $pdo->query("SELECT login_pre FROM general WHERE nname = 'admin'")->fetchColumn();
-            if ($lp === null || $lp === '') {
+            if ($lp === null || $lp === '' || $lp === self::legacyDefaultLoginMessage()) {
                 $stmt = $pdo->prepare(
                     "UPDATE general SET login_pre = ? WHERE nname = 'admin'"
                 );

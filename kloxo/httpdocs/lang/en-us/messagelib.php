@@ -163,8 +163,7 @@ $__information['sshauthorizedkey_addform_lxlabs_pre'] = "<p>This will add lxlabs
 	"to login to your server without password.</p>".
 	"<p>It is recommended that you do this if you have opted for assistance from your provider.</p>";
 
-$__information['login_pre'] = "<p> Welcome to <%programname%>  </p>".
-	"<p>Use a valid username and password to gain access to the console. </p>";
+$__information['login_pre'] = "<p>HTML welcome text on the sign-in page. Simple tags such as <b>&lt;p&gt;</b> are allowed.</p>";
 
 $__information['tickethistory_addform__pre'] = "<p>You can use &#91quote&#93 &#91/quote &#93 to quote some text, which will shown properly formatted.</p>".
 	"<p>You can also use &#91code&#93 &#91/code&#93 for code snippets, and &#91b&#93 &#91/b&#93 for bold.</p>";
@@ -203,11 +202,10 @@ $__information['blockedip_addform__pre'] = "<p>This is only meant for blocking a
 	"<p>You should add blocked ips only if the allowed ip list is empty. ".
 	"If allowed ip list is non-empty then, automatically all ips not listed are denied.</p>";
 
-$__information['general_updateform_portconfig_pre'] = "<p>This page is primarily meant to configure the ports of Kloxo CP.</p>".
-	"<p>Leave the fields blank to revert to default ports. Need restart panel with <b>sh /script/restart</b> if auto restart failed.</p>".
-	"<p>Run '<b>sh /script/defaultport; sh /script/restart</b>' and the ports will be reset to the default.</p>".
-	"<p>Choose <b>kloxo.exe</b> if need low memory usage for panel itself.</p>".
-	"<p><b>Login Message</b> is the welcome text on the sign-in page; changing only that does not restart the panel.</p>";
+$__information['general_updateform_portconfig_pre'] = "<p>Configure HTTPS and HTTP ports for the Vahanak control panel (defaults are <b>7777</b> and <b>7778</b>).</p>".
+	"<p>Changing ports, redirects, or <b>Redirect Non-SSL To SSL</b> restarts the panel web server so Hiawatha listens on the new settings. Open the panel again on the new URL if your browser disconnects.</p>".
+	"<p>If the restart does not finish, run <b>systemctl restart kloxo-web</b> on the server.</p>".
+	"<p><b>Login Message</b> is the welcome HTML on the sign-in page. Updating only that field does not restart the panel.</p>";
 
 $__information['lxbackup_updateform_schedule_conf_pre'] = "<p>Please note that only the scheduled backups, that is, ".
 	"backups that start with the name <b>kloxo-scheduled-</b>, will be rotated.</p>".

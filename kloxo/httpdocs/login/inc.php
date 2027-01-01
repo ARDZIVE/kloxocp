@@ -49,9 +49,10 @@ try {
 if ($logfo === '') {
 	$logfo = class_exists('general', false) && method_exists('general', 'defaultLoginMessage')
 		? (string) general::defaultLoginMessage()
-		: "<p> Welcome to <%programname%>  </p><p>Use a valid username and password to gain access to the console. </p>";
+		: '<p> Welcome to Vahanak </p><p>Use a valid username and password to gain access to the console. </p>';
 }
-$logfo = str_replace("<%programname%>", "Vahanak", $logfo);
+// Legacy installs may still store <%programname%> in login_pre.
+$logfo = str_replace('<%programname%>', 'Vahanak', $logfo);
 if ($dbWarn !== '') {
 	$logfo .= '<p style="color:#a00"><b>Panel database is not ready.</b> '
 		. 'As root run <code>/opt/kloxo/init/php-cli.sh /opt/kloxo/bin/install/init-panel-db --sqlite-only</code> '

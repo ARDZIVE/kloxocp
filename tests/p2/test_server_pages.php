@@ -4480,7 +4480,7 @@ if (is_object($genObj) && method_exists($genObj, 'updateform')) {
 		$genFormOk = is_array($pv) && array_key_exists('login_pre', $pv)
 			&& array_key_exists('portconfig_b-sslport', $pv);
 		$genLoginOk = isset($genObj->login_pre) && is_string($genObj->login_pre)
-			&& str_contains($genObj->login_pre, '<%programname%>')
+			&& str_contains($genObj->login_pre, 'Welcome to Vahanak')
 			&& str_contains($genObj->login_pre, 'Use a valid username and password');
 		// The General Settings page is gone: the form refuses, no tab list, no cron switch.
 		try {
@@ -4499,7 +4499,7 @@ if (is_object($genObj) && method_exists($genObj, 'updateform')) {
 $genSeedSrc = @file_get_contents(__DIR__ . '/../../kloxo/bin/install/init-panel-db');
 $genSeedOk = is_string($genSeedSrc) && str_contains($genSeedSrc, 'defaultLoginMessage')
 	&& !str_contains($genSeedSrc, 'seedEnableCronForAllFlag');
-if (is_string($genLogin) && str_contains($genLogin, '<%programname%>')
+if (is_string($genLogin) && str_contains($genLogin, 'Welcome to Vahanak')
 	&& $genFormOk && $genLoginOk && $genGoneOk && $genSeedOk) {
 	ok('General Settings page removed; Control Panel Configure keeps the login message default');
 } else {

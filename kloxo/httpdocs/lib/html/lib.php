@@ -3167,7 +3167,7 @@ function getInstalledVersion()
 		return (string)$sgbl->__ver_full;
 	}
 
-	return '10.1-2027010118';
+	return '10.1-2027010119';
 }
 
 function getDownloadServer()
@@ -5026,7 +5026,7 @@ function initDbLoginPre()
 {
 	$log_pre = class_exists('General') && is_callable(array('General', 'defaultLoginMessage'))
 		? General::defaultLoginMessage()
-		: "<p> Welcome to <%programname%>  </p><p>Use a valid username and password to gain access to the console. </p>";
+		: '<p> Welcome to Vahanak </p><p>Use a valid username and password to gain access to the console. </p>';
 	db_set_default('general', 'login_pre', $log_pre);
 }
 

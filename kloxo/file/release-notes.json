@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2027010119",
+        "date": "2027-01-01",
+        "items": [
+            {
+                "subject": "Update default login message branding to Vahanak and clean up help text",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2027010118",
         "date": "2027-01-01",
         "items": [

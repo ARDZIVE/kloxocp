@@ -625,7 +625,7 @@ else
   bad "init-panel-db seeds generalmisc_b"
 fi
 if grep -q 'function defaultLoginMessage' "$ROOT/kloxo/bin/install/init-panel-db" \
-  && grep -Fq 'Welcome to <%programname%>' "$ROOT/kloxo/bin/install/init-panel-db" \
+  && grep -Fq 'Welcome to Vahanak' "$ROOT/kloxo/bin/install/init-panel-db" \
   && grep -q 'login_pre' "$ROOT/kloxo/bin/install/init-panel-db" \
   && grep -q 'migrateCronForAllToPlans' "$ROOT/kloxo/bin/install/init-panel-db" \
   && ! grep -q 'seedEnableCronForAllFlag' "$ROOT/kloxo/bin/install/init-panel-db"; then

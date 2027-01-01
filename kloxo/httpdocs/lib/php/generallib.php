@@ -166,7 +166,7 @@ class General extends Lxdb
 
 	static function defaultLoginMessage()
 	{
-		return "<p> Welcome to <%programname%>  </p><p>Use a valid username and password to gain access to the console. </p>";
+		return '<p> Welcome to Vahanak </p><p>Use a valid username and password to gain access to the console. </p>';
 	}
 
 	static function disablePolicyPropertyTabs()
