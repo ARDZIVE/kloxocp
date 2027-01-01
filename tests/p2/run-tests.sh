@@ -666,6 +666,11 @@ if php "$HERE/test_atlas.php"; then
 else
   bad "test_atlas.php"
 fi
+if php "$HERE/test_notifyinbox.php"; then
+  ok "test_notifyinbox.php"
+else
+  bad "test_notifyinbox.php"
+fi
 if php "$HERE/test_panel_fonts.php"; then
   ok "test_panel_fonts.php"
 else

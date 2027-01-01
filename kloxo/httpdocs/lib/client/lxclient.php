@@ -273,6 +273,11 @@ abstract class Lxclient extends Lxdb
 				$txt .= "\n\n\n----- Welcome Message Sent to the User $this->contactemail -----\n";
 				$txt .= $message;
 
+				$resend = isset($this->subaction) && (string) $this->subaction === 'resendwelcome';
+				if (!$resend && $class === 'client' && class_exists('KloxoNotifyInbox')) {
+					KloxoNotifyInbox::recordAccount($parent, $this, (string) $type);
+				}
+
 				log_message("Sending Notification $name Notice: Account $type $parent->nname $parent->contactemail");
 				$this->sendNotification($noto, $parent, "$name Notice: Account $type", $txt);
 			}

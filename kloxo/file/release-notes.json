@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2027010101",
+        "date": "2027-01-01",
+        "items": [
+            {
+                "subject": "UI/UX: add notification inbox with top bar bell icon and bump version to 10.1-2026123138",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2026123137",
         "date": "2026-12-31",
         "items": [

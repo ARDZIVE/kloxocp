@@ -31,12 +31,6 @@ class TicketHistory extends Lxdb
 			return;
 		}
 
-		try {
-			$o = $login->getObject('ticketconfig');
-		} catch (Throwable $e) {
-			return;
-		}
-
 		$name = is_object($sgbl) && isset($sgbl->__var_program_name)
 			? ucfirst((string)$sgbl->__var_program_name) : 'Kloxo';
 
@@ -49,9 +43,6 @@ class TicketHistory extends Lxdb
 		$val = null;
 		$flag = $action . "_flag";
 
-		if (!$object->contactemail) {
-			return;
-		}
 		$flagOn = false;
 		try {
 			$flagOn = is_object($notf) && isset($notf->notflag_b)
@@ -61,6 +52,20 @@ class TicketHistory extends Lxdb
 			$flagOn = false;
 		}
 		if (!$flagOn) {
+			return;
+		}
+
+		if (class_exists('KloxoNotifyInbox')) {
+			KloxoNotifyInbox::recordTicket($object, (string) $action, (string) $id, (string) $subject, (string) $actxt, (string) $message);
+		}
+
+		if (!$object->contactemail) {
+			return;
+		}
+
+		try {
+			$o = $login->getObject('ticketconfig');
+		} catch (Throwable $e) {
 			return;
 		}
 

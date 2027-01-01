@@ -275,7 +275,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2026123137**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2027010101**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -1190,7 +1190,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2026123137 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2027010101 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1298,11 +1298,15 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   dock star ("Pinned", key `9`), `P` on a highlighted item; stored in `localStorage['kloxo-atlas-pins']`
   as `section|group|label`; defaults Webserver Configure, Services, UFW Firewall, Fail2Ban, Mail Server
   Settings. Header: brand, server crumb, command bar, health chip, clock, Message/Ticket icons with counts,
-  Status bell, Resource gauge, help, theme, Logout (legacy chips stay in the DOM, hidden under `html.at-js`).
+  notification bell, Resource gauge, help, theme, Logout (legacy chips stay in the DOM, hidden under `html.at-js`).
+  The four Notification Configure events (ticket added, ticket changed, client added, client deleted) still email
+  when the matching checkbox is on, and they also land in `kloxo_notify` (`KloxoNotifyInbox`) even with no contact
+  email. Ticket and Message stay on their own lists. The bell shows a red unread dot; opening an item marks it
+  read and jumps to the ticket or client (`theme/lbin/notify-inbox.php`, `tests/p2/test_notifyinbox.php`).
   Logout in the top bar is the Font Awesome Free power-off icon in red, with no red background and no
   label (`theme/fontawesome/svgs/solid/power-off.svg`). The phone flyout footer uses the same red icon
-  and keeps the Logout word. On a phone the top bar hides the theme icon and keeps the Ticket icon
-  and the logout icon; Theme stays on the bottom bar and in the flyout. Clicking Logout opens a
+  and keeps the Logout word. On a phone the top bar hides the theme icon and keeps the Ticket icon,
+  the notification bell and the logout icon; Theme stays on the bottom bar and in the flyout. Clicking Logout opens a
   confirm card titled Leaving already?, with the signed-in name, Stay signed in, and a red Log out
   button. Checked in the sandbox panel (desktop light and dark, 390 px, Stay signed in, Esc, Help
   after logout, command palette Logout, Log out lands on `/login/`). Live Ubuntu and Safari/Firefox
@@ -1960,7 +1964,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2026123137**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2027010101**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`

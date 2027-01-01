@@ -50,11 +50,12 @@ body.atlas .at-res-btn[aria-expanded="true"], body.atlas .at-res-btn.on { backgr
 .at-hide-xs { }
 @media (max-width: 639px) { .at-hide-xs { display: none !important; } }
 @media (max-width: 1023px) { body.atlas .at-hide-sm { display: none !important; } }
-/* Phone: the top bar keeps Ticket and the red Logout icon, and drops the theme button (Theme stays in the bottom bar and the flyout). */
+/* Phone: the top bar keeps Ticket, the notification bell and the red Logout icon, and drops the theme button (Theme stays in the bottom bar and the flyout). */
 @media (max-width: 767px) {
 	body.atlas .at-tools .at-theme { display: none !important; }
 	body.atlas .at-tools .at-ib.at-logout,
-	body.atlas .at-tools .at-ib.at-ticket { display: grid !important; }
+	body.atlas .at-tools .at-ib.at-ticket,
+	body.atlas .at-tools .at-ib.at-notify { display: grid !important; }
 }
 /* Between 1024 and 1100 the content shell is narrower than the full tool cluster, so the search label would ellipsize. Message and Ticket stay in the menu; the red Logout icon stays. */
 @media (max-width: 1100px) and (min-width: 1024px) {

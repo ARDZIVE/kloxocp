@@ -80,6 +80,7 @@
 		grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
 		mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',
 		ticket: '<path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3v3Z"/><path d="M13 6v12"/>',
+		bell: '<path d="M6 9a6 6 0 0 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>',
 		arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
 		brand: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
 		link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
@@ -892,6 +893,20 @@
 			} catch (e) { /* a chip we cannot read is left out; the rest of the bar still builds */ }
 		});
 
+		try {
+			var nsrc = doc.getElementById('div_notify');
+			var na = nsrc && nsrc.closest('a');
+			if (nsrc && na) {
+				var nb = el('a', 'at-ib at-notify', ic('bell'));
+				nb.href = na.href;
+				nb.setAttribute('aria-label', nsrc.getAttribute('title') || 'Notifications');
+				if (nsrc.classList.contains('kloxo-has-unread')) {
+					nb.appendChild(el('span', 'at-badge at-badge-dot', ''));
+				}
+				tools.appendChild(nb);
+			}
+		} catch (e) { /* the rest of the bar still builds */ }
+
 		// The Status toast opens by itself for alerts/info (kloxo-toast.js); the header has no Status icon
 
 		var res = mkIconBtn('pie', 'Resource usage', 'at-res-btn');
@@ -1031,7 +1046,7 @@
 		tabs.appendChild(pt);
 
 		var foot = fly.querySelector('.at-ffoot');
-		['div_smessage:mail', 'div_ticket:ticket'].forEach(function (spec) {
+		['div_smessage:mail', 'div_ticket:ticket', 'div_notify:bell'].forEach(function (spec) {
 			var id = spec.split(':')[0], icn = spec.split(':')[1];
 			var src = doc.getElementById(id);
 			var a = src && src.closest('a');
@@ -2479,7 +2494,7 @@
 		var tag = n.tagName;
 		if (tag === 'OPTION' || tag === 'OPTGROUP' || tag === 'HTML' || tag === 'BODY' || tag === 'SCRIPT' || tag === 'STYLE' || tag === 'IFRAME') { return true; }
 		if (n.closest && n.closest('.at-dk')) { return true; }
-		return !!(n.closest && n.closest('.at-brand, .at-cmd, .at-dash .tool, .at-pinchip, .div_container_icons, .verb4, .div_tab_block'));
+		return !!(n.closest && n.closest('.at-brand, .at-cmd, .at-notify, .at-dash .tool, .at-pinchip, .div_container_icons, .verb4, .div_tab_block'));
 	}
 	function tipListItem(n) {
 		if (!n || !n.closest) { return false; }
@@ -2616,7 +2631,9 @@
 		if (n.closest('.at-dk') || tipListItem(n)) { return null; }
 		var hit = n.closest('[data-at-tip], [title], button[aria-label], a[aria-label], [role="button"][aria-label]');
 		if (hit && !tipSkip(hit) && !tipListItem(hit)) { return hit; }
-		return n.closest('td.collist a.insidelist') || n.closest('.fm-tool-wrap') || n.closest('.fm-menu [data-at-tip]') || n.closest('.at-ib');
+		var ib = n.closest('.at-ib');
+		if (ib && tipSkip(ib)) { return null; }
+		return n.closest('td.collist a.insidelist') || n.closest('.fm-tool-wrap') || n.closest('.fm-menu [data-at-tip]') || ib;
 	}
 	function tipFrameTarget(n) {
 		if (!n || !n.closest) { return null; }

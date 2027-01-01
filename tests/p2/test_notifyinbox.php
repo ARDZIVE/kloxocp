@@ -1,0 +1,82 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Notification inbox: the four Notification Configure events, unread state,
+ * and click-through hrefs. php-cli only.
+ */
+
+$root = dirname(__DIR__, 2);
+$doc = $root . '/kloxo/httpdocs';
+require_once $doc . '/lib/php/kloxo_notifyinbox.php';
+
+$fail = 0;
+$ok = 0;
+
+function check(bool $cond, string $msg): void
+{
+	global $fail, $ok;
+	if ($cond) {
+		echo "  ok   $msg\n";
+		$ok++;
+	} else {
+		echo "  FAIL $msg\n";
+		$fail++;
+	}
+}
+
+$pdo = new PDO('sqlite::memory:');
+$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+$href = '/display.php?frm_action=show&frm_o_o[0][class]=client&frm_o_o[0][nname]=admin&frm_o_o[1][class]=ticket&frm_o_o[1][nname]=1';
+check(KloxoNotifyInbox::hrefOk($href), 'a ticket show URL is an allowed href');
+check(!KloxoNotifyInbox::hrefOk('https://evil.example/'), 'an off-site href is refused');
+check(!KloxoNotifyInbox::hrefOk('/login/'), 'a non-display href is refused');
+check(KloxoNotifyInbox::recipientOk('client-admin'), 'client-admin is a valid recipient');
+check(!KloxoNotifyInbox::recipientOk('../etc'), 'a path recipient is refused');
+
+$row = KloxoNotifyInbox::add($pdo, 'client-admin', 'ticketadd', 'Ticket added: Welcome', 'opened', $href);
+check(is_array($row) && $row['id'] > 0 && $row['unread'] === true, 'a ticket-add row is stored unread');
+check(KloxoNotifyInbox::unreadCount($pdo, 'client-admin') === 1, 'unread count is 1 after the first row');
+check(KloxoNotifyInbox::add($pdo, 'client-admin', 'spam', 'Nope', 'x', $href) === null, 'an unknown kind is refused');
+check(KloxoNotifyInbox::add($pdo, 'client-bob', 'ticketchange', 'Ticket changed', 'reply', $href) !== null, 'another account can store its own row');
+check(KloxoNotifyInbox::unreadCount($pdo, 'client-admin') === 1, 'bob\'s row does not change admin\'s unread count');
+
+$list = KloxoNotifyInbox::listFor($pdo, 'client-admin');
+check(count($list) === 1 && $list[0]['kind'] === 'ticketadd', 'admin lists only admin rows');
+
+$opened = KloxoNotifyInbox::open($pdo, 'client-admin', (int) $row['id']);
+check(is_array($opened) && $opened['unread'] === false && $opened['href'] === $href, 'opening a row marks it read and keeps the href');
+check(KloxoNotifyInbox::unreadCount($pdo, 'client-admin') === 0, 'unread count is 0 after open');
+check(KloxoNotifyInbox::open($pdo, 'client-bob', (int) $row['id']) === null, 'bob cannot open admin\'s row');
+
+KloxoNotifyInbox::add($pdo, 'client-admin', 'addstuff', 'Account added: bob', 'added', '/display.php?frm_action=list&frm_o_cname=client');
+KloxoNotifyInbox::add($pdo, 'client-admin', 'deletestuff', 'Account deleted: bob', 'deleted', '/display.php?frm_action=list&frm_o_cname=client');
+check(KloxoNotifyInbox::unreadCount($pdo, 'client-admin') === 2, 'two new rows are unread');
+check(KloxoNotifyInbox::markAllRead($pdo, 'client-admin') === 2, 'mark all read clears the unread rows');
+check(KloxoNotifyInbox::unreadCount($pdo, 'client-admin') === 0, 'unread count is 0 after mark all');
+
+for ($i = 0; $i < KloxoNotifyInbox::KEEP + 5; $i++) {
+	KloxoNotifyInbox::add($pdo, 'client-trim', 'ticketadd', 'Ticket ' . $i, 'x', $href);
+}
+$kept = KloxoNotifyInbox::listFor($pdo, 'client-trim', 200);
+check(count($kept) === KloxoNotifyInbox::KEEP, 'an account keeps at most ' . KloxoNotifyInbox::KEEP . ' rows');
+
+$ticket = (string) file_get_contents($doc . '/lib/ticket/tickethistorylib.php');
+$client = (string) file_get_contents($doc . '/lib/client/lxclient.php');
+$top = (string) file_get_contents($doc . '/theme/skin/simplicity/default/topbar_left.php');
+$js = (string) file_get_contents($doc . '/theme/js/atlas.js');
+$inc = (string) file_get_contents($doc . '/lib/html/include.php');
+$page = (string) file_get_contents($doc . '/theme/lbin/notify-inbox.php');
+
+check(str_contains($inc, 'kloxo_notifyinbox.php'), 'include.php loads the inbox helper');
+check(str_contains($ticket, 'KloxoNotifyInbox::recordTicket') && strpos($ticket, 'KloxoNotifyInbox::recordTicket') < strpos($ticket, 'if (!$object->contactemail)'), 'ticket notify writes the inbox even when the account has no email');
+check(str_contains($ticket, 'callInBackground(\'lx_mail\''), 'ticket notify still queues the email');
+check(str_contains($client, 'KloxoNotifyInbox::recordAccount') && str_contains($client, "resendwelcome") && str_contains($client, "\$class === 'client'"), 'client add/delete writes the inbox, and resend welcome does not');
+check(str_contains($client, 'sendNotification($noto, $parent'), 'client add/delete still sends the email');
+check(str_contains($top, 'id="div_notify"') && str_contains($top, '/theme/lbin/notify-inbox.php'), 'the top bar has a Notifications chip');
+check(str_contains($js, "el('a', 'at-ib at-notify'") && str_contains($js, "bell:") && str_contains($js, 'div_notify:bell'), 'Atlas builds a bell from the Notifications chip');
+check(str_contains($page, 'KloxoNotifyInbox::open') && str_contains($page, 'markAllRead') && str_contains($page, 'isCSRFTokenMatch'), 'the inbox page opens an item, marks it read, and mark-all needs CSRF');
+
+echo $fail === 0 ? "PASS $ok\n" : "FAIL $fail / " . ($ok + $fail) . "\n";
+exit($fail === 0 ? 0 : 1);

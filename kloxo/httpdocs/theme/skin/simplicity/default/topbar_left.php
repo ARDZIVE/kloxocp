@@ -46,8 +46,25 @@
 			if ($ticket_unread > 0) {
 				$ticket_title .= ' (' . $ticket_unread . ' unread)';
 			}
+			$notify_unread = 0;
+			if (class_exists('KloxoNotifyInbox') && is_object($login) && method_exists($login, 'getClName')) {
+				try {
+					$notify_unread = KloxoNotifyInbox::unreadCount(null, (string) $login->getClName());
+				} catch (Throwable $e) {
+					$notify_unread = 0;
+				}
+			}
+			$notify_unread_class = ($notify_unread > 0) ? ' kloxo-has-unread' : '';
+			$notify_unread_dot = ($notify_unread > 0)
+				? '<span class="kloxo-unread-dot" aria-hidden="true"></span>'
+				: '';
+			$notify_title = 'Notifications';
+			if ($notify_unread > 0) {
+				$notify_title .= ' (' . $notify_unread . ' unread)';
+			}
 			$message_text_esc = htmlspecialchars((string) $message_text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 			$ticket_text_esc = htmlspecialchars((string) $ticket_text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+			$notify_text_esc = htmlspecialchars('Notifications: ' . $notify_unread, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
 
 				<div class="div_fixed_left">
@@ -56,5 +73,8 @@
 						</a>
 						<a href="<?="/display.php?frm_action=list&frm_o_cname=ticket";?>">
 							<div id="div_ticket" class="div_header_message<?= $ticket_unread_class ?>" onMouseOver="this.style.backgroundColor='#fff'; this.style.color='#000';" onMouseOut="this.style.backgroundColor='#3498db'; this.style.color='#fff';" title="<?= htmlspecialchars((string) $ticket_title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">&nbsp;<?=$ticket_text_esc;?>&nbsp;<?= $ticket_unread_dot ?></div>
+						</a>
+						<a href="/theme/lbin/notify-inbox.php">
+							<div id="div_notify" class="div_header_message<?= $notify_unread_class ?>" title="<?= htmlspecialchars($notify_title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">&nbsp;<?= $notify_text_esc ?>&nbsp;<?= $notify_unread_dot ?></div>
 						</a>
 				</div>
