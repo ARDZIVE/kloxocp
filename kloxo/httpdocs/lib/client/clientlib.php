@@ -190,8 +190,6 @@ class Client extends ClientBase
 			$alist['property'][] = "a=updateform&sa=maintenance&o=general";
 		} elseif ($ghtml->frm_subaction === 'selfbackupconfig') {
 			$alist['property'][] = "a=updateform&sa=selfbackupconfig&o=general";
-		} elseif ($ghtml->frm_subaction === 'download_config') {
-			$alist['property'][] = "a=updateform&sa=download_config&o=general";
 		} elseif ($ghtml->frm_subaction === 'miscinfo') {
 			// Merged into Administration > Information (no separate Advanced tile).
 			$alist['property'][] = "a=updateform&sa=information";
@@ -1039,7 +1037,6 @@ class Client extends ClientBase
 			$alist['__v_dialog_sca'] = "o=general&a=updateform&sa=scavengetime";
 			$alist['__v_dialog_main'] = "o=general&a=updateform&sa=maintenance";
 			$alist['__v_dialog_self'] = "o=general&a=updateform&sa=selfbackupconfig";
-			$alist['__v_dialog_download'] = "o=general&a=updateform&sa=download_config";
 			$alist['__v_dialog_forc'] = "a=updateform&sa=forcedeletepserver&c=client";
 
 			if ($sgbl->isHyperVm()) {

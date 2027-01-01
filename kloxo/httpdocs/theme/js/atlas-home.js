@@ -123,7 +123,6 @@
 		'Scavenge Time': 'When automatic cleanup runs',
 		'Under Maintenance': 'Show a maintenance notice',
 		'Self Backup Configure': 'Back up the panel\'s own data',
-		'Download Configure': 'Settings for file downloads',
 		'Force Delete Server': 'Remove a server record by force',
 		'Directory Indexes': 'Choose default index pages',
 		'Upload Logo': 'Brand the panel with your logo',

@@ -377,6 +377,10 @@ class General extends Lxdb
 		if ($subaction === 'generalsetting') {
 			throw new lxException('The General Settings page has been removed. Cron is enabled per Resource Plan.', '');
 		}
+		// Download Configure did nothing: masterdownload was never read and downloads stream through the panel (F4).
+		if ($subaction === 'download_config') {
+			throw new lxException('The Download Configure page has been removed. File downloads always use the authenticated panel session.', '');
+		}
 
 		$progname = $sgbl->__var_program_name;
 
@@ -447,11 +451,6 @@ class General extends Lxdb
 				// Sign-in page welcome text (was on General Settings).
 				$this->setDefaultValue('login_pre', self::defaultLoginMessage());
 				$vlist['login_pre'] = null;
-
-				break;
-
-			case "download_config":
-				$vlist['generalmisc_b-masterdownload'] = null;
 
 				break;
 

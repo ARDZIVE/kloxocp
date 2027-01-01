@@ -321,6 +321,11 @@ if php "$HERE/test_no_domaindefault.php"; then
 else
   bad "test_no_domaindefault.php"
 fi
+if php "$HERE/test_no_download_config.php"; then
+  ok "test_no_download_config.php"
+else
+  bad "test_no_download_config.php"
+fi
 if php "$HERE/test_no_stats_awstats.php"; then
   ok "test_no_stats_awstats.php"
 else

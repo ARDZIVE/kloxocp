@@ -65,7 +65,7 @@ check(!str_contains($gen, 'function generalPropertyTabs'), 'no General Settings 
 check(!str_contains($gen, "'/script/fixphp', '--server=all'"), 'saving settings no longer rebuilds all sites');
 
 echo "== Login Message on Control Panel Configure\n";
-preg_match('/case "portconfig":(.*?)case "download_config":/s', $gen, $mm);
+preg_match('/case "portconfig":(.*?)case "attempts":/s', $gen, $mm);
 check(str_contains($mm[1] ?? '', "\$vlist['login_pre']"), 'portconfig form has the Login Message');
 check(str_contains($gen, '$this->__ports_changed = ($before !== $after);')
 	&& str_contains($gen, '$this->__ports_changed === false'), 'a Login Message-only save does not restart the panel');
