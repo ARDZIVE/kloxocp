@@ -5800,6 +5800,8 @@ class HtmlLib
 			$atlasMsgJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-messages.js"));
 			$atlasHdCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-helpdesk.css"));
 			$atlasHdJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-helpdesk.js"));
+			$atlasNfCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-notify.css"));
+			$atlasNfJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-notify.js"));
 			$atlasIpCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-ipaddr.css"));
 			$atlasIpJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-ipaddr.js"));
 			$atlasClCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-clients.css"));
@@ -5817,6 +5819,7 @@ class HtmlLib
 			$this->print_css_source($atlasDashCss);
 			$this->print_css_source($atlasMsgCss);
 			$this->print_css_source($atlasHdCss);
+			$this->print_css_source($atlasNfCss);
 			$this->print_css_source($atlasIpCss);
 			$this->print_css_source($atlasClCss);
 			$this->print_css_source($atlasLmCss);
@@ -5827,6 +5830,7 @@ class HtmlLib
 			$this->print_jscript_source($atlasHomeJs);
 			$this->print_jscript_source($atlasMsgJs);
 			$this->print_jscript_source($atlasHdJs);
+			$this->print_jscript_source($atlasNfJs);
 			$this->print_jscript_source($atlasIpJs);
 			$this->print_jscript_source($atlasClJs);
 			$this->print_jscript_source($atlasLmJs);
@@ -12062,13 +12066,41 @@ function uploadAbort(e) { // upload abort
 			echo '<script>setTimeout(function(){var h=document.documentElement;if(!h.classList.contains("at-clk")){h.setAttribute("data-at-error-cl","timeout");}},8000);</script>';
 		}
 		if ($skin_name === 'simplicity') {
+			$notifySa = '';
+			if (isset($this->frm_subaction) && is_string($this->frm_subaction)) {
+				$notifySa = $this->frm_subaction;
+			} elseif (isset($clVars['frm_subaction']) && is_string($clVars['frm_subaction'])) {
+				$notifySa = $clVars['frm_subaction'];
+			} elseif (isset($_GET['frm_subaction']) && is_string($_GET['frm_subaction'])) {
+				$notifySa = $_GET['frm_subaction'];
+			}
 ?>
 		<div class="verb4">
 <?php
+			if ($notifySa === 'notifyinbox') {
+				$who = (is_object($login) && isset($login->nname)) ? (string) $login->nname : '';
+				$whoEsc = htmlspecialchars($who, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+				$bell = '';
+				if (class_exists('HtmlLib', false) && method_exists('HtmlLib', 'faTileIcon')) {
+					$bell = (string) HtmlLib::faTileIcon('bell', 'currentColor', '', 16);
+				}
+?>
+<table class="tbl_navigation"><tr><td nowrap='nowarp'>
+<div style="padding: 2px">
+			<div style="float: left;margin-top: 0"><span class="kloxo-crumb-ico"><?= $bell ?></span></div>
+<?php if ($whoEsc !== '') { ?>
+			<div style="float:left; padding-top: 2px;">&nbsp;<a href="/display.php?frm_action=show"><b><?= $whoEsc ?></b></a>&nbsp;&#x0097;</div>
+<?php } ?>
+			<div style="float:left; padding-top: 2px;">&nbsp;<b>Notifications</b></div>
+</div>
+</td><td></td></tr></table>
+<?php
+			} else {
 			try {
 				print_navigation(isset($gbl->__navig) ? $gbl->__navig : array());
 			} catch (Throwable $e) {
 				log_log("error", "print_navigation: " . $e->getMessage());
+			}
 			}
 ?>
 		</div>

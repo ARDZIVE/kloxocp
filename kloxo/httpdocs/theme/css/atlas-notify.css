@@ -1,0 +1,99 @@
+/*
+ * Atlas "Notifications": inbox board for the four Notification Configure events.
+ * Printed by KloxoNotifyInbox::printPage. Filters run in theme/js/atlas-notify.js.
+ * Every rule is scoped to body.atlas and uses the Atlas tokens (light / dark follow atlas.css).
+ */
+
+body.atlas .nf [hidden] { display: none !important; }
+body.atlas .nf { margin: 2px 0 0; text-align: left; color: var(--ink); }
+body.atlas .nf * { box-sizing: border-box; }
+
+/* ---- hero ---- */
+body.atlas .nf-hero { margin-bottom: 8px; }
+body.atlas .nf-hero-act { flex: none; margin-left: auto; }
+body.atlas .nf .nf-ic { width: 16px; height: 16px; flex: none; }
+html body.atlas .nf button.nf-new.nf-new {
+	display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px !important; border-radius: 999px !important; cursor: pointer;
+	background: var(--hero-seg-on-bg) !important; color: var(--hero-seg-on-ink) !important; border: 0 !important;
+	font: 650 14px/1 var(--font) !important; box-shadow: 0 8px 20px -10px rgb(0 0 0 / .55); transition: transform .15s ease, box-shadow .15s ease;
+}
+html body.atlas .nf button.nf-new.nf-new:hover { transform: translateY(-1px); box-shadow: 0 12px 24px -10px rgb(0 0 0 / .6); }
+body.atlas .nf-hero-act form { margin: 0; }
+
+/* ---- avatars ---- */
+body.atlas .nf-av {
+	flex: none; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+	color: var(--accent); background: var(--accent-soft);
+}
+body.atlas .nf-av .nf-ic { width: 18px; height: 18px; }
+body.atlas .nf-av-account { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+
+/* ---- toolbar ---- */
+body.atlas .nf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 10px; }
+body.atlas .nf-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+html body.atlas .nf button.nf-seg-b.nf-seg-b {
+	display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px !important; border: 0 !important; border-radius: 9px !important; cursor: pointer;
+	background: transparent !important; color: var(--muted) !important; font: 600 13px/1 var(--font) !important; box-shadow: none;
+}
+html body.atlas .nf button.nf-seg-b.nf-seg-b:hover { color: var(--ink) !important; background: var(--btn-ghost-hover) !important; }
+html body.atlas .nf button.nf-seg-b.nf-seg-on.nf-seg-on { background: var(--surface) !important; color: var(--ink) !important; box-shadow: 0 1px 2px rgb(13 22 38 / .12), 0 0 0 1px var(--line); }
+body.atlas .nf-seg-b i { font-style: normal; min-width: 20px; padding: 2px 6px; border-radius: 999px; font-size: 11px; line-height: 1; text-align: center; background: var(--line); color: var(--muted); }
+html body.atlas .nf button.nf-seg-on i { background: var(--btn-primary-tint); color: var(--btn-primary); }
+body.atlas .nf-search { position: relative; flex: 1 1 220px; max-width: 360px; margin: 0 0 0 auto; display: block; }
+body.atlas .nf-search .nf-ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+html body.atlas .nf .nf-search input[type="search"] { width: 100%; min-height: 38px; padding-left: 34px !important; border-radius: 999px !important; margin: 0 !important; }
+body.atlas .nf-tools { display: inline-flex; gap: 6px; }
+html body.atlas .nf .nf-tool, html body.atlas .nf a.nf-tool {
+	display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 12px !important; border-radius: 999px !important; cursor: pointer; text-decoration: none !important;
+	background: transparent !important; color: var(--btn-text) !important; border: 1px solid var(--btn-border) !important; font: 550 13px/1 var(--font) !important; transition: background .15s, border-color .15s;
+}
+html body.atlas .nf .nf-tool:hover { background: var(--btn-ghost-hover) !important; border-color: color-mix(in srgb, var(--btn-primary) 40%, var(--btn-border)) !important; }
+
+/* ---- cards ---- */
+body.atlas .nf-list { display: flex; flex-direction: column; gap: 8px; }
+body.atlas .nf-group { margin: 12px 4px 2px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+body.atlas .nf-group:first-child { margin-top: 2px; }
+body.atlas .nf-item {
+	--rail: var(--line-2); position: relative; display: flex; align-items: stretch; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+	box-shadow: 0 1px 2px rgb(13 22 38 / .04); transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+body.atlas .nf-item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--rail); }
+body.atlas .nf-item:hover { border-color: color-mix(in srgb, var(--btn-primary) 38%, var(--line)); box-shadow: var(--shadow); transform: translateY(-1px); }
+body.atlas .nf-item.nf-unread { --rail: var(--accent); background: linear-gradient(90deg, var(--accent-soft), transparent 34%), var(--surface); border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); }
+body.atlas .nf-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-start; gap: 14px; padding: 14px 18px; text-decoration: none !important; color: inherit !important; }
+body.atlas .nf-avs { flex: none; padding-top: 2px; }
+body.atlas .nf-cbody { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+body.atlas .nf-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+body.atlas .nf-from { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+body.atlas .nf-unread .nf-from { color: var(--ink); }
+body.atlas .nf-new-pill { flex: none; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #fff; background: var(--accent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.atlas .nf-new-pill { color: var(--accent-ink); } }
+:root[data-theme="dark"] body.atlas .nf-new-pill { color: var(--accent-ink); }
+body.atlas .nf-time { margin-left: auto; flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+body.atlas .nf-subj { font-size: 15px; line-height: 1.35; font-weight: 650; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.atlas .nf-unread .nf-subj { font-weight: 750; }
+body.atlas .nf-snip { font-size: 13px; line-height: 1.45; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+body.atlas .nf-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 5px; font-size: 11.5px; color: var(--muted); }
+body.atlas .nf-pill {
+	display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 650; line-height: 1.3;
+	background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
+}
+body.atlas .nf-pill-ticket { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+body.atlas .nf-pill-account { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); border-color: transparent; }
+body.atlas .nf-id { margin-left: auto; font-family: var(--mono); opacity: .7; }
+
+/* ---- empty ---- */
+body.atlas .nf-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 44px 16px; border: 1.5px dashed var(--line-2); border-radius: 18px; color: var(--muted); }
+body.atlas .nf-empty h3 { margin: 6px 0 0; font-size: 17px; color: var(--ink); }
+body.atlas .nf-empty p { margin: 0 0 8px; max-width: 44ch; font-size: 13.5px; line-height: 1.5; }
+body.atlas .nf-empty-ic { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; color: var(--accent); background: var(--accent-soft); }
+body.atlas .nf-empty-ic .nf-ic { width: 30px; height: 30px; }
+
+@media (max-width: 680px) {
+	body.atlas .nf-hero .bk-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	body.atlas .nf-hero .bk-chip { min-width: 0; }
+	body.atlas .nf-search { max-width: none; margin-left: 0; flex-basis: 100%; }
+	body.atlas .nf-main { padding: 12px; gap: 10px; }
+	body.atlas .nf-id { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { body.atlas .nf-item, html body.atlas .nf button.nf-new.nf-new { transition: none; } body.atlas .nf-item:hover { transform: none; } }

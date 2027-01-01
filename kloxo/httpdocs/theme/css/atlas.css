@@ -229,24 +229,6 @@ body.atlas #clock_div:hover { border-color: var(--line); background: var(--surfa
 body.atlas #div_ticket.kloxo-has-unread { position: relative; }
 body.atlas #div_ticket .kloxo-unread-dot,
 body.atlas #div_notify .kloxo-unread-dot { position: static; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); box-shadow: none; }
-body.atlas .at-notify-page { margin: 8px auto 96px; width: var(--at-shell, min(1120px, calc(100% - 48px))); }
-body.atlas .at-notify-page h1 { margin: 0; font-size: 22px; }
-body.atlas .at-notify-lead { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
-body.atlas .at-notify-page .at-notify-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-body.atlas .at-notify-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; box-shadow: var(--shadow); }
-body.atlas .at-notify-list li { border-top: 1px solid var(--line); }
-body.atlas .at-notify-list li:first-child { border-top: 0; }
-body.atlas .at-notify-list a { display: grid; gap: 3px; padding: 12px 16px 12px 18px; color: var(--ink); text-decoration: none; }
-body.atlas .at-notify-list a:hover { background: var(--accent-soft); text-decoration: none; }
-body.atlas .at-notify-list .is-unread { box-shadow: inset 3px 0 0 var(--accent); }
-body.atlas .at-notify-list .is-unread .at-notify-title { font-weight: 650; }
-body.atlas .at-notify-kind { color: var(--accent); font-size: 11px; font-weight: 650; letter-spacing: .02em; text-transform: uppercase; }
-body.atlas .at-notify-title { color: var(--ink); font-size: 14px; }
-body.atlas .at-notify-body { color: var(--muted); font-size: 13px; line-height: 1.4; }
-body.atlas .at-notify-list .at-notify-meta { color: var(--muted); font-size: 12px; font-weight: 500; }
-body.atlas .at-notify-empty { padding: 36px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--muted); text-align: center; box-shadow: var(--shadow); }
-body.atlas .at-notify-empty strong { display: block; margin-bottom: 6px; color: var(--ink); font-size: 16px; }
-body.atlas .at-notify-empty p { margin: 0; }
 .at-notify-drop { position: fixed; z-index: 970; top: 48px; right: max(16px, calc((100vw - var(--at-shell, 1120px)) / 2)); display: none; flex-direction: column; width: min(380px, calc(100vw - 24px)); max-height: min(520px, calc(100dvh - 120px)); border: 1px solid var(--lg-line); border-radius: 16px; background: var(--surface); box-shadow: var(--lg-shadow); overflow: hidden; }
 .at-notify-drop.on { display: flex; }
 .at-notify-drop-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }

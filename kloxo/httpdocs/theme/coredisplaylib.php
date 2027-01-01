@@ -4222,7 +4222,13 @@ function display_exec()
 		$recipient = (string) $login->getClName();
 		$token = function_exists('getCSRFToken') ? (string) getCSRFToken() : '';
 		if (KloxoNotifyInbox::recipientOk($recipient)) {
+			if (is_object($ghtml) && method_exists($ghtml, 'print_content_begin')) {
+				$ghtml->print_content_begin();
+			}
 			KloxoNotifyInbox::printPage($recipient, $token);
+			if (is_object($ghtml) && method_exists($ghtml, 'print_content_end')) {
+				$ghtml->print_content_end();
+			}
 
 			return;
 		}

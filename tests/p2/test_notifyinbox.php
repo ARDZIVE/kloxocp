@@ -30,7 +30,10 @@ $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
 $href = '/display.php?frm_action=show&frm_o_o[0][class]=client&frm_o_o[0][nname]=admin&frm_o_o[1][class]=ticket&frm_o_o[1][nname]=1';
 check(KloxoNotifyInbox::kindLabel('ticketchange') === 'Ticket changed', 'ticket change has a readable kind label');
+check(KloxoNotifyInbox::kindGroup('ticketadd') === 'ticket' && KloxoNotifyInbox::kindGroup('addstuff') === 'account', 'ticket and account events sit in separate groups');
 check(KloxoNotifyInbox::whenLabel(time()) !== '', 'a stored time gets a when label');
+check(KloxoNotifyInbox::agoLabel(time()) === 'just now', 'a fresh row reads as just now');
+check(KloxoNotifyInbox::bucketLabel(time()) === 'Today' && KloxoNotifyInbox::bucketLabel(time() - 90000) === 'Yesterday', 'the board groups rows by day');
 check(KloxoNotifyInbox::PAGE === '/display.php?frm_action=show&frm_subaction=notifyinbox', 'the full inbox is a panel page');
 check(KloxoNotifyInbox::hrefOk($href), 'a ticket show URL is an allowed href');
 check(!KloxoNotifyInbox::hrefOk('https://evil.example/'), 'an off-site href is refused');
@@ -66,7 +69,9 @@ $kept = KloxoNotifyInbox::listFor($pdo, 'client-trim', 200);
 check(count($kept) === KloxoNotifyInbox::KEEP, 'an account keeps at most ' . KloxoNotifyInbox::KEEP . ' rows');
 $pack = KloxoNotifyInbox::payload($pdo, 'client-admin', 20);
 check(isset($pack['items'], $pack['unread'], $pack['all']) && $pack['all'] === KloxoNotifyInbox::PAGE, 'the dropdown payload names the panel inbox page');
-check($pack['items'] !== [] && isset($pack['items'][0]['kind_label'], $pack['items'][0]['open']), 'the dropdown payload includes a kind label and an open URL');
+check($pack['items'] !== [] && isset($pack['items'][0]['kind_label'], $pack['items'][0]['open'], $pack['items'][0]['ts']), 'the dropdown payload includes a kind label, an open URL and a timestamp');
+$newest = KloxoNotifyInbox::listNewest($pdo, 'client-admin');
+check($newest !== [] && $newest[0]['created_at'] >= $newest[count($newest) - 1]['created_at'], 'the full page lists newest rows first');
 
 $ticket = (string) file_get_contents($doc . '/lib/ticket/tickethistorylib.php');
 $client = (string) file_get_contents($doc . '/lib/client/lxclient.php');
@@ -76,6 +81,10 @@ $inc = (string) file_get_contents($doc . '/lib/html/include.php');
 $page = (string) file_get_contents($doc . '/theme/lbin/notify-inbox.php');
 $core = (string) file_get_contents($doc . '/theme/coredisplaylib.php');
 $css = (string) file_get_contents($doc . '/theme/css/atlas.css');
+$nfcss = (string) file_get_contents($doc . '/theme/css/atlas-notify.css');
+$nfjs = (string) file_get_contents($doc . '/theme/js/atlas-notify.js');
+$html = (string) file_get_contents($doc . '/theme/htmllib.php');
+$inbox = (string) file_get_contents($doc . '/lib/php/kloxo_notifyinbox.php');
 
 check(str_contains($inc, 'kloxo_notifyinbox.php'), 'include.php loads the inbox helper');
 check(str_contains($ticket, 'KloxoNotifyInbox::recordTicket') && strpos($ticket, 'KloxoNotifyInbox::recordTicket') < strpos($ticket, 'if (!$object->contactemail)'), 'ticket notify writes the inbox even when the account has no email');
@@ -85,8 +94,13 @@ check(str_contains($client, 'sendNotification($noto, $parent'), 'client add/dele
 check(str_contains($top, 'id="div_notify"') && str_contains($top, '/theme/lbin/notify-inbox.php'), 'the top bar has a Notifications chip');
 check(str_contains($js, "el('button', 'at-ib at-notify'") && str_contains($js, "bell:") && str_contains($js, 'div_notify:bell') && str_contains($js, 'function openNotify') && str_contains($js, 'notify-inbox.php?format=json'), 'Atlas opens a notifications dropdown from the bell');
 check(str_contains($page, 'KloxoNotifyInbox::open') && str_contains($page, 'markAllRead') && str_contains($page, 'isCSRFTokenMatch') && str_contains($page, "format'] === 'json'") && str_contains($page, 'KloxoNotifyInbox::PAGE'), 'the inbox endpoint opens an item, marks it read, serves JSON, and sends the list to the panel page');
-check(str_contains($core, "notifySa === 'notifyinbox'") && str_contains($core, 'KloxoNotifyInbox::printPage'), 'the full notifications list is printed inside the panel chrome');
-check(str_contains($css, '.at-notify-drop') && str_contains($css, '.at-notify-empty') && str_contains($css, '.at-notify-kind'), 'the notifications dropdown and empty state have Atlas styles');
+check(str_contains($core, "notifySa === 'notifyinbox'") && str_contains($core, 'KloxoNotifyInbox::printPage') && str_contains($core, 'print_content_begin') && str_contains($core, 'print_content_end'), 'the full notifications list is printed inside the panel content card');
+check(str_contains($html, "notifySa === 'notifyinbox'") && str_contains($html, 'Notifications'), 'the notifications page prints a breadcrumb');
+check(str_contains($inbox, 'bk-hero nf-hero') && str_contains($inbox, 'Search notifications') && str_contains($inbox, 'nf-empty') && str_contains($inbox, 'kloxo-notify-data'), 'the notifications page uses the Messages and HelpDesk hero, search and empty state');
+check(str_contains($html, 'atlas-notify.css') && str_contains($html, 'atlas-notify.js'), 'Atlas loads the notifications board styles and filters');
+check(str_contains($nfcss, '.nf-hero') && str_contains($nfcss, '.nf-item') && str_contains($nfcss, '.nf-unread') && str_contains($nfcss, '.nf-empty'), 'the notifications board has hero, card and empty-state styles');
+check(str_contains($nfjs, 'data-f') && str_contains($nfjs, 'nf-empty-filter') && str_contains($nfjs, 'Search notifications') === false && str_contains($nfjs, '.nf-search input'), 'the notifications board filters by segment and search');
+check(str_contains($css, '.at-notify-drop') && str_contains($css, '.at-notify-drop-empty'), 'the notifications dropdown has Atlas styles');
 
 echo $fail === 0 ? "PASS $ok\n" : "FAIL $fail / " . ($ok + $fail) . "\n";
 exit($fail === 0 ? 0 : 1);

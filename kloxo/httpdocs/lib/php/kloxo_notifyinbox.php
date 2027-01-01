@@ -49,6 +49,67 @@ final class KloxoNotifyInbox
 		};
 	}
 
+	public static function kindGroup(string $kind): string
+	{
+		return ($kind === 'ticketadd' || $kind === 'ticketchange') ? 'ticket' : 'account';
+	}
+
+	public static function agoLabel(int $createdAt, ?int $now = null): string
+	{
+		if ($createdAt < 1) {
+			return '';
+		}
+		$now = $now ?? time();
+		$d = max(0, $now - $createdAt);
+		if ($d < 60) {
+			return 'just now';
+		}
+		if ($d < 3600) {
+			return (int) floor($d / 60) . ' min ago';
+		}
+		if ($d < 86400) {
+			$h = (int) floor($d / 3600);
+
+			return $h . ($h === 1 ? ' hour ago' : ' hours ago');
+		}
+		if ($d < 86400 * 30) {
+			$dd = (int) floor($d / 86400);
+
+			return $dd . ($dd === 1 ? ' day ago' : ' days ago');
+		}
+		if ($d < 86400 * 365) {
+			$mm = (int) floor($d / (86400 * 30));
+
+			return $mm . ($mm === 1 ? ' month ago' : ' months ago');
+		}
+		$yy = (int) floor($d / (86400 * 365));
+
+		return $yy . ($yy === 1 ? ' year ago' : ' years ago');
+	}
+
+	public static function bucketLabel(int $createdAt, ?int $now = null): string
+	{
+		if ($createdAt < 1) {
+			return 'Earlier';
+		}
+		$now = $now ?? time();
+		$d = max(0, $now - $createdAt);
+		if ($d < 86400) {
+			return 'Today';
+		}
+		if ($d < 86400 * 2) {
+			return 'Yesterday';
+		}
+		if ($d < 86400 * 7) {
+			return 'This week';
+		}
+		if ($d < 86400 * 31) {
+			return 'This month';
+		}
+
+		return 'Earlier';
+	}
+
 	public static function whenLabel(int $createdAt): string
 	{
 		if ($createdAt < 1) {
@@ -68,7 +129,7 @@ final class KloxoNotifyInbox
 		return date('Y-m-d', $createdAt) . ', ' . $clock;
 	}
 
-	/** @return array{unread:int,all:string,items:list<array{id:int,kind:string,kind_label:string,title:string,body:string,when:string,unread:bool,open:string}>} */
+	/** @return array{unread:int,all:string,items:list<array{id:int,kind:string,kind_label:string,title:string,body:string,when:string,ts:int,unread:bool,open:string}>} */
 	public static function payload(?PDO $pdo, string $recipient, int $limit = 20): array
 	{
 		$items = [];
@@ -80,6 +141,7 @@ final class KloxoNotifyInbox
 				'title' => $item['title'],
 				'body' => self::clip(preg_replace('/\s+/', ' ', $item['body']) ?? '', 160),
 				'when' => self::whenLabel($item['created_at']),
+				'ts' => $item['created_at'],
 				'unread' => $item['unread'],
 				'open' => '/theme/lbin/notify-inbox.php?open=' . $item['id'],
 			];
@@ -94,51 +156,142 @@ final class KloxoNotifyInbox
 
 	public static function printPage(string $recipient, string $token): void
 	{
-		$pack = self::payload(null, $recipient, 100);
-		$unread = (int) $pack['unread'];
-		$items = $pack['items'];
+		$rows = self::listNewest(null, $recipient, 100);
+		$unread = self::unreadCount(null, $recipient);
+		$ticketN = 0;
+		$accountN = 0;
+		$items = [];
+		foreach ($rows as $row) {
+			$group = self::kindGroup($row['kind']);
+			if ($group === 'ticket') {
+				$ticketN++;
+			} else {
+				$accountN++;
+			}
+			$body = self::clip(preg_replace('/\s+/', ' ', $row['body']) ?? '', 160);
+			$items[] = [
+				'id' => $row['id'],
+				'kind' => $row['kind'],
+				'group' => $group,
+				'kind_label' => self::kindLabel($row['kind']),
+				'title' => $row['title'],
+				'body' => $body,
+				'ts' => $row['created_at'],
+				'unread' => $row['unread'],
+				'open' => '/theme/lbin/notify-inbox.php?open=' . $row['id'],
+			];
+		}
 		$esc = static function (string $text): string {
 			return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 		};
+		$now = time();
+		$bell = '<svg class="bk-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>';
+		$searchIc = '<svg class="nf-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
+		$refreshIc = '<svg class="nf-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></svg>';
+		$checkIc = '<svg class="nf-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>';
+		$ticketIc = '<svg class="nf-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3v3Z"/><path d="M13 6v12"/></svg>';
+		$userIc = '<svg class="nf-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-4 3.2-6 7-6s6.4 2 7 6"/></svg>';
+		$emptyIc = '<svg class="nf-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>';
+		$lead = $unread > 0
+			? 'Ticket and account events from Notification Configure. Open one to jump to it.'
+			: 'Ticket and account events from Notification Configure. You are up to date.';
+		$pack = [
+			'unread' => $unread,
+			'tickets' => $ticketN,
+			'accounts' => $accountN,
+			'items' => $items,
+		];
 		?>
-		<div class="td_top_align">
-			<main class="at-notify-page">
-				<div class="at-notify-bar">
-					<div>
-						<h1>Notifications</h1>
-						<p class="at-notify-lead"><?= $unread > 0 ? $esc($unread . ' unread') : 'You are up to date' ?></p>
+		<main class="nf" id="kloxo-notify-board">
+			<script type="application/json" id="kloxo-notify-data"><?= json_encode($pack, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
+			<div class="bk-hero nf-hero">
+				<div class="bk-hero-top">
+					<div class="bk-hero-badge"><?= $bell ?></div>
+					<div class="bk-hero-txt">
+						<h2>Notifications</h2>
+						<p><?= $esc($lead) ?></p>
 					</div>
 					<?php if ($unread > 0) { ?>
-					<form method="post" action="/theme/lbin/notify-inbox.php">
-						<input type="hidden" name="frm_token" value="<?= $esc($token) ?>">
-						<input type="hidden" name="act" value="readall">
-						<button class="at-btn" type="submit">Mark all read</button>
-					</form>
+					<div class="nf-hero-act">
+						<form method="post" action="/theme/lbin/notify-inbox.php">
+							<input type="hidden" name="frm_token" value="<?= $esc($token) ?>">
+							<input type="hidden" name="act" value="readall">
+							<button class="nf-new" type="submit"><?= $checkIc ?><span>Mark all read</span></button>
+						</form>
+					</div>
 					<?php } ?>
 				</div>
-				<?php if ($items === []) { ?>
-				<div class="at-notify-empty">
-					<strong>No notifications</strong>
-					<p>Ticket and account events from Notification Configure appear here.</p>
+				<div class="bk-chips">
+					<div class="bk-chip<?= $unread > 0 ? ' bk-on' : '' ?>"><em>Unread</em><b><?= (int) $unread ?></b></div>
+					<div class="bk-chip"><em>Tickets</em><b><?= (int) $ticketN ?></b></div>
+					<div class="bk-chip"><em>Accounts</em><b><?= (int) $accountN ?></b></div>
+					<div class="bk-chip"><em>Total</em><b><?= count($items) ?></b></div>
 				</div>
-				<?php } else { ?>
-				<ul class="at-notify-list">
-					<?php foreach ($items as $item) { ?>
-					<li class="<?= $item['unread'] ? 'is-unread' : 'is-read' ?>">
-						<a href="<?= $esc($item['open']) ?>">
-							<span class="at-notify-kind"><?= $esc($item['kind_label']) ?></span>
-							<span class="at-notify-title"><?= $esc($item['title']) ?></span>
+			</div>
+			<div class="nf-bar">
+				<div class="nf-seg" role="tablist">
+					<button class="nf-seg-b nf-seg-on" type="button" data-f="all"><span>All</span><i><?= count($items) ?></i></button>
+					<button class="nf-seg-b" type="button" data-f="unread"><span>Unread</span><i><?= (int) $unread ?></i></button>
+					<button class="nf-seg-b" type="button" data-f="ticket"><span>Tickets</span><i><?= (int) $ticketN ?></i></button>
+					<button class="nf-seg-b" type="button" data-f="account"><span>Accounts</span><i><?= (int) $accountN ?></i></button>
+				</div>
+				<label class="nf-search"><?= $searchIc ?>
+					<input type="search" placeholder="Search notifications" aria-label="Search notifications" autocomplete="off">
+				</label>
+				<div class="nf-tools">
+					<a class="nf-tool" href="<?= $esc(self::PAGE) ?>"><?= $refreshIc ?><span>Refresh</span></a>
+				</div>
+			</div>
+			<?php if ($items === []) { ?>
+			<div class="nf-empty">
+				<div class="nf-empty-ic"><?= $emptyIc ?></div>
+				<h3>No notifications yet</h3>
+				<p>Ticket and account events from Notification Configure appear here.</p>
+			</div>
+			<?php } else { ?>
+			<div class="nf-list" role="list">
+				<?php
+				$lastBucket = '';
+				foreach ($items as $item) {
+					$bucket = self::bucketLabel((int) $item['ts'], $now);
+					if ($bucket !== $lastBucket) {
+						echo '<div class="nf-group" data-group="' . $esc($bucket) . '">' . $esc($bucket) . '</div>';
+						$lastBucket = $bucket;
+					}
+					$hay = strtolower($item['kind_label'] . ' ' . $item['title'] . ' ' . $item['body']);
+					$icon = $item['group'] === 'ticket' ? $ticketIc : $userIc;
+					?>
+				<article class="nf-item<?= $item['unread'] ? ' nf-unread' : '' ?>" role="listitem" data-group="<?= $esc($item['group']) ?>" data-unread="<?= $item['unread'] ? '1' : '0' ?>" data-bucket="<?= $esc($bucket) ?>" data-hay="<?= $esc($hay) ?>">
+					<a class="nf-main" href="<?= $esc($item['open']) ?>">
+						<span class="nf-avs"><span class="nf-av nf-av-<?= $esc($item['group']) ?>"><?= $icon ?></span></span>
+						<span class="nf-cbody">
+							<span class="nf-top">
+								<span class="nf-from"><?= $esc($item['kind_label']) ?></span>
+								<?php if ($item['unread']) { ?><span class="nf-new-pill">New</span><?php } ?>
+								<time class="nf-time" datetime="<?= $esc(gmdate('c', (int) $item['ts'])) ?>"><?= $esc(self::agoLabel((int) $item['ts'], $now)) ?></time>
+							</span>
+							<span class="nf-subj"><?= $esc($item['title']) ?></span>
 							<?php if ($item['body'] !== '') { ?>
-							<span class="at-notify-body"><?= $esc($item['body']) ?></span>
+							<span class="nf-snip"><?= $esc($item['body']) ?></span>
 							<?php } ?>
-							<span class="at-notify-meta"><?= $esc($item['when']) ?></span>
-						</a>
-					</li>
-					<?php } ?>
-				</ul>
-				<?php } ?>
-			</main>
-		</div>
+							<span class="nf-meta">
+								<span class="nf-pill nf-pill-<?= $esc($item['group']) ?>"><?= $esc($item['kind_label']) ?></span>
+								<span class="nf-id">#<?= (int) $item['id'] ?></span>
+							</span>
+						</span>
+					</a>
+				</article>
+					<?php
+				}
+				?>
+			</div>
+			<div class="nf-empty nf-empty-filter" hidden>
+				<div class="nf-empty-ic"><?= $emptyIc ?></div>
+				<h3>Nothing matches</h3>
+				<p>Try another filter or search.</p>
+			</div>
+			<?php } ?>
+		</main>
 		<?php
 	}
 
@@ -201,18 +354,31 @@ final class KloxoNotifyInbox
 	}
 
 	/** @return list<array{id:int,recipient:string,kind:string,title:string,body:string,href:string,unread:bool,created_at:int}> */
+	public static function listNewest(?PDO $pdo, string $recipient, int $limit = 100): array
+	{
+		return self::listOrdered($pdo, $recipient, $limit, 'created_at DESC, id DESC');
+	}
+
+	/** @return list<array{id:int,recipient:string,kind:string,title:string,body:string,href:string,unread:bool,created_at:int}> */
 	public static function listFor(?PDO $pdo, string $recipient, int $limit = 100): array
+	{
+		return self::listOrdered($pdo, $recipient, $limit, 'unread DESC, created_at DESC, id DESC');
+	}
+
+	/** @return list<array{id:int,recipient:string,kind:string,title:string,body:string,href:string,unread:bool,created_at:int}> */
+	private static function listOrdered(?PDO $pdo, string $recipient, int $limit, string $order): array
 	{
 		if (!self::recipientOk($recipient)) {
 			return [];
 		}
 		$limit = max(1, min(200, $limit));
+		$order = $order === 'created_at DESC, id DESC' ? $order : 'unread DESC, created_at DESC, id DESC';
 		$pdo = self::pdo($pdo);
 		self::ensure($pdo);
 		$st = $pdo->prepare(
 			'SELECT id, recipient, kind, title, body, href, unread, created_at
 			 FROM kloxo_notify WHERE recipient = :r
-			 ORDER BY unread DESC, created_at DESC, id DESC LIMIT ' . $limit
+			 ORDER BY ' . $order . ' LIMIT ' . $limit
 		);
 		$st->execute([':r' => $recipient]);
 		$out = [];
