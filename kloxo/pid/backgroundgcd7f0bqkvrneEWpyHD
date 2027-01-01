@@ -1,0 +1,9 @@
+O:6:"Remote":3:{s:6:"__type";s:8:"function";s:4:"func";s:7:"lx_mail";s:7:"arglist";a:5:{i:0;s:38:"resellerchk <resellerchk@example.test>";i:1;s:20:"rescust@example.test";i:2;s:46:"[ticket:rescust:3] Reseller ticket for rescust";i:3;s:185:"A ticket has been opened by client:resellerchk at the Kloxo ticketing system
+Message:
+--------------------------
+Please check this reseller isolation ticket.
+--------------------------
+";i:4;s:91:"Message-ID: <0.715219001798783719.GA8614@localhost>
+Reply-To: helpdesk
+X-Category: Welcome
+";}}
