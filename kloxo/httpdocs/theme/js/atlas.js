@@ -654,13 +654,22 @@
 		empty.hidden = true;
 		list.hidden = false;
 		items.forEach(function (item) {
-			var li = el('li', item.unread ? 'is-unread' : 'is-read');
-			var a = el('a');
+			var kind = item.kind || 'ticketadd';
+			var group = item.group || 'ticket';
+			var liCls = (item.unread ? 'is-unread' : 'is-read') + ' at-notify-li at-notify-g-' + group;
+			var li = el('li', liCls);
+			var rowCls = 'at-notify-row at-notify-k-' + kind + ' at-notify-g-' + group + (item.unread ? ' is-unread' : ' is-read');
+			var a = el('a', rowCls);
 			a.href = item.open || '#';
-			a.appendChild(el('span', 'at-notify-kind', esc(item.kind_label || '')));
-			a.appendChild(el('span', 'at-notify-title', esc(item.title || '')));
-			if (item.body) { a.appendChild(el('span', 'at-notify-body', esc(item.body))); }
-			a.appendChild(el('span', 'at-notify-meta', esc(item.when || '')));
+			if (item.unread) { a.appendChild(el('span', 'at-notify-dot', '')); }
+			var mid = el('span', 'at-notify-mid');
+			var top = el('span', 'at-notify-top');
+			top.appendChild(el('span', 'at-notify-kind', esc(item.kind_label || '')));
+			top.appendChild(el('span', 'at-notify-src at-notify-src-' + group, esc(item.source_label || '')));
+			top.appendChild(el('span', 'at-notify-when', esc(item.when || '')));
+			mid.appendChild(top);
+			mid.appendChild(el('span', 'at-notify-summary', esc(item.summary || item.title || '')));
+			a.appendChild(mid);
 			li.appendChild(a);
 			list.appendChild(li);
 		});

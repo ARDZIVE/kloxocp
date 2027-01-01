@@ -242,12 +242,25 @@ body.atlas #div_notify .kloxo-unread-dot { position: static; width: 8px; height:
 .at-notify-drop-list { list-style: none; margin: 0; padding: 0; overflow: auto; }
 .at-notify-drop-list li { border-top: 1px solid var(--line); }
 .at-notify-drop-list li:first-child { border-top: 0; }
-.at-notify-drop-list a { display: grid; gap: 2px; padding: 10px 14px; color: var(--ink); text-decoration: none; }
-.at-notify-drop-list a:hover { background: var(--accent-soft); }
-.at-notify-drop-list .is-unread { box-shadow: inset 3px 0 0 var(--accent); }
-.at-notify-drop-list .at-notify-title { font-size: 13.5px; }
-.at-notify-drop-list .is-unread .at-notify-title { font-weight: 650; }
-.at-notify-drop-list .at-notify-body { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.at-notify-drop-list a.at-notify-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; color: var(--ink); text-decoration: none; }
+.at-notify-drop-list a.at-notify-row:hover { background: var(--surface-2); }
+.at-notify-drop-list .at-notify-g-ticket.is-unread { box-shadow: inset 3px 0 0 var(--accent); }
+.at-notify-drop-list .at-notify-g-account.is-unread { box-shadow: inset 3px 0 0 var(--ok); }
+.at-notify-drop-list .at-notify-dot { width: 8px; height: 8px; margin-top: 6px; flex: none; border-radius: 50%; background: var(--accent); }
+.at-notify-drop-list .at-notify-g-account .at-notify-dot { background: var(--ok); }
+.at-notify-drop-list .at-notify-mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.at-notify-drop-list .at-notify-top { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.at-notify-drop-list .at-notify-kind { flex: none; font-size: 10.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; line-height: 1.3; }
+.at-notify-drop-list .at-notify-k-ticketadd .at-notify-kind { color: var(--info); background: var(--accent-soft); }
+.at-notify-drop-list .at-notify-k-ticketchange .at-notify-kind { color: var(--warn); background: var(--warn-soft); }
+.at-notify-drop-list .at-notify-k-addstuff .at-notify-kind { color: var(--ok); background: var(--ok-soft); }
+.at-notify-drop-list .at-notify-k-deletestuff .at-notify-kind { color: var(--bad); background: var(--bad-soft); }
+.at-notify-drop-list .at-notify-src { flex: none; font-size: 11px; font-weight: 650; color: var(--muted); }
+.at-notify-drop-list .at-notify-src-ticket { color: var(--accent); }
+.at-notify-drop-list .at-notify-src-account { color: var(--ok); }
+.at-notify-drop-list .at-notify-when { margin-left: auto; flex: none; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.at-notify-drop-list .at-notify-summary { font-size: 13px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.at-notify-drop-list .is-unread .at-notify-summary { font-weight: 650; }
 .at-notify-drop-all { display: block; padding: 10px 14px; border-top: 1px solid var(--line); color: var(--accent); font-size: 13px; font-weight: 650; text-align: center; text-decoration: none; }
 @media (max-width: 767px) {
 	.at-notify-drop { top: auto; right: 0; left: 0; bottom: 0; width: 100%; max-height: min(78dvh, 640px); border-radius: 18px 18px 0 0; }

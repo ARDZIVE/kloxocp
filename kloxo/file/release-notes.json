@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2027010121",
+        "date": "2027-01-01",
+        "items": [
+            {
+                "subject": "Add dedicated notification view page and enhance notification dropdown UI/UX across Atlas theme",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2027010120",
         "date": "2027-01-01",
         "items": [

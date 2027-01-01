@@ -80,7 +80,39 @@ body.atlas .nf-pill {
 }
 body.atlas .nf-pill-ticket { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
 body.atlas .nf-pill-account { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); border-color: transparent; }
+body.atlas .nf-pill-ticketadd { color: var(--info); background: var(--accent-soft); border-color: transparent; }
+body.atlas .nf-pill-ticketchange { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+body.atlas .nf-pill-addstuff { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+body.atlas .nf-pill-deletestuff { color: var(--bad); background: var(--bad-soft); border-color: transparent; }
+body.atlas .nf-pill-src-ticket { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+body.atlas .nf-pill-src-account { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+body.atlas .nf-src-ticket { color: var(--accent); }
+body.atlas .nf-src-account { color: var(--ok); }
+body.atlas .nf-item.nf-k-ticketadd { --rail: var(--info); }
+body.atlas .nf-item.nf-k-ticketchange { --rail: var(--warn); }
+body.atlas .nf-item.nf-k-addstuff { --rail: var(--ok); }
+body.atlas .nf-item.nf-k-deletestuff { --rail: var(--bad); }
+body.atlas .nf-g-ticket.nf-unread { border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); }
+body.atlas .nf-g-account.nf-unread { border-color: color-mix(in srgb, var(--ok) 34%, var(--line)); }
 body.atlas .nf-id { margin-left: auto; font-family: var(--mono); opacity: .7; }
+
+/* ---- single notification view ---- */
+body.atlas .nf-view { max-width: 720px; }
+body.atlas .nf-view-head { margin-bottom: 16px; }
+body.atlas .nf-view-back { display: inline-block; margin-bottom: 12px; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none !important; }
+body.atlas .nf-view-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+body.atlas .nf-view-title { margin: 0 0 6px; font-size: 20px; line-height: 1.35; font-weight: 750; color: var(--ink); }
+body.atlas .nf-view-when { display: block; font-size: 13px; color: var(--muted); }
+body.atlas .nf-view-body {
+	padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
+	font-size: 14px; line-height: 1.55; color: var(--ink); word-break: break-word;
+}
+body.atlas .nf-view-empty { margin: 0; color: var(--muted); }
+body.atlas .nf-view-foot { margin-top: 16px; }
+html body.atlas .nf a.nf-view-go {
+	display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px !important; border-radius: 999px !important;
+	background: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; font: 650 14px/1 var(--font) !important; text-decoration: none !important;
+}
 
 /* ---- empty ---- */
 body.atlas .nf-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 44px 16px; border: 1.5px dashed var(--line-2); border-radius: 18px; color: var(--muted); }

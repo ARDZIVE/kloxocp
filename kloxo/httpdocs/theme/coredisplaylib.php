@@ -4217,7 +4217,7 @@ function display_exec()
 	} elseif (isset($_GET['frm_subaction']) && is_string($_GET['frm_subaction'])) {
 		$notifySa = $_GET['frm_subaction'];
 	}
-	if ($notifySa === 'notifyinbox' && class_exists('KloxoNotifyInbox')
+	if (($notifySa === 'notifyinbox' || $notifySa === 'notifyview') && class_exists('KloxoNotifyInbox')
 		&& is_object($login) && method_exists($login, 'getClName')) {
 		$recipient = (string) $login->getClName();
 		$token = function_exists('getCSRFToken') ? (string) getCSRFToken() : '';
@@ -4225,7 +4225,18 @@ function display_exec()
 			if (is_object($ghtml) && method_exists($ghtml, 'print_content_begin')) {
 				$ghtml->print_content_begin();
 			}
-			KloxoNotifyInbox::printPage($recipient, $token);
+			if ($notifySa === 'notifyview') {
+				$nid = KloxoNotifyInbox::readNotificationId();
+				if (!KloxoNotifyInbox::printView($recipient, $nid, $token)) {
+					if (is_object($ghtml) && method_exists($ghtml, 'print_redirect')) {
+						$ghtml->print_redirect(KloxoNotifyInbox::withConsumed(KloxoNotifyInbox::PAGE));
+					} else {
+						header('Location: ' . KloxoNotifyInbox::withConsumed(KloxoNotifyInbox::PAGE), true, 302);
+					}
+				}
+			} else {
+				KloxoNotifyInbox::printPage($recipient, $token);
+			}
 			if (is_object($ghtml) && method_exists($ghtml, 'print_content_end')) {
 				$ghtml->print_content_end();
 			}

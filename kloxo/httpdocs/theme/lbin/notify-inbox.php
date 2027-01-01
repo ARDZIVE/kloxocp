@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 /**
  * In-panel inbox for the four Notification Configure events.
- * JSON feeds the top-bar dropdown. Opening an item marks it read
- * and jumps to the ticket or client. The full list is a panel page.
+ * JSON feeds the top-bar dropdown. Opening an item goes to the dedicated
+ * notification view page. The full list is a panel page.
  *
  * Copyright (C) 2026 Kloxo CP contributors
  * GNU Affero General Public License v3 or later. See LICENSE.txt.
@@ -65,13 +65,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
 $open = isset($_GET['open']) ? (int) $_GET['open'] : 0;
 if ($open > 0) {
-	$item = KloxoNotifyInbox::open(null, $recipient, $open);
-	$href = is_array($item) ? (string) $item['href'] : '';
-	if ($href !== '' && KloxoNotifyInbox::hrefOk($href)) {
-		header('Location: ' . KloxoNotifyInbox::withConsumed($href), true, 302);
-		exit;
-	}
-	header('Location: ' . KloxoNotifyInbox::withConsumed(KloxoNotifyInbox::PAGE), true, 302);
+	header('Location: ' . KloxoNotifyInbox::withConsumed(KloxoNotifyInbox::viewUrl($open)), true, 302);
 	exit;
 }
 
