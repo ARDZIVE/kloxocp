@@ -533,10 +533,12 @@ if grep -q 'function socketExists' "$ROOT/kloxo/bin/install/init-panel-db" && gr
 else
   bad "socketExists uses file_exists"
 fi
-if grep -q 'cliBootstrap' "$ROOT/kloxo/bin/install/init-panel-db" && grep -q 'connectApp' "$ROOT/kloxo/bin/install/init-panel-db"; then
-  ok "schema uses mariadb CLI unix_socket then kloxo user"
+if grep -q 'ensureProgramDbUser' "$ROOT/kloxo/bin/install/init-panel-db" \
+  && grep -q 'cliGrantProgramUser' "$ROOT/kloxo/bin/install/init-panel-db" \
+  && ! grep -q 'CREATE DATABASE IF NOT EXISTS' "$ROOT/kloxo/bin/install/init-panel-db"; then
+  ok "init-panel-db grants program user without creating legacy kloxo DB"
 else
-  bad "schema uses mariadb CLI unix_socket then kloxo user"
+  bad "init-panel-db grants program user without creating legacy kloxo DB"
 fi
 if grep -q 'PDO as' "$ROOT/kloxo/bin/install/init-panel-db"; then
   bad "init-panel-db does not print PDO-as-root warnings"

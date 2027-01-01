@@ -5,8 +5,9 @@ declare(strict_types=1);
 /**
  * init-panel-db: create the Kloxo CP panel SQLite schema
  * (/var/lib/kloxo/panel.sqlite, or --data-dir / KLOXO_VAR_LIB) so the panel
- * stays up with MariaDB and every other service stopped. MariaDB is still
- * bootstrapped when it is running (customer databases, phpMyAdmin, mail).
+ * stays up with MariaDB and every other service stopped. When MariaDB is up,
+ * init also grants kloxo_pma (customer SQL / phpMyAdmin) and syncs kloxo.pass;
+ * it does not create the legacy empty MariaDB `kloxo` database.
  *
  * Copyright (C) 2026 Kloxo CP contributors
  *
@@ -312,10 +313,12 @@ Linux) or <root>/var/lib/kloxo/panel.sqlite. Override with --data-dir or
 KLOXO_VAR_LIB. The panel UI and kloxo-backend use this file; they do not
 need MariaDB. --sqlite-only skips MariaDB entirely.
 
-When MariaDB is up, also creates the kloxo / kloxo_pma users (CREATE USER +
-GRANT; never GRANT ... IDENTIFIED BY), writes kloxo.pass and pma.pass, and
-copies an existing MariaDB panel database into the SQLite file once. phpMyAdmin
-uses root@127.0.0.1; root@localhost stays unix_socket. Inserts admin / general
+When MariaDB is up, grants kloxo_pma and ensures the kloxo program account
+(CREATE USER; never GRANT ... IDENTIFIED BY), writes kloxo.pass and pma.pass,
+and copies a legacy MariaDB panel database (named --db-name, default kloxo)
+into SQLite once when that database already has a client table. Does not create
+an empty kloxo database on fresh installs. phpMyAdmin uses root@127.0.0.1;
+root@localhost stays unix_socket. Inserts admin / general
 rows if they are missing. Seeds Resource Plan `default_plan` (nname
 `default_plan___client-admin`) so Add Client has a plan on a fresh install.
 
@@ -520,10 +523,9 @@ TXT;
         $sqliteOnly = isset($this->opt['sqlite-only']);
         if (!$sqliteOnly) {
             try {
-                $mysql = $this->openAdmin($rootUser, $dbPass);
-                $mysql->exec('USE `' . $this->dbName . '`');
-                $this->maybeCopyFromMysql($mysql, $pdo);
                 $this->ensurePmaUser($rootUser);
+                $this->ensureProgramDbUser($rootUser, $dbPass);
+                $this->maybeCopyFromMysql($rootUser, $pdo);
             } catch (Throwable $e) {
                 fwrite(STDERR, "MariaDB skipped (panel SQLite is enough): " . $e->getMessage() . "\n");
             }
@@ -557,10 +559,18 @@ TXT;
         return ($client === 1 && $general >= 1 && $tables >= 40) ? 0 : 1;
     }
 
-    private function maybeCopyFromMysql(PDO $mysql, PDO $sqlite): void
+    /**
+     * One-time migration from a legacy Kloxo-MR MariaDB panel DB (--db-name).
+     * Skipped when the schema or admin row is missing (fresh install).
+     */
+    private function maybeCopyFromMysql(string $rootUser, PDO $sqlite): void
     {
         $n = (int) $sqlite->query("SELECT COUNT(*) FROM client WHERE nname = 'admin'")->fetchColumn();
         if ($n > 0) {
+            return;
+        }
+        $mysql = $this->openLegacyPanelMysql($rootUser);
+        if ($mysql === null) {
             return;
         }
         try {
@@ -573,6 +583,90 @@ TXT;
         }
         $copied = KloxoSqlite::copyFromMysql($mysql, $sqlite);
         echo 'copied MariaDB panel rows into SQLite: ' . array_sum($copied) . "\n";
+    }
+
+    /** Opens a legacy MariaDB panel database when it already exists; never creates it. */
+    private function openLegacyPanelMysql(string $rootUser): ?PDO
+    {
+        try {
+            $pdo = $this->connectRoot($rootUser);
+        } catch (Throwable $e) {
+            return null;
+        }
+        $db = $this->dbName;
+        $qDb = $pdo->quote($db);
+        try {
+            $exists = (int) $pdo->query(
+                "SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = {$qDb}"
+            )->fetchColumn();
+            if ($exists < 1) {
+                return null;
+            }
+            $hasClient = (int) $pdo->query(
+                "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = {$qDb} AND TABLE_NAME = 'client'"
+            )->fetchColumn();
+            if ($hasClient < 1) {
+                return null;
+            }
+            $pdo->exec('USE `' . $db . '`');
+        } catch (PDOException $e) {
+            return null;
+        }
+
+        return $pdo;
+    }
+
+    /**
+     * kloxo@localhost password sync (kloxo.pass); not a panel database.
+     */
+    private function ensureProgramDbUser(string $rootUser, string $dbPass): void
+    {
+        try {
+            $pdo = $this->connectRoot($rootUser);
+            $this->grantProgramUser($pdo, $dbPass);
+        } catch (Throwable $e) {
+            $this->cliGrantProgramUser($rootUser, $dbPass);
+        }
+    }
+
+    private function grantProgramUser(PDO $pdo, string $dbPass): void
+    {
+        $u = $this->dbUser;
+        foreach (array('localhost', '127.0.0.1') as $host) {
+            $stmt = $pdo->prepare("CREATE USER IF NOT EXISTS '{$u}'@'{$host}' IDENTIFIED BY ?");
+            $stmt->execute([$dbPass]);
+            $stmt = $pdo->prepare("ALTER USER '{$u}'@'{$host}' IDENTIFIED BY ?");
+            $stmt->execute([$dbPass]);
+        }
+        $pdo->exec('FLUSH PRIVILEGES');
+    }
+
+    private function cliGrantProgramUser(string $rootUser, string $dbPass): void
+    {
+        $bin = Proc::exists('mariadb') ? 'mariadb' : (Proc::exists('mysql') ? 'mysql' : '');
+        if ($bin === '') {
+            throw new IpdbException('MariaDB client (mariadb or mysql) not in PATH; cannot grant program user');
+        }
+        $u = $this->dbUser;
+        $q = $this->sqlQuote($dbPass);
+        $sql = '';
+        foreach (array('localhost', '127.0.0.1') as $host) {
+            $sql .= "CREATE USER IF NOT EXISTS '{$u}'@'{$host}' IDENTIFIED BY {$q};\n"
+                . "ALTER USER '{$u}'@'{$host}' IDENTIFIED BY {$q};\n";
+        }
+        $sql .= "FLUSH PRIVILEGES;\n";
+        $cmd = [$bin, '--protocol=socket', '-u', $rootUser];
+        foreach ($this->socketCandidates() as $sock) {
+            if (self::socketExists($sock)) {
+                $cmd[] = '--socket=' . $sock;
+                $this->socket = $sock;
+                break;
+            }
+        }
+        [$rc, $out, $err] = Proc::run($cmd, $sql);
+        if ($rc !== 0) {
+            throw new IpdbException("{$bin} program-user grant failed: " . trim($err . ' ' . $out));
+        }
     }
 
     /**
@@ -601,28 +695,6 @@ TXT;
         $hosts[] = '/var/run/mysqld/mysqld.sock';
         $hosts[] = '/var/lib/mysql/mysql.sock';
         return $hosts;
-    }
-
-    private function openAdmin(string $rootUser, string $dbPass): PDO
-    {
-        $rootPass = (string)($this->opt['db-rootpassword'] ?? '');
-        // Ubuntu root is unix_socket. Use the mariadb CLI first so PHP PDO never
-        // tries TCP as root (that prints SQLSTATE 1698). No warning on success.
-        if ($rootPass === '') {
-            try {
-                $this->cliBootstrap($rootUser, $dbPass);
-                return $this->connectApp($dbPass);
-            } catch (IpdbException $e) {
-                $pdo = $this->connectRoot($rootUser);
-                $pdo->exec('CREATE DATABASE IF NOT EXISTS `' . $this->dbName . '` CHARACTER SET latin1');
-                $this->ensureUser($pdo, $dbPass);
-                return $pdo;
-            }
-        }
-        $pdo = $this->connectRoot($rootUser);
-        $pdo->exec('CREATE DATABASE IF NOT EXISTS `' . $this->dbName . '` CHARACTER SET latin1');
-        $this->ensureUser($pdo, $dbPass);
-        return $pdo;
     }
 
     private function connectRoot(string $user): PDO
@@ -660,71 +732,6 @@ TXT;
         }
         $msg = $last !== null ? $last->getMessage() : 'no MariaDB socket found';
         throw new IpdbException('Cannot connect to MariaDB as ' . $user . ': ' . $msg);
-    }
-
-    private function connectApp(string $dbPass): PDO
-    {
-        $dsn = $this->socket !== ''
-            ? 'mysql:unix_socket=' . $this->socket . ';dbname=' . $this->dbName . ';charset=utf8mb4'
-            : 'mysql:unix_socket=/run/mysqld/mysqld.sock;dbname=' . $this->dbName . ';charset=utf8mb4';
-        foreach ($this->socketCandidates() as $sock) {
-            if (!self::socketExists($sock)) {
-                continue;
-            }
-            try {
-                $pdo = new PDO(
-                    'mysql:unix_socket=' . $sock . ';dbname=' . $this->dbName . ';charset=utf8mb4',
-                    $this->dbUser,
-                    $dbPass,
-                    [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-                );
-                $this->socket = $sock;
-                return $pdo;
-            } catch (PDOException $e) {
-                $dsn = $e->getMessage();
-            }
-        }
-        throw new IpdbException('Cannot connect as ' . $this->dbUser . ': ' . $dsn);
-    }
-
-    private function cliBootstrap(string $rootUser, string $dbPass): void
-    {
-        $bin = Proc::exists('mariadb') ? 'mariadb' : (Proc::exists('mysql') ? 'mysql' : '');
-        if ($bin === '') {
-            throw new IpdbException('MariaDB client (mariadb or mysql) not in PATH; cannot use unix_socket fallback');
-        }
-        $u = $this->dbUser;
-        $db = $this->dbName;
-        $q = $this->sqlQuote($dbPass);
-        $sql = "CREATE DATABASE IF NOT EXISTS `{$db}` CHARACTER SET latin1;\n"
-            . "CREATE USER IF NOT EXISTS '{$u}'@'localhost' IDENTIFIED BY {$q};\n"
-            . "ALTER USER '{$u}'@'localhost' IDENTIFIED BY {$q};\n"
-            . "GRANT ALL PRIVILEGES ON `{$db}`.* TO '{$u}'@'localhost';\n"
-            . "FLUSH PRIVILEGES;\n";
-        $cmd = [$bin, '--protocol=socket', '-u', $rootUser];
-        foreach ($this->socketCandidates() as $sock) {
-            if (self::socketExists($sock)) {
-                $cmd[] = '--socket=' . $sock;
-                $this->socket = $sock;
-                break;
-            }
-        }
-        [$rc, $out, $err] = Proc::run($cmd, $sql);
-        if ($rc !== 0) {
-            throw new IpdbException("{$bin} unix_socket bootstrap failed: " . trim($err . ' ' . $out));
-        }
-    }
-
-    private function ensureUser(PDO $pdo, string $dbPass): void
-    {
-        $u = $this->dbUser;
-        $db = $this->dbName;
-        $stmt = $pdo->prepare("CREATE USER IF NOT EXISTS '{$u}'@'localhost' IDENTIFIED BY ?");
-        $stmt->execute([$dbPass]);
-        $stmt = $pdo->prepare("ALTER USER '{$u}'@'localhost' IDENTIFIED BY ?");
-        $stmt->execute([$dbPass]);
-        $pdo->exec("GRANT ALL PRIVILEGES ON `{$db}`.* TO '{$u}'@'localhost'");
-        $pdo->exec('FLUSH PRIVILEGES');
     }
 
     private function dbPassword(string $passFile): string

@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2027010114",
+        "date": "2027-01-01",
+        "items": [
+            {
+                "subject": "Avoid creating legacy empty MariaDB kloxo database in init-panel-db, handle program user grants, and update tests",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2027010113",
         "date": "2027-01-01",
         "items": [

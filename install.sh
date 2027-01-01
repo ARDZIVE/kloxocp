@@ -26,8 +26,9 @@
 #
 # Does: pre-flight, clone (if needed), apt packages, /opt/kloxo layout, TLS keys,
 # lxphp.exe wrappers, kloxo-php systemd unit, pinned Hiawatha 12.4 build,
-# panel MariaDB schema via init-panel-db (also seeds the local database admin
-# row; a re-run keeps an existing admin UI password), phpMyAdmin under httpdocs/thirdparty,
+# panel SQLite via init-panel-db (also grants kloxo_pma for customer SQL;
+# does not create the legacy empty MariaDB kloxo DB; re-run keeps admin password),
+# phpMyAdmin under httpdocs/thirdparty,
 # site PHP-FPM (install-site-php: distro latest plus extras from packages.sury.org),
 # Knot DNS packaged and prepared (disabled; BIND stays default on 53),
 # Apache packaged and prepared (disabled; Nginx stays default on 80/443),
@@ -57,7 +58,7 @@ KLOXO_GIT_URL="${KLOXO_GIT_URL:-https://github.com/ARDZIVE/kloxocp.git}"
 KLOXO_GIT_BRANCH="${KLOXO_GIT_BRANCH:-main}"
 KLOXO_SRC_DEFAULT="/usr/local/src/kloxo-cp"
 KLOXO_ROOT_DEFAULT="/opt/kloxo"
-KCP_VERSION="10.1-2027010113"
+KCP_VERSION="10.1-2027010114"
 
 # Default is full (Exim/Dovecot/Rspamd). Use --profile=core for a panel-only host.
 PROFILE="full"
