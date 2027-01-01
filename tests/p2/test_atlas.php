@@ -260,6 +260,7 @@ check(str_contains($js, 'function tipAdopt') && str_contains($js, "querySelector
 	&& str_contains($js, "n.closest('td.collist')") && str_contains($js, "n.closest('.tableheadtext')")
 	&& str_contains($js, "n.querySelector('.tableheadtext')") && !str_contains($js, 'toggle_boot_state')
 	&& str_contains($js, 'if (tipListItem(n))') && str_contains($js, "n.closest('.at-dk') || tipListItem(n)") && str_contains($js, "tag === 'IFRAME'")
+	&& str_contains($js, 'function tipModalClose') && str_contains($js, '.kloxo-modal-close, .kp-x')
 	&& !str_contains($adash, '.tool:hover { transform:') && !str_contains($css, 'body.atlas .div_container_icons:hover'),
 	'hover shows data-at-tip or aria-label in a visible Apple liquid-glass Atlas tooltip, and the bottom menu keeps the glass dock');
 

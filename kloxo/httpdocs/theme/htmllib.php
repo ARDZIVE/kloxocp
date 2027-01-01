@@ -8770,7 +8770,7 @@ html:not(.at-ready):not(.at-embed) body.atlas #kloxo-atlas-wait { display: block
 				<div style="background-color: #48c; border: 1px solid #ddd;">
 					<div class="kloxo-modal-bar" style="background-color:#48c; border-bottom:1px solid #ddd; color:#fff;" onmousedown="kloxoPopupDrag(event, 'showimage')">
 						<div class="kloxo-modal-title"><span style="color:#fff"><?= $pwBoxEsc ?></span><span class="kloxo-pw-esc"><?= $pwEscEsc ?></span></div>
-						<a class="kloxo-modal-close" href="javascript:void(0)" onclick="password_hidebox('showimage'); return false;" title="Close"><span style="color:#fff; padding:2px">&#215;</span></a>
+						<a class="kloxo-modal-close" href="javascript:void(0)" onclick="password_hidebox('showimage'); return false;" aria-label="Close"><span style="color:#fff; padding:2px">&#215;</span></a>
 					</div>
 					<div style="background-color: #fed; padding: 10px">
 						<div id="password_container"></div>
@@ -10725,7 +10725,7 @@ function uploadAbort(e) { // upload abort
 			<div style="<?= $style ?>">
 				<div class="kloxo-modal-bar" onmousedown="kloxoPopupDrag(event, '<?= $error_id ?>')">
 					<div class="kloxo-modal-title" id="<?= $error_id ?>-title"><?= $error_box ?><?= $press_esc_to_close ?></div>
-					<a class="kloxo-modal-close" href="javascript:void(0)" onclick="kloxoHidePopup('<?= $error_id ?>'); return false;" title="Close">&#215;</a>
+					<a class="kloxo-modal-close" href="javascript:void(0)" onclick="kloxoHidePopup('<?= $error_id ?>'); return false;" aria-label="Close">&#215;</a>
 				</div>
 				<div class="kloxo-modal-body" style="<?= $fontstyle ?>"><!-- <img src="<?= $imgfile ?>"> --><?= $message ?> <?= $mess ?></div>
 			</div>

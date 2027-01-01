@@ -2618,8 +2618,20 @@
 	   not alt. The title is moved to data-at-tip so the slow native bubble does not show.
 	   A list-row icon with an empty title still gets a name from its link action. */
 	var tipEl = null, tipFor = null, tipTimer = 0, tipsOn = false, tipWatchOn = false;
+	function tipModalClose(n) {
+		if (!n || !n.closest) { return false; }
+		return !!n.closest('.kloxo-modal-close, .kp-x, .at-logout-x, .at-fclose, .at-res-x, .ka-m-x, .kloxo-search-close, .fm-info-x, .fm-modal-x, .kmv-x, .at-dlg-h > .at-ib[data-close], .at-dlg-h > button.at-ib[aria-label="Close"]');
+	}
+	function tipModalCloseStrip(n) {
+		if (!n || !n.closest) { return; }
+		var el = n.closest('.kloxo-modal-close, .kp-x, .at-logout-x, .at-fclose, .at-res-x, .ka-m-x, .kloxo-search-close, .fm-info-x, .fm-modal-x, .kmv-x, .at-dlg-h > .at-ib[data-close], .at-dlg-h > button.at-ib[aria-label="Close"]');
+		if (!el) { return; }
+		if (el.hasAttribute('title')) { el.removeAttribute('title'); }
+		if (el.hasAttribute('data-at-tip')) { el.removeAttribute('data-at-tip'); }
+	}
 	function tipSkip(n) {
 		if (!n || n.nodeType !== 1) { return true; }
+		if (tipModalClose(n)) { return true; }
 		var tag = n.tagName;
 		if (tag === 'OPTION' || tag === 'OPTGROUP' || tag === 'HTML' || tag === 'BODY' || tag === 'SCRIPT' || tag === 'STYLE' || tag === 'IFRAME') { return true; }
 		if (n.closest && n.closest('.at-dk')) { return true; }
@@ -2635,6 +2647,7 @@
 	}
 	function tipAdoptNode(n) {
 		if (!n || n.nodeType !== 1) { return; }
+		if (tipModalClose(n)) { tipModalCloseStrip(n); return; }
 		if (tipListItem(n) || n.tagName === 'IFRAME') {
 			if (n.hasAttribute('title')) { n.removeAttribute('title'); }
 			if (n.hasAttribute('data-at-tip')) { n.removeAttribute('data-at-tip'); }
@@ -2646,6 +2659,7 @@
 		if (v) { n.setAttribute('data-at-tip', v); }
 	}
 	function tipAdoptAriaNode(n) {
+		if (tipModalClose(n)) { tipModalCloseStrip(n); return; }
 		if (tipListItem(n) || tipSkip(n) || n.getAttribute('data-at-tip')) { return; }
 		if (!n.matches || !n.matches('button[aria-label], a[aria-label], [role="button"][aria-label]')) { return; }
 		var v = (n.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
