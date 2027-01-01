@@ -4211,6 +4211,23 @@ function display_exec()
 
 	exit_if_under_maintenance();
 
+	$notifySa = '';
+	if (is_object($ghtml) && isset($ghtml->frm_subaction) && is_string($ghtml->frm_subaction)) {
+		$notifySa = $ghtml->frm_subaction;
+	} elseif (isset($_GET['frm_subaction']) && is_string($_GET['frm_subaction'])) {
+		$notifySa = $_GET['frm_subaction'];
+	}
+	if ($notifySa === 'notifyinbox' && class_exists('KloxoNotifyInbox')
+		&& is_object($login) && method_exists($login, 'getClName')) {
+		$recipient = (string) $login->getClName();
+		$token = function_exists('getCSRFToken') ? (string) getCSRFToken() : '';
+		if (KloxoNotifyInbox::recipientOk($recipient)) {
+			KloxoNotifyInbox::printPage($recipient, $token);
+
+			return;
+		}
+	}
+
 	try {
 		lx_frm_inc();
 	} catch (Throwable $e) {

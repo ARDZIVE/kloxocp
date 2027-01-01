@@ -473,6 +473,7 @@
 
 	/* ------------------------------------------------------------ layers */
 	var layer = null, scrim = null, fly = null, pal = null, dlg = null, dock = null, bnav = null;
+	var notifyPop = null, notifyBtn = null;
 	var openSec = -1;           // section index, 'pins' or -1
 	var lastFocus = null;
 	var health = null;          // header chip, filled by AtlasHome
@@ -606,10 +607,114 @@
 		m.classList.remove('on');
 		if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) { /* gone */ } }
 	}
+	function closeNotify() {
+		if (notifyPop) { notifyPop.classList.remove('on'); }
+		if (notifyBtn) { notifyBtn.setAttribute('aria-expanded', 'false'); }
+	}
 	function closeAll() {
 		closeFly();
+		closeNotify();
 		[pal, dlg].forEach(function (m) { if (m) { m.classList.remove('on'); } });
 		if (AtlasHome() && AtlasHome().closeRes) { AtlasHome().closeRes(true); }
+	}
+	function notifyCsrf() {
+		return (typeof win.kloxoCsrfToken === 'string' && win.kloxoCsrfToken) ? win.kloxoCsrfToken : '';
+	}
+	function paintNotifyDot(unread) {
+		if (!notifyBtn) { return; }
+		var dot = notifyBtn.querySelector('.at-badge-dot');
+		if (unread > 0) {
+			if (!dot) { notifyBtn.appendChild(el('span', 'at-badge at-badge-dot', '')); }
+			notifyBtn.setAttribute('aria-label', 'Notifications (' + unread + ' unread)');
+		} else {
+			if (dot) { dot.remove(); }
+			notifyBtn.setAttribute('aria-label', 'Notifications');
+		}
+		var chip = doc.getElementById('div_notify');
+		if (chip) { chip.classList.toggle('kloxo-has-unread', unread > 0); }
+	}
+	function renderNotify(pack) {
+		if (!notifyPop) { return; }
+		var list = notifyPop.querySelector('.at-notify-drop-list');
+		var empty = notifyPop.querySelector('.at-notify-drop-empty');
+		var mark = notifyPop.querySelector('.at-notify-drop-read');
+		var unread = pack && pack.unread ? pack.unread : 0;
+		var items = pack && pack.items ? pack.items : [];
+		paintNotifyDot(unread);
+		if (mark) { mark.hidden = unread < 1; }
+		if (!list || !empty) { return; }
+		list.textContent = '';
+		if (!items.length) {
+			empty.hidden = false;
+			list.hidden = true;
+			return;
+		}
+		empty.hidden = true;
+		list.hidden = false;
+		items.forEach(function (item) {
+			var li = el('li', item.unread ? 'is-unread' : 'is-read');
+			var a = el('a');
+			a.href = item.open || '#';
+			a.appendChild(el('span', 'at-notify-kind', esc(item.kind_label || '')));
+			a.appendChild(el('span', 'at-notify-title', esc(item.title || '')));
+			if (item.body) { a.appendChild(el('span', 'at-notify-body', esc(item.body))); }
+			a.appendChild(el('span', 'at-notify-meta', esc(item.when || '')));
+			li.appendChild(a);
+			list.appendChild(li);
+		});
+	}
+	function loadNotify() {
+		return win.fetch('/theme/lbin/notify-inbox.php?format=json', {
+			credentials: 'same-origin',
+			headers: { Accept: 'application/json' }
+		}).then(function (res) { return res.json(); }).then(function (pack) {
+			renderNotify(pack || {});
+			return pack;
+		}).catch(function () {
+			renderNotify({ unread: 0, items: [] });
+		});
+	}
+	function openNotify() {
+		if (!notifyPop || !notifyBtn) { return; }
+		closeFly();
+		if (pal && pal.classList.contains('on')) { closeModal(pal); }
+		if (dlg && dlg.classList.contains('on')) { closeModal(dlg); }
+		notifyPop.classList.add('on');
+		notifyBtn.setAttribute('aria-expanded', 'true');
+		loadNotify();
+	}
+	function toggleNotify() {
+		if (notifyPop && notifyPop.classList.contains('on')) { closeNotify(); }
+		else { openNotify(); }
+	}
+	function buildNotifyPop() {
+		if (!layer || notifyPop) { return; }
+		notifyPop = el('div', 'at-notify-drop');
+		notifyPop.setAttribute('role', 'dialog');
+		notifyPop.setAttribute('aria-label', 'Notifications');
+		notifyPop.innerHTML = '<div class="at-notify-drop-bar"><strong>Notifications</strong>'
+			+ '<button type="button" class="at-notify-drop-read" hidden>Mark all read</button></div>'
+			+ '<p class="at-notify-drop-empty">No notifications</p>'
+			+ '<ul class="at-notify-drop-list" hidden></ul>'
+			+ '<a class="at-notify-drop-all" href="/display.php?frm_action=show&amp;frm_subaction=notifyinbox">See all</a>';
+		notifyPop.querySelector('.at-notify-drop-read').addEventListener('click', function () {
+			var body = new URLSearchParams();
+			body.set('frm_token', notifyCsrf());
+			body.set('act', 'readall');
+			body.set('format', 'json');
+			win.fetch('/theme/lbin/notify-inbox.php', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+				body: body.toString()
+			}).then(function (res) { return res.json(); }).then(renderNotify).catch(function () { loadNotify(); });
+		});
+		layer.appendChild(notifyPop);
+		doc.addEventListener('mousedown', function (e) {
+			if (!notifyPop || !notifyPop.classList.contains('on')) { return; }
+			if (notifyPop.contains(e.target) || (notifyBtn && notifyBtn.contains(e.target))) { return; }
+			closeNotify();
+		});
 	}
 	function AtlasHome() { return win.AtlasHome || null; }
 
@@ -897,12 +1002,19 @@
 			var nsrc = doc.getElementById('div_notify');
 			var na = nsrc && nsrc.closest('a');
 			if (nsrc && na) {
-				var nb = el('a', 'at-ib at-notify', ic('bell'));
-				nb.href = na.href;
+				var nb = el('button', 'at-ib at-notify', ic('bell'));
+				nb.type = 'button';
 				nb.setAttribute('aria-label', nsrc.getAttribute('title') || 'Notifications');
+				nb.setAttribute('aria-expanded', 'false');
+				nb.setAttribute('aria-haspopup', 'dialog');
 				if (nsrc.classList.contains('kloxo-has-unread')) {
 					nb.appendChild(el('span', 'at-badge at-badge-dot', ''));
 				}
+				nb.addEventListener('click', function (e) {
+					e.preventDefault();
+					toggleNotify();
+				});
+				notifyBtn = nb;
 				tools.appendChild(nb);
 			}
 		} catch (e) { /* the rest of the bar still builds */ }
@@ -1051,8 +1163,13 @@
 			var src = doc.getElementById(id);
 			var a = src && src.closest('a');
 			if (!a) { return; }
-			var c = el('a', 'at-chip', ic(icn) + esc(clean(src.textContent)));
-			c.href = a.href;
+			var c = el(id === 'div_notify' ? 'button' : 'a', 'at-chip', ic(icn) + esc(clean(src.textContent)));
+			if (id === 'div_notify') {
+				c.type = 'button';
+				c.addEventListener('click', function () { closeFly(); openNotify(); });
+			} else {
+				c.href = a.href;
+			}
 			foot.appendChild(c);
 		});
 		var rb = el('button', 'at-chip', ic('pie') + 'Resources');
@@ -1268,6 +1385,7 @@
 			bootStep('stars', refreshStars);
 		}
 		bootStep('dialog', buildDialog);
+		bootStep('notify', buildNotifyPop);
 		root.classList.add('at-ready');
 		try { win.dispatchEvent(new Event('resize')); } catch (e) { /* fit the bar now that it is visible */ }
 		try { win.sessionStorage.removeItem('kloxo-atlas-reload'); } catch (e) { /* private mode */ }
@@ -2762,6 +2880,7 @@
 		if (e.key === 'Escape') {
 			if (pal && pal.classList.contains('on')) { closeModal(pal); return; }
 			if (dlg && dlg.classList.contains('on')) { closeModal(dlg); return; }
+			if (notifyPop && notifyPop.classList.contains('on')) { closeNotify(); return; }
 			if (AtlasHome() && AtlasHome().resOpen && AtlasHome().resOpen()) { AtlasHome().closeRes(); return; }
 			if (fly && fly.classList.contains('on')) { closeFly(); }
 			return;

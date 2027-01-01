@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2027010105",
+        "date": "2027-01-01",
+        "items": [
+            {
+                "subject": "UI/UX: transform notification bell into interactive dropdown menu and render full inbox inside panel chrome, bump version to 10.1-2027010104",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2027010103",
         "date": "2027-01-01",
         "items": [

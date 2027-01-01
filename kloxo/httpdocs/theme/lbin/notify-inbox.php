@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 /**
  * In-panel inbox for the four Notification Configure events.
- * Opening an item marks it read and jumps to the ticket or client.
+ * JSON feeds the top-bar dropdown. Opening an item marks it read
+ * and jumps to the ticket or client. The full list is a panel page.
  *
  * Copyright (C) 2026 Kloxo CP contributors
  * GNU Affero General Public License v3 or later. See LICENSE.txt.
@@ -38,6 +39,10 @@ if (!KloxoNotifyInbox::recipientOk($recipient)) {
 	exit;
 }
 
+$wantJson = (isset($_GET['format']) && $_GET['format'] === 'json')
+	|| (isset($_SERVER['HTTP_ACCEPT']) && is_string($_SERVER['HTTP_ACCEPT'])
+		&& str_contains($_SERVER['HTTP_ACCEPT'], 'application/json'));
+
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 	if (!function_exists('isCSRFTokenMatch') || !isCSRFTokenMatch()) {
 		http_response_code(403);
@@ -49,7 +54,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 	if ($act === 'readall') {
 		KloxoNotifyInbox::markAllRead(null, $recipient);
 	}
-	header('Location: /theme/lbin/notify-inbox.php', true, 303);
+	if ($wantJson || (isset($_POST['format']) && $_POST['format'] === 'json')) {
+		header('Content-Type: application/json; charset=UTF-8');
+		echo json_encode(KloxoNotifyInbox::payload(null, $recipient), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+		exit;
+	}
+	header('Location: ' . KloxoNotifyInbox::PAGE, true, 303);
 	exit;
 }
 
@@ -61,68 +71,15 @@ if ($open > 0) {
 		header('Location: ' . $href, true, 302);
 		exit;
 	}
-	header('Location: /theme/lbin/notify-inbox.php', true, 302);
+	header('Location: ' . KloxoNotifyInbox::PAGE, true, 302);
 	exit;
 }
 
-$items = KloxoNotifyInbox::listFor(null, $recipient);
-$unread = KloxoNotifyInbox::unreadCount(null, $recipient);
-$token = function_exists('getCSRFToken') ? (string) getCSRFToken() : '';
-$home = '/display.php?frm_action=show';
+if ($wantJson) {
+	header('Content-Type: application/json; charset=UTF-8');
+	echo json_encode(KloxoNotifyInbox::payload(null, $recipient), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+	exit;
+}
 
-header('Content-Type: text/html; charset=UTF-8');
-?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Vahanak</title>
-	<link rel="stylesheet" href="/theme/fonts/panel-fonts.css">
-	<link rel="stylesheet" href="/theme/css/atlas.css">
-	<link rel="stylesheet" href="/theme/css/atlas-dash.css">
-	<script>
-	(function () {
-		try {
-			var t = localStorage.getItem('kloxo-theme');
-			if (t === 'light' || t === 'dark') { document.documentElement.setAttribute('data-theme', t); }
-		} catch (e) {}
-	})();
-	</script>
-</head>
-<body class="atlas">
-	<main class="at-notify-page">
-		<div class="at-notify-bar">
-			<h1>Notifications</h1>
-			<div>
-				<a class="at-btn" href="<?= htmlspecialchars($home, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Home</a>
-<?php if ($unread > 0) { ?>
-				<form method="post" action="/theme/lbin/notify-inbox.php" style="display:inline">
-					<input type="hidden" name="frm_token" value="<?= htmlspecialchars($token, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-					<input type="hidden" name="act" value="readall">
-					<button class="at-btn" type="submit">Mark all read</button>
-				</form>
-<?php } ?>
-			</div>
-		</div>
-<?php if ($items === []) { ?>
-		<p class="at-notify-empty">No notifications.</p>
-<?php } else { ?>
-		<ul class="at-notify-list">
-<?php foreach ($items as $item) {
-	$when = $item['created_at'] > 0 ? date('Y-m-d H:i', $item['created_at']) : '';
-	$cls = $item['unread'] ? ' class="is-unread"' : '';
-	$href = '/theme/lbin/notify-inbox.php?open=' . (int) $item['id'];
-?>
-			<li<?= $cls ?>>
-				<a href="<?= htmlspecialchars($href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-					<?= htmlspecialchars($item['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
-					<span class="at-notify-meta"><?= htmlspecialchars($when, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
-				</a>
-			</li>
-<?php } ?>
-		</ul>
-<?php } ?>
-	</main>
-</body>
-</html>
+header('Location: ' . KloxoNotifyInbox::PAGE, true, 302);
+exit;

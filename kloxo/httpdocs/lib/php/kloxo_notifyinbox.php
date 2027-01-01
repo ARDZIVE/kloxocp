@@ -14,6 +14,7 @@ final class KloxoNotifyInbox
 {
 	public const KINDS = ['ticketadd', 'ticketchange', 'addstuff', 'deletestuff'];
 	public const KEEP = 200;
+	public const PAGE = '/display.php?frm_action=show&frm_subaction=notifyinbox';
 
 	public static function recipientOk(string $recipient): bool
 	{
@@ -35,6 +36,110 @@ final class KloxoNotifyInbox
 	public static function kindOk(string $kind): bool
 	{
 		return in_array($kind, self::KINDS, true);
+	}
+
+	public static function kindLabel(string $kind): string
+	{
+		return match ($kind) {
+			'ticketadd' => 'Ticket added',
+			'ticketchange' => 'Ticket changed',
+			'addstuff' => 'Account added',
+			'deletestuff' => 'Account deleted',
+			default => 'Notification',
+		};
+	}
+
+	public static function whenLabel(int $createdAt): string
+	{
+		if ($createdAt < 1) {
+			return '';
+		}
+		$day = date('Y-m-d', $createdAt);
+		$today = date('Y-m-d');
+		$yesterday = date('Y-m-d', time() - 86400);
+		$clock = date('H:i', $createdAt);
+		if ($day === $today) {
+			return 'Today, ' . $clock;
+		}
+		if ($day === $yesterday) {
+			return 'Yesterday, ' . $clock;
+		}
+
+		return date('Y-m-d', $createdAt) . ', ' . $clock;
+	}
+
+	/** @return array{unread:int,all:string,items:list<array{id:int,kind:string,kind_label:string,title:string,body:string,when:string,unread:bool,open:string}>} */
+	public static function payload(?PDO $pdo, string $recipient, int $limit = 20): array
+	{
+		$items = [];
+		foreach (self::listFor($pdo, $recipient, $limit) as $item) {
+			$items[] = [
+				'id' => $item['id'],
+				'kind' => $item['kind'],
+				'kind_label' => self::kindLabel($item['kind']),
+				'title' => $item['title'],
+				'body' => self::clip(preg_replace('/\s+/', ' ', $item['body']) ?? '', 160),
+				'when' => self::whenLabel($item['created_at']),
+				'unread' => $item['unread'],
+				'open' => '/theme/lbin/notify-inbox.php?open=' . $item['id'],
+			];
+		}
+
+		return [
+			'unread' => self::unreadCount($pdo, $recipient),
+			'all' => self::PAGE,
+			'items' => $items,
+		];
+	}
+
+	public static function printPage(string $recipient, string $token): void
+	{
+		$pack = self::payload(null, $recipient, 100);
+		$unread = (int) $pack['unread'];
+		$items = $pack['items'];
+		$esc = static function (string $text): string {
+			return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		};
+		?>
+		<div class="td_top_align">
+			<main class="at-notify-page">
+				<div class="at-notify-bar">
+					<div>
+						<h1>Notifications</h1>
+						<p class="at-notify-lead"><?= $unread > 0 ? $esc($unread . ' unread') : 'You are up to date' ?></p>
+					</div>
+					<?php if ($unread > 0) { ?>
+					<form method="post" action="/theme/lbin/notify-inbox.php">
+						<input type="hidden" name="frm_token" value="<?= $esc($token) ?>">
+						<input type="hidden" name="act" value="readall">
+						<button class="at-btn" type="submit">Mark all read</button>
+					</form>
+					<?php } ?>
+				</div>
+				<?php if ($items === []) { ?>
+				<div class="at-notify-empty">
+					<strong>No notifications</strong>
+					<p>Ticket and account events from Notification Configure appear here.</p>
+				</div>
+				<?php } else { ?>
+				<ul class="at-notify-list">
+					<?php foreach ($items as $item) { ?>
+					<li class="<?= $item['unread'] ? 'is-unread' : 'is-read' ?>">
+						<a href="<?= $esc($item['open']) ?>">
+							<span class="at-notify-kind"><?= $esc($item['kind_label']) ?></span>
+							<span class="at-notify-title"><?= $esc($item['title']) ?></span>
+							<?php if ($item['body'] !== '') { ?>
+							<span class="at-notify-body"><?= $esc($item['body']) ?></span>
+							<?php } ?>
+							<span class="at-notify-meta"><?= $esc($item['when']) ?></span>
+						</a>
+					</li>
+					<?php } ?>
+				</ul>
+				<?php } ?>
+			</main>
+		</div>
+		<?php
 	}
 
 	/** @return array{id:int,recipient:string,kind:string,title:string,body:string,href:string,unread:bool,created_at:int}|null */
