@@ -188,6 +188,7 @@ body.atlas .at-dash .tool:focus-visible { outline: 2px solid var(--t); outline-o
 body.atlas .at-dash .tool-ic { position: relative; display: grid; flex: none; width: 32px; height: 32px; place-items: center; overflow: hidden; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
 body.atlas .at-dash .tool-svg { width: 18px; height: 18px; color: var(--ic-line); stroke-width: 1.7; fill: none; }
 body.atlas .at-dash .tool-svg-fb { color: var(--ic-acc, var(--muted)); }
+body.atlas .at-dash .tool-pack-icon { display: block; width: 18px; height: 18px; flex: none; background: var(--ic-acc, var(--muted)); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 body.atlas .at-dash .tool-glyph { display: grid; place-items: center; width: 18px; height: 18px; overflow: hidden; }
 body.atlas .at-dash .tool-glyph .if32 { font-size: 17px !important; line-height: 18px !important; height: 18px !important; width: 18px; color: var(--ic-acc) !important; }
 body.atlas .at-dash .tool-glyph .kloxo-custom-fa { width: 18px !important; height: 18px !important; color: var(--ic-line); background-color: var(--ic-line); }
@@ -299,6 +300,7 @@ html.at-home-nav body.atlas .at-dash .tgrid { grid-template-columns: repeat(auto
 html.at-home-nav body.atlas .at-dash .tool { gap: 12px; padding: 9px 12px 9px 9px !important; border-radius: 15px !important; }
 html.at-home-nav body.atlas .at-dash .tool-ic { width: 44px; height: 44px; border-radius: 13px; }
 html.at-home-nav body.atlas .at-dash .tool-svg { width: 26px; height: 26px; }
+html.at-home-nav body.atlas .at-dash .tool-pack-icon { width: 26px; height: 26px; }
 html.at-home-nav body.atlas .at-dash .tool-glyph { width: 26px; height: 26px; }
 html.at-home-nav body.atlas .at-dash .tool-glyph.tool-glyph-custom { width: 100%; height: 100%; }
 html.at-home-nav body.atlas .at-dash .tool-glyph .if32 { font-size: 24px !important; line-height: 26px !important; height: 26px !important; width: 26px; }
@@ -336,6 +338,7 @@ html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tgrid { grid-template-col
 html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool { gap: 6px; padding: 4px 7px 4px 4px !important; border-radius: 9px !important; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool-ic { width: 26px; height: 26px; border-radius: 7px; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool-svg { width: 15px; height: 15px; }
+html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool-pack-icon { width: 15px; height: 15px; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool-glyph.tool-glyph-custom { width: 100%; height: 100%; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool-glyph-custom .kloxo-custom-fa { width: 15px !important; height: 15px !important; }
 html.at-home-on:not(.at-home-nav) body.atlas .at-dash .tool-glyph-custom img.kloxo-custom-img { width: 18px !important; height: 18px !important; }
@@ -507,6 +510,7 @@ body.atlas .at-dash .at-cat-focus .tgrid > .tool-cell > .tool-pin { top: 10px; r
 body.atlas .at-dash .at-cat-focus .tgrid > .tool-cell > .tool-pin svg { width: 16px; height: 16px; }
 body.atlas .at-dash .at-cat-focus .tool-ic { width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--t) 10%, var(--surface)); }
 body.atlas .at-dash .at-cat-focus .tool-svg { width: 20px; height: 20px; color: var(--t); }
+body.atlas .at-dash .at-cat-focus .tool-pack-icon { width: 20px; height: 20px; background: var(--t); }
 body.atlas .at-dash .at-cat-focus .tool-glyph.tool-glyph-custom { width: 100%; height: 100%; }
 body.atlas .at-dash .at-cat-focus .tool-glyph-custom .kloxo-custom-fa { width: 20px !important; height: 20px !important; max-width: 100%; max-height: 100%; color: var(--t); background-color: var(--t); }
 body.atlas .at-dash .at-cat-focus .tool-glyph-custom img.kloxo-custom-img { width: 28px !important; height: 28px !important; max-width: 100%; max-height: 100%; object-fit: contain; }

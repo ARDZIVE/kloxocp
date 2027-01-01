@@ -31,6 +31,11 @@ Paweł Kuna; see theme/icons/LICENSE-tabler.txt.
 Bootstrap Icons 1.13.2 (https://icons.getbootstrap.com): SVG icons under
 kloxo/httpdocs/theme/icons/bootstrap/, MIT, Copyright (c) 2019-2024 The Bootstrap
 Authors; see theme/icons/LICENSE-bootstrap.txt.
+Ikonate (https://github.com/mikolajdobrucki/ikonate): SVG icons under
+kloxo/httpdocs/theme/icons/ikonate/, MIT; see kloxo/httpdocs/theme/icons/ikonate/LICENSE.
+Atlas Icons Font (https://github.com/Vectopus/Atlas-icons-font): icon font packs under
+kloxo/httpdocs/theme/fonts/atlas-icons-font/packs/, MIT; see
+kloxo/httpdocs/theme/fonts/atlas-icons-font/LICENSE.
 Inter 4.1 (https://github.com/rsms/inter): the woff2 files under
 kloxo/httpdocs/theme/fonts/inter/ are SIL Open Font License 1.1, Copyright (c) 2016
 The Inter Project Authors; see kloxo/httpdocs/theme/fonts/inter/LICENSE.txt.

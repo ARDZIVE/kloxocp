@@ -12,7 +12,7 @@
 	}
 
 	var LIMIT = 120;
-	var NAME = /^(?:(regular|brands|lucide|tabler|tablerfilled|bootstrap):)?[a-z0-9]+(?:-[a-z0-9]+)*$/;
+	var NAME = /^(?:(regular|brands|lucide|tabler|tablerfilled|bootstrap|ikonate):)?[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 	function namesOf(root) {
 		var node = root.querySelector('.kloxo-fa-pick-names');

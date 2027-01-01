@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2027010120",
+        "date": "2027-01-01",
+        "items": [
+            {
+                "subject": "Add Ikonate and Atlas Icons Font packs, update icon handling, and clean up legacy tile glyph fallbacks",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2027010119",
         "date": "2027-01-01",
         "items": [

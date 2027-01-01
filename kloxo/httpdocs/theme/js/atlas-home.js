@@ -437,7 +437,8 @@
 			var s = win.AtlasIcons.svg(label, 'tool-svg');
 			if (s) { return s; }
 		}
-		return glyph ? '<span class="tool-glyph">' + glyph + '</span>' : icon('grid', 'tool-svg tool-svg-fb');
+		// Legacy WHHG/Font tiles repeat the same person glyph; never show that on the Atlas Home dashboard.
+		return icon('grid', 'tool-svg tool-svg-fb');
 	}
 
 	function toolEl(it, q) {

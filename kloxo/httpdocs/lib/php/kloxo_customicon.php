@@ -7,7 +7,7 @@ declare(strict_types=1);
  *
  * A bare name is a Font Awesome Free solid icon, which is what older buttons
  * stored. Other sets use a prefix: regular, brands, lucide, tabler,
- * tablerfilled, bootstrap. Only a name that matches a bundled SVG is accepted.
+ * tablerfilled, bootstrap, ikonate. Only a name that matches a bundled SVG is accepted.
  *
  * Copyright (C) 2026 Kloxo CP contributors
  * GNU Affero General Public License v3 or later. See LICENSE.txt.
@@ -44,6 +44,7 @@ final class KloxoCustomIcon
 			'tabler' => $theme . '/icons/tabler',
 			'tablerfilled' => $theme . '/icons/tablerfilled',
 			'bootstrap' => $theme . '/icons/bootstrap',
+			'ikonate' => $theme . '/icons/ikonate',
 		);
 	}
 
@@ -54,7 +55,7 @@ final class KloxoCustomIcon
 		}
 		$name = strtolower(trim($name));
 		if ($name === '' || strlen($name) > 64
-			|| preg_match('/^(?:(regular|brands|lucide|tabler|tablerfilled|bootstrap):)?[a-z0-9]+(?:-[a-z0-9]+)*$/', $name) !== 1) {
+			|| preg_match('/^(?:(regular|brands|lucide|tabler|tablerfilled|bootstrap|ikonate):)?[a-z0-9]+(?:-[a-z0-9]+)*$/', $name) !== 1) {
 			return '';
 		}
 		$file = self::file($name);
