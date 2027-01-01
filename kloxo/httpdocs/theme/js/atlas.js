@@ -630,6 +630,8 @@
 			if (dot) { dot.remove(); }
 			notifyBtn.setAttribute('aria-label', 'Notifications');
 		}
+		notifyBtn.setAttribute('data-at-tip', notifyBtn.getAttribute('aria-label'));
+		notifyBtn.removeAttribute('title');
 		var chip = doc.getElementById('div_notify');
 		if (chip) { chip.classList.toggle('kloxo-has-unread', unread > 0); }
 	}
@@ -1012,7 +1014,8 @@
 			if (nsrc && na) {
 				var nb = el('button', 'at-ib at-notify', ic('bell'));
 				nb.type = 'button';
-				nb.setAttribute('aria-label', nsrc.getAttribute('title') || 'Notifications');
+				nb.title = nsrc.getAttribute('title') || 'Notifications';
+				nb.setAttribute('aria-label', nb.title);
 				nb.setAttribute('aria-expanded', 'false');
 				nb.setAttribute('aria-haspopup', 'dialog');
 				if (nsrc.classList.contains('kloxo-has-unread')) {
@@ -2620,7 +2623,7 @@
 		var tag = n.tagName;
 		if (tag === 'OPTION' || tag === 'OPTGROUP' || tag === 'HTML' || tag === 'BODY' || tag === 'SCRIPT' || tag === 'STYLE' || tag === 'IFRAME') { return true; }
 		if (n.closest && n.closest('.at-dk')) { return true; }
-		return !!(n.closest && n.closest('.at-brand, .at-cmd, .at-notify, .at-dash .tool, .at-pinchip, .div_container_icons, .verb4, .div_tab_block'));
+		return !!(n.closest && n.closest('.at-brand, .at-cmd, .at-notify-drop, .at-dash .tool, .at-pinchip, .div_container_icons, .verb4, .div_tab_block'));
 	}
 	function tipListItem(n) {
 		if (!n || !n.closest) { return false; }

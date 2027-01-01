@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2027010111",
+        "date": "2027-01-01",
+        "items": [
+            {
+                "subject": "UI/UX: integrate Atlas tooltips for the notification bell",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2027010110",
         "date": "2027-01-01",
         "items": [
