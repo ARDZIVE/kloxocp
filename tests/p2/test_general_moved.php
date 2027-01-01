@@ -61,11 +61,13 @@ echo "== General Settings page is gone\n";
 check(!str_contains($gen, 'case "generalsetting":') && !str_contains($gen, 'updateGeneralsetting'), 'no generalsetting form or update');
 check(!str_contains($gen, 'enable_cronforall'), 'no Enable Cron For All Users field');
 check(str_contains($gen, "if (\$subaction === 'generalsetting')") && str_contains($gen, 'has been removed'), 'a typed-in URL says the page was removed');
+check(str_contains($gen, "if (\$subaction === 'download_config')") && !preg_match('/case "download_config":/', $gen),
+	'Download Configure is removed like General Settings');
 check(!str_contains($gen, 'function generalPropertyTabs'), 'no General Settings tab list');
 check(!str_contains($gen, "'/script/fixphp', '--server=all'"), 'saving settings no longer rebuilds all sites');
 
 echo "== Login Message on Control Panel Configure\n";
-preg_match('/case "portconfig":(.*?)case "attempts":/s', $gen, $mm);
+preg_match('/case "portconfig":(.*?)case "attempts"\s*:/s', $gen, $mm);
 check(str_contains($mm[1] ?? '', "\$vlist['login_pre']"), 'portconfig form has the Login Message');
 check(str_contains($gen, '$this->__ports_changed = ($before !== $after);')
 	&& str_contains($gen, '$this->__ports_changed === false'), 'a Login Message-only save does not restart the panel');
