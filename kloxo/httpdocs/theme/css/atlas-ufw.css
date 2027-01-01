@@ -1,0 +1,38 @@
+/* UFW add/edit modal (Port Rules list) */
+body.atlas .kloxo-ufw-modal-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 1095;
+	background: rgb(8 12 20 / .5);
+	-webkit-backdrop-filter: blur(3px);
+	backdrop-filter: blur(3px);
+}
+body.atlas .kloxo-ufw-modal.at-modal {
+	z-index: 1105;
+	padding-top: 8vh;
+}
+body.atlas .kloxo-ufw-modal-card {
+	width: min(40rem, calc(100vw - 24px));
+	max-height: min(82dvh, 640px);
+	display: flex;
+	flex-direction: column;
+}
+body.atlas .kloxo-ufw-modal-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+}
+body.atlas .kloxo-ufw-form-host form {
+	margin: 0;
+}
+body.atlas .kloxo-ufw-form-host div[align="left"] {
+	max-width: 100% !important;
+	width: auto !important;
+}
+body.atlas .kloxo-ufw-form-host .submitbutton {
+	margin-top: 8px;
+}
+body.atlas .kloxo-ufw-modal-err {
+	margin: 0 0 12px;
+	color: var(--muted);
+}

@@ -5812,6 +5812,8 @@ class HtmlLib
 			$atlasUpJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-update.js"));
 			$atlasFmCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-files.css"));
 			$atlasArCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-autores.css"));
+			$atlasUfwCss = str_replace(getcwd(), "", getLinkCustomfile("/theme/css", "atlas-ufw.css"));
+			$atlasUfwJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-ufw.js"));
 			$atlasHtJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js/headless-tree", "headless-tree.js"));
 			$atlasFmJs = str_replace(getcwd(), "", getLinkCustomfile("/theme/js", "atlas-files.js"));
 			$this->print_css_source($atlasFontCss);
@@ -5826,6 +5828,7 @@ class HtmlLib
 			$this->print_css_source($atlasUpCss);
 			$this->print_css_source($atlasFmCss, true);
 			$this->print_css_source($atlasArCss);
+			$this->print_css_source($atlasUfwCss);
 			$this->print_jscript_source($atlasIconsJs);
 			$this->print_jscript_source($atlasHomeJs);
 			$this->print_jscript_source($atlasMsgJs);
@@ -5837,6 +5840,7 @@ class HtmlLib
 			$this->print_jscript_source($atlasUpJs);
 			$this->print_jscript_source($atlasHtJs, true);
 			$this->print_jscript_source($atlasFmJs, true);
+			$this->print_jscript_source($atlasUfwJs, true);
 			if (!function_exists('kloxo_pins_island')) {
 				require_once dirname(__DIR__) . '/lib/php/kloxo_pins.php';
 			}

@@ -103,6 +103,9 @@ if (!str_contains($ufwUi, 'listaddform_ufwfirewall')
 	&& str_contains($ufwUi, 'addRuleUrl')
 	&& str_contains($ufwUi, 'a=updateform&sa=editrule')
 	&& str_contains($ufwUi, 'a=updateform&sa=addrule')
+	&& str_contains($ufwUi, 'kloxo-ufw-open-add')
+	&& str_contains($ufwUi, 'kloxo-ufw-open-edit')
+	&& !preg_match("/function ufwPropertyTabs\\(\\)[^{]*\\{[^}]*addrule/s", $ufwUi)
 	&& str_contains($ufwUi, 'Add Rule')
 	&& str_contains($ufwUi, 'kloxoUfwDeleteSelected')
 	&& str_contains($ufwUi, 'ufw-row-check')
@@ -133,6 +136,20 @@ if (!str_contains($ufwUi, 'listaddform_ufwfirewall')
 	ok('UFW list: Add Rule page, Comment, no Family, multi-delete, if16 icons');
 } else {
 	bad('UFW list: Add Rule page, Comment, no Family, multi-delete, if16 icons');
+}
+
+$ufwJs = (string) @file_get_contents($root . '/kloxo/httpdocs/theme/js/atlas-ufw.js');
+$ufwModCss = (string) @file_get_contents($root . '/kloxo/httpdocs/theme/css/atlas-ufw.css');
+$htmlInc = (string) @file_get_contents($root . '/kloxo/httpdocs/theme/htmllib.php');
+if (str_contains($ufwJs, 'openRuleForm')
+	&& str_contains($ufwJs, 'kloxo-ufw-open-add')
+	&& str_contains($ufwJs, 'extractFormHost')
+	&& str_contains($ufwModCss, 'kloxo-ufw-modal')
+	&& str_contains($htmlInc, 'atlas-ufw.js')
+	&& str_contains($htmlInc, 'atlas-ufw.css')) {
+	ok('UFW Add/Edit use the Atlas modal script and styles');
+} else {
+	bad('UFW Add/Edit use the Atlas modal script and styles');
 }
 
 $src = (string) file_get_contents($root . '/kloxo/httpdocs/lib/php/kloxo_ufw.php');

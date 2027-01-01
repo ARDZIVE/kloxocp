@@ -3,7 +3,7 @@
 include_once dirname(__DIR__, 2) . '/lib/php/kloxo_ufw.php';
 
 /**
- * UFW Port Rules list (show) plus Add/Edit on separate updateform pages.
+ * UFW Port Rules list (show). Add/Edit open in an Atlas modal (updateform fetched in place).
  * Privileged ufw runs via kloxo-backend.
  */
 class ufwfirewall extends lxclass
@@ -46,20 +46,7 @@ class ufwfirewall extends lxclass
 
 	static function ufwPropertyTabs()
 	{
-		$tabs = array('a=show');
-		$sa = '';
-		if (isset($_REQUEST['frm_subaction']) && is_scalar($_REQUEST['frm_subaction'])) {
-			$sa = strtolower(trim((string) $_REQUEST['frm_subaction']));
-		} elseif (isset($_GET['frm_subaction']) && is_scalar($_GET['frm_subaction'])) {
-			$sa = strtolower(trim((string) $_GET['frm_subaction']));
-		}
-		if ($sa === 'addrule') {
-			$tabs[] = 'a=updateform&sa=addrule';
-		} elseif ($sa === 'editrule') {
-			$tabs[] = 'a=updateform&sa=editrule';
-		}
-
-		return $tabs;
+		return array('a=show');
 	}
 
 	static function ufwPropertyTabsForPserver()
@@ -324,7 +311,8 @@ class ufwfirewall extends lxclass
 		echo '<div class="kloxo-ufw-toolbar-actions">';
 		echo '<a class="kloxo-ufw-tool" href="' . $h($this->showUrl()) . '" title="Refresh">'
 			. $refreshIcon . '<span class="small">Refresh</span></a>';
-		echo '<a class="kloxo-ufw-tool" href="' . $h($addUrl) . '" title="Add Rule">'
+		echo '<a class="kloxo-ufw-tool kloxo-ufw-open-add" href="' . $h($addUrl) . '"'
+			. ' data-kloxo-nobusy title="Add Rule">'
 			. $addIcon . '<span class="small">Add Rule</span></a>';
 		echo '<a class="kloxo-ufw-tool" href="javascript:void(0)" title="Delete"'
 			. ' onclick="return kloxoUfwDeleteSelected();">'
@@ -473,7 +461,8 @@ class ufwfirewall extends lxclass
 				echo '<td class="col"><span class="kloxo-ufw-comment">' . $h($rowN['comment']) . '</span></td>';
 				echo '<td class="col kloxo-ufw-row-actions">';
 
-				echo '<a href="' . $h($editUrl) . '" title="Edit">' . $editIconHtml . '</a>';
+				echo '<a href="' . $h($editUrl) . '" class="kloxo-ufw-open-edit"'
+					. ' data-kloxo-nobusy title="Edit">' . $editIconHtml . '</a>';
 
 				if ($isSusp) {
 					$this->printInlineAction('unsuspendrule', $selId, $unsuspendIconHtml, 'Unsuspend',
