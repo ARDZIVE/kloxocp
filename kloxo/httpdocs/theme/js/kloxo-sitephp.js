@@ -471,15 +471,15 @@
 			'.kloxo-sitephp-check:hover{background:var(--btn-primary-hover,#4a4d7d)}' +
 			'.kloxo-phpnew-back{position:fixed;inset:0;z-index:2147482900;display:flex;align-items:center;justify-content:center;padding:16px;' +
 			'background:rgb(8 12 20 / .5)}' +
-			'.kloxo-phpnew-card{box-sizing:border-box;width:min(28rem,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px 20px;' +
-			'border:1px solid var(--line,rgb(13 22 38 / .09));border-radius:16px;background:var(--surface,#fff);color:var(--ink,#0d1626);' +
-			'box-shadow:0 30px 70px -24px rgb(13 22 38 / .6);font:400 13.5px/1.5 var(--font,system-ui,sans-serif)}' +
-			'.kloxo-phpnew-card h2{margin:0 0 8px;font-size:16px}' +
+			'.kloxo-phpnew-card{box-sizing:border-box;width:min(28rem,100%);max-height:calc(100vh - 32px);overflow:hidden;padding:0;' +
+			'border:1px solid var(--line,rgb(13 22 38 / .09));border-radius:10px;background:var(--surface,#fff);color:var(--ink,#0d1626);' +
+			'box-shadow:0 18px 40px rgb(0 0 0 / .28);font:400 13px/1.45 var(--font,system-ui,sans-serif)}' +
+			'.kloxo-phpnew-card h2{margin:0;padding:8px 12px;background:#2b2b2b;color:#fff;text-align:center;font-size:13px;font-weight:700}' +
 			'.kloxo-phpnew-card p{margin:0 0 12px;color:var(--muted,#5b6578)}' +
 			'.kloxo-phpnew-list{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}' +
 			'.kloxo-phpnew-list label{display:flex;align-items:center;gap:8px}' +
-			'.kloxo-phpnew-foot{display:flex;justify-content:flex-end;gap:8px}' +
-			'.kloxo-phpnew-foot button{min-height:32px;padding:0 12px;border-radius:6px;cursor:pointer}' +
+			'.kloxo-phpnew-foot{display:flex;justify-content:flex-end;gap:6px;padding:8px 12px;background:var(--surface-2,#f4f6fa);border-top:1px solid var(--line,rgb(13 22 38 / .09))}' +
+			'.kloxo-phpnew-foot button{min-height:28px;padding:0 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:650}' +
 			'.kloxo-phpnew-add{border:1px solid var(--btn-primary,#5b5f97);background:var(--btn-primary,#5b5f97);color:#fff}' +
 			'.kloxo-phpnew-close{border:1px solid var(--btn-border,#cbd5e1);background:transparent;color:var(--btn-text,#334155)}'
 		));

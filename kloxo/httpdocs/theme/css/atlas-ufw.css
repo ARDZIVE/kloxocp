@@ -12,7 +12,7 @@ body.atlas .kloxo-ufw-modal.at-modal {
 	padding-top: 8vh;
 }
 body.atlas .kloxo-ufw-modal-card {
-	width: min(40rem, calc(100vw - 24px));
+	width: min(520px, calc(100vw - 24px));
 	max-height: min(82dvh, 640px);
 	display: flex;
 	flex-direction: column;

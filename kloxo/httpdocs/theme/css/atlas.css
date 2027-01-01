@@ -52,6 +52,10 @@
 	--mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	--at-top: 40px;
 	--at-shell: min(1120px, calc(100% - 48px));
+	--modal-head-bg: #2b2b2b;
+	--modal-head-ink: #ffffff;
+	--modal-radius: 10px;
+	--modal-shadow: 0 18px 40px rgb(0 0 0 / .28);
 }
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme="light"]) {
@@ -720,26 +724,34 @@ body.atlas .kloxo-password-force .kloxo-toast, body.atlas .kloxo-mail-setup-forc
 	body.atlas #div_cfstatus.kloxo-toast, body.atlas #div_cfstatus.kloxo-toast.div_header_message_status, body.atlas #kloxo-live-toast, body.atlas #kloxo-update-toast { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 }
 
-/* ------------------------------------------------------------------ modals */
+/* ------------------------------------------------------------------ modals (compact: dark top bar, light body, grey footer — same as File Manager) */
 body.atlas .kloxo-modal-backdrop { background: rgb(8 12 20 / .55) !important; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 body.atlas .kloxo-modal {
-	width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; border: 1px solid var(--line); border-radius: 22px;
-	background: var(--surface) !important; color: var(--ink); box-shadow: 0 30px 70px -24px rgb(13 22 38 / .6), 0 2px 8px rgb(13 22 38 / .12);
+	width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: hidden; display: flex; flex-direction: column;
+	border: 1px solid var(--line); border-radius: var(--modal-radius);
+	background: var(--surface) !important; color: var(--ink); box-shadow: var(--modal-shadow), 0 2px 8px rgb(13 22 38 / .12);
 }
-body.atlas .kloxo-modal.kloxo-password-force { top: max(12px, 5vh); width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--surface) !important; }
+body.atlas .kloxo-modal.kloxo-password-force { top: max(12px, 5vh); width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--surface) !important; }
 body.atlas .kloxo-modal > div, body.atlas .kloxo-modal-body > div { background-color: transparent; }
 body.atlas .kloxo-modal [style*="background-color: #48c" i], body.atlas .kloxo-modal [style*="background:#48c" i], body.atlas .kloxo-modal [style*="background-color:#48c" i],
 body.atlas .kloxo-modal [style*="#fed" i], body.atlas .kloxo-modal [style*="#fff" i] { background: transparent !important; border: 0 !important; }
 body.atlas .kloxo-modal-bar, body.atlas .kloxo-password-force .kloxo-modal-bar {
-	display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px !important; min-height: 0; background: transparent !important;
-	border-bottom: 1px solid var(--line) !important; color: var(--ink) !important; cursor: move;
+	position: relative; display: flex; align-items: center; justify-content: center; gap: 8px;
+	padding: 8px 40px 8px 12px !important; min-height: 0; flex: none;
+	background: var(--modal-head-bg) !important; border-bottom: 0 !important; color: var(--modal-head-ink) !important; cursor: move;
 }
-body.atlas .kloxo-password-force .kloxo-modal-bar { cursor: default; }
-body.atlas .kloxo-modal-title, body.atlas .kloxo-modal-title span, body.atlas .kloxo-password-force .kloxo-modal-title { color: var(--ink) !important; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
-body.atlas .kloxo-modal-close { display: grid; place-items: center; width: 30px; height: 30px; padding: 0 !important; border-radius: 10px; color: var(--muted) !important; font-size: 20px; text-decoration: none !important; }
+body.atlas .kloxo-password-force .kloxo-modal-bar { cursor: default; padding-right: 12px !important; }
+body.atlas .kloxo-modal-title, body.atlas .kloxo-modal-title span, body.atlas .kloxo-password-force .kloxo-modal-title {
+	color: var(--modal-head-ink) !important; font-size: 13px; font-weight: 700; letter-spacing: 0; text-align: center; flex: 1 1 auto;
+}
+body.atlas .kloxo-modal-close {
+	position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+	display: grid; place-items: center; width: 28px; height: 28px; padding: 0 !important; border-radius: 8px;
+	color: var(--modal-head-ink) !important; font-size: 18px; text-decoration: none !important;
+}
 body.atlas .kloxo-modal-close span { color: inherit !important; padding: 0 !important; }
-body.atlas .kloxo-modal-close:hover { background: var(--accent-soft); color: var(--ink) !important; }
-body.atlas .kloxo-modal-body { padding: 16px 18px !important; background: transparent !important; }
+body.atlas .kloxo-modal-close:hover { background: rgb(255 255 255 / .12); color: var(--modal-head-ink) !important; }
+body.atlas .kloxo-modal-body { padding: 10px 12px 12px !important; background: transparent !important; flex: 1 1 auto; overflow: auto; font-size: 13px; line-height: 1.45; }
 body.atlas .kloxo-modal-body div[align="left"][style*="width:600px"], body.atlas .kloxo-modal-body div[style*="width:600px"] { max-width: 100%; box-shadow: none; }
 body.atlas .kloxo-modal-body div[style*="width: 400px"][style*="text-align:center"] { display: none; }
 body.atlas .kloxo-modal-required .kloxo-modal-bar::before { content: ""; width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--warn); margin-right: -4px; }
@@ -747,7 +759,7 @@ body.atlas .kloxo-modal-required .kloxo-modal-title { flex: 1 1 auto; }
 body.atlas .kloxo-password-box { width: min(440px, calc(100vw - 24px)); }
 body.atlas .kloxo-password-box .kloxo-modal-title { display: flex; align-items: baseline; gap: 10px; }
 body.atlas .kloxo-password-box .kloxo-modal-bar::before { display: none; }
-body.atlas .kloxo-modal-title .kloxo-pw-esc { color: var(--muted) !important; font-size: 12px; font-weight: 500; letter-spacing: 0; }
+body.atlas .kloxo-modal-title .kloxo-pw-esc { color: rgb(255 255 255 / .72) !important; font-size: 11px; font-weight: 500; letter-spacing: 0; }
 /* generated password card (divpop.js password_showbox) */
 body.atlas .kpw { display: flex; flex-direction: column; gap: 12px; text-align: left; }
 body.atlas .kpw-label { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
@@ -895,10 +907,14 @@ body.atlas .kloxo-llog-label { color: var(--ink); }
 .at-modal { position: fixed; inset: 0; z-index: 1100; display: none; align-items: flex-start; justify-content: center; padding: 12vh 12px 12px; background: rgb(8 12 20 / .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .at-modal.on { display: flex; }
 .at-modal.at-center { align-items: center; padding-top: 12px; }
-.at-card { width: min(36rem, 100%); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: 0 30px 70px -24px rgb(13 22 38 / .6); overflow: hidden; animation: at-rise-s .16s ease-out both; }
+.at-card { width: min(400px, 100%); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--modal-radius); background: var(--surface); box-shadow: var(--modal-shadow); overflow: hidden; animation: at-rise-s .16s ease-out both; }
+.at-pal .at-card { width: min(36rem, 100%); }
 @keyframes at-rise-s { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
-.at-pal-in { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 56px; border-bottom: 1px solid var(--line); color: var(--muted); }
-body.atlas .at-layer .at-pal-in input { flex: 1 1 auto; min-width: 0; height: 100%; border: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent !important; color: var(--ink) !important; font-size: 16px !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
+.at-pal-in { display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 44px; flex: none; background: var(--modal-head-bg); color: rgb(255 255 255 / .65); }
+body.atlas .at-layer .at-pal-in input { flex: 1 1 auto; min-width: 0; height: 100%; border: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent !important; color: #fff !important; font-size: 15px !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
+body.atlas .at-pal-in input::placeholder { color: rgb(255 255 255 / .45); }
+body.atlas .at-pal-in > svg { color: rgb(255 255 255 / .72); }
+body.atlas .at-pal-in .at-kbd { color: rgb(255 255 255 / .55); border-color: rgb(255 255 255 / .22); background: rgb(255 255 255 / .08); }
 .at-pal-list { overflow-y: auto; padding: 8px; max-height: 52vh; overscroll-behavior: contain; }
 .at-pal-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-radius: 14px; text-align: left; }
 .at-pal-row[aria-selected="true"] { background: var(--btn-primary-tint); }
@@ -909,13 +925,26 @@ body.atlas .at-layer .at-pal-in input { flex: 1 1 auto; min-width: 0; height: 10
 .at-pal-t b { display: block; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .at-pal-t small { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .at-pal-empty { padding: 28px 12px; text-align: center; color: var(--muted); font-size: 13.5px; }
-.at-pal-foot { display: flex; gap: 14px; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.at-pal-foot { display: flex; gap: 14px; padding: 8px 12px; border-top: 1px solid var(--line); background: var(--surface-2); font-size: 12px; color: var(--muted); flex: none; }
 .at-pal-foot .at-kbd { margin-right: 4px; }
-.at-dlg-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px 12px; }
-.at-dlg-h h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
-.at-dlg-b { padding: 0 18px 18px; overflow-y: auto; font-size: 13.5px; line-height: 1.55; }
+.at-card:not(.at-logout-dlg) .at-dlg-h {
+	position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; flex: none;
+	padding: 8px 40px 8px 12px; background: var(--modal-head-bg); color: var(--modal-head-ink);
+}
+.at-card:not(.at-logout-dlg) .at-dlg-h h2 { margin: 0; flex: 1 1 auto; text-align: center; font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--modal-head-ink); }
+.at-card:not(.at-logout-dlg) .at-dlg-h .at-ib {
+	position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+	width: 28px; height: 28px; border: 0; border-radius: 8px; color: var(--modal-head-ink);
+}
+.at-card:not(.at-logout-dlg) .at-dlg-h .at-ib:hover { background: rgb(255 255 255 / .12); color: var(--modal-head-ink); }
+.at-card:not(.at-logout-dlg) .at-dlg-b { padding: 10px 12px 8px; overflow-y: auto; font-size: 13px; line-height: 1.45; flex: 1 1 auto; min-height: 0; }
 .at-dlg-b p { margin: 0 0 10px; }
-.at-dlg-f { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px 16px; }
+.at-card:not(.at-logout-dlg) .at-dlg-f {
+	display: flex; justify-content: flex-end; gap: 6px; flex: none;
+	padding: 8px 12px; background: var(--surface-2); border-top: 1px solid var(--line);
+}
+.at-card:not(.at-logout-dlg) .at-dlg-f .at-x { min-height: 28px; padding: 0 12px; border-radius: 6px; font-size: 12px; font-weight: 650; }
+.at-card:not(.at-logout-dlg) .at-dlg-f .at-x:not(.at-primary):not(.at-danger) { background: var(--surface); border-color: var(--line-2); }
 .at-x { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--btn-border); background: transparent; font-size: 13px; font-weight: 500; color: var(--btn-text); cursor: pointer; transition: background-color .15s ease, box-shadow .15s ease; }
 .at-x:hover { background: var(--btn-ghost-hover); }
 .at-x:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
@@ -1011,6 +1040,22 @@ body.atlas td[style*="background: #eee" i], body.atlas td[style*="background:#ee
 body.atlas td[style*="background: #eee" i] input[type="text"], body.atlas td[style*="background:#eee" i] input[type="text"] { width: 64px !important; min-height: 34px; }
 body.atlas td[style*="background: #eee" i] b { color: var(--muted); font-size: 12.5px; }
 body.atlas .if12 { color: var(--accent); }
+
+/* folder/file chooser (#kloxo-picker from lxa.js) */
+body.atlas #kloxo-picker .kp-box {
+	border-radius: var(--modal-radius); overflow: hidden; box-shadow: var(--modal-shadow);
+}
+body.atlas #kloxo-picker .kp-head {
+	position: relative; justify-content: center; padding: 8px 40px 8px 12px;
+	background: var(--modal-head-bg); color: var(--modal-head-ink); border-bottom: 0;
+	font: 700 13px/1.3 var(--font);
+}
+body.atlas #kloxo-picker .kp-head > span { flex: 1 1 auto; text-align: center; }
+body.atlas #kloxo-picker .kp-x {
+	position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+	width: 28px; height: 28px; color: var(--modal-head-ink);
+}
+body.atlas #kloxo-picker .kp-x:hover { background: rgb(255 255 255 / .12); color: var(--modal-head-ink); }
 
 /* folder/file chooser: the selectshow list runs in an iframe inside the lxa.js modal (atlas.js sets .at-embed);
    content only, no top bar, logo, help box or page-bottom space for the dock */
@@ -1639,18 +1684,20 @@ body.atlas .kloxo-mail-modal {
 }
 body.atlas .kloxo-mail-modal .kmv-card {
 	width: min(52rem, 100%); max-height: 100%; display: flex; flex-direction: column;
-	border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--ink);
-	box-shadow: 0 30px 70px -24px rgb(13 22 38 / .6); overflow: hidden;
+	border: 1px solid var(--line); border-radius: var(--modal-radius); background: var(--surface); color: var(--ink);
+	box-shadow: var(--modal-shadow); overflow: hidden;
 }
 body.atlas .kloxo-mail-modal .kmv-head {
-	display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none;
-	padding: 14px 16px; border-bottom: 1px solid var(--line);
+	position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; flex: none;
+	padding: 8px 72px 8px 12px; background: var(--modal-head-bg); color: var(--modal-head-ink);
 }
-body.atlas .kloxo-mail-modal .kmv-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; }
+body.atlas .kloxo-mail-modal .kmv-title { margin: 0; flex: 1 1 auto; text-align: center; font-size: 13px; font-weight: 700; line-height: 1.3; color: var(--modal-head-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.atlas .kloxo-mail-modal .kmv-x {
-	border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 8px;
-	min-height: 32px; padding: 0 12px; cursor: pointer;
+	position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+	border: 0; background: transparent; color: var(--modal-head-ink); border-radius: 8px;
+	min-height: 28px; min-width: 56px; padding: 0 10px; cursor: pointer; font-size: 12px; font-weight: 600;
 }
+body.atlas .kloxo-mail-modal .kmv-x:hover { background: rgb(255 255 255 / .12); }
 body.atlas .kloxo-mail-modal .kmv-body { flex: 1 1 auto; min-height: 0; padding: 14px 16px 18px; overflow: auto; }
 body.atlas .kloxo-mail-modal .kmv-tabs {
 	display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; border-bottom: 1px solid var(--line);
@@ -1689,8 +1736,22 @@ body.atlas button.kloxo-sitephp-check {
 	font: 500 13px/1 var(--font) !important; cursor: pointer; flex: none;
 }
 body.atlas button.kloxo-sitephp-check:hover { background: var(--btn-primary-hover) !important; border-color: var(--btn-primary-hover) !important; }
-body.atlas .kloxo-phpnew-card h2 { color: var(--ink); }
-body.atlas .kloxo-phpnew-foot button { min-height: 32px; padding: 0 12px; border-radius: 6px; cursor: pointer; }
+body.atlas .kloxo-phpnew-card {
+	overflow: hidden; padding: 0 !important; border-radius: var(--modal-radius) !important;
+	box-shadow: var(--modal-shadow) !important;
+}
+body.atlas .kloxo-phpnew-card h2 {
+	margin: 0 !important; padding: 8px 12px; background: var(--modal-head-bg); color: var(--modal-head-ink) !important;
+	text-align: center; font-size: 13px !important; font-weight: 700;
+}
+body.atlas .kloxo-phpnew-card > p,
+body.atlas .kloxo-phpnew-list { padding-left: 12px; padding-right: 12px; }
+body.atlas .kloxo-phpnew-card > p:first-of-type { padding-top: 10px; }
+body.atlas .kloxo-phpnew-foot {
+	padding: 8px 12px !important; background: var(--surface-2); border-top: 1px solid var(--line);
+}
+body.atlas .kloxo-phpnew-foot button { min-height: 28px; padding: 0 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 650; }
+body.atlas .kloxo-phpnew-foot button.kloxo-phpnew-close { background: var(--surface) !important; border: 1px solid var(--line-2) !important; }
 body.atlas .kloxo-phpnew-add { border: 1px solid var(--btn-primary) !important; background: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; }
 body.atlas .kloxo-phpnew-add:hover { background: var(--btn-primary-hover) !important; border-color: var(--btn-primary-hover) !important; }
 body.atlas .kloxo-phpnew-close { border: 1px solid var(--btn-border) !important; background: transparent !important; color: var(--btn-text) !important; }

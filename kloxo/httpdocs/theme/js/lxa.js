@@ -400,10 +400,11 @@ function openFolderPicker(url) {
 		st.id = 'kloxo-picker-style';
 		st.appendChild(d.createTextNode(
 			'#kloxo-picker{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}' +
-			'#kloxo-picker .kp-box{display:flex;flex-direction:column;width:min(760px,100%);height:min(560px,calc(100vh - 32px));overflow:hidden;border:1px solid var(--line,#e2e5ee);border-radius:14px;background:var(--surface,#fff);box-shadow:0 24px 60px -16px rgba(15,23,42,.5)}' +
-			'#kloxo-picker .kp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line,#e2e5ee);font:600 15px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink,#0f172a)}' +
-			'#kloxo-picker .kp-x{width:32px;height:32px;border:0;border-radius:6px;background:transparent;color:var(--muted,#64748b);font:400 22px/1 system-ui,sans-serif;cursor:pointer}' +
-			'#kloxo-picker .kp-x:hover{background:var(--btn-ghost-hover,rgba(100,116,139,.12));color:var(--ink,#0f172a)}' +
+			'#kloxo-picker .kp-box{display:flex;flex-direction:column;width:min(760px,100%);height:min(560px,calc(100vh - 32px));overflow:hidden;border:1px solid var(--line,#e2e5ee);border-radius:10px;background:var(--surface,#fff);box-shadow:0 18px 40px rgb(0 0 0 / .28)}' +
+			'#kloxo-picker .kp-head{display:flex;align-items:center;justify-content:center;gap:8px;position:relative;padding:8px 40px 8px 12px;background:#2b2b2b;color:#fff;border-bottom:0;font:700 13px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}' +
+			'#kloxo-picker .kp-head>span{flex:1 1 auto;text-align:center}' +
+			'#kloxo-picker .kp-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:#fff;font:400 22px/1 system-ui,sans-serif;cursor:pointer}' +
+			'#kloxo-picker .kp-x:hover{background:rgb(255 255 255 / .12);color:#fff}' +
 			'#kloxo-picker iframe{flex:1 1 auto;width:100%;border:0;background:var(--surface,#fff)}'
 		));
 		(d.head || d.documentElement).appendChild(st);
