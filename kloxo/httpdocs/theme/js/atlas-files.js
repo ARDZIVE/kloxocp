@@ -1860,7 +1860,7 @@
 		{ id: 'rename', label: 'Rename', menu: 'Rename' },
 		{ id: 'zip', label: 'Zip', batch: 'btn-zip' },
 		{ id: 'unzip', label: 'Unzip', batch: 'btn-unzip' },
-		{ id: 'chmod', label: 'Mode', menu: 'Mode' },
+		{ id: 'chmod', label: 'Permissions', menu: 'Mode' },
 		{ id: 'own', label: 'Ownership' },
 		{ id: 'size', label: 'Calculate size', menu: 'Calculate size' },
 		{ id: 'delete', label: 'Delete', batch: 'btn-batch-delete', danger: true }
