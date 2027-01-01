@@ -611,6 +611,7 @@
 		if (notifyPop) { notifyPop.classList.remove('on'); }
 		if (notifyBtn) { notifyBtn.setAttribute('aria-expanded', 'false'); }
 	}
+	win.AtlasNotifyCloseDrop = closeNotify;
 	function closeAll() {
 		closeFly();
 		closeNotify();
@@ -660,7 +661,9 @@
 			var li = el('li', liCls);
 			var rowCls = 'at-notify-row at-notify-k-' + kind + ' at-notify-g-' + group + (item.unread ? ' is-unread' : ' is-read');
 			var a = el('a', rowCls);
-			a.href = item.open || '#';
+			a.href = '#';
+			a.setAttribute('data-notify-id', String(item.id || 0));
+			a.setAttribute('data-kloxo-nobusy', '1');
 			if (item.unread) { a.appendChild(el('span', 'at-notify-dot', '')); }
 			var mid = el('span', 'at-notify-mid');
 			var top = el('span', 'at-notify-top');
@@ -692,6 +695,7 @@
 			renderNotify({ unread: 0, items: [] });
 		});
 	}
+	win.loadNotify = loadNotify;
 	function openNotify() {
 		if (!notifyPop || !notifyBtn) { return; }
 		closeFly();
@@ -2629,11 +2633,11 @@
 	var tipEl = null, tipFor = null, tipTimer = 0, tipsOn = false, tipWatchOn = false;
 	function tipModalClose(n) {
 		if (!n || !n.closest) { return false; }
-		return !!n.closest('.kloxo-modal-close, .kp-x, .at-logout-x, .at-fclose, .at-res-x, .ka-m-x, .kloxo-search-close, .fm-info-x, .fm-modal-x, .kmv-x, .at-dlg-h > .at-ib[data-close], .at-dlg-h > button.at-ib[aria-label="Close"]');
+		return !!n.closest('.kloxo-modal-close, .kp-x, .at-logout-x, .at-fclose, .at-res-x, .ka-m-x, .kloxo-search-close, .fm-info-x, .fm-modal-x, .kmv-x, .knf-x, .at-dlg-h > .at-ib[data-close], .at-dlg-h > button.at-ib[aria-label="Close"]');
 	}
 	function tipModalCloseStrip(n) {
 		if (!n || !n.closest) { return; }
-		var el = n.closest('.kloxo-modal-close, .kp-x, .at-logout-x, .at-fclose, .at-res-x, .ka-m-x, .kloxo-search-close, .fm-info-x, .fm-modal-x, .kmv-x, .at-dlg-h > .at-ib[data-close], .at-dlg-h > button.at-ib[aria-label="Close"]');
+		var el = n.closest('.kloxo-modal-close, .kp-x, .at-logout-x, .at-fclose, .at-res-x, .ka-m-x, .kloxo-search-close, .fm-info-x, .fm-modal-x, .kmv-x, .knf-x, .at-dlg-h > .at-ib[data-close], .at-dlg-h > button.at-ib[aria-label="Close"]');
 		if (!el) { return; }
 		if (el.hasAttribute('title')) { el.removeAttribute('title'); }
 		if (el.hasAttribute('data-at-tip')) { el.removeAttribute('data-at-tip'); }

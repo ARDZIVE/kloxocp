@@ -12081,18 +12081,26 @@ function uploadAbort(e) { // upload abort
 ?>
 		<div class="verb4">
 <?php
-			if ($notifySa === 'notifyinbox' || $notifySa === 'notifyview') {
+			if ($notifySa === 'notifyinbox') {
 				$who = (is_object($login) && isset($login->nname)) ? (string) $login->nname : '';
 				$whoEsc = htmlspecialchars($who, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 				$bell = '';
 				if (class_exists('HtmlLib', false) && method_exists('HtmlLib', 'faTileIcon')) {
 					$bell = (string) HtmlLib::faTileIcon('bell', 'currentColor', '', 16);
 				}
+				$kindCrumb = '';
+				if (class_exists('KloxoNotifyInbox', false)) {
+					$nk = KloxoNotifyInbox::readNotifyKind();
+					if ($nk !== '') {
+						$kindCrumb = KloxoNotifyInbox::kindLabel($nk);
+					}
+				}
 				$inboxHref = '/display.php?frm_action=show&frm_subaction=notifyinbox';
 				if (class_exists('KloxoNotifyInbox', false)) {
 					$inboxHref = KloxoNotifyInbox::withConsumed(KloxoNotifyInbox::PAGE);
 				}
 				$inboxHrefEsc = htmlspecialchars($inboxHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+				$kindCrumbEsc = htmlspecialchars($kindCrumb, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
 <table class="tbl_navigation"><tr><td nowrap='nowarp'>
 <div style="padding: 2px">
@@ -12100,9 +12108,9 @@ function uploadAbort(e) { // upload abort
 <?php if ($whoEsc !== '') { ?>
 			<div style="float:left; padding-top: 2px;">&nbsp;<a href="/display.php?frm_action=show"><b><?= $whoEsc ?></b></a>&nbsp;&#x0097;</div>
 <?php } ?>
-			<div style="float:left; padding-top: 2px;">&nbsp;<?php if ($notifySa === 'notifyview') { ?><a href="<?= $inboxHrefEsc ?>"><b>Notifications</b></a>&nbsp;&#x0097;<?php } else { ?><b>Notifications</b><?php } ?></div>
-<?php if ($notifySa === 'notifyview') { ?>
-			<div style="float:left; padding-top: 2px;">&nbsp;<b>Message</b></div>
+			<div style="float:left; padding-top: 2px;">&nbsp;<?php if ($kindCrumbEsc !== '') { ?><a href="<?= $inboxHrefEsc ?>"><b>Notifications</b></a>&nbsp;&#x0097;<?php } else { ?><b>Notifications</b><?php } ?></div>
+<?php if ($kindCrumbEsc !== '') { ?>
+			<div style="float:left; padding-top: 2px;">&nbsp;<b><?= $kindCrumbEsc ?></b></div>
 <?php } ?>
 </div>
 </td><td></td></tr></table>

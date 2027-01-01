@@ -33,7 +33,8 @@ check(KloxoNotifyInbox::kindLabel('ticketchange') === 'Ticket changed', 'ticket 
 check(KloxoNotifyInbox::kindGroup('ticketadd') === 'ticket' && KloxoNotifyInbox::kindGroup('addstuff') === 'account', 'ticket and account events sit in separate groups');
 check(KloxoNotifyInbox::sourceLabel('ticketadd') === 'HelpDesk' && KloxoNotifyInbox::sourceLabel('addstuff') === 'Accounts', 'each kind maps to a readable source label');
 check(KloxoNotifyInbox::summaryShort('Account added: bob', 'client bob has been added') === 'bob', 'the dropdown summary drops the repeated title prefix');
-check(KloxoNotifyInbox::viewUrl(12) === KloxoNotifyInbox::VIEW . '&frm_notification_id=12', 'each notification has a dedicated view URL');
+check(KloxoNotifyInbox::viewUrl(12) === KloxoNotifyInbox::PAGE . '&frm_notification_id=12', 'deep links open the inbox and auto-launch the modal');
+check(KloxoNotifyInbox::kindPageUrl('addstuff') === KloxoNotifyInbox::PAGE . '&frm_notify_kind=addstuff', 'each kind has a dedicated filtered page');
 check(KloxoNotifyInbox::whenLabel(time()) !== '', 'a stored time gets a when label');
 check(KloxoNotifyInbox::agoLabel(time()) === 'just now', 'a fresh row reads as just now');
 check(KloxoNotifyInbox::bucketLabel(time()) === 'Today' && KloxoNotifyInbox::bucketLabel(time() - 90000) === 'Yesterday', 'the board groups rows by day');
@@ -56,6 +57,8 @@ check(count($list) === 1 && $list[0]['kind'] === 'ticketadd', 'admin lists only 
 
 $opened = KloxoNotifyInbox::open($pdo, 'client-admin', (int) $row['id']);
 check(is_array($opened) && $opened['unread'] === false && $opened['href'] === $href, 'opening a row marks it read and keeps the href');
+$view = KloxoNotifyInbox::viewData($opened);
+check($view['ok'] === true && $view['kind_all_label'] === 'See all Ticket added' && str_contains($view['kind_all_href'], 'frm_notify_kind=ticketadd'), 'the modal payload links to the kind list page');
 check(KloxoNotifyInbox::unreadCount($pdo, 'client-admin') === 0, 'unread count is 0 after open');
 check(KloxoNotifyInbox::open($pdo, 'client-bob', (int) $row['id']) === null, 'bob cannot open admin\'s row');
 
@@ -73,7 +76,7 @@ check(count($kept) === KloxoNotifyInbox::KEEP, 'an account keeps at most ' . Klo
 $pack = KloxoNotifyInbox::payload($pdo, 'client-admin', 20);
 check(isset($pack['items'], $pack['unread'], $pack['all']) && $pack['all'] === KloxoNotifyInbox::PAGE, 'the dropdown payload names the panel inbox page');
 check($pack['items'] !== [] && isset($pack['items'][0]['kind_label'], $pack['items'][0]['summary'], $pack['items'][0]['group'], $pack['items'][0]['open'], $pack['items'][0]['ts']), 'the dropdown payload includes kind, source group, summary and view URL');
-check(str_contains($pack['items'][0]['open'], 'frm_subaction=notifyview'), 'the dropdown opens the dedicated notification page');
+check($pack['items'][0]['open'] === '#', 'the dropdown opens the modal instead of navigating away');
 $newest = KloxoNotifyInbox::listNewest($pdo, 'client-admin');
 check($newest !== [] && $newest[0]['created_at'] >= $newest[count($newest) - 1]['created_at'], 'the full page lists newest rows first');
 
@@ -83,6 +86,7 @@ $top = (string) file_get_contents($doc . '/theme/skin/simplicity/default/topbar_
 $js = (string) file_get_contents($doc . '/theme/js/atlas.js');
 $inc = (string) file_get_contents($doc . '/lib/html/include.php');
 $page = (string) file_get_contents($doc . '/theme/lbin/notify-inbox.php');
+$nview = (string) file_get_contents($doc . '/theme/lbin/notify-view.php');
 $core = (string) file_get_contents($doc . '/theme/coredisplaylib.php');
 $css = (string) file_get_contents($doc . '/theme/css/atlas.css');
 $nfcss = (string) file_get_contents($doc . '/theme/css/atlas-notify.css');
@@ -99,16 +103,18 @@ check(str_contains($top, 'id="div_notify"') && str_contains($top, '/theme/lbin/n
 check(str_contains($js, "el('button', 'at-ib at-notify'") && str_contains($js, "bell:") && str_contains($js, 'div_notify:bell') && str_contains($js, 'function openNotify') && str_contains($js, 'notify-inbox.php?format=json'), 'Atlas opens a notifications dropdown from the bell');
 check(str_contains($js, "nb.title = nsrc.getAttribute('title') || 'Notifications'") && str_contains($js, "notifyBtn.setAttribute('data-at-tip', notifyBtn.getAttribute('aria-label'))") && !str_contains($js, ".at-cmd, .at-notify,"), 'the notification bell uses the Atlas tooltip');
 check(str_contains($js, 'function notifyUrl') && str_contains($js, 'frm_consumedlogin=true'), 'the Login As bell keeps the consumed session');
-check(str_contains($page, 'viewUrl') && str_contains($page, 'markAllRead') && str_contains($page, 'isCSRFTokenMatch') && str_contains($page, "format'] === 'json'") && str_contains($page, 'KloxoNotifyInbox::PAGE') && str_contains($page, 'withConsumed'), 'the inbox endpoint redirects opens to the view page, marks all read, and serves JSON');
-check(str_contains($core, "notifySa === 'notifyinbox'") && str_contains($core, "notifySa === 'notifyview'") && str_contains($core, 'KloxoNotifyInbox::printPage') && str_contains($core, 'KloxoNotifyInbox::printView') && str_contains($core, 'print_content_begin') && str_contains($core, 'print_content_end'), 'the inbox and view pages print inside the panel content card');
+check(str_contains($page, 'viewUrl') && str_contains($page, 'markAllRead') && str_contains($page, 'isCSRFTokenMatch') && str_contains($page, "format'] === 'json'") && str_contains($page, 'KloxoNotifyInbox::PAGE') && str_contains($page, 'withConsumed'), 'the inbox endpoint redirects legacy opens to the modal inbox, marks all read, and serves JSON');
+check(str_contains($core, "notifySa === 'notifyinbox'") && str_contains($core, "notifySa === 'notifyview'") && str_contains($core, 'KloxoNotifyInbox::printPage') && str_contains($core, 'viewUrl') && str_contains($core, 'print_content_begin') && str_contains($core, 'print_content_end'), 'the inbox prints in the panel and legacy view URLs redirect to the modal');
+check(str_contains($nview, 'KloxoNotifyInbox::viewData') && str_contains($nview, 'KloxoNotifyInbox::open'), 'the modal loads one notification as JSON');
 check(str_contains($html, "notifySa === 'notifyinbox'") && str_contains($html, 'Notifications'), 'the notifications page prints a breadcrumb');
-check(str_contains($inbox, 'bk-hero nf-hero') && str_contains($inbox, 'Search notifications') && str_contains($inbox, 'nf-empty') && str_contains($inbox, 'kloxo-notify-data') && str_contains($inbox, 'nf-view') && str_contains($inbox, 'printView'), 'the notifications page and single-message view use the Atlas board styles');
+check(str_contains($inbox, 'bk-hero nf-hero') && str_contains($inbox, 'Search notifications') && str_contains($inbox, 'nf-empty') && str_contains($inbox, 'kloxo-notify-data') && str_contains($inbox, 'data-notify-id') && str_contains($inbox, 'frm_notify_kind'), 'the notifications page opens the modal and supports kind filters');
 check(str_contains($html, 'atlas-notify.css') && str_contains($html, 'atlas-notify.js'), 'Atlas loads the notifications board styles and filters');
-check(str_contains($nfcss, '.nf-hero') && str_contains($nfcss, '.nf-item') && str_contains($nfcss, '.nf-unread') && str_contains($nfcss, '.nf-pill-ticketadd') && str_contains($nfcss, '.nf-view'), 'the notifications board has per-kind colors and a view page');
+check(str_contains($nfcss, '.nf-hero') && str_contains($nfcss, '.nf-item') && str_contains($nfcss, '.nf-unread') && str_contains($nfcss, '.nf-pill-ticketadd') && str_contains($nfcss, '.kloxo-notify-modal'), 'the notifications board has per-kind colors and a modal');
 check(str_contains($nfjs, 'data-f') && str_contains($nfjs, 'nf-empty-filter') && str_contains($nfjs, 'Search notifications') === false && str_contains($nfjs, '.nf-search input'), 'the notifications board filters by segment and search');
 check(str_contains($css, '.at-notify-drop') && str_contains($css, '.at-notify-summary') && str_contains($css, '.at-notify-k-addstuff'), 'the notifications dropdown is short, typed and colored');
-check(str_contains($js, 'at-notify-summary') && str_contains($js, 'at-notify-k-'), 'Atlas renders compact typed notification rows');
-check(str_contains($html, 'notifyview') && str_contains($html, 'Message'), 'the notification view page has a breadcrumb');
+check(str_contains($js, 'at-notify-summary') && str_contains($js, 'data-notify-id'), 'Atlas dropdown rows open the modal');
+check(str_contains($nfjs, 'open: openById') && str_contains($nfjs, 'notify-view.php') && str_contains($nfjs, 'kloxo-notify-open'), 'the notify script fetches the modal and honours deep links');
+check(str_contains($html, 'readNotifyKind') && str_contains($inbox, 'frm_notify_kind'), 'filtered kind pages get a breadcrumb and query param');
 
 echo $fail === 0 ? "PASS $ok\n" : "FAIL $fail / " . ($ok + $fail) . "\n";
 exit($fail === 0 ? 0 : 1);

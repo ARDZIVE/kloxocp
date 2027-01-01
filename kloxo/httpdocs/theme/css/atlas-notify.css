@@ -9,6 +9,8 @@ body.atlas .nf { margin: 2px 0 0; text-align: left; color: var(--ink); }
 body.atlas .nf * { box-sizing: border-box; }
 
 /* ---- hero ---- */
+body.atlas .nf-kind-back { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+body.atlas .nf-kind-back a { color: var(--accent); text-decoration: none !important; }
 body.atlas .nf-hero { margin-bottom: 8px; }
 body.atlas .nf-hero-act { flex: none; margin-left: auto; }
 body.atlas .nf .nf-ic { width: 16px; height: 16px; flex: none; }
@@ -96,22 +98,39 @@ body.atlas .nf-g-ticket.nf-unread { border-color: color-mix(in srgb, var(--accen
 body.atlas .nf-g-account.nf-unread { border-color: color-mix(in srgb, var(--ok) 34%, var(--line)); }
 body.atlas .nf-id { margin-left: auto; font-family: var(--mono); opacity: .7; }
 
-/* ---- single notification view ---- */
-body.atlas .nf-view { max-width: 720px; }
-body.atlas .nf-view-head { margin-bottom: 16px; }
-body.atlas .nf-view-back { display: inline-block; margin-bottom: 12px; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none !important; }
-body.atlas .nf-view-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-body.atlas .nf-view-title { margin: 0 0 6px; font-size: 20px; line-height: 1.35; font-weight: 750; color: var(--ink); }
-body.atlas .nf-view-when { display: block; font-size: 13px; color: var(--muted); }
-body.atlas .nf-view-body {
-	padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
+/* ---- notification modal ---- */
+body.atlas .kloxo-notify-modal .knf-card {
+	width: min(480px, calc(100vw - 24px)); max-height: min(78dvh, 640px); display: flex; flex-direction: column;
+	border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--lg-shadow); overflow: hidden;
+}
+body.atlas .kloxo-notify-modal .knf-head {
+	display: flex; align-items: center; gap: 10px; padding: 12px 14px 10px; border-bottom: 1px solid var(--line); background: var(--surface-2);
+}
+body.atlas .kloxo-notify-modal .knf-title { margin: 0; flex: 1 1 auto; font-size: 14px; font-weight: 700; color: var(--ink); }
+body.atlas .kloxo-notify-modal .knf-x {
+	flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 10px;
+	background: transparent; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer;
+}
+body.atlas .kloxo-notify-modal .knf-x:hover { background: var(--btn-ghost-hover); color: var(--ink); }
+body.atlas .kloxo-notify-modal .knf-body { flex: 1 1 auto; min-height: 0; padding: 16px 18px 18px; overflow: auto; }
+body.atlas .kloxo-notify-modal .knf-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+body.atlas .kloxo-notify-modal .knf-subj { margin: 0 0 4px; font-size: 17px; line-height: 1.35; font-weight: 750; color: var(--ink); }
+body.atlas .kloxo-notify-modal .knf-when { display: block; margin-bottom: 12px; font-size: 12.5px; color: var(--muted); }
+body.atlas .kloxo-notify-modal .knf-text {
+	padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2);
 	font-size: 14px; line-height: 1.55; color: var(--ink); word-break: break-word;
 }
-body.atlas .nf-view-empty { margin: 0; color: var(--muted); }
-body.atlas .nf-view-foot { margin-top: 16px; }
-html body.atlas .nf a.nf-view-go {
-	display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px !important; border-radius: 999px !important;
-	background: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; font: 650 14px/1 var(--font) !important; text-decoration: none !important;
+body.atlas .kloxo-notify-modal .knf-text p { margin: 0 0 8px; }
+body.atlas .kloxo-notify-modal .knf-text p:last-child { margin-bottom: 0; }
+body.atlas .kloxo-notify-modal .knf-empty { margin: 0; color: var(--muted); }
+body.atlas .kloxo-notify-modal .knf-wait { margin: 0; padding: 24px 18px; text-align: center; color: var(--muted); }
+body.atlas .kloxo-notify-modal .knf-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; }
+html body.atlas .kloxo-notify-modal a.knf-kind-all {
+	font-size: 13px; font-weight: 650; color: var(--accent) !important; text-decoration: none !important;
+}
+html body.atlas .kloxo-notify-modal a.knf-go {
+	display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px !important; border-radius: 999px !important;
+	background: var(--btn-primary) !important; color: var(--btn-primary-ink) !important; font: 650 13px/1 var(--font) !important; text-decoration: none !important;
 }
 
 /* ---- empty ---- */

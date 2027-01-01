@@ -91,7 +91,33 @@ final class KloxoNotifyInbox
 			return self::PAGE;
 		}
 
-		return self::VIEW . '&frm_notification_id=' . $id;
+		return self::PAGE . '&frm_notification_id=' . $id;
+	}
+
+	public static function kindPageUrl(string $kind): string
+	{
+		if (!self::kindOk($kind)) {
+			return self::PAGE;
+		}
+
+		return self::PAGE . '&frm_notify_kind=' . rawurlencode($kind);
+	}
+
+	public static function readNotifyKind(): string
+	{
+		global $ghtml;
+		if (is_object($ghtml) && isset($ghtml->frm_notify_kind) && is_string($ghtml->frm_notify_kind)) {
+			$k = trim($ghtml->frm_notify_kind);
+
+			return self::kindOk($k) ? $k : '';
+		}
+		if (isset($_GET['frm_notify_kind']) && is_string($_GET['frm_notify_kind'])) {
+			$k = trim($_GET['frm_notify_kind']);
+
+			return self::kindOk($k) ? $k : '';
+		}
+
+		return '';
 	}
 
 	public static function readNotificationId(): int
@@ -131,6 +157,29 @@ final class KloxoNotifyInbox
 			'deletestuff' => 'View accounts',
 			default => 'Open related item',
 		};
+	}
+
+	/** @param array{id:int,recipient:string,kind:string,title:string,body:string,href:string,unread:bool,created_at:int} $item
+	 *  @return array{ok:bool,id:int,kind:string,group:string,kind_label:string,source_label:string,title:string,body:string,when:string,related_href:string,related_label:string,kind_all_href:string,kind_all_label:string} */
+	public static function viewData(array $item): array
+	{
+		$kind = $item['kind'];
+
+		return [
+			'ok' => true,
+			'id' => $item['id'],
+			'kind' => $kind,
+			'group' => self::kindGroup($kind),
+			'kind_label' => self::kindLabel($kind),
+			'source_label' => self::sourceLabel($kind),
+			'title' => $item['title'],
+			'body' => $item['body'],
+			'when' => self::whenLabel($item['created_at']),
+			'related_href' => self::withConsumed($item['href']),
+			'related_label' => self::relatedActionLabel($kind),
+			'kind_all_href' => self::withConsumed(self::kindPageUrl($kind)),
+			'kind_all_label' => 'See all ' . self::kindLabel($kind),
+		];
 	}
 
 	public static function agoLabel(int $createdAt, ?int $now = null): string
@@ -237,12 +286,13 @@ final class KloxoNotifyInbox
 			'when' => self::whenLabel($item['created_at']),
 			'ts' => $item['created_at'],
 			'unread' => $item['unread'],
-			'open' => self::withConsumed(self::viewUrl($item['id'])),
+			'open' => '#',
 		];
 	}
 
 	public static function printPage(string $recipient, string $token): void
 	{
+		$kindFilter = self::readNotifyKind();
 		$rows = self::listNewest(null, $recipient, 100);
 		$unread = self::unreadCount(null, $recipient);
 		$ticketN = 0;
@@ -254,6 +304,9 @@ final class KloxoNotifyInbox
 				$ticketN++;
 			} else {
 				$accountN++;
+			}
+			if ($kindFilter !== '' && $row['kind'] !== $kindFilter) {
+				continue;
 			}
 			$card = self::itemCard($row);
 			$items[] = [
@@ -268,6 +321,13 @@ final class KloxoNotifyInbox
 				'open' => $card['open'],
 			];
 		}
+		$filteredUnread = 0;
+		foreach ($items as $it) {
+			if ($it['unread']) {
+				$filteredUnread++;
+			}
+		}
+		$pendingOpen = self::readNotificationId();
 		$esc = static function (string $text): string {
 			return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 		};
@@ -279,26 +339,35 @@ final class KloxoNotifyInbox
 		$ticketIc = '<svg class="nf-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3v3Z"/><path d="M13 6v12"/></svg>';
 		$userIc = '<svg class="nf-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-4 3.2-6 7-6s6.4 2 7 6"/></svg>';
 		$emptyIc = '<svg class="nf-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>';
-		$lead = $unread > 0
-			? 'Ticket and account events from Notification Configure. Open one to read the full message.'
-			: 'Ticket and account events from Notification Configure. You are up to date.';
+		$pageTitle = $kindFilter !== '' ? self::kindLabel($kindFilter) : 'Notifications';
+		$lead = $kindFilter !== ''
+			? 'All ' . strtolower(self::kindLabel($kindFilter)) . ' events from Notification Configure.'
+			: ($unread > 0
+				? 'Ticket and account events from Notification Configure. Open one to read the full message.'
+				: 'Ticket and account events from Notification Configure. You are up to date.');
+		$listUnread = $kindFilter !== '' ? $filteredUnread : $unread;
 		$pack = [
 			'unread' => $unread,
 			'tickets' => $ticketN,
 			'accounts' => $accountN,
 			'items' => $items,
+			'kind' => $kindFilter,
 		];
 		?>
-		<main class="nf" id="kloxo-notify-board">
+		<main class="nf<?= $kindFilter !== '' ? ' nf-kind-filter' : '' ?>" id="kloxo-notify-board"<?= $kindFilter !== '' ? ' data-nf-kind="' . $esc($kindFilter) . '"' : '' ?>>
 			<script type="application/json" id="kloxo-notify-data"><?= json_encode($pack, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
+			<?php if ($pendingOpen > 0) { ?><script type="application/json" id="kloxo-notify-open"><?= (int) $pendingOpen ?></script><?php } ?>
 			<div class="bk-hero nf-hero">
 				<div class="bk-hero-top">
 					<div class="bk-hero-badge"><?= $bell ?></div>
 					<div class="bk-hero-txt">
-						<h2>Notifications</h2>
+						<?php if ($kindFilter !== '') { ?>
+						<p class="nf-kind-back"><a href="<?= $esc(self::withConsumed(self::PAGE)) ?>">&larr; All notification types</a></p>
+						<?php } ?>
+						<h2><?= $esc($pageTitle) ?></h2>
 						<p><?= $esc($lead) ?></p>
 					</div>
-					<?php if ($unread > 0) { ?>
+					<?php if ($listUnread > 0 && $kindFilter === '') { ?>
 					<div class="nf-hero-act">
 						<form method="post" action="<?= $esc(self::withConsumed('/theme/lbin/notify-inbox.php')) ?>">
 							<input type="hidden" name="frm_token" value="<?= $esc($token) ?>">
@@ -310,18 +379,22 @@ final class KloxoNotifyInbox
 					<?php } ?>
 				</div>
 				<div class="bk-chips">
-					<div class="bk-chip<?= $unread > 0 ? ' bk-on' : '' ?>"><em>Unread</em><b><?= (int) $unread ?></b></div>
+					<div class="bk-chip<?= $listUnread > 0 ? ' bk-on' : '' ?>"><em>Unread</em><b><?= (int) $listUnread ?></b></div>
+					<?php if ($kindFilter === '') { ?>
 					<div class="bk-chip"><em>Tickets</em><b><?= (int) $ticketN ?></b></div>
 					<div class="bk-chip"><em>Accounts</em><b><?= (int) $accountN ?></b></div>
+					<?php } ?>
 					<div class="bk-chip"><em>Total</em><b><?= count($items) ?></b></div>
 				</div>
 			</div>
 			<div class="nf-bar">
 				<div class="nf-seg" role="tablist">
 					<button class="nf-seg-b nf-seg-on" type="button" data-f="all"><span>All</span><i><?= count($items) ?></i></button>
-					<button class="nf-seg-b" type="button" data-f="unread"><span>Unread</span><i><?= (int) $unread ?></i></button>
+					<button class="nf-seg-b" type="button" data-f="unread"><span>Unread</span><i><?= (int) $listUnread ?></i></button>
+					<?php if ($kindFilter === '') { ?>
 					<button class="nf-seg-b" type="button" data-f="ticket"><span>Tickets</span><i><?= (int) $ticketN ?></i></button>
 					<button class="nf-seg-b" type="button" data-f="account"><span>Accounts</span><i><?= (int) $accountN ?></i></button>
+					<?php } ?>
 				</div>
 				<label class="nf-search"><?= $searchIc ?>
 					<input type="search" placeholder="Search notifications" aria-label="Search notifications" autocomplete="off">
@@ -350,7 +423,7 @@ final class KloxoNotifyInbox
 					$icon = $item['group'] === 'ticket' ? $ticketIc : $userIc;
 					?>
 				<article class="nf-item nf-k-<?= $esc($item['kind']) ?> nf-g-<?= $esc($item['group']) ?><?= $item['unread'] ? ' nf-unread' : '' ?>" role="listitem" data-group="<?= $esc($item['group']) ?>" data-unread="<?= $item['unread'] ? '1' : '0' ?>" data-bucket="<?= $esc($bucket) ?>" data-hay="<?= $esc($hay) ?>">
-					<a class="nf-main" href="<?= $esc($item['open']) ?>">
+					<a class="nf-main" href="#" data-notify-id="<?= (int) $item['id'] ?>" data-kloxo-nobusy="1">
 						<span class="nf-avs"><span class="nf-av nf-av-<?= $esc($item['group']) ?>"><?= $icon ?></span></span>
 						<span class="nf-cbody">
 							<span class="nf-top">
@@ -378,44 +451,6 @@ final class KloxoNotifyInbox
 			<?php } ?>
 		</main>
 		<?php
-	}
-
-	public static function printView(string $recipient, int $id, string $token): bool
-	{
-		$item = self::open(null, $recipient, $id);
-		if ($item === null) {
-			return false;
-		}
-		$esc = static function (string $text): string {
-			return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-		};
-		$group = self::kindGroup($item['kind']);
-		$bodyHtml = nl2br($esc(trim($item['body'])), false);
-		$when = self::whenLabel($item['created_at']);
-		$back = self::withConsumed(self::PAGE);
-		$related = self::withConsumed($item['href']);
-		$relLabel = self::relatedActionLabel($item['kind']);
-		?>
-		<main class="nf nf-view nf-k-<?= $esc($item['kind']) ?> nf-g-<?= $esc($group) ?>" id="kloxo-notify-view">
-			<div class="nf-view-head">
-				<a class="nf-view-back" href="<?= $esc($back) ?>">&larr; All notifications</a>
-				<div class="nf-view-badges">
-					<span class="nf-pill nf-pill-<?= $esc($item['kind']) ?>"><?= $esc(self::kindLabel($item['kind'])) ?></span>
-					<span class="nf-pill nf-pill-src nf-pill-src-<?= $esc($group) ?>"><?= $esc(self::sourceLabel($item['kind'])) ?></span>
-				</div>
-				<h1 class="nf-view-title"><?= $esc($item['title']) ?></h1>
-				<?php if ($when !== '') { ?><time class="nf-view-when" datetime="<?= $esc(gmdate('c', $item['created_at'])) ?>"><?= $esc($when) ?></time><?php } ?>
-			</div>
-			<div class="nf-view-body">
-				<?= $bodyHtml !== '' ? $bodyHtml : '<p class="nf-view-empty">No extra details.</p>' ?>
-			</div>
-			<div class="nf-view-foot">
-				<a class="nf-view-go" href="<?= $esc($related) ?>"><?= $esc($relLabel) ?></a>
-			</div>
-		</main>
-		<?php
-
-		return true;
 	}
 
 	/** @return array{id:int,recipient:string,kind:string,title:string,body:string,href:string,unread:bool,created_at:int}|null */
