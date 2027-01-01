@@ -724,6 +724,12 @@ body.atlas .kloxo-password-force .kloxo-toast, body.atlas .kloxo-mail-setup-forc
 	body.atlas #div_cfstatus.kloxo-toast, body.atlas #div_cfstatus.kloxo-toast.div_header_message_status, body.atlas #kloxo-live-toast, body.atlas #kloxo-update-toast { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 }
 
+/* alert()/confirm() modals (kloxo-dialog.js): same compact top bar + grey footer */
+body.atlas .kd-card { border-radius: var(--modal-radius); box-shadow: var(--modal-shadow); }
+body.atlas .kd-bar { background: var(--modal-head-bg); color: var(--modal-head-ink); }
+body.atlas .kd-bar-title { color: var(--modal-head-ink); }
+body.atlas .kd-foot { background: var(--surface-2); border-top-color: var(--line); }
+
 /* ------------------------------------------------------------------ modals (compact: dark top bar, light body, grey footer — same as File Manager) */
 body.atlas .kloxo-modal-backdrop { background: rgb(8 12 20 / .55) !important; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 body.atlas .kloxo-modal {
