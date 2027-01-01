@@ -831,12 +831,22 @@
 				rf.appendChild(send);
 				replyCard.appendChild(rf);
 				form.appendChild(replyCard);
+				var sending = false;
 				var go = function () {
+					if (sending) { return; }
 					if (!clean(areaR.value)) { areaR.focus(); toastMsg('Write a reply first.'); return; }
+					sending = true;
+					send.disabled = true;
 					if (typeof form.requestSubmit === 'function') { form.requestSubmit(submit); } else { submit.click(); }
 				};
 				send.addEventListener('click', go);
 				areaR.addEventListener('keydown', function (ev) { if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') { ev.preventDefault(); go(); } });
+				form.addEventListener('submit', function (ev) {
+					if (form.getAttribute('data-hd-sent') === '1') { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
+					form.setAttribute('data-hd-sent', '1');
+					sending = true;
+					send.disabled = true;
+				}, true);
 				var wrapF = el('div', 'hd-reply-wrap');
 				form.parentNode.insertBefore(wrapF, form);
 				wrapF.appendChild(form);

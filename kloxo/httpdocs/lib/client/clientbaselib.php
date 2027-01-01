@@ -99,7 +99,7 @@ class ClientBase extends ClientCore
 
 	function moreNotification()
 	{
-		return true;
+		return $this->isLte('reseller');
 	}
 
 	function updateClientSendMessage($param)

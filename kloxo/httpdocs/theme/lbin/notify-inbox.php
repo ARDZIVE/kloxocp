@@ -59,7 +59,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 		echo json_encode(KloxoNotifyInbox::payload(null, $recipient), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 		exit;
 	}
-	header('Location: ' . KloxoNotifyInbox::PAGE, true, 303);
+	header('Location: ' . KloxoNotifyInbox::withConsumed(KloxoNotifyInbox::PAGE), true, 303);
 	exit;
 }
 
@@ -68,10 +68,10 @@ if ($open > 0) {
 	$item = KloxoNotifyInbox::open(null, $recipient, $open);
 	$href = is_array($item) ? (string) $item['href'] : '';
 	if ($href !== '' && KloxoNotifyInbox::hrefOk($href)) {
-		header('Location: ' . $href, true, 302);
+		header('Location: ' . KloxoNotifyInbox::withConsumed($href), true, 302);
 		exit;
 	}
-	header('Location: ' . KloxoNotifyInbox::PAGE, true, 302);
+	header('Location: ' . KloxoNotifyInbox::withConsumed(KloxoNotifyInbox::PAGE), true, 302);
 	exit;
 }
 
@@ -81,5 +81,5 @@ if ($wantJson) {
 	exit;
 }
 
-header('Location: ' . KloxoNotifyInbox::PAGE, true, 302);
+header('Location: ' . KloxoNotifyInbox::withConsumed(KloxoNotifyInbox::PAGE), true, 302);
 exit;

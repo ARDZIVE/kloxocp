@@ -364,7 +364,7 @@ class Client extends ClientBase
 			$alist[] = "a=addform&dta[var]=cttype&dta[val]=customer&c=client";
 		}
 
-		if ($parent->isAdmin()) {
+		if ($parent->isLte('reseller')) {
 			$alist[] = "a=list&c=all_client";
 		}
 
@@ -1259,6 +1259,46 @@ class all_client extends client
 		return false;
 	}
 
+	static function descendantNames($parent): array
+	{
+		$out = array();
+		if (!is_object($parent) || !method_exists($parent, 'getClName')) {
+			return $out;
+		}
+		$queue = array((string) $parent->getClName());
+		$seen = array();
+		try {
+			$sq = new Sqlite(null, 'client');
+		} catch (Throwable $e) {
+			return $out;
+		}
+		while ($queue !== array()) {
+			$pcl = array_shift($queue);
+			if (!is_string($pcl) || $pcl === '' || isset($seen[$pcl])) {
+				continue;
+			}
+			$seen[$pcl] = true;
+			try {
+				$rows = $sq->getRows('parent_clname', $pcl, array('nname'));
+			} catch (Throwable $e) {
+				$rows = array();
+			}
+			if (!is_array($rows)) {
+				continue;
+			}
+			foreach ($rows as $row) {
+				$n = is_array($row) ? (string) ($row['nname'] ?? '') : '';
+				if ($n === '' || $n === 'admin' || preg_match('/^[A-Za-z0-9._-]+$/', $n) !== 1) {
+					continue;
+				}
+				$out[] = $n;
+				$queue[] = 'client-' . $n;
+			}
+		}
+
+		return $out;
+	}
+
 	static function initThisListRule($parent, $class)
 	{
 		global $login;
@@ -1267,11 +1307,21 @@ class all_client extends client
 			// Every client row except the admin account itself (it is the signed-in user, not a client; listing it
 			// showed one empty "ghost" row and counted 1 when there were no clients).
 			return array('nname', '!=', "'admin'");
-		//	return array('parent_cmlist', "LIKE", "'%,{$parent->getClName()},%'");
-		} else {
-			throw new lxException($login->getThrow("only_reseller_and_admin"), '', $parent->getClName());
-		//	return array('parent_cmlist', "LIKE", "'%,{$parent->getClName()},%'");
 		}
+		if (!$parent->isLte('reseller')) {
+			throw new lxException($login->getThrow("only_reseller_and_admin"), '', $parent->getClName());
+		}
+
+		$ids = self::descendantNames($parent);
+		if ($ids === array()) {
+			return array('nname', '=', "'__none__'");
+		}
+		$quoted = array();
+		foreach ($ids as $n) {
+			$quoted[] = "'" . $n . "'";
+		}
+
+		return array('nname', 'IN', '(' . implode(',', $quoted) . ')');
 	}
 }
 

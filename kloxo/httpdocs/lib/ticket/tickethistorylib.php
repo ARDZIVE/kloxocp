@@ -23,6 +23,31 @@ class TicketHistory extends Lxdb
 		return "text_reason";
 	}
 
+	function postRead()
+	{
+		global $login;
+
+		$ticketName = '';
+		if (isset($this->nname) && preg_match('/^([0-9]{1,12})___/', (string) $this->nname, $m) === 1) {
+			$ticketName = $m[1];
+		}
+		if ($ticketName === '' && isset($this->parent_clname)) {
+			$parent = (string) $this->parent_clname;
+			if (str_starts_with($parent, 'ticket-')) {
+				$ticketName = substr($parent, 7);
+			}
+		}
+		if ($ticketName === '' || preg_match('/^[0-9]{1,12}$/', $ticketName) !== 1) {
+			throw new lxException($login->getThrow('no_element'), '', (string) $this->nname);
+		}
+
+		$ticket = new Ticket($this->__masterserver, $this->__readserver, $ticketName);
+		$ticket->get();
+		if (!method_exists($ticket, 'canViewByLogin') || !$ticket->canViewByLogin()) {
+			throw new lxException($login->getThrow('no_element'), '', (string) $this->nname);
+		}
+	}
+
 	static function ticketSendNotification($from, $id, $category, $object, $action, $actxt, $made_by, $subject, $message, $extra = null)
 	{
 		global $gbl, $sgbl, $login, $ghtml;
@@ -42,6 +67,22 @@ class TicketHistory extends Lxdb
 
 		$val = null;
 		$flag = $action . "_flag";
+
+		if (class_exists('Notification') && method_exists('Notification', 'flagsUnset')
+			&& Notification::flagsUnset($notf) && method_exists($object, 'getParentO')) {
+			try {
+				$parent = $object->getParentO();
+				if (is_object($parent) && method_exists($parent, 'getObject')) {
+					$pnotf = $parent->getObject('notification');
+					if (is_object($pnotf) && !Notification::flagsUnset($pnotf)) {
+						Notification::copyFlagsFrom($notf, $pnotf);
+						$notf->dbaction = 'update';
+						$notf->write();
+					}
+				}
+			} catch (Throwable $e) {
+			}
+		}
 
 		$flagOn = false;
 		try {
@@ -359,8 +400,29 @@ class TicketHistory extends Lxdb
 			$param = array();
 		}
 
-		$parent->history_num = (int)($parent->history_num ?? 0) + 1;
-		$param['nname'] = $parent->nname . "___" . $parent->history_num;
+		if (!is_object($parent) || !method_exists($parent, 'canViewByLogin') || !$parent->canViewByLogin()) {
+			throw new lxException($login->getThrow('no_element'), '', is_object($parent) ? (string) $parent->nname : '');
+		}
+
+		$ticketId = (string) $parent->nname;
+		$max = (int) ($parent->history_num ?? 0);
+		if (preg_match('/^[0-9]{1,12}$/', $ticketId) === 1) {
+			try {
+				$sq = new Sqlite($parent->__masterserver, 'tickethistory');
+				$rows = $sq->getRowsGeneric("where nname >= '{$ticketId}___0' AND nname < '{$ticketId}___999999999'", array('nname'));
+				if (is_array($rows)) {
+					foreach ($rows as $row) {
+						$nn = is_array($row) ? (string) ($row['nname'] ?? '') : '';
+						if (preg_match('/___([0-9]+)$/', $nn, $hm) === 1) {
+							$max = max($max, (int) $hm[1]);
+						}
+					}
+				}
+			} catch (Throwable $e) {
+			}
+		}
+		$parent->history_num = $max + 1;
+		$param['nname'] = $ticketId . "___" . $parent->history_num;
 
 		if (!isset($param['made_by']) || $param['made_by'] === '' || $param['made_by'] === null) {
 			$made = '';

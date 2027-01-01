@@ -155,12 +155,29 @@ class Ticket extends Lxclient
 			}
 		}
 
-		if ($out === array()) {
+		if ($out === array() && $this->canViewByLogin()) {
 			$n = isset($this->nname) ? (string)$this->nname : '1';
 			$out[$n] = $this;
 		}
 
 		return $out;
+	}
+
+	function canViewByLogin(): bool
+	{
+		global $login;
+
+		if (!is_object($login) || !method_exists($login, 'getClName')) {
+			return false;
+		}
+		if (method_exists($login, 'isAdmin') && $login->isAdmin()) {
+			return true;
+		}
+		$me = (string) $login->getClName();
+		$made = isset($this->made_by) ? (string) $this->made_by : '';
+		$sent = isset($this->sent_to) ? (string) $this->sent_to : '';
+
+		return ($made !== '' && $made === $me) || ($sent !== '' && $sent === $me);
 	}
 
 	/**
@@ -670,7 +687,11 @@ class Ticket extends Lxclient
 	function postRead()
 	{
 		global $gbl, $sgbl, $login, $ghtml;
-		
+
+		if (!$this->canViewByLogin()) {
+			throw new lxException($login->getThrow('no_element'), '', (string) $this->nname);
+		}
+
 		if ($login->getClName() === $this->sent_to) {
 			$this->unread_flag = 'dull';
 			$this->setUpdateSubaction('');

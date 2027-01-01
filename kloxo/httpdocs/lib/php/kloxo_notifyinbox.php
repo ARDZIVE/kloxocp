@@ -33,6 +33,31 @@ final class KloxoNotifyInbox
 		return preg_match('/^[A-Za-z0-9._~:\/?&=%\\[\\]-]+$/', $href) === 1;
 	}
 
+	public static function consumedOn(): bool
+	{
+		if (isset($_GET['frm_consumedlogin']) && $_GET['frm_consumedlogin'] === 'true') {
+			return true;
+		}
+		if (isset($_POST['frm_consumedlogin']) && $_POST['frm_consumedlogin'] === 'true') {
+			return true;
+		}
+		global $ghtml;
+		if (is_object($ghtml) && isset($ghtml->frm_consumedlogin) && (string) $ghtml->frm_consumedlogin === 'true') {
+			return true;
+		}
+
+		return false;
+	}
+
+	public static function withConsumed(string $url): string
+	{
+		if ($url === '' || !self::consumedOn() || str_contains($url, 'frm_consumedlogin=')) {
+			return $url;
+		}
+
+		return $url . (str_contains($url, '?') ? '&' : '?') . 'frm_consumedlogin=true';
+	}
+
 	public static function kindOk(string $kind): bool
 	{
 		return in_array($kind, self::KINDS, true);
@@ -143,13 +168,13 @@ final class KloxoNotifyInbox
 				'when' => self::whenLabel($item['created_at']),
 				'ts' => $item['created_at'],
 				'unread' => $item['unread'],
-				'open' => '/theme/lbin/notify-inbox.php?open=' . $item['id'],
+				'open' => self::withConsumed('/theme/lbin/notify-inbox.php?open=' . $item['id']),
 			];
 		}
 
 		return [
 			'unread' => self::unreadCount($pdo, $recipient),
-			'all' => self::PAGE,
+			'all' => self::withConsumed(self::PAGE),
 			'items' => $items,
 		];
 	}
@@ -178,7 +203,7 @@ final class KloxoNotifyInbox
 				'body' => $body,
 				'ts' => $row['created_at'],
 				'unread' => $row['unread'],
-				'open' => '/theme/lbin/notify-inbox.php?open=' . $row['id'],
+				'open' => self::withConsumed('/theme/lbin/notify-inbox.php?open=' . $row['id']),
 			];
 		}
 		$esc = static function (string $text): string {
@@ -213,9 +238,10 @@ final class KloxoNotifyInbox
 					</div>
 					<?php if ($unread > 0) { ?>
 					<div class="nf-hero-act">
-						<form method="post" action="/theme/lbin/notify-inbox.php">
+						<form method="post" action="<?= $esc(self::withConsumed('/theme/lbin/notify-inbox.php')) ?>">
 							<input type="hidden" name="frm_token" value="<?= $esc($token) ?>">
 							<input type="hidden" name="act" value="readall">
+							<?php if (self::consumedOn()) { ?><input type="hidden" name="frm_consumedlogin" value="true"><?php } ?>
 							<button class="nf-new" type="submit"><?= $checkIc ?><span>Mark all read</span></button>
 						</form>
 					</div>
@@ -239,7 +265,7 @@ final class KloxoNotifyInbox
 					<input type="search" placeholder="Search notifications" aria-label="Search notifications" autocomplete="off">
 				</label>
 				<div class="nf-tools">
-					<a class="nf-tool" href="<?= $esc(self::PAGE) ?>"><?= $refreshIc ?><span>Refresh</span></a>
+					<a class="nf-tool" href="<?= $esc(self::withConsumed(self::PAGE)) ?>"><?= $refreshIc ?><span>Refresh</span></a>
 				</div>
 			</div>
 			<?php if ($items === []) { ?>

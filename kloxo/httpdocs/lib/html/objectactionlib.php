@@ -1119,14 +1119,43 @@ function do_desc_add($object, $class, $param)
 	// The main object has to inherit the masterserver here itself, so that its children will inherit it later when they are added through addobject.
 
 	if (!cse($class, "_a") && exec_class_method($class, "isDatabase") && exists_in_db($object->__masterserver, $class, $olist[$class]->nname)) {
-		// If the parent is getting added too, then that means we are in the client add page, and thus the variable is vps_name, domain_name rather than nname.
-		if ($object->dbaction === 'add') {
-			$vname = "{$class}_name";
-		} else {
-			$vname = "nname";
+		// A ticket reply can be posted twice in one click. The first copy is already saved.
+		if ($class === 'tickethistory') {
+			try {
+				$hq = new Sqlite($object->__masterserver, 'tickethistory');
+				$have = $hq->getRows('nname', $olist[$class]->nname);
+				$want = isset($param['text_reason']) ? (string) $param['text_reason'] : '';
+				$got = (is_array($have) && isset($have[0]['text_reason'])) ? (string) $have[0]['text_reason'] : null;
+				if ($got !== null && $got === $want) {
+					return;
+				}
+			} catch (Throwable $e) {
+			}
+			if (is_object($object) && isset($object->nname)
+				&& preg_match('/^[0-9]{1,12}$/', (string) $object->nname) === 1) {
+				$ticketId = (string) $object->nname;
+				$next = (int) ($object->history_num ?? 0);
+				for ($i = 0; $i < 50; $i++) {
+					$next++;
+					$try = $ticketId . '___' . $next;
+					if (!exists_in_db($object->__masterserver, $class, $try)) {
+						$olist[$class]->nname = $try;
+						$object->history_num = $next;
+						break;
+					}
+				}
+			}
 		}
+		if (exists_in_db($object->__masterserver, $class, $olist[$class]->nname)) {
+			// If the parent is getting added too, then that means we are in the client add page, and thus the variable is vps_name, domain_name rather than nname.
+			if ($object->dbaction === 'add') {
+				$vname = "{$class}_name";
+			} else {
+				$vname = "nname";
+			}
 
-		throw new lxException($login->getThrow("already_exists"), '', "{$vname} - {$class}");
+			throw new lxException($login->getThrow("already_exists"), '', "{$vname} - {$class}");
+		}
 	}
 
 	//Second Pass...

@@ -663,8 +663,15 @@
 			list.appendChild(li);
 		});
 	}
+	function notifyConsumed() {
+		return /(?:\?|&)frm_consumedlogin=true(?:&|$)/.test(win.location.search || '');
+	}
+	function notifyUrl(path) {
+		if (!notifyConsumed()) { return path; }
+		return path + (path.indexOf('?') >= 0 ? '&' : '?') + 'frm_consumedlogin=true';
+	}
 	function loadNotify() {
-		return win.fetch('/theme/lbin/notify-inbox.php?format=json', {
+		return win.fetch(notifyUrl('/theme/lbin/notify-inbox.php?format=json'), {
 			credentials: 'same-origin',
 			headers: { Accept: 'application/json' }
 		}).then(function (res) { return res.json(); }).then(function (pack) {
@@ -696,13 +703,14 @@
 			+ '<button type="button" class="at-notify-drop-read" hidden>Mark all read</button></div>'
 			+ '<p class="at-notify-drop-empty">No notifications</p>'
 			+ '<ul class="at-notify-drop-list" hidden></ul>'
-			+ '<a class="at-notify-drop-all" href="/display.php?frm_action=show&amp;frm_subaction=notifyinbox">See all</a>';
+			+ '<a class="at-notify-drop-all" href="' + notifyUrl('/display.php?frm_action=show&frm_subaction=notifyinbox').replace(/&/g, '&amp;') + '">See all</a>';
 		notifyPop.querySelector('.at-notify-drop-read').addEventListener('click', function () {
 			var body = new URLSearchParams();
 			body.set('frm_token', notifyCsrf());
 			body.set('act', 'readall');
 			body.set('format', 'json');
-			win.fetch('/theme/lbin/notify-inbox.php', {
+			if (notifyConsumed()) { body.set('frm_consumedlogin', 'true'); }
+			win.fetch(notifyUrl('/theme/lbin/notify-inbox.php'), {
 				method: 'POST',
 				credentials: 'same-origin',
 				headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },

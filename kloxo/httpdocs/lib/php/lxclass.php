@@ -2508,6 +2508,11 @@ abstract class Lxclass
 				$res = $db->getRowsGeneric($query);
 
 				if (!$res) {
+					// Tickets, messages and replies must not open as an empty stub:
+					// a typed URL used to skip the list rule and still load the conversation.
+					if ($class === 'ticket' || $class === 'smessage' || $class === 'tickethistory') {
+						throw new lxException($login->getThrow("no_element"), '', "{$name} in {$this->getClass()}:{$this->nname} {$list}");
+					}
 					// MR -- disabled it - may trouble for delete domain (for example)
 				//	throw new lxException($login->getThrow("no_element"), '', "{$name} in {$this->getClass()}:{$this->nname} {$list}");
 				}

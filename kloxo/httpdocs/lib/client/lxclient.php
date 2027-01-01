@@ -1403,6 +1403,12 @@ abstract class Lxclient extends Lxdb
 				$notification->dbaction = 'add';
 				$notification->nname = $this->getClName();
 				$notification->parent_clname = $this->getClName();
+				if (isset($notification->notflag_b) && is_object($notification->notflag_b)) {
+					$notification->notflag_b = clone $notification->notflag_b;
+					$notification->notflag_b->nname = $this->getClName();
+				} else if (class_exists('Notification') && method_exists('Notification', 'copyFlagsFrom')) {
+					Notification::copyFlagsFrom($notification, $notf);
+				}
 				$this->addObject('notification', $notification);
 			}
 		} catch (Throwable $e) {

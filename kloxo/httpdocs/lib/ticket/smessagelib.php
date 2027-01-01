@@ -367,9 +367,30 @@ class Smessage extends Lxdb
 		}
 	}
 
+	function canViewByLogin(): bool
+	{
+		global $login;
+
+		if (!is_object($login) || !method_exists($login, 'getClName')) {
+			return false;
+		}
+		$me = (string) $login->getClName();
+		$made = isset($this->made_by) ? (string) $this->made_by : '';
+		if ($made !== '' && $made === $me) {
+			return true;
+		}
+		$sent = isset($this->text_sent_to_cmlist) ? (string) $this->text_sent_to_cmlist : '';
+
+		return $sent !== '' && function_exists('exists_in_coma') && exists_in_coma($sent, $me);
+	}
+
 	function postRead()
 	{
 		global $gbl, $sgbl, $login, $ghtml;
+
+		if (!$this->canViewByLogin()) {
+			throw new lxException($login->getThrow('no_element'), '', (string) $this->nname);
+		}
 
 		if (exists_in_coma($this->text_sent_to_cmlist, $login->getClName())) {
 			if (!exists_in_coma($this->text_readby_cmlist, $login->getClName())) {

@@ -62,9 +62,6 @@ class Notification  extends LxspecialClass
 			return $vlist;
 		}
 
-		$vlist['notflag_b_s_addstuff_flag'] = null;
-		$vlist['notflag_b_s_deletestuff_flag'] = null;
-
 		if ($sgbl->isKloxo()) {
 			if (!$parent->isLte('reseller')) {
 				return $vlist;
@@ -74,6 +71,9 @@ class Notification  extends LxspecialClass
 				return $vlist;
 			}
 		}
+
+		$vlist['notflag_b_s_addstuff_flag'] = null;
+		$vlist['notflag_b_s_deletestuff_flag'] = null;
 
 		if ($parent->isAdmin() && $sgbl->isKloxo()) {
 			$vlist['class_list'] = array('U', array('domain', 'client', 'mailaccount'));
@@ -119,6 +119,32 @@ class Notification  extends LxspecialClass
 		$this->toclient = $r2;
 		$this->toduser  = $r3;
 		$this->dbaction = "update";
+	}
+
+	static function flagsUnset($notf): bool
+	{
+		if (!is_object($notf) || !isset($notf->notflag_b) || !is_object($notf->notflag_b)) {
+			return true;
+		}
+		$flags = $notf->notflag_b;
+		foreach (array('ticketadd_flag', 'ticketchange_flag', 'addstuff_flag', 'deletestuff_flag') as $flag) {
+			if (isset($flags->$flag) && (string) $flags->$flag !== '') {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	static function copyFlagsFrom($dest, $src): void
+	{
+		if (!is_object($dest) || !is_object($src) || !isset($src->notflag_b) || !is_object($src->notflag_b)) {
+			return;
+		}
+		$dest->notflag_b = clone $src->notflag_b;
+		if (isset($dest->nname)) {
+			$dest->notflag_b->nname = (string) $dest->nname;
+		}
 	}
 }
 

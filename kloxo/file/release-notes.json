@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2027010110",
+        "date": "2027-01-01",
+        "items": [
+            {
+                "subject": "Enforce ticket, message, and notification account isolation, fix reseller all-client listing, and bump version to 10.1-2027010109",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2027010108",
         "date": "2027-01-01",
         "items": [

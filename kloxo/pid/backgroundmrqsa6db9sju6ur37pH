@@ -1,0 +1,9 @@
+O:6:"Remote":3:{s:6:"__type";s:8:"function";s:4:"func";s:7:"lx_mail";s:7:"arglist";a:5:{i:0;s:8:"helpdesk";i:1;s:14:"info@aklor.com";i:2;s:45:"[ticket:aklorcom:2] Admin ticket for aklorcom";i:3;s:207:"A ticket state has been changed from 'open' to 'open' by client:aklorcom at the Kloxo ticketing system
+Message:
+--------------------------
+aklorcom third reply after collision fix
+--------------------------
+";i:4;s:90:"In-Reply-To: <0.843147001798783307.GA8614@localhost>
+Reply-To: helpdesk
+X-Category: Other
+";}}

@@ -26,6 +26,11 @@ if (str_contains($body, "return array('nname', '!=', \"'admin'\");") && !str_con
 } else {
 	bad('all_client list rule excludes the admin account');
 }
+if (str_contains($body, 'function descendantNames') && str_contains($body, "array('nname', 'IN'") && str_contains($body, 'only_reseller_and_admin')) {
+	ok('reseller All Clients lists descendant accounts, and a customer is still refused');
+} else {
+	bad('reseller All Clients lists descendant accounts');
+}
 
 // same query string shape lxclass::getDefaultQuery + initListIfUndef build for an array rule
 $rule = array('nname', '!=', "'admin'");
