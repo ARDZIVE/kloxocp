@@ -30,6 +30,7 @@
 /kloxo/etc/conf/sitephp-discovered.json
 /kloxo/etc/conf/sitephp-offer.json
 /kloxo/etc/conf/sitephp-stable.json
+/kloxo/etc/conf/sitephp-branches.json
 
 # TLS material generated per install (never commit private keys)
 /kloxo/init/backend.key

@@ -52,6 +52,12 @@
 		};
 	}
 
+	var phpLabels = {};
+
+	function labelFor(id) {
+		return (phpLabels && phpLabels[id]) ? phpLabels[id] : id;
+	}
+
 	function fillSelect(sel, ids, skip, pruneOnly) {
 		var have = {};
 		var i;
@@ -67,6 +73,8 @@
 			id = sel.options[i].value;
 			if (!have[id] || skip[id]) {
 				sel.remove(i);
+			} else if (phpLabels[id]) {
+				sel.options[i].text = phpLabels[id];
 			}
 		}
 		if (pruneOnly) {
@@ -80,7 +88,7 @@
 			if (selectHas(sel, id)) {
 				continue;
 			}
-			sel.add(new Option(id, id));
+			sel.add(new Option(labelFor(id), id));
 		}
 	}
 
@@ -331,6 +339,9 @@
 			if (!data || data.ok === false) {
 				return;
 			}
+			if (data.labels && typeof data.labels === 'object') {
+				phpLabels = data.labels;
+			}
 			busy = !!data.busy;
 			if (busy) {
 				sessionJobs = true;
@@ -493,9 +504,12 @@
 		}
 	}
 
-	function addAvailable(ids) {
+	function addAvailable(ids, labels) {
 		var inst = dual('install');
 		var i;
+		if (labels && typeof labels === 'object') {
+			phpLabels = labels;
+		}
 		if (!inst || !inst.avail || !Array.isArray(ids)) {
 			return;
 		}
@@ -503,7 +517,7 @@
 			if (!ids[i] || selectHas(inst.avail, ids[i]) || (inst.sel && selectHas(inst.sel, ids[i]))) {
 				continue;
 			}
-			inst.avail.add(new Option(ids[i], ids[i]));
+			inst.avail.add(new Option(labelFor(ids[i]), ids[i]));
 		}
 	}
 
@@ -569,7 +583,7 @@
 				box.value = versions[i].id;
 				box.name = 'kloxo-phpnew';
 				lab = doc.createElement('span');
-				lab.textContent = versions[i].id;
+				lab.textContent = versions[i].label || versions[i].id;
 				row.appendChild(box);
 				row.appendChild(lab);
 				list.appendChild(row);
@@ -601,7 +615,7 @@
 					addBtn.disabled = false;
 					return;
 				}
-				addAvailable(got.available || picked);
+				addAvailable(got.available || picked, got.labels);
 				closeDiscover();
 			}).catch(function () {
 				note.textContent = 'Could not add those PHP versions.';

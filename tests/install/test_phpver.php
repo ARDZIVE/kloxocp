@@ -15,9 +15,11 @@ if (KloxoPhpver::isDistroId('php8.3') && KloxoPhpver::isDistroId('php8.5') && Kl
     $bad('distro ids');
 }
 $cat = KloxoPhpver::catalogIds();
-if (in_array('php5.6', $cat, true) && in_array('php7.4', $cat, true) && in_array('php8.3', $cat, true)
+if (in_array('php5.6', $cat, true) && in_array('php7.0', $cat, true) && in_array('php7.4', $cat, true)
+    && in_array('php8.0', $cat, true) && in_array('php8.3', $cat, true)
     && in_array('php8.1', $cat, true) && in_array('php8.2', $cat, true) && in_array('php8.4', $cat, true)
-    && in_array('php8.5', $cat, true) && !in_array('php52m', $cat, true)) {
+    && in_array('php8.5', $cat, true) && in_array('php8.6', $cat, true)
+    && !in_array('php52m', $cat, true) && !in_array('php5.5', $cat, true)) {
     $ok('catalogIds is Ubuntu phpX.Y not php52m');
 } else {
     $bad('catalogIds is Ubuntu phpX.Y not php52m');
@@ -77,18 +79,59 @@ if (KloxoPhpver::iniBaseName('20-imap.ini') === 'imap' && KloxoPhpver::iniBaseNa
     $bad('iniBaseName strips conf.d prefix');
 }
 
+KloxoPhpver::$patchProbe = static fn(string $v): string => $v === '8.5' ? '8.5.14' : ($v === '7.4' ? '7.4.33' : '');
 $sel = KloxoPhpver::asSelectList(['php8.5', 'php7.4']);
-if (($sel['php8.5'] ?? '') === 'php8.5' && ($sel['php7.4'] ?? '') === 'php7.4' && !isset($sel[0])) {
-    $ok('asSelectList uses phpX.Y keys not 0,1,2');
+if (($sel['php8.5'] ?? '') === 'php8.5 (8.5.14)' && ($sel['php7.4'] ?? '') === 'php7.4 (7.4.33)' && !isset($sel[0])) {
+    $ok('asSelectList uses phpX.Y keys and the latest patch label');
 } else {
-    $bad('asSelectList uses phpX.Y keys not 0,1,2');
+    $bad('asSelectList uses phpX.Y keys and the latest patch label');
 }
+KloxoPhpver::$patchProbe = null;
+
+if (KloxoPhpver::normalizePhpId('php8.3 (8.3.38)') === 'php8.3'
+    && KloxoPhpver::idToSeries('php7.4 (7.4.33)') === '7.4') {
+    $ok('normalizePhpId and idToSeries accept a patch label');
+} else {
+    $bad('normalizePhpId and idToSeries accept a patch label');
+}
+
+KloxoPhpver::$branchesJsonProbe = json_encode([
+    ['branch' => '8.6', 'latest' => '8.6.1'],
+    ['branch' => '8.3', 'latest' => '8.3.38'],
+    ['branch' => '7.4', 'latest' => '7.4.33'],
+    ['branch' => '5.6', 'latest' => '5.6.40'],
+    ['branch' => '5.5', 'latest' => '5.5.38'],
+    ['branch' => '8.7', 'latest' => '8.7.0RC1'],
+]);
+$branchRoot = sys_get_temp_dir() . '/kloxo-phpver-branches-' . getmypid();
+@mkdir($branchRoot . '/etc/conf', 0750, true);
+KloxoPhpver::$programRootProbe = $branchRoot;
+$map = KloxoPhpver::branchPatches(true);
+if (($map['8.6'] ?? '') === '8.6.1' && ($map['8.3'] ?? '') === '8.3.38'
+    && ($map['7.4'] ?? '') === '7.4.33' && ($map['5.6'] ?? '') === '5.6.40'
+    && !isset($map['5.5']) && !isset($map['8.7'])) {
+    $ok('branchPatches keeps GA latest patches from 5.6 up and drops RC');
+} else {
+    $bad('branchPatches keeps GA latest patches from 5.6 up and drops RC');
+}
+KloxoPhpver::$branchesJsonProbe = null;
+KloxoPhpver::$programRootProbe = null;
+@unlink($branchRoot . '/etc/conf/sitephp-branches.json');
+@rmdir($branchRoot . '/etc/conf');
+@rmdir($branchRoot . '/etc');
+@rmdir($branchRoot);
 
 $parsed = KloxoPhpver::parseRequestedIds('php8.5, 8.4,php7.4,0,php52m,nope');
 if ($parsed === ['php8.5', 'php8.4', 'php7.4']) {
     $ok('parseRequestedIds keeps catalog phpX.Y and drops junk');
 } else {
     $bad('parseRequestedIds keeps catalog phpX.Y and drops junk');
+}
+$parsedPatch = KloxoPhpver::parseRequestedIds('php8.3 (8.3.38),php5.6 (5.6.40)');
+if ($parsedPatch === ['php8.3', 'php5.6']) {
+    $ok('parseRequestedIds accepts a patch label and keeps the phpX.Y id');
+} else {
+    $bad('parseRequestedIds accepts a patch label and keeps the phpX.Y id');
 }
 $parsedArr = KloxoPhpver::parseRequestedIds(['php5.6', '', 'php8.3']);
 if ($parsedArr === ['php5.6', 'php8.3']) {
@@ -110,8 +153,11 @@ if (is_array($rem) && !in_array('php52m', $rem, true) && !in_array('--PHP Branch
 }
 
 $series = KloxoPhpver::installableSeries();
-if (in_array('5.6', $series, true) && in_array('7.4', $series, true) && in_array('8.1', $series, true)
-    && in_array('8.2', $series, true) && in_array('8.3', $series, true) && !in_array('5.2', $series, true)) {
+if (in_array('5.6', $series, true) && in_array('7.0', $series, true) && in_array('7.4', $series, true)
+    && in_array('8.0', $series, true) && in_array('8.1', $series, true)
+    && in_array('8.2', $series, true) && in_array('8.3', $series, true) && !in_array('5.2', $series, true)
+    && !in_array('5.5', $series, true) && KloxoPhpver::seriesInstallable('5.6')
+    && !KloxoPhpver::seriesInstallable('5.5')) {
     $ok('installableSeries matches install-site-php');
 } else {
     $bad('installableSeries matches install-site-php');
@@ -170,7 +216,8 @@ if (!in_array('php8.4', $a, true) && !in_array('php7.4', $a, true) && !in_array(
 }
 KloxoPhpver::$suryProbe = static fn(): bool => true;
 $a = KloxoPhpver::availableToInstall();
-if (in_array('php5.6', $a, true) && in_array('php7.4', $a, true) && in_array('php8.4', $a, true)
+if (in_array('php5.6', $a, true) && in_array('php7.0', $a, true) && in_array('php7.4', $a, true)
+    && in_array('php8.0', $a, true) && in_array('php8.4', $a, true)
     && in_array('php8.1', $a, true) && count(array_diff($a, KloxoPhpver::catalogIds())) === 0) {
     $ok('Sury publishes for this release: catalog versions are offered');
 } else {

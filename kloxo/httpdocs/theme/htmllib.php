@@ -3112,7 +3112,12 @@ class HtmlLib
 		$match = false;
 
 		foreach ((array)$list as $k => $l) {
-			$value = ($assoc) ? $k : $l;
+			// phpX.Y lists keep the id as the form value and may show a patch label.
+			if (is_string($k) && preg_match('/^php\d+\.\d+$/', $k) === 1) {
+				$value = $k;
+			} else {
+				$value = ($assoc) ? $k : $l;
+			}
 
 			if ($l === '--Disabled--') {
 				$match = true;

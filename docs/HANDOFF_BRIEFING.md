@@ -197,8 +197,11 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Ubuntu is read from `ip -4 addr` (`lib/php/kloxo_ipaddr.php`); the panel
     does not write ifcfg or `/etc/network/interfaces`. `phpini` sync queries
     `php_type` (not `php-type`).     PHP Used lists apt php-fpm (`kloxo_phpver.php`,
-    including 5.6 / 7.4 / 8.1–8.5 / latest; default is newest). `install-site-php` adds
-    those versions via distro apt then Ondřej Surý's APT repo
+    every branch from 5.6 through the latest, each with its latest patch;
+    default is the newest installed). A fresh `install-site-php` installs only
+    that latest stable series; extra branches are added later and do not
+    remove versions already present. Packages come from distro apt then
+    Ondřej Surý's APT repo
     (`https://packages.sury.org/php/`, deb822 Signed-By, suite = Ubuntu
     VERSION_CODENAME; not `ppa:ondrej/php`). Per-domain PHP-FPM pools live in
     `/etc/php/X.Y/fpm/pool.d/kloxo-<domain>.conf` with socket
@@ -275,7 +278,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
     Component Info list is **UNVERIFIED**.
     The admin Servers list always has a `localhost` pserver (`init-panel-db`
     seed + `pserver::ensureLocalhostServer()`); empty `ostype` no longer blanks
-    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2027010202**
+    the hostname cell.     The Update screen (`lxupdate`) shows **10.1-2027010203**
     (Detected / Installed RPM / Latest RPM) and note **Kloxo fork by Hampik TALATINIAN**;
     it omits the left Find box; it reads the local `kloxoversion` (no `yum`). `exec_class_method` no longer TypeErrors on a
     missing `initThisObject`. The Update Now path does not run
@@ -1193,7 +1196,7 @@ Core: `httpdocs/lib` about 51k lines, `driver` about 30k, `theme` about 16k, `bi
   `strtoll` it restored `\r` then treated `*endptr != '\0'` as invalid. Fixed in **v2** (validate
   while NUL-terminated; hunk line count must be `+238,23` or `patch` aborts); `upcp` /
   `install-hiawatha` rebuilds when the stamp is not v2.
-  **v3 spilled every POST to disk.** On the live 10.1-2027010202 panel, GET and
+  **v3 spilled every POST to disk.** On the live 10.1-2027010203 panel, GET and
   `POST` with `Content-Length: 0` still worked, and every `POST` with a body
   (login, Backup Delete, even `/favicon.svg`) returned Hiawatha's 500 card.
   **v4** keeps a POST of 32 MiB or less in memory, spills only a larger POST,
@@ -1976,7 +1979,7 @@ Work in this order. Keep every change small, tested and committed separately. Do
    Version stamp `10.1-YYYYMMDDNN` lives in `kloxo/bin/kloxoversion`; `tools/bump-version`
    bumps it and syncs `install.sh` / `kloxocp` / PHP fallbacks / README / AGENTS / docs.
    `.githooks/pre-commit` runs the bump on every commit (`cp` into `.git/hooks/pre-commit`
-   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2027010202**.
+   once per clone; `SKIP_VERSION_BUMP=1` to skip). Current: **10.1-2027010203**.
 2. **DONE: install.sh Ubuntu bootstrap.** Repo-root `install.sh` clones
    `https://github.com/ARDZIVE/kloxocp.git` when needed, installs Ubuntu 24.04
    or 26.x packages, links `/opt/kloxo`, generates TLS keys, enables `kloxo-php`
@@ -2033,10 +2036,12 @@ AlmaLinux/Rocky support via distro map (paths, package and service names); billi
 1. **Answered:** multi-server (master/slave) is required in v1. Slave TLS 7779 binds all interfaces; plaintext 7776 stays loopback; C1 envelope stays. Live two-machine add-server is **UNVERIFIED** until a second Ubuntu host is available.
 2. Repo/org name, domain, logo, and trademark check for "Kloxo CP".
 3. A **test server**: fresh Ubuntu 24.04 VM with root and a domain with controllable DNS (needed to verify install, updates and mail deliverability).
-4. **Answered:** customer-site PHP is the catalog in `KloxoPhpver`
-   (8.1–8.5, 7.4, 5.6, plus a later 8.6 slot) with the newest
-   `phpX.Y-fpm` apt can see as the default. `install-site-php` uses the
-   distro first, then `https://packages.sury.org/php/` (deb822, suite =
+4. **Answered:** a fresh install includes only the latest stable
+   customer-site PHP apt can see at install time. Extra branches from
+   5.6 up (each at its latest patch) can be installed later and do not
+   remove versions already present. PHP Used chooses the default.
+   `install-site-php` uses the distro first, then
+   `https://packages.sury.org/php/` (deb822, suite =
    VERSION_CODENAME, amd64+arm64). The panel FPM stays `kloxo-php`.
    Webserver Configure keeps the Kloxo-MR section layout (PHP Used, PHP
    Branch, Multiple PHP already-installed/enable/install/remove, PHP Type,

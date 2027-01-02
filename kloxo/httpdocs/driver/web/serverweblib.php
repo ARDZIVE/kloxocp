@@ -357,7 +357,7 @@ class serverweb extends lxdb
 			case "php_branch":
 				$this->php_branch = null;
 				include_once dirname(__DIR__, 2) . '/lib/php/kloxo_phpver.php';
-				$a = KloxoPhpver::phpUsedChoices();
+				$a = KloxoPhpver::asSelectList(KloxoPhpver::phpUsedChoices());
 				$vlist['php_branch'] = array('s', $a);
 				$this->setDefaultValue('php_branch', KloxoPhpver::activeId());
 
@@ -384,7 +384,11 @@ class serverweb extends lxdb
 
 			case "multiple_php_activate":
 				include_once dirname(__DIR__, 2) . '/lib/php/kloxo_phpver.php';
-				$h = implode(' ', KloxoPhpver::installedIds());
+				$shown = array();
+				foreach (KloxoPhpver::installedIds() as $hid) {
+					$shown[] = KloxoPhpver::displayLabel((string)$hid);
+				}
+				$h = implode(' ', $shown);
 				if ($h === '') {
 					$h = '(none yet)';
 				}
@@ -399,7 +403,7 @@ class serverweb extends lxdb
 			case "php_used":
 				$this->php_used = null;
 				include_once dirname(__DIR__, 2) . '/lib/php/kloxo_phpver.php';
-				$d = KloxoPhpver::phpUsedChoices();
+				$d = KloxoPhpver::asSelectList(KloxoPhpver::phpUsedChoices());
 				$j = KloxoPhpver::activeId();
 				$this->setDefaultValue('php_used', $j);
 				$vlist['php_used'] = array('s', $d);

@@ -29,7 +29,7 @@
 # panel SQLite via init-panel-db (also grants kloxo_pma for customer SQL;
 # does not create the legacy empty MariaDB kloxo DB; re-run keeps admin password),
 # phpMyAdmin under httpdocs/thirdparty,
-# site PHP-FPM (install-site-php: distro latest plus extras from packages.sury.org),
+# site PHP-FPM (install-site-php: latest stable at install; extras from packages.sury.org),
 # Knot DNS packaged and prepared (disabled; BIND stays default on 53),
 # Apache packaged and prepared (disabled; Nginx stays default on 80/443),
 # MariaDB enabled as the default SQL (mysqld/mysql aliases not separately enabled),
@@ -58,7 +58,7 @@ KLOXO_GIT_URL="${KLOXO_GIT_URL:-https://github.com/ARDZIVE/kloxocp.git}"
 KLOXO_GIT_BRANCH="${KLOXO_GIT_BRANCH:-main}"
 KLOXO_SRC_DEFAULT="/usr/local/src/kloxo-cp"
 KLOXO_ROOT_DEFAULT="/opt/kloxo"
-KCP_VERSION="10.1-2027010202"
+KCP_VERSION="10.1-2027010203"
 
 # Default is full (Exim/Dovecot/Rspamd). Use --profile=core for a panel-only host.
 PROFILE="full"
@@ -512,7 +512,7 @@ plan: Kloxo CP ${KCP_VERSION}
   profile $PROFILE
   type    $INSTALL_TYPE
   fresh   $([ "$FRESH" -eq 1 ] && echo 'yes: previous install is removed first' || echo no)
-  sitephp distro latest plus extras from packages.sury.org (install-site-php)
+  sitephp latest stable at install; extra branches from packages.sury.org (install-site-php)
   dns     bind9 enabled (default); knot prepared and disabled
   web     nginx enabled (default); apache2 prepared and disabled
   cache   kloxo-webcache :8080 and kloxo-webproxy :30080 (nginx; no varnish/squid)
@@ -1380,7 +1380,7 @@ if [[ "$INSTALL_TYPE" == "slave" ]]; then
   prepare_apache
   prepare_webfront
   prepare_knot
-  log "installing site PHP (distro latest plus extras from packages.sury.org) on this slave"
+  log "installing site PHP (latest stable) on this slave"
   if ! bash "$ROOT/bin/install/install-site-php" --root="$ROOT"; then
     log "warn: extra site PHP versions failed; Webserver Configure can retry"
   fi
@@ -1517,7 +1517,7 @@ else
 fi
 
 bash "$ROOT/bin/install/install-phpmyadmin" --root="$ROOT"
-log "installing site PHP (distro latest plus extras from packages.sury.org); panel kloxo-php is unchanged"
+log "installing site PHP (latest stable); extra versions can be added later. panel kloxo-php is unchanged"
 if ! bash "$ROOT/bin/install/install-site-php" --root="$ROOT"; then
   log "warn: extra site PHP versions failed; Webserver Configure can retry"
 fi

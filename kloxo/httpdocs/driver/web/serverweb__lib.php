@@ -718,6 +718,10 @@ class serverweb__ extends lxDriverClass
 		include_once dirname(__DIR__, 2) . '/lib/php/kloxo_phpver.php';
 		$sel = $branch ? $branch : $this->main->php_branch;
 		$sel = preg_replace('/(.*)\_\(as\_(.*)\)/', '$1', (string)$sel);
+		$norm = KloxoPhpver::normalizePhpId((string)$sel);
+		if ($norm !== '') {
+			$sel = $norm;
+		}
 		if (KloxoPhpver::isDistroId($sel)) {
 			KloxoPhpver::setActiveId($sel);
 			KloxoPhpver::setDefaultCli($sel);
@@ -773,6 +777,10 @@ class serverweb__ extends lxDriverClass
 		$v = $this->main->php_used;
 
 		include_once dirname(__DIR__, 2) . '/lib/php/kloxo_phpver.php';
+		$norm = KloxoPhpver::normalizePhpId((string)$v);
+		if ($norm !== '') {
+			$v = $norm;
+		}
 		if (KloxoPhpver::setActiveId((string)$v)) {
 			KloxoPhpver::setDefaultCli((string)$v);
 			createRestartFile("restart-php-fpm");

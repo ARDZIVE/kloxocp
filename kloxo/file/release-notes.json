@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2027010203",
+        "date": "2027-01-02",
+        "items": [
+            {
+                "subject": "Refine site PHP installation to default to latest stable and extend version branch support back to 5.6",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2027010202",
         "date": "2027-01-02",
         "items": [

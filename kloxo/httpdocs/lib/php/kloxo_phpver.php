@@ -21,11 +21,18 @@ final class KloxoPhpver
 
     /**
      * Versions Webserver Configure / install-site-php may install.
-     * Extra series come from packages.sury.org (not ppa:ondrej/php).
+     * Every branch from 5.6 through the current catalog; extra series come
+     * from packages.sury.org (not ppa:ondrej/php). Newer php.net branches
+     * are merged in at runtime.
      *
      * @var list<string>
      */
-    private const INSTALLABLE_SERIES = ['8.6', '8.5', '8.4', '8.3', '8.2', '8.1', '7.4', '5.6'];
+    private const INSTALLABLE_SERIES = [
+        '8.6', '8.5', '8.4', '8.3', '8.2', '8.1', '8.0',
+        '7.4', '7.3', '7.2', '7.1', '7.0', '5.6',
+    ];
+
+    private const MIN_SERIES = '5.6';
 
     /** phpX.Y-* packages installed with each series (cli/fpm/common plus extensions). */
     public const DEFAULT_EXTENSIONS = [
@@ -168,7 +175,7 @@ final class KloxoPhpver
     public static function catalogIds(): array
     {
         $out = [];
-        foreach (self::INSTALLABLE_SERIES as $ver) {
+        foreach (self::installableSeries() as $ver) {
             $out[] = 'php' . $ver;
         }
 
@@ -180,8 +187,9 @@ final class KloxoPhpver
     {
         $seen = [];
         $out = [];
-        foreach (array_merge(self::INSTALLABLE_SERIES, self::offeredSeries()) as $ver) {
-            if (!self::seriesOk($ver) || isset($seen[$ver])) {
+        $fromNet = array_keys(self::branchPatches(false));
+        foreach (array_merge(self::INSTALLABLE_SERIES, self::offeredSeries(), $fromNet) as $ver) {
+            if (!self::seriesInstallable($ver) || isset($seen[$ver])) {
                 continue;
             }
             $seen[$ver] = true;
@@ -197,6 +205,11 @@ final class KloxoPhpver
         return preg_match('/^(?:[5-9]|[1-9][0-9])\.[0-9]{1,2}$/', $series) === 1;
     }
 
+    public static function seriesInstallable(string $series): bool
+    {
+        return self::seriesOk($series) && version_compare($series, self::MIN_SERIES, '>=');
+    }
+
     public static function offerPath(): string
     {
         return self::programRoot() . '/etc/conf/sitephp-offer.json';
@@ -210,6 +223,11 @@ final class KloxoPhpver
     public static function stableCachePath(): string
     {
         return self::programRoot() . '/etc/conf/sitephp-stable.json';
+    }
+
+    public static function branchesCachePath(): string
+    {
+        return self::programRoot() . '/etc/conf/sitephp-branches.json';
     }
 
     /**
@@ -457,7 +475,7 @@ final class KloxoPhpver
         $got = self::discoverSeries($refresh);
         $have = array_fill_keys(self::installedIds(), true);
         $avail = array_fill_keys(self::availableToInstall(), true);
-        $catalog = array_fill_keys(self::INSTALLABLE_SERIES, true);
+        $catalog = array_fill_keys(self::installableSeries(), true);
         $offered = array_fill_keys(self::offeredSeries(), true);
         $versions = [];
         foreach ($got['series'] as $ver) {
@@ -465,13 +483,19 @@ final class KloxoPhpver
             if (isset($have[$id]) || isset($avail[$id]) || isset($catalog[$ver]) || isset($offered[$ver])) {
                 continue;
             }
-            $versions[] = ['id' => $id, 'series' => $ver];
+            $versions[] = [
+                'id' => $id,
+                'series' => $ver,
+                'patch' => self::patchRelease($ver),
+                'label' => self::displayLabel($id),
+            ];
         }
 
         return [
             'ok' => $got['ok'] || $versions !== [],
             'versions' => $versions,
             'available' => self::availableToInstall(),
+            'labels' => self::labelsFor(self::availableToInstall()),
             'error' => ($got['ok'] || $versions !== []) ? '' : $got['error'],
         ];
     }
@@ -500,7 +524,7 @@ final class KloxoPhpver
         if ($known === []) {
             $known = array_fill_keys(self::discoverSeries(true)['series'], true);
         }
-        $catalog = array_fill_keys(self::INSTALLABLE_SERIES, true);
+        $catalog = array_fill_keys(self::installableSeries(), true);
         $have = array_fill_keys(self::installedIds(), true);
         $add = [];
         foreach (array_keys($want) as $ver) {
@@ -517,7 +541,12 @@ final class KloxoPhpver
             $add[] = $ver;
         }
         if ($add === []) {
-            return ['ok' => true, 'available' => self::availableToInstall(), 'offered' => self::offeredSeries()];
+            return [
+                'ok' => true,
+                'available' => self::availableToInstall(),
+                'offered' => self::offeredSeries(),
+                'labels' => self::labelsFor(self::availableToInstall()),
+            ];
         }
         $merged = self::offeredSeries();
         foreach ($add as $ver) {
@@ -537,7 +566,12 @@ final class KloxoPhpver
         }
         @chmod($path, 0640);
 
-        return ['ok' => true, 'available' => self::availableToInstall(), 'offered' => self::offeredSeries()];
+        return [
+            'ok' => true,
+            'available' => self::availableToInstall(),
+            'offered' => self::offeredSeries(),
+            'labels' => self::labelsFor(self::availableToInstall()),
+        ];
     }
 
     private static function fetchSuryPackages(string $codename): string
@@ -679,6 +713,123 @@ final class KloxoPhpver
         return is_string($raw) ? $raw : '';
     }
 
+    /**
+     * Latest patch per php.net branch (including EOL), keyed by X.Y.
+     *
+     * @return array<string,string>
+     */
+    public static function branchPatches(bool $refresh = true): array
+    {
+        if (self::$branchesProbe !== null) {
+            $out = [];
+            foreach ((array) (self::$branchesProbe)() as $branch => $latest) {
+                $branch = (string) $branch;
+                $latest = (string) $latest;
+                if (self::seriesInstallable($branch) && preg_match('/^\d+\.\d+\.\d+$/', $latest) === 1) {
+                    $out[$branch] = $latest;
+                }
+            }
+
+            return $out;
+        }
+        $cache = self::branchesCachePath();
+        $cached = self::readBranchesCache();
+        if (!$refresh && $cached !== []) {
+            return $cached;
+        }
+        $map = self::fetchBranchPatches();
+        if ($map === []) {
+            return $cached;
+        }
+        $dir = dirname($cache);
+        if (is_dir($dir) && is_writable($dir)) {
+            @file_put_contents($cache, json_encode([
+                'branches' => $map,
+                'at' => time(),
+            ], JSON_UNESCAPED_SLASHES) . "\n", LOCK_EX);
+        }
+
+        return $map;
+    }
+
+    /** @return array<string,string> */
+    private static function readBranchesCache(): array
+    {
+        $cache = self::branchesCachePath();
+        if (!is_file($cache) || !is_readable($cache)) {
+            return [];
+        }
+        $j = json_decode((string) @file_get_contents($cache), true);
+        if (!is_array($j) || !isset($j['branches'], $j['at']) || !is_array($j['branches'])
+            || time() - (int) $j['at'] >= 86400) {
+            return [];
+        }
+        $out = [];
+        foreach ($j['branches'] as $branch => $latest) {
+            $branch = (string) $branch;
+            $latest = (string) $latest;
+            if (self::seriesInstallable($branch) && preg_match('/^\d+\.\d+\.\d+$/', $latest) === 1) {
+                $out[$branch] = $latest;
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array<string,string> */
+    private static function fetchBranchPatches(): array
+    {
+        $raw = '';
+        if (is_string(self::$branchesJsonProbe)) {
+            $raw = self::$branchesJsonProbe;
+        } else {
+            $ctx = stream_context_create(['http' => ['method' => 'GET', 'timeout' => 10, 'ignore_errors' => true]]);
+            $got = @file_get_contents('https://www.php.net/releases/branches.php?json', false, $ctx);
+            $raw = is_string($got) ? $got : '';
+        }
+        $data = json_decode($raw, true);
+        if (!is_array($data)) {
+            return [];
+        }
+        $out = [];
+        foreach ($data as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $branch = (string) ($row['branch'] ?? '');
+            $latest = (string) ($row['latest'] ?? '');
+            if (self::seriesInstallable($branch) && preg_match('/^\d+\.\d+\.\d+$/', $latest) === 1) {
+                $out[$branch] = $latest;
+            }
+        }
+
+        return $out;
+    }
+
+    private static function aptPatch(string $series): string
+    {
+        $bin = '/usr/bin/apt-cache';
+        $pkg = 'php' . $series . '-fpm';
+        if (!is_executable($bin) || !self::seriesInstallable($series)) {
+            return '';
+        }
+        $p = @proc_open([$bin, 'show', $pkg],
+            [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+        if (!is_resource($p)) {
+            return '';
+        }
+        $out = (string) stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        proc_close($p);
+        if (preg_match('/^Version:\s*(\S+)\s*$/m', $out, $m) !== 1) {
+            return '';
+        }
+        $deb = (string) preg_replace('/^\d+:/', '', $m[1]);
+        $upstream = explode('-', $deb, 2)[0];
+
+        return preg_match('/^\d+\.\d+\.\d+$/', $upstream) === 1 ? $upstream : '';
+    }
+
     private static function aptPackageStable(string $pkg): bool
     {
         $bin = '/usr/bin/apt-cache';
@@ -726,6 +877,12 @@ final class KloxoPhpver
     public static $stableProbe = null;
     /** @var string|null php.net JSON override (tests) */
     public static $stableJsonProbe = null;
+    /** @var callable|null fn(): array<string,string> branch → latest patch (tests) */
+    public static $branchesProbe = null;
+    /** @var string|null php.net branches JSON override (tests) */
+    public static $branchesJsonProbe = null;
+    /** @var callable|null fn(string $series): string patch version (tests) */
+    public static $patchProbe = null;
     /** @var array<string,bool> */
     private static array $aptMemo = [];
 
@@ -957,10 +1114,10 @@ final class KloxoPhpver
     public static function normalizePhpId(string $v): string
     {
         $v = trim($v);
-        if (preg_match('/^php(\d+\.\d+)$/', $v, $m) === 1) {
+        if (preg_match('/^php(\d+\.\d+)(?:\s*\([^)]*\))?$/', $v, $m) === 1) {
             return 'php' . $m[1];
         }
-        if (preg_match('/^(\d+\.\d+)$/', $v, $m) === 1) {
+        if (preg_match('/^(\d+\.\d+)(?:\s*\([^)]*\))?$/', $v, $m) === 1) {
             return 'php' . $m[1];
         }
 
@@ -1179,6 +1336,7 @@ final class KloxoPhpver
             'jobs' => $jobs,
             'install' => $installNow,
             'remove' => $removeNow,
+            'labels' => self::labelsFor(array_values(array_unique(array_merge($installNow, $removeNow, self::installedIds())))),
         ];
     }
 
@@ -1236,7 +1394,7 @@ final class KloxoPhpver
         $have = array_fill_keys(self::installedIds(), true);
         foreach (self::catalogIds() as $id) {
             if (!isset($have[$id])) {
-                $notInstalled[] = $id;
+                $notInstalled[] = self::displayLabel($id);
             }
         }
         if ($notInstalled !== [] && self::availableToInstall() === []) {
@@ -1500,7 +1658,7 @@ final class KloxoPhpver
             $allow = array_fill_keys(self::installableSeries(), true);
             foreach ($vers as $s) {
                 $s = (string) $s;
-                if (preg_match('/^\d+\.\d+$/', $s) === 1 && isset($allow[$s])) {
+                if (self::seriesInstallable($s) && isset($allow[$s])) {
                     $clean[] = $s;
                 }
             }
@@ -1935,7 +2093,7 @@ final class KloxoPhpver
     }
 
     /**
-     * Dual-listbox / select options: id is both key and label (not 0,1,2).
+     * Dual-listbox / select options: key is phpX.Y, label includes the latest patch.
      *
      * @param list<string> $ids
      * @return array<string,string>
@@ -1947,10 +2105,61 @@ final class KloxoPhpver
             if (!is_string($id) || $id === '') {
                 continue;
             }
-            $out[$id] = $id;
+            $out[$id] = self::displayLabel($id);
         }
 
         return $out;
+    }
+
+    /** php8.3 → "php8.3 (8.3.38)" when the latest patch of that branch is known. */
+    public static function displayLabel(string $id): string
+    {
+        $series = self::idToSeries($id);
+        if ($series === '') {
+            return $id;
+        }
+        $patch = self::patchRelease($series);
+
+        return $patch !== '' ? ($id . ' (' . $patch . ')') : $id;
+    }
+
+    /** @return array<string,string> phpX.Y → label */
+    public static function labelsFor(array $ids): array
+    {
+        return self::asSelectList($ids);
+    }
+
+    /**
+     * Latest stable patch for a branch: apt candidate, then php.net, then the
+     * installed binary if those two are not available.
+     */
+    public static function patchRelease(string $series): string
+    {
+        if (!self::seriesInstallable($series)) {
+            return '';
+        }
+        if (self::$patchProbe !== null) {
+            $got = (string) (self::$patchProbe)($series);
+
+            return preg_match('/^\d+\.\d+\.\d+$/', $got) === 1 ? $got : '';
+        }
+        $apt = self::aptPatch($series);
+        if ($apt !== '') {
+            return $apt;
+        }
+        $map = self::branchPatches(false);
+        if (isset($map[$series]) && $map[$series] !== '') {
+            return $map[$series];
+        }
+        $cli = '/usr/bin/php' . $series;
+        if (self::isExec($cli)) {
+            $ver = self::cliFullVersion($cli);
+            if ($ver !== '' && str_starts_with($ver, $series . '.')) {
+                return $ver;
+            }
+        }
+
+        return '';
     }
 
     /**
@@ -1999,7 +2208,7 @@ final class KloxoPhpver
                 continue;
             }
             $id = '';
-            if (preg_match('/^php(\d+\.\d+)$/', $p, $m) === 1) {
+            if (preg_match('/^php(\d+\.\d+)(?:\s*\([^)]*\))?$/', $p, $m) === 1) {
                 $id = 'php' . $m[1];
             } elseif (preg_match('/^(\d+\.\d+)$/', $p, $m) === 1) {
                 $id = 'php' . $m[1];
@@ -2075,6 +2284,10 @@ final class KloxoPhpver
     {
         if ($id === '--PHP Branch--' || $id === '--PHP Used--' || str_contains(strtolower($id), 'php used')) {
             $id = self::defaultId();
+        }
+        $norm = self::normalizePhpId($id);
+        if ($norm !== '') {
+            $id = $norm;
         }
         if (!self::isDistroId($id)) {
             return false;
@@ -2209,7 +2422,8 @@ final class KloxoPhpver
 
     public static function idToSeries(string $id): string
     {
-        if (preg_match('/^php(\d+\.\d+)$/', $id, $m) === 1) {
+        $norm = self::normalizePhpId($id);
+        if ($norm !== '' && preg_match('/^php(\d+\.\d+)$/', $norm, $m) === 1) {
             return $m[1];
         }
 
@@ -2272,6 +2486,27 @@ final class KloxoPhpver
         }
 
         return $out;
+    }
+
+    public static function cliFullVersion(string $bin): string
+    {
+        if (!self::isExec($bin)) {
+            return '';
+        }
+        $p = @proc_open([$bin, '-r', 'echo PHP_VERSION;'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        if (!is_resource($p)) {
+            return '';
+        }
+        $out = stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($p);
+        $out = is_string($out) ? trim($out) : '';
+        if (preg_match('/^(\d+\.\d+\.\d+)/', $out, $m) !== 1) {
+            return '';
+        }
+
+        return $m[1];
     }
 
     public static function isUbuntuHost(): bool

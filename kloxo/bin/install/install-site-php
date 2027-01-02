@@ -10,11 +10,9 @@ set -euo pipefail
 ROOT="${KLOXO_ROOT:-/opt/kloxo}"
 FORCE=0
 DRY=0
-# Newest first. 8.6 is listed so a later stable is picked without a code change.
-# Keep in sync with KloxoPhpver::INSTALLABLE_SERIES (asserted by tests).
-LATEST_CANDIDATES=(8.6 8.5 8.4 8.3)
-ALLOW_VERS=(8.6 8.5 8.4 8.3 8.2 8.1 7.4 5.6)
-WANTED_EXTRA=(8.3 7.4 5.6)
+# Known branches back to 5.6. Newer GA series (8.7+) are accepted when offered
+# or already in apt. Keep in sync with KloxoPhpver::INSTALLABLE_SERIES.
+ALLOW_VERS=(8.6 8.5 8.4 8.3 8.2 8.1 8.0 7.4 7.3 7.2 7.1 7.0 5.6)
 ONLY_VERS=()
 EXTS=(cli fpm common mysql xml mbstring curl zip gd intl bcmath opcache soap)
 SURY_URI="https://packages.sury.org/php/"
@@ -24,21 +22,20 @@ SURY_KEYRING="/etc/apt/keyrings/sury-php.gpg"
 
 usage() {
   cat <<EOF
-install-site-php: customer-site PHP-FPM (distro latest plus extra series from Sury)
+install-site-php: customer-site PHP-FPM (latest stable at install; extra series from Sury)
 
   sudo bash install-site-php [--root=DIR] [--force] [--dry-run] [--versions=X.Y,X.Y]
 
   --root=DIR         program root (default: ${ROOT})
-  --versions=X.Y,... only these series (from the registry: ${ALLOW_VERS[*]})
+  --versions=X.Y,... only these series (5.6 and newer). Existing series stay installed.
   --force            reinstall even if php-fpm binaries already exist
   --dry-run          print the plan and exit
   --help
 
-Uses Ubuntu distro packages first. If a wanted series is missing, configures
-https://packages.sury.org/php/ for this Ubuntu codename (deb822 Signed-By
-keyring; no apt-key, no add-apt-repository, no ppa:ondrej/php). Fails with a
-clear error if the repo or package is missing. The result is written to
-ROOT/log/install-site-php.status. The panel keeps using kloxo-php.
+A fresh run installs only the latest stable phpX.Y-fpm apt can see (distro,
+then https://packages.sury.org/php/). Extra branches back to 5.6 are installed
+later from Webserver Configure and do not remove versions already present.
+PHP Used chooses the default. The panel keeps using kloxo-php.
 EOF
 }
 
@@ -92,14 +89,49 @@ apt_has() {
   apt-cache show "$pkg" >/dev/null 2>&1
 }
 
+# Debian Version field is a GA php X.Y.Z (no rc/alpha/beta).
+apt_pkg_stable() {
+  local pkg="$1" ver upstream
+  ver="$(apt-cache show "$pkg" 2>/dev/null | awk '/^Version:/{print $2; exit}')"
+  [[ -n "$ver" ]] || return 1
+  ver="${ver#*:}"
+  upstream="${ver%%-*}"
+  [[ "$upstream" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
+  [[ "$upstream" =~ (rc|alpha|beta|dev) ]] && return 1
+  return 0
+}
+
+series_at_least_56() {
+  local v="$1" lowest
+  [[ "$v" =~ ^[0-9]+\.[0-9]+$ ]] || return 1
+  lowest="$(printf '%s\n' '5.6' "$v" | sort -V | head -n1)"
+  [[ "$lowest" == '5.6' ]]
+}
+
+# Newest GA phpX.Y-fpm apt (or an already installed binary) can supply.
 pick_latest() {
-  local v
-  for v in "${LATEST_CANDIDATES[@]}"; do
-    if apt_has "php${v}-fpm" || have_fpm "$v"; then
-      printf '%s' "$v"
-      return 0
+  local best="" v pkg
+  while IFS= read -r pkg; do
+    [[ "$pkg" =~ ^php([0-9]+\.[0-9]+)-fpm$ ]] || continue
+    v="${BASH_REMATCH[1]}"
+    series_at_least_56 "$v" || continue
+    apt_pkg_stable "php${v}-fpm" || have_fpm "$v" || continue
+    if [[ -z "$best" ]] || [[ "$(printf '%s\n%s\n' "$best" "$v" | sort -V | tail -n1)" == "$v" ]]; then
+      best="$v"
+    fi
+  done < <(apt-cache pkgnames 2>/dev/null || true)
+  for fpm in /usr/sbin/php-fpm[0-9]*.[0-9]*; do
+    [[ -x "$fpm" ]] || continue
+    v="${fpm##*php-fpm}"
+    series_at_least_56 "$v" || continue
+    if [[ -z "$best" ]] || [[ "$(printf '%s\n%s\n' "$best" "$v" | sort -V | tail -n1)" == "$v" ]]; then
+      best="$v"
     fi
   done
+  if [[ -n "$best" ]]; then
+    printf '%s' "$best"
+    return 0
+  fi
   return 1
 }
 
@@ -198,18 +230,12 @@ EOF
   chmod 0644 "$sources"
 }
 
-# Needs Sury only for series the distro does not carry. Returns 1 (and leaves
-# apt healthy) when Sury cannot serve this release.
-ensure_sury() {
-  local v c arch keyring sources
+# Configure Sury when this Ubuntu release is published there, even if the
+# distro already ships some PHP. Needed so a fresh install can pick 8.6+
+# when Ubuntu itself only has an older series.
+enable_sury_repo() {
+  local c arch keyring sources
   drop_dead_ondrej
-  for v in "$@"; do
-    apt_has "php${v}-fpm" || break
-    v=""
-  done
-  if [[ -z "${v:-}" ]]; then
-    return 0
-  fi
   c="$(codename)"
   arch="$(host_arch)"
   keyring="/etc/apt/keyrings/sury-php.gpg"
@@ -235,6 +261,21 @@ ensure_sury() {
     log "apt-get update failed after adding packages.sury.org/php suite ${c}; source removed so apt stays healthy"
     return 1
   fi
+}
+
+# Needs Sury only for series the distro does not carry. Returns 1 (and leaves
+# apt healthy) when Sury cannot serve this release.
+ensure_sury() {
+  local v
+  drop_dead_ondrej
+  for v in "$@"; do
+    apt_has "php${v}-fpm" || break
+    v=""
+  done
+  if [[ -z "${v:-}" ]]; then
+    return 0
+  fi
+  enable_sury_repo
 }
 
 pkgs_for() {
@@ -310,12 +351,17 @@ offer_has() {
 vers_ok() {
   local v a
   for v in "$@"; do
+    series_at_least_56 "$v" || die "unsupported PHP series: $v (need 5.6 or newer)"
     for a in "${ALLOW_VERS[@]}"; do
       if [[ "$v" == "$a" ]]; then
         continue 2
       fi
     done
     if offer_has "$v"; then
+      continue
+    fi
+    # A later stable branch (8.7+) is accepted when apt already has a GA package.
+    if apt_has "php${v}-fpm" && apt_pkg_stable "php${v}-fpm"; then
       continue
     fi
     die "unsupported PHP series: $v (registry: ${ALLOW_VERS[*]})"
@@ -344,9 +390,10 @@ if [[ "$DRY" -eq 1 ]]; then
   cat <<EOF
 plan: install customer-site PHP-FPM
   root     $ROOT
-  versions ${ONLY_VERS[*]:-distro latest of: ${LATEST_CANDIDATES[*]}; extras: ${WANTED_EXTRA[*]}}
+  versions ${ONLY_VERS[*]:-latest stable phpX.Y-fpm apt can see (Sury if needed)}
   repo     distro apt, then ${SURY_URI} suite \$(VERSION_CODENAME) (deb822 Signed-By)
-  default  newest installed phpX.Y-fpm (update-alternatives)
+  default  fresh install: that latest series. Extra installs leave PHP Used unchanged.
+  keep     installing another series does not remove versions already present
   panel    kloxo-php is not changed
 EOF
   exit 0
@@ -369,7 +416,9 @@ apt_update
 if [[ ${#ONLY_VERS[@]} -gt 0 ]]; then
   ensure_sury "${ONLY_VERS[@]}" || true
 else
-  ensure_sury "${WANTED_EXTRA[@]}" || true
+  # Fresh install needs Sury so the newest stable series is visible even when
+  # Ubuntu itself only ships an older PHP.
+  enable_sury_repo || true
 fi
 
 install_one() {
@@ -430,41 +479,17 @@ latest=""
 if latest="$(pick_latest)"; then
   log "latest site PHP is ${latest}"
 else
-  STATUS_MSG="no phpX.Y-fpm package found (tried ${LATEST_CANDIDATES[*]})"
+  STATUS_MSG="no phpX.Y-fpm package found"
   die "$STATUS_MSG"
 fi
 
 install_one "$latest"
-skipped=()
-for v in "${WANTED_EXTRA[@]}"; do
-  if [[ "$v" == "$latest" ]]; then
-    continue
-  fi
-  if apt_has "php${v}-fpm"; then
-    if install_one "$v"; then
-      :
-    else
-      log "error: php${v}-fpm install failed"
-      skipped+=("$v")
-    fi
-  else
-    log "error: php${v}-fpm is not in apt for Ubuntu $(codename); skip"
-    skipped+=("$v")
-  fi
-done
-
-for v in "$latest" "${WANTED_EXTRA[@]}"; do
-  if have_fpm "$v"; then
-    wire_include "$v"
-  fi
-done
+if have_fpm "$latest"; then
+  wire_include "$latest"
+fi
 
 write_default_flag "$latest"
 set_cli_default "$latest"
-log "site PHP default is php${latest} (Webserver Configure can select the others that are installed)"
+log "site PHP default is php${latest} (Webserver Configure PHP Used can select another installed version)"
 STATUS_STATE="ok"
 STATUS_MSG="php${latest} installed"
-if [[ ${#skipped[@]} -gt 0 ]]; then
-  STATUS_STATE="partial"
-  STATUS_MSG="php${latest} installed; not available for Ubuntu $(codename): ${skipped[*]}"
-fi

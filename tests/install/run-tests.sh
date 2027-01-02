@@ -249,20 +249,31 @@ check "install-site-php --help" bash "$SITEPHP" --help
 check "install-site-php --dry-run" bash "$SITEPHP" --dry-run --root="$ROOT/kloxo"
 fails "install-site-php root with .. rejected" bash "$SITEPHP" --root="$ROOT/kloxo/../kloxo"
 if grep -q 'install-site-php' "$ROOT/install.sh" \
-  && grep -q 'WANTED_EXTRA=(8.3 7.4 5.6)' "$SITEPHP" \
+  && ! grep -q 'WANTED_EXTRA=' "$SITEPHP" \
   && grep -q 'packages.sury.org/php' "$SITEPHP" \
   && grep -q 'Signed-By' "$SITEPHP" \
   && ! grep -q 'add-apt-repository -y' "$SITEPHP" \
-  && grep -q 'kloxo-php is not changed' "$SITEPHP"; then
-  ok "install.sh installs site PHP via distro apt then packages.sury.org"
+  && grep -q 'kloxo-php is not changed' "$SITEPHP" \
+  && grep -q 'enable_sury_repo' "$SITEPHP" \
+  && grep -q 'installing another series does not remove versions already present' "$SITEPHP"; then
+  ok "install.sh installs latest site PHP; extras come later from packages.sury.org"
 else
-  bad "install.sh installs site PHP via distro apt then packages.sury.org"
+  bad "install.sh installs latest site PHP; extras come later from packages.sury.org"
 fi
 php -r 'require "'"$ROOT"'/kloxo/httpdocs/lib/php/kloxo_phpver.php"; echo implode(" ", KloxoPhpver::installableSeries());' \
-  | grep -qx '8.6 8.5 8.4 8.3 8.2 8.1 7.4 5.6' \
-  && grep -q 'ALLOW_VERS=(8.6 8.5 8.4 8.3 8.2 8.1 7.4 5.6)' "$SITEPHP" \
+  | grep -q '5.6' \
+  && php -r 'require "'"$ROOT"'/kloxo/httpdocs/lib/php/kloxo_phpver.php"; echo implode(" ", KloxoPhpver::installableSeries());' | grep -q '7.0' \
+  && php -r 'require "'"$ROOT"'/kloxo/httpdocs/lib/php/kloxo_phpver.php"; echo implode(" ", KloxoPhpver::installableSeries());' | grep -q '8.0' \
+  && php -r 'require "'"$ROOT"'/kloxo/httpdocs/lib/php/kloxo_phpver.php"; echo implode(" ", KloxoPhpver::installableSeries());' | grep -q '8.6' \
+  && grep -q 'ALLOW_VERS=(8.6 8.5 8.4 8.3 8.2 8.1 8.0 7.4 7.3 7.2 7.1 7.0 5.6)' "$SITEPHP" \
   && ok "install-site-php ALLOW_VERS matches KloxoPhpver registry" \
   || bad "install-site-php ALLOW_VERS matches KloxoPhpver registry"
+if bash "$SITEPHP" --dry-run --root="$ROOT/kloxo" | grep -q 'latest stable phpX.Y-fpm' \
+  && bash "$SITEPHP" --dry-run --root="$ROOT/kloxo" --versions=7.4 | grep -q 'Extra installs leave PHP Used unchanged'; then
+  ok "fresh install dry-run is latest only; extra install keeps the default"
+else
+  bad "fresh install dry-run is latest only; extra install keeps the default"
+fi
 if grep -q 'function setActiveId' "$ROOT/kloxo/httpdocs/lib/php/kloxo_phpver.php" \
   && grep -q 'KloxoPhpver::setActiveId' "$ROOT/kloxo/httpdocs/driver/web/serverweb__lib.php" \
   && grep -q 'KloxoPhpver::phpUsedChoices' "$ROOT/kloxo/httpdocs/driver/web/serverweblib.php" \

@@ -70,6 +70,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         'ok' => true,
         'available' => $got['available'] ?? KloxoPhpver::availableToInstall(),
         'offered' => $got['offered'] ?? KloxoPhpver::offeredSeries(),
+        'labels' => $got['labels'] ?? KloxoPhpver::labelsFor(KloxoPhpver::availableToInstall()),
     ]);
 }
 
@@ -88,5 +89,6 @@ kloxo_sitephp_discover_out([
     'ok' => !empty($got['ok']),
     'versions' => is_array($got['versions'] ?? null) ? $got['versions'] : [],
     'available' => is_array($got['available'] ?? null) ? $got['available'] : KloxoPhpver::availableToInstall(),
+    'labels' => is_array($got['labels'] ?? null) ? $got['labels'] : KloxoPhpver::labelsFor(KloxoPhpver::availableToInstall()),
     'error' => (string) ($got['error'] ?? ''),
 ]);
