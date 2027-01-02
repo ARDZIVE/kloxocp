@@ -1,5 +1,15 @@
 [
     {
+        "version": "10.1-2027010201",
+        "date": "2027-01-02",
+        "items": [
+            {
+                "subject": "UI/UX: hide ticket and message icons in Atlas top bar on phones and update tests",
+                "summary": ""
+            }
+        ]
+    },
+    {
         "version": "10.1-2027010122",
         "date": "2027-01-01",
         "items": [
